@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 1.20.6-oh.1 — 2026-12-15
+
+_This version does not introduce any user-facing changes._
+
 ## 1.20.6 — 2026-11-23
 
 ### 🐛 Bug fixes

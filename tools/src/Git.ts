@@ -230,7 +230,7 @@ export class GitDirectory {
   async pushAsync(options: GitPushOptions): Promise<void> {
     const args = ['push'];
     if (options.track) {
-      args.push('--set-upstream', 'origin', options.track);
+      args.push('--set-upstream', 'gitcode', options.track);
     }
     await this.runAsync(args);
   }

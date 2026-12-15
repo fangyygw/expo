@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 57.0.29-oh.1 — 2026-12-15
+
+_This version does not introduce any user-facing changes._
+
 ## 57.0.29 — 2026-11-23
 
 ### 🐛 Bug fixes

@@ -18,13 +18,13 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 <% } -%>
 
 group = '<%- project.package %>'
-version = '<% if (type === 'remote') { %><%- project.version %><% } else { %>0.1.0<% } %>'
+version = '57.0.17-oh.1'remote') { %><%- project.version %><% } else { %>0.1.0<% } %>'
 
 android {
   namespace "<%- project.package %>"
   defaultConfig {
     versionCode 1
-    versionName "<% if (type === 'remote') { %><%- project.version %><% } else { %>0.1.0<% } %>"
+    versionName "57.0.17-oh.1"
   }
 <% if (usesCompose) { -%>
   buildFeatures {
