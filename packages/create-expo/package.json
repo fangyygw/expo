@@ -1,11 +1,11 @@
 {
-  "name": "create-expo-rnoh",
+  "name": "create-expo-oh",
   "version": "5.0.5-oh.1",
   "bin": {
-    "create-expo": "./bin/create-expo.js"
+    "create-expo-oh": "./bin/create-expo.js"
   },
   "main": "build",
-  "description": "Create Expo SDK 57 apps for HarmonyOS",
+  "description": "Create Expo SDK 57 apps for Android, iOS and HarmonyOS",
   "license": "BSD-3-Clause",
   "keywords": [
     "expo",
@@ -44,9 +44,9 @@
     "prepack": "npm run build:prod"
   },
   "devDependencies": {
-    "@expo/config": "workspace:@expo-rnoh/expo__config@*",
-    "@expo/json-file": "workspace:*",
-    "@expo/package-manager": "workspace:*",
+    "@expo/config": "workspace:@expo-rnoh/config@*",
+    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
+    "@expo/package-manager": "workspace:@expo-rnoh/package-manager@*",
     "@expo/spawn-async": "^1.8.0",
     "@octokit/types": "^13.5.0",
     "@types/debug": "^4.1.7",
@@ -58,7 +58,7 @@
     "arg": "^5.0.2",
     "chalk": "^4.0.0",
     "debug": "^4.3.4",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "getenv": "^2.0.0",
     "glob": "^14.0.3",
     "memfs": "^3.2.0",

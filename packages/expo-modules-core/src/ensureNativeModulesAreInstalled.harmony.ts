@@ -9,6 +9,7 @@ import { createHarmonyObjects } from './HarmonyObjects';
 import { createHarmonyRegistry, type HarmonyBridge } from './HarmonyRegistry';
 import { EventEmitter, NativeModule } from './polyfill/CoreModule';
 import uuid from './uuid/index.web';
+import { forgetUIReference, installHarmonyUIRuntime } from './worklets/HarmonyRuntime';
 
 export function ensureNativeModulesAreInstalled(): void {
   if (globalThis.expo) return;
@@ -18,7 +19,13 @@ export function ensureNativeModulesAreInstalled(): void {
   globalThis.expo = {
     EventEmitter,
     NativeModule,
-    ...createHarmonyObjects((id) => bridge.releaseObject(id)),
+    ...createHarmonyObjects((id) => {
+      try {
+        forgetUIReference(id);
+      } finally {
+        bridge.releaseObject(id);
+      }
+    }),
     modules: createHarmonyRegistry(bridge, (event, listener) =>
       DeviceEventEmitter.addListener(event, listener)
     ),
@@ -29,8 +36,6 @@ export function ensureNativeModulesAreInstalled(): void {
     expoModulesCoreVersion: undefined,
     getViewConfig: (name, view) => views[view ? name + '_' + view : name] ?? null,
     reloadAppAsync: async () => DevSettings.reload(),
-    installOnUIRuntime() {
-      throw new Error('Expo worklets require a Harmony UI runtime installer');
-    },
+    installOnUIRuntime: installHarmonyUIRuntime,
   };
 }

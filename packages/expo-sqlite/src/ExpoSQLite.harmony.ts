@@ -6,6 +6,7 @@ import type {
   SQLiteColumnValues,
   SQLiteRunResult,
 } from './NativeStatement';
+import { HarmonyRemote, RemoteStatement } from './HarmonyRemote';
 import type { DatabaseChangeEvent } from './SQLiteDatabase';
 
 interface Binding extends TurboModule {
@@ -23,7 +24,13 @@ const paths = requireNativeModule<{
 }>('ExpoSQLite');
 const events = new EventEmitter<{ onDatabaseChange: (change: DatabaseChangeEvent) => void }>();
 type Handle = object;
-type Options = { useNewConnection?: boolean; enableChangeListener?: boolean; libSQLUrl?: string };
+type Options = {
+  useNewConnection?: boolean;
+  enableChangeListener?: boolean;
+  libSQLUrl?: string;
+  libSQLAuthToken?: string;
+  libSQLRemoteOnly?: boolean;
+};
 type PoolEntry = { handle: Handle; refs: number };
 const pool = new Map<string, PoolEntry>();
 const buffer = (value: Uint8Array | ArrayBuffer) =>
@@ -32,6 +39,7 @@ function call<T = void>(operation: string, ...args: unknown[]): T {
   return native.sqlite<T>(operation, args);
 }
 class NativeDatabase {
+  private remote?: HarmonyRemote;
   private entry?: PoolEntry;
   private key?: string;
   constructor(
@@ -40,12 +48,14 @@ class NativeDatabase {
     private data?: Uint8Array
   ) {}
   get handle() {
+    if (this.remote) throw new Error('This operation requires a local SQLite database');
     if (!this.entry) throw new Error('Database is closed');
     return this.entry.handle;
   }
   initSync() {
     if (this.entry) return;
-    if (this.options.libSQLUrl) throw new Error('libSQL is unavailable on HarmonyOS');
+    if (this.options.libSQLUrl)
+      throw new Error('Use openDatabaseAsync with remoteOnly for remote libSQL');
     const path = paths.resolvePath(this.path);
     const watch = !!this.options.enableChangeListener;
     if (!this.options.useNewConnection && !this.data && path !== ':memory:') {
@@ -63,6 +73,18 @@ class NativeDatabase {
     this.entry.refs++;
   }
   async initAsync() {
+    if (this.options.libSQLUrl) {
+      if (!this.options.libSQLRemoteOnly)
+        throw new Error(
+          'Embedded libSQL replication requires a native replica backend. Set remoteOnly: true to use a remote connection.'
+        );
+      if (this.data || this.options.enableChangeListener)
+        throw new Error(
+          'Remote-only connections do not support local snapshots or change listeners'
+        );
+      this.remote = new HarmonyRemote(this.options.libSQLUrl, this.options.libSQLAuthToken ?? '');
+      return;
+    }
     this.initSync();
   }
   closeSync() {
@@ -74,6 +96,7 @@ class NativeDatabase {
     this.entry = undefined;
   }
   async closeAsync() {
+    if (this.remote) return this.remote.close();
     this.closeSync();
   }
   changes() {
@@ -90,12 +113,16 @@ class NativeDatabase {
     }
   }
   async execAsync(sql: string) {
+    if (this.remote) return this.remote.exec(sql);
     this.execSync(sql);
   }
   isInTransactionSync() {
     return call<boolean>('transaction', this.handle);
   }
   async isInTransactionAsync() {
+    if (this.remote) {
+      return this.remote.transactionState();
+    }
     return this.isInTransactionSync();
   }
   serializeSync(name: string) {
@@ -110,6 +137,11 @@ class NativeDatabase {
     return stmt;
   }
   async prepareAsync(stmt: NativeStatement, sql: string) {
+    if (this.remote) {
+      stmt.remote = new RemoteStatement(this.remote, sql, await this.remote.describe(sql));
+      stmt.database = this;
+      return stmt;
+    }
     return this.prepareSync(stmt, sql);
   }
   createSessionSync(session: NativeSession, name: string) {
@@ -128,6 +160,7 @@ class NativeDatabase {
 }
 
 class NativeStatement {
+  remote?: RemoteStatement;
   handle?: Handle;
   database?: NativeDatabase;
   runSync(
@@ -153,12 +186,14 @@ class NativeStatement {
     }
   }
   async runAsync(...args: Parameters<NativeStatement['runSync']>) {
+    if (this.remote) return this.remote.run(args[1], args[2], args[3]);
     return this.runSync(...args);
   }
   stepSync(db: NativeDatabase) {
     return call<SQLiteColumnValues | null>('next', db.handle, this.handle);
   }
   async stepAsync(db: NativeDatabase) {
+    if (this.remote) return this.remote.next();
     return this.stepSync(db);
   }
   getAllSync(db: NativeDatabase) {
@@ -168,18 +203,26 @@ class NativeStatement {
     return rows;
   }
   async getAllAsync(db: NativeDatabase) {
+    if (this.remote) {
+      const rows: SQLiteColumnValues[] = [];
+      let row;
+      while ((row = this.remote.next()) !== null) rows.push(row);
+      return rows;
+    }
     return this.getAllSync(db);
   }
   getColumnNamesSync() {
     return call<string[]>('columns', this.database!.handle, this.handle);
   }
   async getColumnNamesAsync() {
+    if (this.remote) return this.remote.names();
     return this.getColumnNamesSync();
   }
   resetSync(db: NativeDatabase) {
     call('reset', db.handle, this.handle);
   }
   async resetAsync(db: NativeDatabase) {
+    if (this.remote) return this.remote.reset();
     this.resetSync(db);
   }
   finalizeSync(db: NativeDatabase) {
@@ -187,6 +230,7 @@ class NativeStatement {
     this.handle = undefined;
   }
   async finalizeAsync(db: NativeDatabase) {
+    if (this.remote) return this.remote.finalize();
     this.finalizeSync(db);
   }
 }

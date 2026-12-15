@@ -2,6 +2,7 @@ import { BackgroundFetchResult } from 'expo-background-fetch';
 import { BackgroundTaskResult } from 'expo-background-task';
 import { GeofencingEventType, type LocationObject } from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { requireNativeModule } from 'expo-modules-core';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
@@ -81,3 +82,69 @@ TaskManager.defineTask<{ eventType: GeofencingEventType; region: { identifier?: 
     record('fence', body, data?.region?.identifier === regionId ? transition : '围栏标识不符');
   }
 );
+
+// Dedicated registration probes never touch the long-lived tasks used by manual tests.
+export const registrationProbes = {
+  worker: 'expo-example.probe.worker.v1',
+  fetch: 'expo-example.probe.fetch.v1',
+} as const;
+const completed = new Map<string, TaskManager.TaskManagerTaskBodyExecutionInfo>();
+TaskManager.defineTask(registrationProbes.worker, async ({ executionInfo }) => {
+  completed.set(executionInfo.taskName, executionInfo);
+  return BackgroundTaskResult.Success;
+});
+TaskManager.defineTask(registrationProbes.fetch, async ({ executionInfo }) => {
+  completed.set(executionInfo.taskName, executionInfo);
+  return BackgroundFetchResult.NoData;
+});
+
+export async function checkRegistration(kind: keyof typeof registrationProbes) {
+  const name = registrationProbes[kind];
+  const api =
+    kind === 'worker' ? require('expo-background-task') : require('expo-background-fetch');
+  if (!TaskManager.isTaskDefined(name)) throw new Error('测试任务未在入口定义');
+  if (await TaskManager.isTaskRegisteredAsync(name)) {
+    await api.unregisterTaskAsync(name);
+  }
+  const minimumInterval = kind === 'worker' ? 120 : 7200;
+  try {
+    let rejected = false;
+    try {
+      await api.registerTaskAsync(name, { minimumInterval: -1 });
+    } catch {
+      rejected = true;
+    }
+    if (!rejected || (await TaskManager.isTaskRegisteredAsync(name)))
+      throw new Error('无效间隔没有被拒绝');
+    await api.registerTaskAsync(name, { minimumInterval });
+    await api.registerTaskAsync(name, { minimumInterval });
+    const matching = (await TaskManager.getRegisteredTasksAsync()).filter(
+      (task) => task.taskName === name
+    );
+    const config = await TaskManager.getTaskOptionsAsync<{ minimumInterval: number }>(name);
+    if (
+      matching.length !== 1 ||
+      config?.minimumInterval !== minimumInterval ||
+      matching[0]?.taskType !== (kind === 'worker' ? 'expo-background-task' : 'backgroundFetch')
+    )
+      throw new Error('重复注册产生了错误配置');
+    const probe = requireNativeModule<{
+      deliverTestWork(id: number, name: string): Promise<string>;
+      isWorkPending(eventId: string): boolean;
+    }>('ExpoExampleContracts');
+    const id = (matching[0] as TaskManager.TaskManagerTask & { workId: number }).workId;
+    completed.delete(name);
+    const eventId = await probe.deliverTestWork(id, name);
+    const until = Date.now() + 3500;
+    while (probe.isWorkPending(eventId) && Date.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    const info = completed.get(name);
+    if (info?.eventId !== eventId || info.appState !== 'active' || probe.isWorkPending(eventId))
+      throw new Error('未收到匹配的前台任务投递与完成回执');
+  } finally {
+    completed.delete(name);
+    if (await TaskManager.isTaskRegisteredAsync(name)) await api.unregisterTaskAsync(name);
+  }
+  if (await TaskManager.isTaskRegisteredAsync(name)) throw new Error('测试任务未清理');
+  return '非法间隔、重复注册、前台事件、回执和注销通过。由测试扩展投递，未等待系统周期唤醒。';
+}

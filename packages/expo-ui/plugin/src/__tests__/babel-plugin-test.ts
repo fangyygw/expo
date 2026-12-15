@@ -17,7 +17,7 @@ function transform(input: string, platform?: 'ios' | 'android' | 'web' | 'harmon
 describe('expo-ui babel plugin', () => {
   it('uses the HarmonyOS symbol from the standalone package and strips Android imports', () => {
     const output = transform(
-      `import { Icon } from '@expo-rnoh/expo-ui';
+      `import { Icon } from '@expo-rnoh/ui';
        const image = Icon.select({ ios: 'heart.fill', android: import('icon.xml'), harmony: 'heart_fill' });`,
       'harmony'
     );

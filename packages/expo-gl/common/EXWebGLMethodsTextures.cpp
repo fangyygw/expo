@@ -13,7 +13,11 @@ NATIVE_METHOD(bindTexture) {
   CTX();
   auto target = ARG(0, GLenum);
   auto texture = ARG(1, EXWebGLClass);
-  ctx->addToNextBatch([=] { glBindTexture(target, ctx->lookupObject(texture)); });
+  ctx->addToNextBatch([=] {
+    const GLuint name = ctx->lookupObject(texture);
+    glBindTexture(target, name);
+    if (name != 0) ctx->textureHandles[name] = texture;
+  });
   return nullptr;
 }
 
@@ -36,7 +40,9 @@ NATIVE_METHOD(createTexture) {
 
 NATIVE_METHOD(deleteTexture) {
   CTX();
-  return exglDeleteObject(ctx, ARG(0, EXWebGLClass), glDeleteTextures);
+  auto texture = ARG(0, EXWebGLClass);
+  ctx->addToNextBatch([=] { ctx->textureHandles.erase(ctx->lookupObject(texture)); });
+  return exglDeleteObject(ctx, texture, glDeleteTextures);
 }
 
 SIMPLE_NATIVE_METHOD(generateMipmap, glGenerateMipmap) // target

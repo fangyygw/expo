@@ -17,6 +17,12 @@
   "harmony": {
     "modules": [
       "ImageModule"
-    ]
+    ],
+    "sources": [
+      "AnimationSurface"
+    ],
+    "views": {
+      "ExpoImage_Animation": "AnimationSurface"
+    }
   }
 }

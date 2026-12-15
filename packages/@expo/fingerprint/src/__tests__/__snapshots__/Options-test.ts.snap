@@ -12,6 +12,7 @@ exports[`normalizeOptionsAsync should return the default options if no options a
   "sourceSkips": 512,
   "useCNGForPlatforms": {
     "android": false,
+    "harmony": false,
     "ios": false,
   },
 }

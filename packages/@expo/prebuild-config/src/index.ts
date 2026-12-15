@@ -1,2 +1,2 @@
-export { getPrebuildConfigAsync } from './getPrebuildConfig';
+export { getPrebuildConfigAsync, compileHarmonyModsAsync } from './getPrebuildConfig';
 export * from './plugins/withDefaultPlugins';

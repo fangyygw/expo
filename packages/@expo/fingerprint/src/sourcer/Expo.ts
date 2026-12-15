@@ -6,7 +6,7 @@ import type { Props as SplashProps } from 'expo-splash-screen/plugin';
 import path from 'path';
 import semver from 'semver';
 
-import { resolveExpoAutolinkingCliPath } from '../ExpoResolver';
+import { resolveExpoAutolinkingCliPath, resolveExpoAutolinkingPackageRoot } from '../ExpoResolver';
 import { SourceSkips } from './SourceSkips';
 import {
   getFileBasedHashSourceAsync,
@@ -38,6 +38,7 @@ export async function getExpoConfigSourcesAsync(
   // external files in config
   const isAndroid = options.platforms.includes('android');
   const isIos = options.platforms.includes('ios');
+  const isHarmony = options.platforms.includes('harmony');
   const splashScreenPluginProps = getConfigPluginProps<SplashProps>(
     expoConfig,
     'expo-splash-screen'
@@ -50,6 +51,8 @@ export async function getExpoConfigSourcesAsync(
   }>(expoConfig, 'expo-font');
 
   const externalFiles = [
+    ...(isHarmony ? (expoConfig.experiments?.inlineModules?.watchedDirectories ?? []) : []),
+    isHarmony ? expoConfig.harmony?.icon : undefined,
     // expo-font files
     ...(fontPluginProps?.fonts ?? []),
     ...(isIos ? (fontPluginProps?.ios?.fonts ?? []) : []),
@@ -433,4 +436,52 @@ export function getConfigPluginProps<Props>(config: ExpoConfig, pluginName: stri
     return (plugin[1] ?? null) as Props;
   }
   return null;
+}
+
+export async function getHarmonySourcesAsync(
+  projectRoot: string,
+  options: NormalizedOptions
+): Promise<HashSource[]> {
+  if (!options.platforms.includes('harmony')) return [];
+  const sources: HashSource[] = [];
+  const host = await getFileBasedHashSourceAsync(projectRoot, 'harmony', 'bareNativeDir');
+  if (host) sources.push(host);
+  if (!resolveExpoAutolinkingPackageRoot(projectRoot)) return sources;
+
+  const { stdout } = await spawnAsync(
+    process.execPath,
+    [resolveExpoAutolinkingCliPath(projectRoot), 'resolve', '--platform', 'harmony', '--json'],
+    { cwd: projectRoot, env: getOriginalEnv() }
+  );
+  const root = await maybeGetRealPathAsync(projectRoot);
+  const modules: { packageName: string; harPath: string; sourceDir?: string }[] =
+    JSON.parse(stdout).modules;
+  const metadata = [];
+  for (const { harPath, sourceDir, ...info } of modules.sort((a, b) =>
+    a.packageName.localeCompare(b.packageName)
+  )) {
+    // Source checkouts include the library project. Published packages contain only the HAR.
+    const native = path.dirname(harPath);
+    const library = await getFileBasedHashSourceAsync(
+      root,
+      path.relative(root, path.join(native, 'library')),
+      'expoAutolinkingHarmony'
+    );
+    const archive = await getFileBasedHashSourceAsync(
+      root,
+      path.relative(root, harPath),
+      'expoAutolinkingHarmony'
+    );
+    if (library) sources.push(library);
+    if (archive) sources.push(archive);
+    if (!library && !archive) throw new Error('Missing HarmonyOS library for ' + info.packageName);
+    metadata.push(info);
+  }
+  sources.push({
+    type: 'contents',
+    id: 'expoAutolinkingConfig:harmony',
+    contents: stringifyJsonSorted(metadata),
+    reasons: ['expoAutolinkingHarmony'],
+  });
+  return sources;
 }

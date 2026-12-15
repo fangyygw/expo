@@ -55,6 +55,9 @@ export default class CameraView extends Component<CameraViewProps> {
     };
     static defaultProps: CameraViewProps;
     _cameraRef: import("react").RefObject<CameraViewRef | null>;
+    private harmonyCameraTag?;
+    componentDidMount(): void;
+    componentWillUnmount(): void;
     _lastEvents: {
         [eventName: string]: string;
     };

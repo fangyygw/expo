@@ -5,7 +5,7 @@ import * as Orientation from 'expo-screen-orientation';
 
 const { OrientationLock } = Orientation;
 
-async function verify() {
+export async function verify() {
   const previous = await Orientation.getOrientationLockAsync();
   try {
     for (const lock of [OrientationLock.PORTRAIT_UP, OrientationLock.LANDSCAPE_LEFT]) {

@@ -1,5 +1,5 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { UnavailabilityError, requireNativeViewManager, CodedError, } from 'expo-modules-core';
+import { UnavailabilityError, requireNativeViewManager, CodedError } from 'expo-modules-core';
 import * as React from 'react';
 import { Platform, View, findNodeHandle } from 'react-native';
 import GLNativeModule from './GLBindings';
@@ -9,7 +9,7 @@ const NativeView = requireNativeViewManager('ExpoGL');
 const workletContextManager = createWorkletContextManager();
 export function getWorkletContext(contextId) {
     'worklet';
-    return workletContextManager.getContext(contextId);
+    return global.__EXGLContexts?.[String(contextId)];
 }
 // @needsAudit
 /**
@@ -81,7 +81,7 @@ export class GLView extends React.Component {
     };
     _onSurfaceCreate = ({ nativeEvent }) => {
         const exglCtxId = nativeEvent.exglCtxId ??
-            GLNativeModule.createSurface(nativeEvent.surfaceId);
+            GLNativeModule.createSurface(nativeEvent.surfaceId, this.props.enableExperimentalWorkletSupport);
         const gl = getGl(exglCtxId);
         this.exglCtxId = exglCtxId;
         if (this.props.onContextCreate) {
@@ -118,6 +118,9 @@ export class GLView extends React.Component {
     async destroyObjectAsync(glObject) {
         if (!GLNativeModule.destroyObjectAsync) {
             throw new UnavailabilityError('expo-gl', 'destroyObjectAsync');
+        }
+        if (String(Platform.OS) === 'harmony') {
+            return GLNativeModule.destroyObjectAsync(glObject.id, this.exglCtxId);
         }
         return await GLNativeModule.destroyObjectAsync(glObject.id);
     }

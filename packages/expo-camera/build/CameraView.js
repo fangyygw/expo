@@ -1,6 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { Platform, UnavailabilityError } from 'expo-modules-core';
 import { Component, createRef } from 'react';
+import { findNodeHandle } from 'react-native';
 import ExpoCamera from './ExpoCamera';
 import CameraManager from './ExpoCameraManager';
 import { ConversionTables, ensureNativeProps } from './utils/props';
@@ -117,6 +118,28 @@ export default class CameraView extends Component {
         flash: 'off',
     };
     _cameraRef = createRef();
+    harmonyCameraTag;
+    componentDidMount() {
+        if (String(Platform.OS) !== 'harmony')
+            return;
+        const tag = findNodeHandle(this);
+        if (tag == null)
+            return;
+        this.harmonyCameraTag = tag;
+        const registry = globalThis;
+        const readers = (registry.__expoCameraReaders ??= new Map());
+        readers.set(tag, async () => {
+            const ref = this._cameraRef.current;
+            if (!ref)
+                throw new Error('Camera view is no longer mounted');
+            return ref.readTextureFrame();
+        });
+    }
+    componentWillUnmount() {
+        if (this.harmonyCameraTag != null) {
+            globalThis.__expoCameraReaders?.delete(this.harmonyCameraTag);
+        }
+    }
     _lastEvents = {};
     _lastEventsTimes = {};
     async takePictureAsync(options) {

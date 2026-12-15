@@ -10,7 +10,7 @@ export async function runLegacyCLIAsync(args: string[]) {
 
   if (projectRoot == null || (args.length !== 1 && args.length !== 2 && args.length !== 3)) {
     console.log(
-      `Usage: npx @expo/fingerprint <projectRoot> [fingerprintFile1ToDiff] [fingerprintFile2ToDiff]`
+      `Usage: npx @expo-rnoh/fingerprint <projectRoot> [fingerprintFile1ToDiff] [fingerprintFile2ToDiff]`
     );
     process.exit(1);
   }

@@ -27,10 +27,19 @@ export const updateBundledNativeModulesFile = new Task<TaskArgs>(
 
     logger.info(`\n✏️  Updating ${magenta.bold('bundledNativeModules.json')} file...`);
 
+    const { revisionAlias } = require(path.join(EXPO_DIR, 'tools/harmony/bundled-versions.cjs'));
     for (const { pkg, state } of parcels) {
-      const currentRange = bundledNativeModules[pkg.packageName];
+      const alias = Object.keys(bundledNativeModules).find((key) =>
+        bundledNativeModules[key].startsWith('npm:' + pkg.packageName + '@')
+      );
+      const name = alias ?? pkg.packageName;
+      const currentRange = bundledNativeModules[name];
       const rangePrefix = options.canary ? '' : '~';
-      const newRange = rangePrefix + state.releaseVersion;
+      const newRange = alias
+        ? options.canary
+          ? 'npm:' + pkg.packageName + '@' + state.releaseVersion
+          : revisionAlias(pkg.packageName, state.releaseVersion)
+        : rangePrefix + state.releaseVersion;
 
       if (!currentRange) {
         logger.log('  ', green(pkg.packageName), gray('is not defined.'));
@@ -43,7 +52,7 @@ export const updateBundledNativeModulesFile = new Task<TaskArgs>(
         `${cyan.bold(currentRange)} -> ${cyan.bold(newRange)}`
       );
 
-      bundledNativeModules[pkg.packageName] = newRange;
+      bundledNativeModules[name] = newRange;
     }
 
     await JsonFile.writeAsync(bundledNativeModulesPath, bundledNativeModules);

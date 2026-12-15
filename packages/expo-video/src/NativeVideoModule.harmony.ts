@@ -1,12 +1,14 @@
 import { SharedRef, requireNativeModule, requireOptionalNativeModule } from 'expo-modules-core';
 import { HarmonyPlayer, type PlayerSource } from 'expo-modules-core/src/HarmonyPlayer';
+import type { VideoThumbnailOptions } from './VideoPlayer.types';
+
 interface Frame {
   id: number;
   width: number;
   height: number;
 }
 const api = requireNativeModule<{
-  thumbnail(uri: string, ms: number): Promise<Frame>;
+  thumbnail(uri: string, ms: number, options: VideoThumbnailOptions): Promise<Frame>;
   isPictureInPictureSupported(): boolean;
   getCurrentVideoCacheSize(): number;
   clearVideoCacheAsync(): Promise<void>;
@@ -57,7 +59,11 @@ class VideoPlayer extends HarmonyPlayer {
     this.keepScreenOnWhilePlaying = false;
     super.release();
   }
-  async generateThumbnailsAsync(times: number | number[]) {
+  async generateThumbnailsAsync(times: number | number[], options?: VideoThumbnailOptions) {
+    for (const size of [options?.maxWidth, options?.maxHeight]) {
+      if (size != null && (!Number.isSafeInteger(size) || size < 1))
+        throw new RangeError('Thumbnail dimensions must be positive integers');
+    }
     const uri = this.source?.uri;
     if (!uri) throw new Error('Missing source');
     const frames: VideoThumbnail[] = [];
@@ -65,7 +71,9 @@ class VideoPlayer extends HarmonyPlayer {
       for (const time of Array.isArray(times) ? times : [times]) {
         if (!Number.isFinite(time) || time < 0)
           throw new RangeError('Thumbnail time must be a non-negative number');
-        frames.push(new VideoThumbnail(await api.thumbnail(uri, Math.round(time * 1000)), time));
+        frames.push(
+          new VideoThumbnail(await api.thumbnail(uri, Math.round(time * 1000), options ?? {}), time)
+        );
       }
     } catch (error) {
       for (const frame of frames) frame.release();

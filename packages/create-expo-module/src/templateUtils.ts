@@ -228,30 +228,16 @@ async function getTemplateVersion(isLocal: boolean) {
 export async function downloadPackageAsync(targetDir: string, isLocal = false): Promise<string> {
   return await newStep('Downloading module template from npm', async (step) => {
     const templateVersion = await getTemplateVersion(isLocal);
-    const packageName = 'expo-module-template';
-    const tmpDir = path.join(os.tmpdir(), '.create-expo-module');
-
-    await fs.promises.mkdir(tmpDir, { recursive: true });
-
-    let filename: string;
+    const packageName = require('../package.json').harmony.template;
+    if (packageName !== '@expo-rnoh/expo-module-template')
+      throw new Error('Invalid Harmony module template');
+    const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'create-expo-module-oh-'));
     try {
-      filename = await npmPackAsync(`${packageName}@${templateVersion}`, tmpDir);
-    } catch {
-      console.log();
-      console.warn(
-        chalk.yellow(
-          "Couldn't download the versioned template from npm, falling back to the latest version."
-        )
-      );
-      filename = await npmPackAsync(`${packageName}@latest`, tmpDir);
+      const filename = await npmPackAsync(`${packageName}@${templateVersion}`, tmpDir);
+      await extractLocalTarball({ filePath: path.join(tmpDir, filename), dir: targetDir });
+    } finally {
+      await fs.promises.rm(tmpDir, { recursive: true, force: true });
     }
-
-    await extractLocalTarball({
-      filePath: path.join(tmpDir, filename),
-      dir: targetDir,
-    });
-
-    await fs.promises.rm(tmpDir, { recursive: true, force: true });
 
     step.succeed('Downloaded module template from npm registry.');
 

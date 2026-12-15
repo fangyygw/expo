@@ -8,6 +8,25 @@ const { test } = require('node:test');
 
 const root = path.resolve(__dirname, '../..');
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+test('the RNOH adapters retain separate matching JS runtimes without changing Android and iOS peers', () => {
+  const { readPackage } = require('../../template-files/harmony-app/pnpmfile.cjs').hooks;
+  for (const [name, version] of [
+    ['react-native-worklets', '0.7.1'],
+    ['react-native-reanimated', '4.2.1'],
+  ]) {
+    const adapter = {
+      name: '@react-native-ohos/' + name,
+      dependencies: { [name]: version },
+      peerDependencies: { [name]: version },
+    };
+    const other = { ...structuredClone(adapter), name: 'other' };
+    assert.deepEqual(readPackage(structuredClone(other)), other);
+    const pkg = readPackage(adapter);
+    assert.equal(pkg.peerDependencies[name], undefined);
+    assert.equal(pkg.dependencies[name], version);
+    assert.equal(pkg.dependencies['react-native-worklets'], '0.7.1');
+  }
+});
 const templates = {
   default: ['src/app/_layout.tsx', 'src/app/index.tsx'],
   tabs: ['app/_layout.tsx', 'app/(tabs)/index.tsx'],
@@ -113,6 +132,15 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
       assert.equal(manifest.version, upstream.version);
       assert.equal(manifest.main, upstream.main);
       assert.equal(manifest.scripts['prebuild:harmony'], 'expo prebuild --platform harmony');
+      for (const dir of [stage, snapshot]) {
+        assert.deepEqual(readJson(path.join(dir, 'app.json')).expo.platforms, [
+          'android',
+          'ios',
+          'harmony',
+        ]);
+        for (const platform of ['android', 'ios', 'harmony'])
+          assert.equal(manifest.scripts[platform], 'expo run:' + platform);
+      }
       assert.deepEqual(readJson(path.join(snapshot, 'template.json')), manifest);
       for (const file of fs.readdirSync(app, { recursive: true })) {
         if (!/\.(js|ts|tsx)$/.test(file)) continue;
@@ -129,7 +157,7 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
   }
 });
 
-test('the publication task stages only the requested Harmony app and checks its release version', async () => {
+test('the publication task includes all three bare projects and checks the release version', async () => {
   const { withTemplateForPublish } = require('./templates.cjs');
   const pkg = readJson(path.join(root, 'templates/expo-template-bare-minimum/package.json'));
   let staged;
@@ -140,7 +168,19 @@ test('the publication task stages only the requested Harmony app and checks its 
     assert.equal(metadata.version, pkg.version);
     assert.ok(metadata.dependencies.expo.startsWith('npm:@expo-rnoh/expo@'));
     assert.ok(fs.existsSync(path.join(dir, 'harmony/entry/src/main/module.json5')));
-    for (const name of ['ios', 'android', 'harmony-app']) {
+    for (const file of [
+      'ios/Podfile',
+      'ios/.xcode.env',
+      'android/gradlew',
+      'android/settings.gradle',
+    ])
+      assert.ok(fs.existsSync(path.join(dir, file)));
+    for (const name of [
+      'harmony-app',
+      'android/app/debug.keystore',
+      'ios/Pods',
+      'android/.gradle',
+    ]) {
       assert.ok(!fs.existsSync(path.join(dir, name)));
     }
   });

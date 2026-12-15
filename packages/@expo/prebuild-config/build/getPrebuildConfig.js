@@ -1,10 +1,18 @@
 "use strict";
 
 exports.__esModule = true;
+exports.compileHarmonyModsAsync = compileHarmonyModsAsync;
 exports.getPrebuildConfigAsync = getPrebuildConfigAsync;
 function _config() {
   const data = require("@expo/config");
   _config = function () {
+    return data;
+  };
+  return data;
+}
+function _configPlugins() {
+  const data = require("@expo/config-plugins");
+  _configPlugins = function () {
     return data;
   };
   return data;
@@ -30,6 +38,18 @@ async function getPrebuildConfigAsync(projectRoot, props) {
     autolinkedModules
   });
 }
+async function compileHarmonyModsAsync(projectRoot, harmonyProjectRoot) {
+  const {
+    exp
+  } = await getPrebuildConfigAsync(projectRoot, {
+    platforms: ['harmony']
+  });
+  return (0, _configPlugins().compileModsAsync)(exp, {
+    projectRoot,
+    harmonyProjectRoot,
+    platforms: ['harmony']
+  });
+}
 function getPrebuildConfig(projectRoot, {
   platforms,
   bundleIdentifier,
@@ -49,6 +69,14 @@ function getPrebuildConfig(projectRoot, {
       config._internal = {};
     }
     config._internal.autolinkedModules = autolinkedModules;
+  }
+  if (platforms.includes('harmony')) {
+    const permissions = config.harmony?.permissions;
+    if (permissions?.length) config = (0, _configPlugins().withHarmonyPermissions)(config, permissions);
+    if (platforms.length === 1) return {
+      exp: config,
+      ...rest
+    };
   }
 
   // Add all built-in plugins first because they should take

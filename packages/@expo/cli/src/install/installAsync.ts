@@ -4,10 +4,12 @@ import chalk from 'chalk';
 
 import { applyPluginsAsync } from './applyPlugins';
 import { checkPackagesAsync } from './checkPackages';
+import { applyHarmonyUpdatesAsync, resolveHarmonyInstallAsync } from './harmonyUpdates';
 import { installExpoPackageAsync } from './installExpoPackage';
 import type { Options } from './resolveOptions';
 import * as Log from '../log';
 import { checkPackagesCompatibility } from './utils/checkPackagesCompatibility';
+import { getHarmonyScope } from '../start/doctor/dependencies/harmonyVersions';
 import { getVersionedPackagesAsync } from '../start/doctor/dependencies/getVersionedPackages';
 import { env } from '../utils/env';
 import { CommandError } from '../utils/errors';
@@ -68,7 +70,11 @@ export async function installAsync(
   }
 
   // note(simek): check out the packages compatibility with New Architecture against RND API
-  if (!env.EXPO_NO_DEPENDENCY_VALIDATION && !env.EXPO_NO_NEW_ARCH_COMPAT_CHECK) {
+  if (
+    !env.EXPO_NO_DEPENDENCY_VALIDATION &&
+    !env.EXPO_NO_NEW_ARCH_COMPAT_CHECK &&
+    !getHarmonyScope(projectRoot)
+  ) {
     await checkPackagesCompatibility(otherPackages);
   }
 
@@ -122,6 +128,18 @@ export async function installPackagesAsync(
 ): Promise<void> {
   // Read the project Expo config without plugins.
   const pkg = getPackageJson(projectRoot);
+
+  const revisions = await resolveHarmonyInstallAsync(projectRoot, pkg, sdkVersion, packages, !!dev);
+  if (revisions.length) {
+    const names = revisions.map((dep) => dep.packageName);
+    Log.log('Installing SDK revisions: ' + names.join(', '));
+    await applyHarmonyUpdatesAsync(projectRoot, packageManager, revisions, packageManagerArguments);
+    await applyPluginsAsync(projectRoot, names);
+    packages = packages.filter(
+      (input) => !names.some((name) => input === name || input.startsWith(name + '@'))
+    );
+    if (!packages.length) return;
+  }
 
   //assertNotInstallingExcludedPackages(projectRoot, packages, pkg);
 

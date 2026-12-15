@@ -44,6 +44,11 @@ export declare function resolveConfigValue<K extends keyof SharedBuildConfigFiel
  * Interface representing base build properties configuration.
  */
 export interface PluginConfigType extends SharedBuildConfigFields {
+    /** SDK versions for the HarmonyOS build profile, e.g. 6.0.1(21). */
+    harmony?: {
+        compatibleSdkVersion?: string;
+        targetSdkVersion?: string;
+    };
     /**
      * Interface representing available configuration for Android native build properties.
      * @platform android

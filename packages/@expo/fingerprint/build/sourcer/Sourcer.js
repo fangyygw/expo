@@ -34,6 +34,7 @@ async function getHashSourcesAsync(projectRoot, options) {
         // bare managed files
         (0, Profile_1.profile)(options, Bare_1.getGitIgnoreSourcesAsync)(projectRoot, options),
         (0, Profile_1.profile)(options, Bare_1.getPackageJsonScriptSourcesAsync)(projectRoot, options),
+        (0, Profile_1.profile)(options, Expo_1.getHarmonySourcesAsync)(projectRoot, options),
         // bare native files
         (0, Profile_1.profile)(options, Bare_1.getBareAndroidSourcesAsync)(projectRoot, options),
         (0, Profile_1.profile)(options, Bare_1.getBareIosSourcesAsync)(projectRoot, options),

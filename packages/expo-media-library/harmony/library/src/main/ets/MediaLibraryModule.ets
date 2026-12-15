@@ -1,4 +1,6 @@
 import { photoAccessHelper as photos } from '@kit.MediaLibraryKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { image } from '@kit.ImageKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { dataSharePredicates } from '@kit.ArkData';
 import { ExpoModule, ExpoModuleContext, ExpoError } from '@expo-rnoh/expo-modules-core';
@@ -62,6 +64,45 @@ export class MediaLibraryModule extends ExpoModule {
         return (await result.getAllObjects()).map((item: photos.Album) => new AlbumRecord(item));
       } finally { result.close(); }
     });
+    this.methods.set('getAlbumAsync', async (args: Object[]) => {
+      const album = await this.album(args[0] as string, true);
+      return album ? new AlbumRecord(album) : null;
+    });
+    this.methods.set('addAssetsToAlbumAsync', (args: Object[]) =>
+      this.membership(args[0] as string[],args[1] as string,true));
+    this.methods.set('removeAssetsFromAlbumAsync', (args: Object[]) =>
+      this.membership(args[0] as string[],args[1] as string,false));
+    this.methods.set('setFavorite', async (args: Object[]) => {
+      if (deviceInfo.sdkApiVersion < 26) throw new ExpoError('ERR_MEDIA_FAVORITE_API','Changing favorites requires API 26');
+      const row = await this.photo(args[0] as string);
+      const request = new photos.MediaAssetChangeRequest(row);
+      request.setFavorite(args[1] as boolean);
+      await photos.getPhotoAccessHelper(context.ability).applyChanges(request);
+      this.sendEvent('mediaLibraryDidChange', true);
+      return null;
+    });
+    this.methods.set('getExif', async (args: Object[]) => {
+      const row = await this.photo(args[0] as string);
+      const output: Record<string,string> = {};
+      if (row.photoType !== photos.PhotoType.IMAGE) return output;
+      const input = await fs.open(row.uri, fs.OpenMode.READ_ONLY);
+      try {
+        const source = image.createImageSource(input.fd);
+        try {
+          const keys: image.PropertyKey[] = [image.PropertyKey.IMAGE_WIDTH, image.PropertyKey.IMAGE_LENGTH,
+            image.PropertyKey.MAKE, image.PropertyKey.MODEL, image.PropertyKey.ORIENTATION,
+            image.PropertyKey.DATE_TIME_ORIGINAL, image.PropertyKey.EXPOSURE_TIME, image.PropertyKey.F_NUMBER,
+            image.PropertyKey.ISO_SPEED_RATINGS, image.PropertyKey.GPS_LATITUDE, image.PropertyKey.GPS_LONGITUDE,
+            image.PropertyKey.GPS_LATITUDE_REF, image.PropertyKey.GPS_LONGITUDE_REF];
+          const values = await source.getImageProperties(keys);
+          keys.forEach((key: image.PropertyKey) => {
+            const value = values[key];
+            if (value !== null && value !== undefined) output[key] = value;
+          });
+          return output;
+        } finally { await source.release(); }
+      } finally { await fs.close(input); }
+    });
     this.methods.set('deleteAssetsAsync', async (args: Object[]) => {
       await photos.MediaAssetChangeRequest.deleteAssets(context.ability,args[0] as string[]);
       this.sendEvent('mediaLibraryDidChange',true);
@@ -85,6 +126,40 @@ export class MediaLibraryModule extends ExpoModule {
       this.sendEvent('mediaLibraryDidChange',result.photoUris);
       return null;
     });
+  }
+
+  private async album(value: string, byTitle: boolean): Promise<photos.Album | undefined> {
+    const helper = photos.getPhotoAccessHelper(this.context.ability);
+    const result = await helper.getAlbums(photos.AlbumType.USER,photos.AlbumSubtype.USER_GENERIC);
+    try {
+      return (await result.getAllObjects()).find((row: photos.Album) =>
+        (byTitle ? row.albumName : row.albumUri) === value);
+    } finally { result.close(); }
+  }
+
+  private async photo(uri: string): Promise<photos.PhotoAsset> {
+    const predicates = new dataSharePredicates.DataSharePredicates();
+    predicates.equalTo(photos.PhotoKeys.URI,uri);
+    const query: photos.FetchOptions = {fetchColumns:[], predicates:predicates};
+    const result = await photos.getPhotoAccessHelper(this.context.ability).getAssets(query);
+    try {
+      if (result.getCount() !== 1) throw new ExpoError('ERR_ASSET_NOT_FOUND','Expected one accessible media asset');
+      return await result.getFirstObject();
+    } finally { result.close(); }
+  }
+
+  private async membership(ids: string[], id: string, add: boolean): Promise<boolean> {
+    const album = await this.album(id, false);
+    if (!album) throw new ExpoError('ERR_ALBUM_NOT_FOUND','Unknown album');
+    const rows: photos.PhotoAsset[] = [];
+    for (const uri of Array.from(new Set<string>(ids))) rows.push(await this.photo(uri));
+    if (!rows.length) return true;
+    const request = new photos.MediaAlbumChangeRequest(album);
+    if (add) request.addAssets(rows);
+    else request.removeAssets(rows);
+    await photos.getPhotoAccessHelper(this.context.ability).applyChanges(request);
+    this.sendEvent('mediaLibraryDidChange', true);
+    return true;
   }
 
   private async save(uri: string): Promise<string> {
@@ -113,6 +188,10 @@ export class MediaLibraryModule extends ExpoModule {
     const helper = photos.getPhotoAccessHelper(this.context.ability);
     const predicates = new dataSharePredicates.DataSharePredicates();
     if (uri) predicates.equalTo(photos.PhotoKeys.URI,uri);
+    if ((options?.after !== undefined && (!Number.isSafeInteger(Number(options.after)) || Number(options.after) < 0)) ||
+      (options?.first !== undefined && (!Number.isSafeInteger(options.first) || options.first < 1))) {
+      throw new ExpoError('ERR_MEDIA_PAGE','Invalid media page');
+    }
     if (options?.mediaType?.length === 1 && options.mediaType[0] !== 'all') {
       predicates.equalTo(photos.PhotoKeys.PHOTO_TYPE,options.mediaType[0] === 'video' ? photos.PhotoType.VIDEO : photos.PhotoType.IMAGE);
     }

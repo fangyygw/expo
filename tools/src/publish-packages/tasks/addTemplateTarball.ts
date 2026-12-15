@@ -1,12 +1,10 @@
-import fs from 'fs';
 import path from 'path';
 
-import { TEMPLATES_DIR } from '../../Constants';
-import { packToTarballAsync } from '../../Npm';
+import { selectPackagesToPublish } from './selectPackagesToPublish';
+import { EXPO_DIR } from '../../Constants';
 import { Task } from '../../TasksRunner';
 import { runWithSpinner } from '../../Utils';
 import { Parcel, TaskArgs } from '../types';
-import { selectPackagesToPublish } from './selectPackagesToPublish';
 
 /**
  * Add template tarball to Expo package.
@@ -17,7 +15,7 @@ export const addTemplateTarball = new Task<TaskArgs>(
     dependsOn: [selectPackagesToPublish],
   },
   async (parcels: Parcel[]) => {
-    const expoPackage = parcels.find((parcel) => parcel.pkg.packageName === 'expo');
+    const expoPackage = parcels.find((parcel) => parcel.pkg.packageName === '@expo-rnoh/expo');
 
     if (!expoPackage) {
       return;
@@ -26,12 +24,11 @@ export const addTemplateTarball = new Task<TaskArgs>(
     return await runWithSpinner(
       'Copying template tarball to Expo package',
       async () => {
-        const templatePath = path.join(TEMPLATES_DIR, 'expo-template-bare-minimum');
-        const templateTarball = await packToTarballAsync(templatePath);
-
-        const tarballDestinationPath = path.join(expoPackage.pkg.path, 'template.tgz');
-        await fs.promises.rm(tarballDestinationPath, { force: true });
-        await fs.promises.copyFile(templateTarball.filePath, tarballDestinationPath);
+        // Use the same bare projects as the initializer, including the SDK's dependency aliases.
+        const { writePrebuildTemplate } = require(
+          path.join(EXPO_DIR, 'tools/harmony/templates.cjs')
+        );
+        writePrebuildTemplate(expoPackage.pkg.path);
       },
       'Copied template tarball to Expo package'
     );

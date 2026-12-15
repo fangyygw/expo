@@ -2,9 +2,10 @@
 
 exports.__esModule = true;
 var _exportNames = {
-  getPrebuildConfigAsync: true
+  getPrebuildConfigAsync: true,
+  compileHarmonyModsAsync: true
 };
-exports.getPrebuildConfigAsync = void 0;
+exports.getPrebuildConfigAsync = exports.compileHarmonyModsAsync = void 0;
 function _getPrebuildConfig() {
   const data = require("./getPrebuildConfig");
   _getPrebuildConfig = function () {
@@ -13,6 +14,7 @@ function _getPrebuildConfig() {
   return data;
 }
 exports.getPrebuildConfigAsync = _getPrebuildConfig().getPrebuildConfigAsync;
+exports.compileHarmonyModsAsync = _getPrebuildConfig().compileHarmonyModsAsync;
 var _withDefaultPlugins = require("./plugins/withDefaultPlugins");
 Object.keys(_withDefaultPlugins).forEach(function (key) {
   if (key === "default" || key === "__esModule") return;

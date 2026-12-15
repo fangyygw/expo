@@ -114,6 +114,7 @@ export type Mod<Props = any> = ((
 };
 
 export interface ModConfig {
+  harmony?: import('./plugins/harmony-plugins').HarmonyMods;
   android?: {
     /**
      * Dangerously make a modification before any other platform mods have been run.

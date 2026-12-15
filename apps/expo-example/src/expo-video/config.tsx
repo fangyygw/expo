@@ -20,6 +20,7 @@ export const expoVideoSections: { id: string; title: string; data: Item[] }[] = 
     data: [
       { id: 'F-02-001', title: '播放、暂停和跳转', desc: '检查播放进度、绝对跳转和相对跳转。' },
       { id: 'F-02-002', title: '循环、结束与重播', desc: '检查循环回到片头、播放结束事件和重播。' },
+      { id: 'F-02-004', title: '媒体轨道与切源清理', desc: '核对音轨、字幕轨、轨道事件以及不存在的轨道 ID。' },
       { id: 'F-02-003', title: '静音、音量和倍速', desc: '观察播放属性变化，并验证非法音量保留旧值。' },
     ],
   },

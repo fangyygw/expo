@@ -4,7 +4,7 @@ import { ActionButton, Panel } from '../../ui';
 import { UnavailabilityError } from 'expo-modules-core';
 import * as ScreenCapture from 'expo-screen-capture';
 
-async function verify() {
+export async function verify() {
   if (String(Platform.OS) !== 'harmony') {
     throw new CaseConditionError(`当前平台为 ${Platform.OS}，请在 HarmonyOS 上执行。`);
   }

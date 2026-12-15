@@ -1,6 +1,6 @@
 {
-  "name": "@expo/pkcs12",
-  "version": "0.6.0",
+  "name": "@expo-rnoh/pkcs12",
+  "version": "0.6.0-oh.1",
   "description": "PKCS#12 Utilities for Node.js",
   "keywords": [
     "pkcs12"
@@ -34,9 +34,12 @@
   "devDependencies": {
     "@types/node": "^22.14.0",
     "@types/node-forge": "^1.0.0",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "alias": "@expo/pkcs12"
   }
 }

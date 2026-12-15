@@ -1,4 +1,4 @@
-import type { ConfigPlugin } from 'expo/config-plugins';
+import { withHarmonyBuildProfile, type ConfigPlugin } from 'expo/config-plugins';
 
 import {
   withAndroidBuildProperties,
@@ -23,6 +23,21 @@ import { validateConfig } from './pluginConfig';
 export const withBuildProperties: ConfigPlugin<PluginConfigType> = (config, props) => {
   const projectRoot = config._internal?.projectRoot;
   const pluginConfig = validateConfig(props || {}, projectRoot);
+
+  if (pluginConfig.harmony) {
+    const { compatibleSdkVersion, targetSdkVersion } = pluginConfig.harmony;
+    config = withHarmonyBuildProfile(config, (mod) => {
+      for (const product of mod.modResults.app.products) {
+        if (compatibleSdkVersion) product.compatibleSdkVersion = compatibleSdkVersion;
+        if (targetSdkVersion) product.targetSdkVersion = targetSdkVersion;
+        const api = (version: string) => Number(version?.match(/\((\d+)\)$/)?.[1]);
+        if (api(product.compatibleSdkVersion) > api(product.targetSdkVersion)) {
+          throw new Error('HarmonyOS compatibleSdkVersion exceeds targetSdkVersion');
+        }
+      }
+      return mod;
+    });
+  }
 
   config = withAndroidBuildProperties(config, pluginConfig);
 

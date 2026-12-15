@@ -881,7 +881,7 @@ program
   .arguments('[path]')
   .option(
     '-s, --source <source_dir>',
-    'Local path to the template. By default it downloads `expo-module-template` from NPM.'
+    'Local path to the template. Defaults to @expo-rnoh/expo-module-template.'
   )
   .option('--with-readme', 'Whether to include README.md file.', false)
   .option('--with-changelog', 'Whether to include CHANGELOG.md file.', false)
@@ -940,7 +940,7 @@ program
   )
   .option(
     '-s, --source <source_dir>',
-    'Local path to the template. By default it downloads `expo-module-template` from NPM.'
+    'Local path to the template. Defaults to @expo-rnoh/expo-module-template.'
   )
   .action(addPlatformSupport);
 

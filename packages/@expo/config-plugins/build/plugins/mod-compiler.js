@@ -27,6 +27,13 @@ function _createBaseMod() {
   };
   return data;
 }
+function _harmonyPlugins() {
+  const data = require("./harmony-plugins");
+  _harmonyPlugins = function () {
+    return data;
+  };
+  return data;
+}
 function _withAndroidBaseMods() {
   const data = require("./withAndroidBaseMods");
   _withAndroidBaseMods = function () {
@@ -62,12 +69,14 @@ function Warnings() {
   };
   return data;
 }
-function _interopRequireWildcard(e, t) { if ("function" == typeof WeakMap) var r = new WeakMap(), n = new WeakMap(); return (_interopRequireWildcard = function (e, t) { if (!t && e && e.__esModule) return e; var o, i, f = { __proto__: null, default: e }; if (null === e || "object" != typeof e && "function" != typeof e) return f; if (o = t ? n : r) { if (o.has(e)) return o.get(e); o.set(e, f); } for (const t in e) "default" !== t && {}.hasOwnProperty.call(e, t) && ((i = (o = Object.defineProperty) && Object.getOwnPropertyDescriptor(e, t)) && (i.get || i.set) ? o(f, t, i) : f[t] = e[t]); return f; })(e, t); }
+var cache;
+function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var r, c, a = Object.defineProperty, n = { __proto__: null, default: e }; if (Object(e) !== e) return n; if (cache || "function" != typeof WeakMap || (cache = new WeakMap()), cache) { if (cache.has(e)) return cache.get(e); cache.set(e, n); } for (c in e) "default" !== c && {}.hasOwnProperty.call(e, c) && ((r = a && Object.getOwnPropertyDescriptor(e, c)) && (r.get || r.set) ? a(n, c, r) : n[c] = e[c]); return n; }
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 const debug = (0, _debug().default)('expo:config-plugins:mod-compiler');
 function withDefaultBaseMods(config, props = {}) {
   config = (0, _withIosBaseMods().withIosBaseMods)(config, props);
   config = (0, _withAndroidBaseMods().withAndroidBaseMods)(config, props);
+  if (config.mods?.harmony) config = (0, _harmonyPlugins().withHarmonyBaseMods)(config, props);
   return config;
 }
 
@@ -89,6 +98,12 @@ function withIntrospectionBaseMods(config, props = {}) {
     skipEmptyMod: false,
     ...props
   });
+  if (config.mods?.harmony) {
+    config = (0, _harmonyPlugins().withHarmonyBaseMods)(config, {
+      saveToInternal: true,
+      ...props
+    });
+  }
   if (config.mods) {
     // Remove all mods that don't have an introspection base mod, for instance `dangerous` mods.
     for (const platform of Object.keys(config.mods)) {
@@ -159,6 +174,7 @@ async function evalModsAsync(config, {
   projectRoot,
   introspect,
   platforms,
+  harmonyProjectRoot,
   assertMissingModProviders,
   ignoreExistingNativeFiles = false
 }) {
@@ -177,7 +193,7 @@ async function evalModsAsync(config, {
         finalized: 1
       });
       debug(`run in order: ${entries.map(([name]) => name).join(', ')}`);
-      const platformProjectRoot = _path().default.join(projectRoot, platformName);
+      const platformProjectRoot = platformName === 'harmony' && harmonyProjectRoot ? harmonyProjectRoot : _path().default.join(projectRoot, platformName);
       const projectName = platformName === 'ios' ? (0, _Xcodeproj().getHackyProjectName)(projectRoot, config) : undefined;
       for (const [modName, mod] of entries) {
         const modRequest = {

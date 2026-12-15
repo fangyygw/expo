@@ -16,7 +16,29 @@ delete env.NODE_PATH;
 const run = (command, args) => execFileSync(command, args, { cwd: dir, env, stdio: 'inherit' });
 const write = (file, data) =>
   fs.writeFileSync(path.join(dir, file), JSON.stringify(data, null, 2) + '\n');
-const names = ['expo-modules-core', 'expo-battery'];
+const names = [
+  'expo-modules-core',
+  'expo-battery',
+  'expo-file-system',
+  'expo-font',
+  'expo-image-loader',
+  'expo-image',
+  'expo-video',
+  'expo-audio',
+  'expo-contacts',
+  'expo-calendar',
+  'expo-media-library',
+  'expo-sqlite',
+  'unimodules-app-loader',
+  'expo-task-manager',
+  'expo-location',
+  'expo-notifications',
+  'expo-json-utils',
+  'expo-manifests',
+  'expo-structured-headers',
+  'expo-updates-interface',
+  'expo-updates',
+];
 try {
   const deps = {};
   for (const name of names) {
@@ -37,7 +59,7 @@ try {
     private: true,
     dependencies: Object.fromEntries(names.map((name) => [name, manifest[name].alias])),
   });
-  const template = path.join(__dirname, 'library');
+  const template = path.resolve(__dirname, '../../packages/@expo/cli/src/run/harmony/library');
   for (const file of [
     'hvigor',
     'hvigorfile.ts',
@@ -74,9 +96,32 @@ try {
     path.join(dir, 'library/Index.ets'),
     `import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
 import { BatteryModule } from '@expo-rnoh/expo-battery';
+import { FileSystemModule } from '@expo-rnoh/expo-file-system';
+import { FontLoaderModule } from '@expo-rnoh/expo-font';
+import { ImageModule } from '@expo-rnoh/expo-image';
+import { VideoModule } from '@expo-rnoh/expo-video';
+import { AudioModule } from '@expo-rnoh/expo-audio';
+import { ContactsNextModule } from '@expo-rnoh/expo-contacts';
+import { CalendarNextModule } from '@expo-rnoh/expo-calendar';
+import { MediaLibraryNextModule } from '@expo-rnoh/expo-media-library';
+import { SQLiteModule } from '@expo-rnoh/expo-sqlite';
+import { TaskManagerModule } from '@expo-rnoh/expo-task-manager';
+import { LocationModule } from '@expo-rnoh/expo-location';
+import { NotificationScheduler } from '@expo-rnoh/expo-notifications';
+import { UpdatesModule } from '@expo-rnoh/expo-updates';
 
 export function createBattery(context: ExpoModuleContext): ExpoModule {
   return new BatteryModule(context);
+}
+
+export function createMediaModules(context: ExpoModuleContext): ExpoModule[] {
+  return [new FileSystemModule(context), new FontLoaderModule(context), new ImageModule(context),
+    new VideoModule(context), new AudioModule(context), new MediaLibraryNextModule(context)];
+}
+export function createSystemModules(context: ExpoModuleContext): ExpoModule[] {
+  return [new ContactsNextModule(context), new CalendarNextModule(context), new SQLiteModule(context),
+    new TaskManagerModule(context), new LocationModule(context), new NotificationScheduler(context),
+    new UpdatesModule(context)];
 }
 `
   );
@@ -96,7 +141,7 @@ export function createBattery(context: ExpoModuleContext): ExpoModule {
   assert.ok(
     fs.statSync(path.join(dir, 'library/build/default/outputs/default/library.har')).size > 0
   );
-  console.log('PASS isolated battery consumer');
+  console.log('PASS isolated release consumer using', names.length, 'packaged HARs');
 } finally {
   if (process.env.EXPO_KEEP_HAR_PROJECT) console.log(dir);
   else fs.rmSync(dir, { recursive: true, force: true });

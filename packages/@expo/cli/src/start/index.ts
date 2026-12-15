@@ -89,6 +89,10 @@ export const expoStart: Command = async (argv) => {
   const { setNodeEnv, loadEnvFiles } = await import('../utils/nodeEnv.js');
   setNodeEnv(!args['--no-dev'] ? 'development' : 'production');
   loadEnvFiles(projectRoot);
+  if (!process.env.EXPO_METRO_TARGET && !args['--ios'] && !args['--android'] && !args['--web']) {
+    const { getHarmonyScope } = await import('./doctor/dependencies/harmonyVersions.js');
+    if (getHarmonyScope(projectRoot)) process.env.EXPO_METRO_TARGET = 'harmony';
+  }
 
   const { resolveOptionsAsync } = await import('./resolveOptions.js');
   const options = await resolveOptionsAsync(projectRoot, args).catch(logCmdError);

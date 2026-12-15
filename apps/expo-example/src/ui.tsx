@@ -1,11 +1,5 @@
-/*!
- * @expo-rnoh-copyright
- *
- * Copyright 2026-present, Baoshuo <i@baoshuo.ren> ( https://baoshuo.ren ).
- * Released under MIT license. https://github.com/renbaoshuo/expo-harmony
- */
-
 import React from 'react';
+import { useCaseAction } from './validation/caseDriver';
 import {
   ActivityIndicator,
   Pressable,
@@ -128,6 +122,7 @@ type ActionButtonProps = {
 };
 
 export function ActionButton({ disabled, label, onPress, testID, tone = 'primary' }: ActionButtonProps) {
+  useCaseAction(label, !!disabled, onPress);
   return (
     <Pressable
       accessibilityRole="button"

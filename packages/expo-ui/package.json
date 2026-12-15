@@ -1,5 +1,5 @@
 {
-  "name": "@expo-rnoh/expo-ui",
+  "name": "@expo-rnoh/ui",
   "version": "57.0.26-oh.1",
   "description": "HarmonyOS port of @expo/ui",
   "sideEffects": [
@@ -109,7 +109,7 @@
     "@types/node": "^22.14.0",
     "@types/react": "~19.2.0",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "react-native-reanimated": "4.5.1",
     "react-native-worklets": "0.10.1"
   },

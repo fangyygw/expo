@@ -18,6 +18,11 @@ export async function setBackgroundColorAsync(color: ColorValue | null): Promise
     return await ExpoSystemUI.setBackgroundColorAsync(null);
   } else {
     const colorNumber = Platform.OS === 'web' ? color : processColor(color);
+    // JSON serialization converts undefined to null in the Harmony bridge.
+    // Only an explicit null should reset the window background.
+    if (String(Platform.OS) === 'harmony' && !Number.isInteger(colorNumber)) {
+      throw new TypeError('Invalid HarmonyOS background color');
+    }
     return await ExpoSystemUI.setBackgroundColorAsync(colorNumber);
   }
 }

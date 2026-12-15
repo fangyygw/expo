@@ -5,7 +5,13 @@ import path from 'node:path';
 import os from 'node:os';
 import { TarTypeFlag } from 'multitars';
 
+import {
+  defaultRenameConfig,
+  getTemplateFilesToRenameAsync,
+  renameTemplateAppNameAsync,
+} from './Template';
 import { resolveProjectRootArgAsync } from './createAsync';
+import { createEntryRenamer } from './createFileTransform';
 import { generateAgentFiles } from './generateAgentFiles';
 import { applicationPackage, assets, resolveSdk } from './harmonySdk';
 import { promptTemplateAsync } from './legacyTemplates';
@@ -14,7 +20,7 @@ import { extractAsync } from './utils/tar';
 
 const templates = fs.readdirSync(path.join(assets, 'apps'));
 // The renderer and its assets are copied next to the ncc bundle. Resolve them
-// with Node at runtime so the same module works in both published CLIs.
+// with Node at runtime so the installed CLI uses its own snapshot.
 const { prepareHostSkeleton } = process
   .getBuiltinModule('module')
   .createRequire(path.join(assets, 'host-template.cjs'))('./host-template.cjs');
@@ -31,7 +37,9 @@ const spec = {
   '--no-git': Boolean,
   '--no-agents-md': Boolean,
 } as const;
-function normalizeTemplate(template: string) {
+function normalizeTemplate(template: string, scope: string) {
+  if (template.startsWith('@') && !template.startsWith(scope + '/expo-template-'))
+    throw new Error('Expected a Harmony template from ' + scope);
   const name = template
     .replace(/^(?:@[a-z0-9-]+\/)?expo-template-/, '')
     .replace(/@(?:sdk-)?57$/, '');
@@ -71,8 +79,15 @@ function install(dir: string, dev: boolean) {
       ...args,
     ]);
   }
-  const cli = path.join(dir, 'node_modules', 'harmony-tools', 'cli.cjs');
-  run(dir, process.execPath, [cli, 'prebuild', '--no-install', ...(dev ? ['--dev-client'] : [])]);
+  const cli = path.join(dir, 'node_modules', 'expo', 'bin', 'cli');
+  run(dir, process.execPath, [
+    cli,
+    'prebuild',
+    '--platform',
+    'harmony',
+    '--no-install',
+    ...(dev ? ['--dev-client'] : []),
+  ]);
 }
 function validateBundle(value: string) {
   if (
@@ -91,7 +106,29 @@ function writeJSON(file: string, value: unknown) {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n', { flag: 'wx' });
 }
 
-function materialize(
+async function copyBareProjects(dir: string, folder: string, name: string) {
+  const rename = createEntryRenamer(name);
+  for (const platform of ['android', 'ios']) {
+    const source = path.join(folder, platform);
+    fs.mkdirSync(path.join(dir, platform));
+    for (const entry of fs.readdirSync(source, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const file = path.join(entry.parentPath, entry.name);
+      const relative = rename(path.relative(folder, file), TarTypeFlag.FILE);
+      const dest = path.join(dir, relative);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(file, dest, fs.constants.COPYFILE_EXCL);
+    }
+  }
+  const files = await getTemplateFilesToRenameAsync({
+    cwd: dir,
+    renameConfig: defaultRenameConfig.filter((pattern) => /^(android|ios)\//.test(pattern)),
+  });
+  await renameTemplateAppNameAsync({ cwd: dir, name, files });
+  fs.chmodSync(path.join(dir, 'android/gradlew'), 0o755);
+}
+
+async function materialize(
   dir: string,
   folder: string,
   manifest: string,
@@ -102,27 +139,39 @@ function materialize(
   slug: string
 ) {
   const info = JSON.parse(fs.readFileSync(path.join(folder, manifest), 'utf8'));
-  if (info.harmony?.alias !== alias || !info.version?.startsWith('57.'))
+  if (
+    info.name !== sdk.scope + '/' + alias ||
+    info.harmony?.alias !== alias ||
+    !/^57\.\d+\.\d+-oh\.[1-9]\d*$/.test(info.version)
+  )
     throw new Error('Invalid SDK 57 template ' + alias);
   const pkg = applicationPackage(dir, slug, info, sdk, dev);
   const { expo } = JSON.parse(fs.readFileSync(path.join(folder, 'app.json'), 'utf8'));
-  if (!expo.platforms?.includes('harmony')) throw new Error('Expected a Harmony template');
+  if (!['android', 'ios', 'harmony'].every((platform) => expo.platforms?.includes(platform))) {
+    throw new Error('Expected an SDK 57 template for Android, iOS and HarmonyOS');
+  }
   expo.name = path.basename(dir);
   expo.slug = slug;
   expo.scheme = slug.replace(/[^a-z0-9]/g, '').replace(/^([0-9])/, 'app$1');
   expo.harmony.bundleName = bundleName;
+  const bare = alias === 'expo-template-bare-minimum';
+  const appId = 'com.example.' + expo.scheme;
+  expo.android.package = bare ? 'com.' + expo.scheme : appId;
+  expo.ios.bundleIdentifier = bare ? 'org.name.' + expo.scheme : appId;
   const ignore = path.join(dir, '.gitignore');
   const stat = fs.lstatSync(ignore, { throwIfNoEntry: false });
   if (stat && (!stat.isFile() || stat.nlink > 1))
     throw new Error('Expected a regular .gitignore file.');
   for (const file of fs.readdirSync(folder)) {
-    if (['gitignore', 'app.json', manifest, 'LICENSE', 'harmony'].includes(file)) continue;
+    if (['gitignore', 'app.json', manifest, 'LICENSE', 'android', 'ios', 'harmony'].includes(file))
+      continue;
     fs.cpSync(path.join(folder, file), path.join(dir, file), {
       recursive: true,
       force: false,
       errorOnExist: true,
     });
   }
+  if (bare) await copyBareProjects(dir, folder, expo.scheme);
   writeJSON(path.join(dir, 'package.json'), pkg);
   writeJSON(path.join(dir, 'app.json'), { expo });
   fs.appendFileSync(ignore, '\n' + fs.readFileSync(path.join(folder, 'gitignore'), 'utf8'));
@@ -140,7 +189,8 @@ export async function createHarmonyAsync(argv: string[]) {
   }
   const args = arg(spec, { argv });
   if (args._.length > 1) throw new Error('Expected one project directory');
-  const template = normalizeTemplate(args['--template'] ?? 'default');
+  const sdk = resolveSdk(args['--sdk-dir'] ?? process.env.EXPO_HARMONY_SDK_DIR);
+  const template = normalizeTemplate(args['--template'] ?? 'default', sdk.scope);
   if (!templates.includes(template))
     throw new Error(
       'Unknown Harmony template ' +
@@ -151,7 +201,6 @@ export async function createHarmonyAsync(argv: string[]) {
     );
   const dev = !!args['--dev-client'];
 
-  const sdk = resolveSdk(args['--sdk-dir'] ?? process.env.EXPO_HARMONY_SDK_DIR);
   const input = args._[0] ?? '';
   const requested = args['--bundle-name'];
   if (requested !== undefined) validateBundle(requested);
@@ -176,12 +225,12 @@ export async function createHarmonyAsync(argv: string[]) {
         strip: 1,
         filter: (name, type) => name.startsWith('package' + path.sep) && type === TarTypeFlag.FILE,
       });
-      materialize(dir, scratch, 'package.json', alias, dev, sdk, bundleName, slug);
+      await materialize(dir, scratch, 'package.json', alias, dev, sdk, bundleName, slug);
     } finally {
       fs.rmSync(scratch, { recursive: true, force: true });
     }
   } else {
-    materialize(
+    await materialize(
       dir,
       path.join(assets, 'apps', template),
       'template.json',
@@ -195,7 +244,8 @@ export async function createHarmonyAsync(argv: string[]) {
   if (!args['--no-agents-md']) await generateAgentFiles(dir);
   if (!args['--no-install']) install(dir, dev);
   if (!args['--no-git']) await initGitRepoAsync(dir);
-  console.log('Created Expo SDK 57 HarmonyOS project', dir);
+  console.log('Created Expo SDK 57 project for Android, iOS and HarmonyOS', dir);
+  console.log('Run Android with pnpm android or iOS with pnpm ios.');
   console.log('Bundle name', bundleName);
   if (args['--no-install'])
     console.log('Install with pnpm install --ignore-scripts and run pnpm run prebuild:harmony.');

@@ -20,6 +20,68 @@ class Email {
     this.label = item.labelName ?? 'other';
   }
 }
+class Address {
+  public street?: string;
+  public city?: string;
+  public state?: string;
+  public postcode?: string;
+  public region?: string;
+  public country?: string;
+  public label?: string;
+  public formatted?: string;
+  constructor(item: contact.PostalAddress) {
+    this.street = item.street;
+    this.city = item.city;
+    this.state = item.region;
+    this.region = item.region;
+    this.postcode = item.postcode;
+    this.country = item.country;
+    this.label = item.labelName;
+    this.formatted = item.postalAddress;
+  }
+}
+class Link {
+  public url: string;
+  constructor(url: string) { this.url = url; }
+}
+class Relation {
+  public name: string;
+  public label?: string;
+  constructor(row: contact.Relation) { this.name = row.relationName; this.label = row.labelName; }
+}
+class ContactDate {
+  public year?: number;
+  public month: number;
+  public day: number;
+  constructor(value: string) {
+    const parts = /^(\d{4}|-)-(\d{2})-(\d{2})$/.exec(value);
+    this.year = parts && parts[1] !== '-' ? Number(parts[1]) : undefined;
+    this.month = parts ? Number(parts[2]) : 0;
+    this.day = parts ? Number(parts[3]) : 0;
+  }
+}
+class DateRow {
+  public date: ContactDate;
+  public label?: string;
+  constructor(event: contact.Event) {
+    this.date = new ContactDate(event.eventDate);
+    this.label = event.labelName;
+  }
+}
+function eventDate(value: ContactDate, birthday: boolean, label?: string): contact.Event {
+  if (!value || !Number.isInteger(value.day) || !Number.isInteger(value.month) ||
+    value.month < 1 || value.month > 12 || value.day < 1 ||
+    (value.year !== undefined && (!Number.isInteger(value.year) || value.year < 100 || value.year > 9999)) ||
+    value.day > new Date(Date.UTC(value.year ?? 2000, value.month, 0)).getUTCDate()) {
+    throw new ExpoError('ERR_CONTACT_DATE', 'Invalid contact date');
+  }
+  const year = value.year === undefined ? '-' : String(value.year).padStart(4, '0');
+  const event = new contact.Event();
+  event.labelId = birthday ? contact.Event.EVENT_BIRTHDAY : contact.Event.CUSTOM_LABEL;
+  if (!birthday) event.labelName = label ?? 'other';
+  event.eventDate = year + '-' + String(value.month).padStart(2, '0') + '-' + String(value.day).padStart(2, '0');
+  return event;
+}
 class Person {
   public id: string;
   public givenName: string;
@@ -28,6 +90,22 @@ class Person {
   public firstName: string;
   public lastName: string;
   public name: string;
+  public middleName?: string;
+  public nickname?: string;
+  public prefix?: string;
+  public suffix?: string;
+  public phoneticGivenName?: string;
+  public phoneticFamilyName?: string;
+  public phoneticMiddleName?: string;
+  public company?: string;
+  public jobTitle?: string;
+  public note?: string;
+  public image?: string;
+  public birthday?: ContactDate;
+  public dates: DateRow[];
+  public addresses?: Address[];
+  public relations?: Relation[];
+  public urlAddresses?: Link[];
   public emails: Email[];
   public phones: Phone[];
   public phoneNumbers: Phone[];
@@ -37,6 +115,25 @@ class Person {
     this.givenName = value.name?.givenName ?? '';
     this.familyName = value.name?.familyName ?? '';
     this.fullName = value.name?.fullName ?? '';
+    this.middleName = value.name?.middleName;
+    this.nickname = value.nickName?.nickName;
+    this.prefix = value.name?.namePrefix;
+    this.suffix = value.name?.nameSuffix;
+    this.phoneticGivenName = value.name?.givenNamePhonetic;
+    this.phoneticMiddleName = value.name?.middleNamePhonetic;
+    this.phoneticFamilyName = value.name?.familyNamePhonetic;
+    this.company = value.organization?.name;
+    this.jobTitle = value.organization?.title;
+    this.note = value.note?.noteContent;
+    this.image = value.portrait?.uri;
+    const events = value.events ?? [];
+    const birthday = events.find((event: contact.Event) => event.labelId === contact.Event.EVENT_BIRTHDAY);
+    if (birthday) this.birthday = new ContactDate(birthday.eventDate);
+    this.dates = events.filter((event: contact.Event) => event.labelId !== contact.Event.EVENT_BIRTHDAY)
+      .map((event: contact.Event) => new DateRow(event));
+    this.addresses = (value.postalAddresses ?? []).map((row: contact.PostalAddress) => new Address(row));
+    this.relations = (value.relations ?? []).map((row: contact.Relation) => new Relation(row));
+    this.urlAddresses = (value.websites ?? []).map((row: contact.Website) => new Link(row.website));
     this.firstName = this.givenName;
     this.lastName = this.familyName;
     this.name = this.fullName;
@@ -57,14 +154,96 @@ interface Query {
   name?: string;
   id?: string;
 }
-function assign(person: Person, record: contact.Contact): void {
-  const name = record.name ?? new contact.Name();
-  name.givenName = person.givenName ?? person.firstName ?? name.givenName;
-  name.familyName = person.familyName ?? person.lastName ?? name.familyName;
-  name.fullName = person.fullName ?? person.name ?? [name.givenName ?? '',name.familyName ?? ''].join(' ').trim();
-  record.name = name;
+function assign(person: Person, record: contact.Contact): contact.ContactAttributes {
+  const fields = new contact.ContactAttributes();
+  fields.attributes = [];
+  if (person.dates !== undefined || person.birthday !== undefined) {
+    const old = record.events ?? [];
+    const dates = person.dates !== undefined ? person.dates.map((row: DateRow) => eventDate(row.date, false, row.label))
+      : old.filter((event: contact.Event) => event.labelId !== contact.Event.EVENT_BIRTHDAY);
+    const birthdays = person.birthday === undefined ?
+      old.filter((event: contact.Event) => event.labelId === contact.Event.EVENT_BIRTHDAY) :
+      (person.birthday ? [eventDate(person.birthday, true)] : []);
+    record.events = dates.concat(birthdays);
+    fields.attributes.push(contact.Attribute.ATTR_CONTACT_EVENT);
+  }
+  if (person.givenName !== undefined || person.firstName !== undefined || person.familyName !== undefined ||
+      person.lastName !== undefined || person.middleName !== undefined || person.name !== undefined ||
+      person.fullName !== undefined || person.prefix !== undefined || person.suffix !== undefined ||
+      person.phoneticGivenName !== undefined || person.phoneticFamilyName !== undefined || person.phoneticMiddleName !== undefined) {
+    const name = record.name ?? new contact.Name();
+    if (person.givenName !== undefined || person.firstName !== undefined) name.givenName = person.givenName ?? person.firstName ?? '';
+    if (person.familyName !== undefined || person.lastName !== undefined) name.familyName = person.familyName ?? person.lastName ?? '';
+    if (person.middleName !== undefined) name.middleName = person.middleName ?? '';
+    if (person.prefix !== undefined) name.namePrefix = person.prefix ?? '';
+    if (person.suffix !== undefined) name.nameSuffix = person.suffix ?? '';
+    if (person.phoneticGivenName !== undefined) name.givenNamePhonetic = person.phoneticGivenName ?? '';
+    if (person.phoneticMiddleName !== undefined) name.middleNamePhonetic = person.phoneticMiddleName ?? '';
+    if (person.phoneticFamilyName !== undefined) name.familyNamePhonetic = person.phoneticFamilyName ?? '';
+    const composed = [name.givenName ?? '', name.middleName ?? '', name.familyName ?? ''].filter((v: string) => !!v).join(' ');
+    name.fullName = person.fullName ?? person.name ?? (composed || name.fullName || '');
+    record.name = name;
+    fields.attributes.push(contact.Attribute.ATTR_NAME);
+  }
+  if (person.nickname !== undefined) {
+    const nick = new contact.NickName();
+    nick.nickName = person.nickname ?? '';
+    record.nickName = nick;
+    fields.attributes.push(contact.Attribute.ATTR_NICKNAME);
+  }
+  if (person.note !== undefined) {
+    const note = new contact.Note();
+    note.noteContent = person.note ?? '';
+    record.note = note;
+    fields.attributes.push(contact.Attribute.ATTR_NOTE);
+  }
+  if (person.company !== undefined || person.jobTitle !== undefined) {
+    const org = record.organization ?? new contact.Organization();
+    org.name = person.company === undefined ? (org.name ?? '') : (person.company ?? '');
+    if (person.jobTitle !== undefined) org.title = person.jobTitle ?? '';
+    record.organization = org;
+    fields.attributes.push(contact.Attribute.ATTR_ORGANIZATION);
+  }
+  if (person.image !== undefined) {
+    const portrait = new contact.Portrait();
+    portrait.uri = person.image ?? '';
+    record.portrait = portrait;
+    fields.attributes.push(contact.Attribute.ATTR_PORTRAIT);
+  }
+  if (person.addresses) {
+    record.postalAddresses = person.addresses.map((a: Address) => {
+      const row = new contact.PostalAddress();
+      row.city = a.city;
+      row.street = a.street;
+      row.region = a.state ?? a.region;
+      row.postcode = a.postcode;
+      row.country = a.country;
+      row.labelName = a.label;
+      row.postalAddress = a.formatted ?? [a.street ?? '', a.city ?? '', row.region ?? '', a.country ?? '', a.postcode ?? ''].filter((v: string) => !!v).join(' ');
+      return row;
+    });
+    fields.attributes.push(contact.Attribute.ATTR_POSTAL_ADDRESS);
+  }
+  if (person.urlAddresses) {
+    record.websites = person.urlAddresses.map((item: Link) => {
+      const row = new contact.Website();
+      row.website = item.url;
+      return row;
+    });
+    fields.attributes.push(contact.Attribute.ATTR_WEBSITE);
+  }
+  if (person.relations) {
+    record.relations = person.relations.map((item: Relation) => {
+      const row = new contact.Relation();
+      row.relationName = item.name;
+      row.labelName = item.label;
+      return row;
+    });
+    fields.attributes.push(contact.Attribute.ATTR_RELATION);
+  }
   const phones = person.phones ?? person.phoneNumbers;
   if (phones) {
+    fields.attributes.push(contact.Attribute.ATTR_PHONE);
     record.phoneNumbers = phones.map((phone: Phone) => {
       const number = new contact.PhoneNumber();
       number.phoneNumber = phone.number;
@@ -73,6 +252,7 @@ function assign(person: Person, record: contact.Contact): void {
     });
   }
   if (person.emails) {
+    fields.attributes.push(contact.Attribute.ATTR_EMAIL);
     record.emails = person.emails.map((item: Email) => {
       const email = new contact.Email();
       email.email = item.address ?? item.email;
@@ -80,6 +260,7 @@ function assign(person: Person, record: contact.Contact): void {
       return email;
     });
   }
+  return fields;
 }
 
 export class ContactsModule extends ExpoModule {
@@ -101,8 +282,9 @@ export class ContactsModule extends ExpoModule {
     this.methods.set('getContactsAsync', async (args: Object[]) => {
       const opts = args[0] as Query;
       const all = await contact.queryContacts(context.ability);
-      const rows = all.map((entry: contact.Contact) => new Person(entry)).filter((person: Person) => {
-        return (!opts?.name || person.fullName.includes(opts.name)) && (!opts?.id || person.id === opts.id);
+      const rows = all.filter((entry: contact.Contact) => !opts?.id || entry.key === opts.id || String(entry.id) === opts.id)
+        .map((entry: contact.Contact) => new Person(entry)).filter((person: Person) => {
+        return (!opts?.name || person.fullName.includes(opts.name));
       });
       const start = Math.max(0, opts?.pageOffset ?? 0);
       const end = start + (opts?.pageSize || rows.length);
@@ -123,8 +305,9 @@ export class ContactsModule extends ExpoModule {
     this.methods.set('updateContactAsync', async (args: Object[]) => {
       const updates = args[0] as Person;
       const entry = await this.lookup(updates.id);
-      assign(updates,entry);
-      await contact.updateContact(context.ability,entry);
+      const fields = assign(updates,entry);
+      if (!fields.attributes.length) throw new ExpoError('ERR_CONTACT_FIELDS','No writable fields supplied');
+      await contact.updateContact(context.ability,entry,fields);
       this.sendEvent('contactsDidChange',true);
       return updates.id;
     });

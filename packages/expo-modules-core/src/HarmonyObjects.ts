@@ -5,19 +5,31 @@ export function createHarmonyObjects(releaseNative: (id: number) => void): {
   SharedObject: typeof import('./polyfill/CoreModule').SharedObject;
   SharedRef: typeof import('./polyfill/CoreModule').SharedRef;
 } {
+  const references = new Map<number, WeakRef<object>>();
+  const dispose = (id: number) => {
+    references.delete(id);
+    releaseNative(id);
+  };
   const finalizers =
-    typeof FinalizationRegistry === 'function'
-      ? new FinalizationRegistry<number>(releaseNative)
-      : null;
+    typeof FinalizationRegistry === 'function' ? new FinalizationRegistry<number>(dispose) : null;
 
   class HarmonyObject<
     Events extends EventsMap = Record<never, never>,
   > extends SharedObject<Events> {
     __expo_shared_object_id__?: number;
+    static __resolveInWorklet(id: number) {
+      const owner = references.get(id)?.deref();
+      if (!owner) throw new Error('Unknown or released Expo shared reference ' + id);
+      return owner;
+    }
+    static register(data: { id: number }) {
+      return this.__resolveInWorklet(data.id);
+    }
     constructor(id?: number) {
       super();
       if (id !== undefined) {
         Object.defineProperty(this, '__expo_shared_object_id__', { value: id, configurable: true });
+        if (typeof WeakRef === 'function') references.set(id, new WeakRef(this));
         finalizers?.register(this, id, this);
       }
     }
@@ -26,7 +38,7 @@ export function createHarmonyObjects(releaseNative: (id: number) => void): {
       if (id === undefined) return;
       finalizers?.unregister(this);
       delete this.__expo_shared_object_id__;
-      releaseNative(id);
+      dispose(id);
     }
   }
   class HarmonyRef<

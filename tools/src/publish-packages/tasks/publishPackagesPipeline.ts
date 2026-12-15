@@ -4,12 +4,12 @@ import { addPublishedLabelToPullRequests } from './addPublishedLabelToPullReques
 import { addTemplateTarball } from './addTemplateTarball';
 import { bundleIOSPrebuilds, checkIosPrebuildToolchain } from './bundleIOSPrebuilds';
 import { checkEnvironmentTask } from './checkEnvironmentTask';
+import { checkPackageAccess } from './checkPackageAccess';
 import { checkPackagesIntegrity } from './checkPackagesIntegrity';
 import { checkRepositoryStatus } from './checkRepositoryStatus';
 // import { commentOnIssuesTask } from './commentOnIssuesTask';
 import { commitStagedChanges } from './commitStagedChanges';
 import { cutOffChangelogs } from './cutOffChangelogs';
-import { grantTeamAccessToPackages } from './grantTeamAccessToPackages';
 import { loadRequestedParcels } from './loadRequestedParcels';
 import { publishAndroidArtifacts } from './publishAndroidPackages';
 import { publishPackages } from './publishPackages';
@@ -85,6 +85,7 @@ export const publishPackagesPipeline = new Task<TaskArgs>(
       checkIosPrebuildToolchain,
       checkPackagesIntegrity,
       selectPackagesToPublish,
+      checkPackageAccess,
       updatePackageVersions,
       updateBundledNativeModulesFile,
       updateProjectTemplates,
@@ -101,7 +102,6 @@ export const publishPackagesPipeline = new Task<TaskArgs>(
       bundleIOSPrebuilds,
       publishPackages,
       updateVersionsEndpoint,
-      grantTeamAccessToPackages,
       addPublishedLabelToPullRequests,
       cleanWorkingTree,
       // commentOnIssuesTask,

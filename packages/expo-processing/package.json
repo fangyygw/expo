@@ -1,6 +1,6 @@
 {
-  "name": "expo-processing",
-  "version": "57.0.23",
+  "name": "@expo-rnoh/expo-processing",
+  "version": "57.0.23-oh.1",
   "description": "Utilities for using Processing.js on Expo",
   "main": "index.js",
   "keywords": [
@@ -30,5 +30,11 @@
   },
   "devDependencies": {
     "expo": "workspace:@expo-rnoh/expo@*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-processing"
   }
 }

@@ -17,31 +17,16 @@ export default function LoopCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>循环时回到片头；关闭循环后收到结束事件；调用 replay 后从片头开始播放。</Text>
+          <Text style={styles.specText}>
+            循环时回到片头；关闭循环后收到结束事件；调用 replay 后从片头开始播放。
+          </Text>
         </View>
       </Panel>
-      <VideoCheck expected="循环时回到片头，关闭循环后收到结束事件，重播从片头开始。" title="循环、结束与重播" verify={async player => {
-        await loadSample(player);
-        let endings = 0;
-        const subscription = player.addListener('playToEnd', () => endings++);
-        try {
-          player.loop = true;
-          player.currentTime = 2.5;
-          await waitFor(() => Math.abs(player.currentTime - 2.5) < 0.15, '未跳转到片尾附近。');
-          player.play();
-          await waitFor(() => player.playing && player.currentTime < 1, '循环未回到片头。');
-          player.loop = false;
-          const loopEndings = endings;
-          await waitFor(() => !player.playing && endings > loopEndings, '未收到停止播放后的结束事件。');
-          player.replay();
-          await waitFor(() => player.playing && player.currentTime < 1, '重播未从片头开始。');
-          return '已观察到循环回到片头、非循环结束事件和片头重播。';
-        } finally {
-          subscription.remove();
-          player.pause();
-          player.loop = false;
-        }
-      }} />
+      <VideoCheck
+        expected="循环时回到片头，关闭循环后收到结束事件，重播从片头开始。"
+        title="循环、结束与重播"
+        verify={verify}
+      />
     </>
   );
 }
@@ -61,3 +46,26 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
+
+export async function verify(player: import('expo-video').VideoPlayer) {
+  await loadSample(player);
+  let endings = 0;
+  const subscription = player.addListener('playToEnd', () => endings++);
+  try {
+    player.loop = true;
+    player.currentTime = 2.5;
+    await waitFor(() => Math.abs(player.currentTime - 2.5) < 0.15, '未跳转到片尾附近。');
+    player.play();
+    await waitFor(() => player.playing && player.currentTime < 1, '循环未回到片头。');
+    player.loop = false;
+    const loopEndings = endings;
+    await waitFor(() => !player.playing && endings > loopEndings, '未收到停止播放后的结束事件。');
+    player.replay();
+    await waitFor(() => player.playing && player.currentTime < 1, '重播未从片头开始。');
+    return '已观察到循环回到片头、非循环结束事件和片头重播。';
+  } finally {
+    subscription.remove();
+    player.pause();
+    player.loop = false;
+  }
+}

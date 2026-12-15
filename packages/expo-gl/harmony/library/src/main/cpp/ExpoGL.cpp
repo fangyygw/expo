@@ -158,6 +158,17 @@ Value invoke(Runtime& rt,facebook::react::TurboModule&,const Value* args,size_t 
     ctx->start(rt,args[1].asString(rt).utf8(rt));
     Object result(rt);
     result.setProperty(rt,"id",static_cast<double>(ctx->id));
+    // Worklets transfers this HostFunction, not a pointer to the Hermes runtime.
+    // Resolve the GL context under its lifetime lock on the calling UI runtime.
+    result.setProperty(rt, "installOnUI", Function::createFromHostFunction(
+      rt, PropNameID::forAscii(rt, "installOnUI"), 0,
+      [id = ctx->id](Runtime& ui, const Value&, const Value*, size_t) -> Value {
+        auto [active, lock] = expo::gl_cpp::ContextGet(id);
+        if (!active) throw JSError(ui, "GL context was destroyed");
+        expo::gl_cpp::createWebGLRenderer(ui, active, active->initialGlesContext, ui.global());
+        active->tryRegisterOnJSRuntimeDestroy(ui);
+        return Value::undefined();
+      }));
     result.setProperty(rt,"context",Object::createFromHostObject(rt,ctx));
     return result;
   }

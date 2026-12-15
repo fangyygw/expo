@@ -46,28 +46,28 @@ export async function promptTemplateAsync(harmony = false) {
     choices: harmony
       ? [
           {
-            title: 'HarmonyOS · Expo Router',
+            title: 'Expo Router',
             value: 'default',
             description: 'TypeScript with native stack navigation',
           },
-          { title: 'HarmonyOS · Tabs', value: 'tabs', description: 'TypeScript with two routes' },
+          { title: 'Tabs', value: 'tabs', description: 'TypeScript with two routes' },
           {
-            title: 'HarmonyOS · Blank',
+            title: 'Blank',
             value: 'blank',
             description: 'Minimal JavaScript application',
           },
           {
-            title: 'HarmonyOS · Blank (TypeScript)',
+            title: 'Blank (TypeScript)',
             value: 'blank-typescript',
             description: 'Single screen with strict type checking',
           },
           {
-            title: 'HarmonyOS · Bare minimum',
+            title: 'Bare minimum',
             value: 'bare-minimum',
-            description: 'Single-file entry and DevEco project',
+            description: 'Android, iOS and HarmonyOS native projects',
           },
           {
-            title: 'HarmonyOS · Battery',
+            title: 'Battery',
             value: 'battery',
             description: 'Read the battery level with an Expo module',
           },

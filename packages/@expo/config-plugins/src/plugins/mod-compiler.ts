@@ -3,6 +3,7 @@ import path from 'path';
 
 import type { ForwardedBaseModOptions } from './createBaseMod';
 import { assertModResults } from './createBaseMod';
+import { withHarmonyBaseMods } from './harmony-plugins';
 import { withAndroidBaseMods } from './withAndroidBaseMods';
 import { withIosBaseMods } from './withIosBaseMods';
 import type { ExportedConfig, Mod, ModConfig, ModPlatform } from '../Plugin.types';
@@ -18,6 +19,7 @@ export function withDefaultBaseMods(
 ): ExportedConfig {
   config = withIosBaseMods(config, props);
   config = withAndroidBaseMods(config, props);
+  if (config.mods?.harmony) config = withHarmonyBaseMods(config, props);
   return config;
 }
 
@@ -43,6 +45,9 @@ export function withIntrospectionBaseMods(
     ...props,
   });
 
+  if (config.mods?.harmony) {
+    config = withHarmonyBaseMods(config, { saveToInternal: true, ...props });
+  }
   if (config.mods) {
     // Remove all mods that don't have an introspection base mod, for instance `dangerous` mods.
     for (const platform of Object.keys(config.mods) as ModPlatform[]) {
@@ -71,6 +76,7 @@ export async function compileModsAsync(
   props: {
     projectRoot: string;
     platforms?: ModPlatform[];
+    harmonyProjectRoot?: string;
     introspect?: boolean;
     assertMissingModProviders?: boolean;
     ignoreExistingNativeFiles?: boolean;
@@ -129,12 +135,14 @@ export async function evalModsAsync(
     projectRoot,
     introspect,
     platforms,
+    harmonyProjectRoot,
     assertMissingModProviders,
     ignoreExistingNativeFiles = false,
   }: {
     projectRoot: string;
     introspect?: boolean;
     platforms?: ModPlatform[];
+    harmonyProjectRoot?: string;
     /**
      * Throw errors when mods are missing providers.
      * @default true
@@ -157,7 +165,10 @@ export async function evalModsAsync(
       // This ensures that all dangerous code runs first and finalized applies last.
       entries = sortMods(entries, precedences[platformName] ?? { dangerous: -1, finalized: 1 });
       debug(`run in order: ${entries.map(([name]) => name).join(', ')}`);
-      const platformProjectRoot = path.join(projectRoot, platformName);
+      const platformProjectRoot =
+        platformName === 'harmony' && harmonyProjectRoot
+          ? harmonyProjectRoot
+          : path.join(projectRoot, platformName);
       const projectName =
         platformName === 'ios' ? getHackyProjectName(projectRoot, config) : undefined;
 

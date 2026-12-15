@@ -5,7 +5,7 @@ import { assertCondition, readRNHidden, restoreDefaultStatusBar } from '../helpe
 
 const ANIMATIONS: readonly StatusBarAnimation[] = ['none', 'fade', 'slide'];
 
-function execute(): string {
+export function execute(): string {
   try {
     StatusBar.setHidden(true);
     assertCondition(readRNHidden() === true, `StatusBar.setHidden(true) 后 hidden=${String(readRNHidden())}，预期 true。`);

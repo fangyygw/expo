@@ -47,14 +47,14 @@
     "preset": "expo-module-scripts"
   },
   "dependencies": {
-    "@expo/env": "workspace:~2.4.4",
+    "@expo/env": "workspace:@expo-rnoh/env@*",
     "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
     "expo": "workspace:@expo-rnoh/expo@*",
     "expo-manifests": "workspace:@expo-rnoh/expo-manifests@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "expo-updates": "workspace:@expo-rnoh/expo-updates@*"
   },
   "peerDependencies": {

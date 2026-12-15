@@ -11,6 +11,7 @@ exports.getExpoCNGPatchSourcesAsync = getExpoCNGPatchSourcesAsync;
 exports.getExpoAutolinkingIosSourcesAsync = getExpoAutolinkingIosSourcesAsync;
 exports.sortExpoAutolinkingAndroidConfig = sortExpoAutolinkingAndroidConfig;
 exports.getConfigPluginProps = getConfigPluginProps;
+exports.getHarmonySourcesAsync = getHarmonySourcesAsync;
 const env_1 = require("@expo/env");
 const spawn_async_1 = __importDefault(require("@expo/spawn-async"));
 const chalk_1 = __importDefault(require("chalk"));
@@ -33,9 +34,12 @@ async function getExpoConfigSourcesAsync(projectRoot, config, loadedModules, opt
     // external files in config
     const isAndroid = options.platforms.includes('android');
     const isIos = options.platforms.includes('ios');
+    const isHarmony = options.platforms.includes('harmony');
     const splashScreenPluginProps = getConfigPluginProps(expoConfig, 'expo-splash-screen');
     const fontPluginProps = getConfigPluginProps(expoConfig, 'expo-font');
     const externalFiles = [
+        ...(isHarmony ? (expoConfig.experiments?.inlineModules?.watchedDirectories ?? []) : []),
+        isHarmony ? expoConfig.harmony?.icon : undefined,
         // expo-font files
         ...(fontPluginProps?.fonts ?? []),
         ...(isIos ? (fontPluginProps?.ios?.fonts ?? []) : []),
@@ -332,5 +336,39 @@ function getConfigPluginProps(config, pluginName) {
         return (plugin[1] ?? null);
     }
     return null;
+}
+async function getHarmonySourcesAsync(projectRoot, options) {
+    if (!options.platforms.includes('harmony'))
+        return [];
+    const sources = [];
+    const host = await (0, Utils_1.getFileBasedHashSourceAsync)(projectRoot, 'harmony', 'bareNativeDir');
+    if (host)
+        sources.push(host);
+    if (!(0, ExpoResolver_1.resolveExpoAutolinkingPackageRoot)(projectRoot))
+        return sources;
+    const { stdout } = await (0, spawn_async_1.default)(process.execPath, [(0, ExpoResolver_1.resolveExpoAutolinkingCliPath)(projectRoot), 'resolve', '--platform', 'harmony', '--json'], { cwd: projectRoot, env: (0, env_1.getOriginalEnv)() });
+    const root = await (0, Utils_1.maybeGetRealPathAsync)(projectRoot);
+    const modules = JSON.parse(stdout).modules;
+    const metadata = [];
+    for (const { harPath, sourceDir, ...info } of modules.sort((a, b) => a.packageName.localeCompare(b.packageName))) {
+        // Source checkouts include the library project. Published packages contain only the HAR.
+        const native = path_1.default.dirname(harPath);
+        const library = await (0, Utils_1.getFileBasedHashSourceAsync)(root, path_1.default.relative(root, path_1.default.join(native, 'library')), 'expoAutolinkingHarmony');
+        const archive = await (0, Utils_1.getFileBasedHashSourceAsync)(root, path_1.default.relative(root, harPath), 'expoAutolinkingHarmony');
+        if (library)
+            sources.push(library);
+        if (archive)
+            sources.push(archive);
+        if (!library && !archive)
+            throw new Error('Missing HarmonyOS library for ' + info.packageName);
+        metadata.push(info);
+    }
+    sources.push({
+        type: 'contents',
+        id: 'expoAutolinkingConfig:harmony',
+        contents: (0, Utils_1.stringifyJsonSorted)(metadata),
+        reasons: ['expoAutolinkingHarmony'],
+    });
+    return sources;
 }
 //# sourceMappingURL=Expo.js.map

@@ -5,7 +5,7 @@ import * as Orientation from 'expo-screen-orientation';
 
 const { OrientationLock } = Orientation;
 
-async function verify() {
+export async function verify() {
   const expected = [
     [OrientationLock.DEFAULT, true],
     [OrientationLock.PORTRAIT_UP, true],

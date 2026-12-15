@@ -5,9 +5,10 @@ import type { ServerFontResourceDescriptor, UnloadFontOptions } from './Font.typ
 export type ExpoFontLoaderModule = {
   getLoadedFonts: () => string[];
   loadAsync: (fontFamilyName: string, localUriOrWebAsset: any) => Promise<void>;
-  // the following methods are only available on web
+  // Test helpers available on web and HarmonyOS.
   unloadAllAsync?: () => Promise<void>;
   unloadAsync?: (fontFamilyName: string, options?: UnloadFontOptions) => Promise<void>;
+  // The following methods are only available on web.
   isLoaded?: (fontFamilyName: string, options?: UnloadFontOptions) => boolean;
   getServerResources?: () => string[];
   getServerResourceDescriptors?: () => ServerFontResourceDescriptor[];

@@ -21,6 +21,20 @@ export class ContractsModule extends ExpoModule {
   public name: string = 'ExpoExampleContracts';
   constructor(context: ExpoModuleContext) {
     super(context);
+    this.methods.set('deliverTestWork', async (args: Object[]) => {
+      const id = args[0] as number;
+      const name = args[1] as string;
+      verify(Number.isSafeInteger(id) && id > 0 &&
+        ['expo-example.probe.worker.v1','expo-example.probe.fetch.v1'].includes(name), 'Invalid probe task');
+      const queue = new AppLoader(context.ability.filesDir);
+      queue.enqueue(id, name);
+      const item = queue.pending().find(entry => entry.workId === id && entry.name === name);
+      if (!item) throw new Error('Missing queued work');
+      return item.eventId;
+    });
+    this.syncMethods.set('isWorkPending', (args: Object[]) => {
+      return new AppLoader(context.ability.filesDir).pending().some(entry => entry.eventId === args[0]);
+    });
     this.syncMethods.set('dictionary', () => {
       const d = JsonDictionary.parse('{"a":{"message":"鸿蒙"},"list":[1,2],"empty":null}');
       verify(d.keys().length === 3 && d.dictionary('a').string('message') === '鸿蒙', 'invalid nested value');

@@ -14,7 +14,7 @@ export class CameraModule extends ExpoModule {
         'barcodeScannerEnabled','barcodeScannerSettings'],
       ['onCameraReady','onMountError','onPictureSaved','onBarcodeScanned','onAvailableLensesChanged'],
       ['getAvailablePictureSizes','getAvailableLenses','pausePreview','resumePreview','takePicture',
-        'record','toggleRecording','stopRecording']);
+        'record','toggleRecording','stopRecording','readTextureFrame']);
     const permissions = new ExpoPermissions(context);
     this.methods.set('getCameraPermissionsAsync', async () => permissions.check('ohos.permission.CAMERA'));
     this.methods.set('requestCameraPermissionsAsync', () => permissions.request(['ohos.permission.CAMERA']));

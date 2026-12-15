@@ -15,6 +15,7 @@ export declare function withIntrospectionBaseMods(config: ExportedConfig, props?
 export declare function compileModsAsync(config: ExportedConfig, props: {
     projectRoot: string;
     platforms?: ModPlatform[];
+    harmonyProjectRoot?: string;
     introspect?: boolean;
     assertMissingModProviders?: boolean;
     ignoreExistingNativeFiles?: boolean;
@@ -25,10 +26,11 @@ export declare function sortMods(commands: [string, any][], precedences: Record<
  *
  * @param config
  */
-export declare function evalModsAsync(config: ExportedConfig, { projectRoot, introspect, platforms, assertMissingModProviders, ignoreExistingNativeFiles, }: {
+export declare function evalModsAsync(config: ExportedConfig, { projectRoot, introspect, platforms, harmonyProjectRoot, assertMissingModProviders, ignoreExistingNativeFiles, }: {
     projectRoot: string;
     introspect?: boolean;
     platforms?: ModPlatform[];
+    harmonyProjectRoot?: string;
     /**
      * Throw errors when mods are missing providers.
      * @default true

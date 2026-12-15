@@ -6,6 +6,7 @@ import logger from '../../Logger';
 import * as Npm from '../../Npm';
 import { Task } from '../../TasksRunner';
 import { runWithSpinner } from '../../Utils';
+import { assertReleasePackages } from '../releaseScope';
 import { Parcel, TaskArgs } from '../types';
 
 /**
@@ -20,25 +21,18 @@ export const checkPackageAccess = new Task<TaskArgs>(
     ],
   },
   async (parcels: Parcel[]) => {
-    // The access token for our CI is not allowing to check the access to packages.
-    if (process.env.CI) {
-      return;
-    }
-
+    assertReleasePackages(parcels.map(({ pkg }) => pkg));
+    const user = await Npm.whoamiAsync();
+    if (!user) throw new Error('Sign in to npm before publishing.');
     return await runWithSpinner(
       'Checking write access to the packages',
       async (step): Promise<any> => {
-        const teamPackages = await Npm.getTeamPackagesAsync();
-        const packagesWithoutAccess: string[] = [];
-
-        for (const { pkg } of parcels) {
-          const packageName = pkg.packageName;
-
-          if (teamPackages[packageName] !== 'read-write') {
-            packagesWithoutAccess.push(packageName);
-          }
-        }
-
+        const packagesWithoutAccess = await findBlockedPackages(
+          parcels.map(({ pkg }) => pkg.packageName),
+          await Npm.getAccountPackagesAsync(user),
+          Npm.packageExistsAsync,
+          () => Npm.isOrganizationMemberAsync('expo-rnoh', user)
+        );
         if (packagesWithoutAccess.length > 0) {
           const formattedPackageNames = packagesWithoutAccess
             .map((pkgName) => chalk.green(pkgName))
@@ -48,9 +42,6 @@ export const checkPackageAccess = new Task<TaskArgs>(
           logger.error(
             `You don't have write access to the following packages: ${formattedPackageNames}.`
           );
-          logger.error(
-            'Ask someone from the team to ensure that you and these packages are added to expo organization.'
-          );
           return Task.STOP;
         }
       },
@@ -58,3 +49,23 @@ export const checkPackageAccess = new Task<TaskArgs>(
     );
   }
 );
+
+export async function findBlockedPackages(
+  names: string[],
+  access: Record<string, string>,
+  exists: (name: string) => Promise<boolean>,
+  isMember: () => Promise<boolean>
+) {
+  const blocked: string[] = [];
+  let member: boolean | undefined;
+  for (const name of names) {
+    if (access[name] === 'read-write') continue;
+    if (access[name] || (await exists(name))) {
+      blocked.push(name);
+    } else if (name.startsWith('@expo-rnoh/')) {
+      member ??= await isMember();
+      if (!member) blocked.push(name);
+    }
+  }
+  return blocked;
+}

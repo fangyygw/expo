@@ -29,10 +29,16 @@ type IosRunOptions = {
     /** Re-bundle JS and assets, then embed in existing app, and install again. */
     rebundle?: boolean;
 };
-export type RunOptions = AndroidRunOptions | IosRunOptions;
+export type HarmonyRunOptions = {
+    buildMode: 'debug' | 'release';
+    signed: boolean;
+    product?: string;
+    architecture?: string;
+};
+export type RunOptions = AndroidRunOptions | IosRunOptions | HarmonyRunOptions;
 export type ResolveBuildCacheProps = {
     projectRoot: string;
-    platform: 'android' | 'ios';
+    platform: 'android' | 'ios' | 'harmony';
     runOptions: RunOptions;
     fingerprintHash: string;
 };
@@ -45,7 +51,7 @@ export type UploadBuildCacheProps = {
     buildPath: string;
     runOptions: RunOptions;
     fingerprintHash: string;
-    platform: 'android' | 'ios';
+    platform: 'android' | 'ios' | 'harmony';
 };
 /**
  * @deprecated Use `ResolveBuildCacheProps` instead.
@@ -53,7 +59,7 @@ export type UploadBuildCacheProps = {
 export type UploadRemoteBuildCacheProps = UploadBuildCacheProps;
 export type CalculateFingerprintHashProps = {
     projectRoot: string;
-    platform: 'android' | 'ios';
+    platform: 'android' | 'ios' | 'harmony';
     runOptions: RunOptions;
 };
 export type BuildCacheProvider<T = any> = {

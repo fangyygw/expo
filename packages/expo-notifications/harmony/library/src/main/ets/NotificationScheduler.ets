@@ -1,4 +1,5 @@
 import { reminderAgentManager as reminders } from '@kit.BackgroundTasksKit';
+import { i18n } from '@kit.LocalizationKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
 import { notificationManager } from '@kit.NotificationKit';
@@ -32,6 +33,80 @@ function recurring(trigger: Trigger): boolean {
   return trigger.repeats === true || ['daily', 'weekly', 'monthly', 'yearly'].includes(trigger.type);
 }
 
+const dayMs: number = 86400000;
+function isComplex(t: Trigger) {
+  return (
+    t.timezone !== undefined ||
+    t.weekOfMonth !== undefined ||
+    t.weekOfYear !== undefined ||
+    t.weekdayOrdinal !== undefined
+  );
+}
+
+function nextCalendarTime(t: Trigger, now: number): number | null {
+  validate(t.year, 1970, 9999);
+  validate(t.month, 0, 11);
+  validate(t.day, 1, 31);
+  validate(t.weekday, 1, 7);
+  validate(t.hour, 0, 23);
+  validate(t.minute, 0, 59);
+  validate(t.second, 0, 59);
+  validate(t.weekdayOrdinal, -5, 5);
+  if (t.weekdayOrdinal === 0) throw new RangeError('Weekday ordinal cannot be zero');
+  validate(t.weekOfMonth, 1, 6);
+  validate(t.weekOfYear, 1, 53);
+  if (t.timezone !== undefined && t.timezone !== 'UTC' && !i18n.TimeZone.getAvailableIDs().includes(t.timezone)) {
+    throw new ExpoError('ERR_TRIGGER', 'Unknown timezone');
+  }
+  const zone = t.timezone === undefined ? i18n.getTimeZone() : i18n.getTimeZone(t.timezone);
+  const wall = (epoch: number): number => epoch + zone.getOffset(epoch);
+  const today = new Date(wall(now));
+  if (t.year !== undefined && today.getUTCFullYear() > t.year) return null;
+  if (t.year !== undefined && today.getUTCFullYear() < t.year) today.setUTCFullYear(t.year, 0, 1);
+  today.setUTCHours(t.hour ?? 0, t.minute ?? 0, t.second ?? 0, 0);
+  const start = today.getTime();
+  for (let i = 0; i < 366 * 8; i++) {
+    const desired = start + i * dayMs;
+    const d = new Date(desired);
+    const year = d.getUTCFullYear(),
+      month = d.getUTCMonth(),
+      day = d.getUTCDate();
+    if (t.year !== undefined && year > t.year) return null;
+    if (
+      (t.month !== undefined && t.month !== month) ||
+      (t.day !== undefined && day !== t.day) ||
+      (t.weekday !== undefined && t.weekday !== d.getUTCDay() + 1)
+    )
+      continue;
+    if (t.weekdayOrdinal !== undefined) {
+      const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const ordinal = t.weekdayOrdinal > 0 ? Math.ceil(day / 7) : -1 - Math.floor((days - day) / 7);
+      if (ordinal !== t.weekdayOrdinal) continue;
+    }
+    if (
+      t.weekOfMonth !== undefined &&
+      Math.ceil((day + new Date(Date.UTC(year, month, 1)).getUTCDay()) / 7) !== t.weekOfMonth
+    )
+      continue;
+    if (t.weekOfYear !== undefined) {
+      const thursday = new Date(Date.UTC(year, month, day + 3 - ((d.getUTCDay() + 6) % 7)));
+      const week =
+        1 +
+        Math.floor((thursday.getTime() - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / (dayMs * 7));
+      if (week !== t.weekOfYear) continue;
+    }
+    // Both offsets around a DST transition must be checked. A nonexistent
+    // local time has no match and an overlap can have two successive matches.
+    let first = Infinity;
+    for (const probe of [desired - dayMs, desired, desired + dayMs]) {
+      const epoch = desired - (wall(probe) - probe);
+      if (epoch > now && epoch < first && wall(epoch) === desired) first = epoch;
+    }
+    if (first !== Infinity) return first;
+  }
+  return null;
+}
+
 // Expo weekdays start on Sunday, while Harmony starts on Monday. Only convert
 // at the OS boundary; calendar date arithmetic here follows JavaScript Date.
 function next(trigger: Trigger | null): number | null {
@@ -46,32 +121,10 @@ function next(trigger: Trigger | null): number | null {
     if (!Number.isFinite(seconds) || seconds <= 0) throw new ExpoError('ERR_TRIGGER', 'Expected a positive interval');
     return now + seconds * 1000;
   }
-  if (!['calendar', 'daily', 'weekly', 'monthly', 'yearly'].includes(trigger.type) ||
-    trigger.timezone || trigger.weekOfMonth !== undefined || trigger.weekOfYear !== undefined || trigger.weekdayOrdinal !== undefined) {
-    throw new ExpoError('ERR_TRIGGER_UNSUPPORTED', 'This trigger requires unsupported calendar fields');
+  if (!['calendar', 'daily', 'weekly', 'monthly', 'yearly'].includes(trigger.type)) {
+    throw new ExpoError('ERR_TRIGGER_UNSUPPORTED', 'Unknown calendar trigger type');
   }
-  validate(trigger.weekday, 1, 7);
-  validate(trigger.hour, 0, 23);
-  validate(trigger.minute, 0, 59);
-  validate(trigger.second, 0, 59);
-  validate(trigger.day, 1, 31);
-  validate(trigger.month, 0, 11);
-  validate(trigger.year, 1970, 9999);
-  const date = new Date(now);
-  date.setHours(trigger.hour ?? 0, trigger.minute ?? 0, trigger.second ?? 0, 0);
-  if (trigger.year !== undefined) {
-    if (trigger.year < date.getFullYear()) return null;
-    if (trigger.year > date.getFullYear()) date.setFullYear(trigger.year, 0, 1);
-  }
-  for (let i = 0; i < 366 * 8; i++) {
-    if (trigger.year !== undefined && date.getFullYear() > trigger.year) return null;
-    if (date.getTime() > now && (trigger.weekday === undefined || date.getDay() + 1 === trigger.weekday) &&
-      (trigger.day === undefined || date.getDate() === trigger.day) &&
-      (trigger.month === undefined || date.getMonth() === trigger.month)) return date.getTime();
-    date.setDate(date.getDate() + 1);
-    date.setHours(trigger.hour ?? 0, trigger.minute ?? 0, trigger.second ?? 0, 0);
-  }
-  return null;
+  return nextCalendarTime(trigger, now);
 }
 
 function requestFor(trigger: Trigger, due: number): reminders.ReminderRequest {
@@ -98,7 +151,7 @@ function requestFor(trigger: Trigger, due: number): reminders.ReminderRequest {
     }
   };
   if (recurring(trigger)) {
-    if (trigger.year !== undefined || (trigger.month !== undefined && !trigger.day) ||
+    if (isComplex(trigger) || trigger.year !== undefined || (trigger.month !== undefined && !trigger.day) ||
       (trigger.weekday !== undefined && trigger.day !== undefined)) {
       throw new ExpoError('ERR_TRIGGER_UNSUPPORTED', 'Unsupported recurring calendar combination');
     }
@@ -169,9 +222,15 @@ export class NotificationScheduler extends ExpoModule {
     const trigger = item.trigger as Trigger;
     if (item.due <= Date.now()) {
       if (!recurring(trigger)) return;
-      const following = next(trigger);
-      if (!following) return;
-      item.due = following;
+      if (trigger.type === 'timeInterval' && trigger.seconds && trigger.seconds > 0) {
+        const period = Math.ceil(trigger.seconds) * 1000;
+        const periods = Math.floor((Date.now() - item.due) / period) + 1;
+        item.due += periods * period;
+      } else {
+        const following = next(trigger);
+        if (!following) return;
+        item.due = following;
+      }
     }
     const wait = Math.min(2147483647, item.due - Date.now() + 750);
     const timer = setTimeout(async () => {

@@ -14,7 +14,7 @@ import {
 
 const REQUIRED_NODE_TYPES = ['VStackView', 'HStackView', 'TextView', 'ProgressView', 'Button'] as const;
 
-async function execute(): Promise<string> {
+export async function execute(): Promise<string> {
   assertWidgetsRuntimeReady();
 
   const tree = renderSampleTree(BASE_WIDGET_PROPS, 'systemMedium', 'light');

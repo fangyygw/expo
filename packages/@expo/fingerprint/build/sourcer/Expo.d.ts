@@ -21,3 +21,4 @@ export declare function sortExpoAutolinkingAndroidConfig(config: Record<string, 
  * Get the props for a config-plugin
  */
 export declare function getConfigPluginProps<Props>(config: ExpoConfig, pluginName: string): Props | null;
+export declare function getHarmonySourcesAsync(projectRoot: string, options: NormalizedOptions): Promise<HashSource[]>;

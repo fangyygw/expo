@@ -51,11 +51,11 @@
   "license": "MIT",
   "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-autolinking#readme",
   "devDependencies": {
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "memfs": "^3.2.0"
   },
   "dependencies": {
-    "@expo/require-utils": "workspace:^57.0.7",
+    "@expo/require-utils": "workspace:@expo-rnoh/require-utils@*",
     "@expo/spawn-async": "^1.8.0",
     "chalk": "^4.1.0",
     "commander": "^7.2.0"

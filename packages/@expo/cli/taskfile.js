@@ -20,13 +20,19 @@ export async function metroRequire(task, opts) {
 export async function cli(task, opts) {
   await task
     .source('src/**/*.+(js|ts)', {
-      ignore: ['**/__tests__/**', '**/__mocks__/**', '**/__typetests__/**'],
+      ignore: [
+        'src/run/harmony/library/**',
+        '**/__tests__/**',
+        '**/__mocks__/**',
+        '**/__typetests__/**',
+      ],
     })
     .swc('cli', { dev: opts.dev })
     .target('build/src');
 }
 
 export async function build(task, opts) {
+  require('./scripts/prepare-harmony.cjs')();
   await task.parallel(['cli', 'bin', 'metroRequire'], opts);
 }
 

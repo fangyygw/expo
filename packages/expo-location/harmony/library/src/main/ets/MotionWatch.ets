@@ -55,15 +55,26 @@ export class MotionWatch {
   private attached: boolean = false;
   private timeout: number = -1;
   private previous: string = '';
+  private times: number[] = [];
   private onStep = (reading: sensor.PedometerDetectionResponse): void => {
     if (reading.scalar === 1 && this.steps) {
-      this.send('walking', 0);
+      const now = Date.now();
+      const last = this.times[this.times.length - 1];
+      if (this.times.length && now - last < 180 && now >= last) return;
+      if (this.times.length && (now <= last || now - last > 1500)) this.times = [];
+      this.times.push(now);
+      if (this.times.length > 9) this.times.shift();
+      // Require sustained cadence. No vehicle inference from pedometer data.
+      const elapsed = now - this.times[0];
+      const rapid = this.times.length === 9 && elapsed <= 3000;
+      this.send(rapid ? 'running' : 'walking', 0);
       this.deferUnknown(4000);
     }
   };
   private onStill = (value: stationary.ActivityResponse): void => {
     if (!this.still) return;
     clearTimeout(this.timeout);
+    this.times = [];
     this.send(value.state === stationary.ActivityState.ENTER ? 'stationary' : 'unknown', 1);
   };
 
@@ -100,7 +111,7 @@ export class MotionWatch {
     } catch (error) {
       if (!this.still) throw new ExpoError('ERR_LOCATION_MOTION_UNAVAILABLE', (error as Error).message);
     }
-    this.deferUnknown(3500);
+    if (this.previous !== 'stationary') this.deferUnknown(3500);
   }
 
   public start(): void {
@@ -117,6 +128,7 @@ export class MotionWatch {
   public onApplicationBackground(): void {
     clearTimeout(this.timeout);
     this.previous = '';
+    this.times = [];
     if (this.steps) {
       this.steps = false;
       sensor.off(sensor.SensorId.PEDOMETER_DETECTION, this.onStep);

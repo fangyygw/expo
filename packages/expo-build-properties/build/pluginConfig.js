@@ -41,6 +41,23 @@ const schema = {
     title: 'expo-build-properties',
     type: 'object',
     properties: {
+        harmony: {
+            type: 'object',
+            nullable: true,
+            additionalProperties: false,
+            properties: {
+                compatibleSdkVersion: {
+                    type: 'string',
+                    pattern: '^[0-9]+[.][0-9]+[.][0-9]+[(][0-9]+[)]$',
+                    nullable: true,
+                },
+                targetSdkVersion: {
+                    type: 'string',
+                    pattern: '^[0-9]+[.][0-9]+[.][0-9]+[(][0-9]+[)]$',
+                    nullable: true,
+                },
+            },
+        },
         buildReactNativeFromSource: { type: 'boolean', nullable: true },
         reactNativeReleaseLevel: {
             type: 'string',

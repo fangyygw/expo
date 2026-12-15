@@ -1,10 +1,19 @@
-import { SharedRef, requireNativeModule, UnavailabilityError } from 'expo-modules-core';
-import { Image as RNImage } from 'react-native';
-import type { ImageSource, ImageLoadOptions, ImageRef } from './Image.types';
+import { SharedRef, requireNativeModule } from 'expo-modules-core';
+import { encodeBlurhash } from './utils/blurhash/encode';
+import decodeBlurhash from './utils/blurhash/decode';
+import { ImageMemoryCache } from './utils/harmonyCache';
+import {
+  rgbaToThumbHash,
+  rgbaToDataURL,
+  thumbHashStringToDataURL,
+} from './utils/thumbhash/thumbhash';
+import type { ImageSource, ImageLoadOptions, ImageRef, ImageCacheConfig } from './Image.types';
 
 type Handle = { id: number; width: number; height: number };
 type Source = { id: number } | ImageSource;
 const native = requireNativeModule<{
+  setDiskLimit(bytes: number): void;
+  hashPixels(source: Source): Promise<{ width: number; height: number; rgba: string }>;
   loadAsync(source: Source, options: ImageLoadOptions): Promise<Handle>;
   getCachePathAsync(key: string): Promise<string | null>;
   writeToCacheAsync(source: Source, key: string): Promise<string>;
@@ -30,46 +39,122 @@ function idOf(ref: object) {
   if (!id) throw new Error('Released or invalid native image');
   return id;
 }
-export async function displayUri(ref: object) {
-  return native.exportImage(idOf(ref));
+export async function displayUri(ref: object | number) {
+  return native.exportImage(typeof ref === 'number' ? ref : idOf(ref));
+}
+
+const memory = new ImageMemoryCache();
+let generation = 0;
+
+export function hashUri(source: ImageSource) {
+  const uri = source.uri;
+  if (!uri) return;
+  if (uri.startsWith('thumbhash:/')) {
+    const hash = decodeURIComponent(uri.slice('thumbhash:/'.length)).replace(/\\/g, '/');
+    if (atob(hash).length < 5) throw new Error('Invalid ThumbHash');
+    return thumbHashStringToDataURL(hash);
+  }
+  if (!uri.startsWith('blurhash:/')) return;
+  const dimension = (n?: number | null) => Math.max(1, Math.min(64, Math.round(n || 16)));
+  const width = dimension(source.width),
+    height = dimension(source.height);
+  const data = decodeBlurhash(decodeURIComponent(uri.slice('blurhash:/'.length)), width, height);
+  return rgbaToDataURL(width, height, new Uint8Array(data.buffer));
 }
 
 async function loadAsync(source: ImageSource, options: ImageLoadOptions = {}) {
-  return new ImageHandle(await native.loadAsync(source, options));
+  const decoded = hashUri(source);
+  return new ImageHandle(await native.loadAsync(decoded ? { uri: decoded } : source, options));
 }
+
+function toSource(input: string | ImageRef): Source {
+  return typeof input === 'string' ? { uri: input } : { id: idOf(input) };
+}
+
+async function pixels(input: string | ImageRef) {
+  const { width, height, rgba } = await native.hashPixels(toSource(input));
+  const binary = atob(rgba);
+  const data = new Uint8Array(binary.length);
+  for (let i = 0; i < data.length; i++) data[i] = binary.charCodeAt(i);
+  return { width, height, data };
+}
+
+export async function resolveCachedImage(source: ImageSource, policy: string) {
+  const key = source.cacheKey || source.uri;
+  if (!key || policy === 'none' || (source.headers && !source.cacheKey)) return;
+  if (policy !== 'disk') {
+    const uri = memory.get(key);
+    if (uri) return { uri, cacheType: 'memory' as const };
+  }
+  if (policy !== 'memory') {
+    const path = await native.getCachePathAsync(key);
+    if (path) return { uri: 'file://' + path, cacheType: 'disk' as const };
+  }
+  return undefined;
+}
+
+export async function cacheImage(source: ImageSource, policy: string) {
+  const key = source.cacheKey || source.uri;
+  if (!key || policy === 'none') return;
+  const current = generation;
+  if (policy !== 'memory') await native.writeToCacheAsync(source, key);
+  if (policy === 'memory' || policy === 'memory-disk') {
+    const path = policy === 'memory-disk' ? await native.getCachePathAsync(key) : null;
+    const handle = await native.loadAsync(path ? { uri: 'file://' + path } : source, {});
+    const image = new ImageHandle(handle);
+    try {
+      const uri = await native.exportImage(handle.id);
+      if (current === generation) memory.put(key, uri, handle.width, handle.height);
+    } finally {
+      image.release();
+    }
+  }
+}
+
 export default {
   Image: ImageHandle,
   loadAsync,
   async prefetch(urls: string[], policy: string = 'memory-disk', headers?: Record<string, string>) {
     try {
-      const loaded = await Promise.all(
-        urls.map(async (uri) => {
-          if (policy === 'memory' && !headers) return RNImage.prefetch(uri);
-          await native.writeToCacheAsync({ uri, headers }, uri);
-          return true;
-        })
-      );
-      return loaded.every(Boolean);
+      await Promise.all(urls.map((uri) => cacheImage({ uri, headers }, policy)));
+      return true;
     } catch {
       return false;
     }
   },
   clearDiskCache: native.clearDiskCache,
   async clearMemoryCache() {
-    return false;
+    generation++;
+    memory.clear();
+    return true;
   },
   getCachePathAsync: native.getCachePathAsync,
   async writeToCacheAsync(input: string | ImageRef, key: string) {
-    await native.writeToCacheAsync(
-      typeof input === 'string' ? { uri: input } : { id: idOf(input) },
-      key
-    );
+    await native.writeToCacheAsync(toSource(input), key);
+    memory.delete(key);
   },
   async readFromCacheAsync(key: string) {
-    const path = await native.getCachePathAsync(key);
-    return path ? loadAsync({ uri: 'file://' + path }) : null;
+    const cached = await resolveCachedImage({ cacheKey: key }, 'memory-disk');
+    return cached ? loadAsync({ uri: cached.uri }) : null;
   },
-  configureCache() {
-    throw new UnavailabilityError('Image', 'configureCache');
+  configureCache(config: ImageCacheConfig) {
+    for (const value of [config.maxDiskSize, config.maxMemoryCount, config.maxMemoryCost]) {
+      if (value !== undefined && (!Number.isSafeInteger(value) || value < 0))
+        throw new RangeError('Cache limits must be non-negative integers');
+    }
+    if (config.maxDiskSize !== undefined) native.setDiskLimit(config.maxDiskSize);
+    memory.configure(config);
+  },
+  async generateBlurhashAsync(
+    input: string | ImageRef,
+    components: [number, number] | { width: number; height: number } = [4, 3]
+  ) {
+    const [x, y] = Array.isArray(components) ? components : [components.width, components.height];
+    const { data, width, height } = await pixels(input);
+    return encodeBlurhash(data, width, height, x, y);
+  },
+  async generateThumbhashAsync(input: string | ImageRef) {
+    const { data, width, height } = await pixels(input);
+    return btoa(String.fromCharCode(...rgbaToThumbHash(width, height, data)));
   },
 };

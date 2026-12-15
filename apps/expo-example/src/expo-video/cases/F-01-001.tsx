@@ -17,24 +17,16 @@ export default function LocalSourceCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>sourceLoad 触发一次，时长约 3 秒，视频轨道为 640 × 480。</Text>
+          <Text style={styles.specText}>
+            sourceLoad 触发一次，时长约 3 秒，视频轨道为 640 × 480。
+          </Text>
         </View>
       </Panel>
-      <VideoCheck expected="sourceLoad 触发一次，时长接近 3 秒，视频轨道尺寸为 640 × 480。" title="本地视频信息" verify={async player => {
-        let sourceLoads = 0;
-        const subscription = player.addListener('sourceLoad', () => sourceLoads++);
-        try {
-          await loadSample(player);
-          const { duration, videoTrack } = player;
-          const size = videoTrack?.size;
-          if (Math.abs(duration - 3) > 0.2 || size?.width !== 640 || size.height !== 480 || sourceLoads !== 1) {
-            throw new Error(`本地样例信息与预期不符：${json({ duration, size, sourceLoads })}`);
-          }
-          return json({ duration, size, sourceLoads });
-        } finally {
-          subscription.remove();
-        }
-      }} />
+      <VideoCheck
+        expected="sourceLoad 触发一次，时长接近 3 秒，视频轨道尺寸为 640 × 480。"
+        title="本地视频信息"
+        verify={verify}
+      />
     </>
   );
 }
@@ -54,3 +46,24 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
+
+export async function verify(player: import('expo-video').VideoPlayer) {
+  let sourceLoads = 0;
+  const subscription = player.addListener('sourceLoad', () => sourceLoads++);
+  try {
+    await loadSample(player);
+    const { duration, videoTrack } = player;
+    const size = videoTrack?.size;
+    if (
+      Math.abs(duration - 3) > 0.2 ||
+      size?.width !== 640 ||
+      size.height !== 480 ||
+      sourceLoads !== 1
+    ) {
+      throw new Error(`本地样例信息与预期不符：${json({ duration, size, sourceLoads })}`);
+    }
+    return json({ duration, size, sourceLoads });
+  } finally {
+    subscription.remove();
+  }
+}

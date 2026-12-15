@@ -36,8 +36,8 @@ export const expoRun: Command = async (argv) => {
     if (!platform && args['--help']) {
       printHelp(
         'Run the native app locally',
-        `npx expo run <android|ios>`,
-        chalk`{dim $} npx expo run <android|ios> --help  Output usage information`
+        `npx expo run <android|ios|harmony>`,
+        chalk`{dim $} npx expo run <android|ios|harmony> --help  Output usage information`
       );
     }
 
@@ -46,12 +46,17 @@ export const expoRun: Command = async (argv) => {
       platform = await selectAsync('Select the platform to run', [
         { title: 'Android', value: 'android' },
         { title: 'iOS', value: 'ios' },
+        { title: 'HarmonyOS', value: 'harmony' },
       ]);
     }
 
     logPlatformRunCommand(platform, argsWithoutPlatform);
 
     switch (platform) {
+      case 'harmony': {
+        const { expoRunHarmony } = await import('./harmony/index.js');
+        return expoRunHarmony(argsWithoutPlatform);
+      }
       case 'android': {
         const { expoRunAndroid } = await import('./android/index.js');
         return expoRunAndroid(argsWithoutPlatform);

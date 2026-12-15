@@ -13,6 +13,7 @@ import * as Npm from '../../Npm';
 import { promptOtp, withOtpRetry } from '../../NpmOtp';
 import { Task } from '../../TasksRunner';
 import { sleepAsync } from '../../Utils';
+import { assertReleasePackages } from '../releaseScope';
 import { CommandOptions, Parcel, TaskArgs } from '../types';
 
 const { green, cyan, yellow } = chalk;
@@ -26,6 +27,7 @@ export const publishPackages = new Task<TaskArgs>(
     dependsOn: [selectPackagesToPublish, checkPackageAccess],
   },
   async (parcels: Parcel[], options: CommandOptions) => {
+    assertReleasePackages(parcels.map(({ pkg }) => pkg));
     logger.info('\n🚀 Publishing packages...');
 
     const gitHead = await Git.getHeadCommitHashAsync();
@@ -55,7 +57,7 @@ export const publishPackages = new Task<TaskArgs>(
       }
 
       // Publish a directory, not a tarball, so pnpm resolves workspace specs.
-      // A Harmony template needs its platform-specific app and dependency set.
+      // The initializer and published templates share the same three-platform sources.
       const publish = (directory: string) =>
         withOtpRetry(() =>
           Npm.publishPackageAsync(directory, {
@@ -82,7 +84,7 @@ export const publishPackages = new Task<TaskArgs>(
           }
         }
       } catch (error) {
-        if (error.stderr.includes('You cannot publish over the previously published versions:')) {
+        if (error.stderr?.includes('You cannot publish over the previously published versions:')) {
           const { confirmed } = await inquirer.prompt<{ confirmed: boolean }>([
             {
               type: 'confirm',
@@ -97,10 +99,9 @@ export const publishPackages = new Task<TaskArgs>(
         } else {
           throw error;
         }
+      } finally {
+        if (!pkg.isTemplate()) await JsonFile.deleteKeyAsync(packageJsonPath, 'gitHead');
       }
-
-      // Delete `gitHead` from `package.json` – no need to clutter it.
-      await JsonFile.deleteKeyAsync(packageJsonPath, 'gitHead');
 
       // Update stored package.json
       pkg.packageJson.version = releaseVersion;

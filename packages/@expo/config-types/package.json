@@ -1,5 +1,5 @@
 {
-  "name": "@expo-rnoh/expo__config-types",
+  "name": "@expo-rnoh/config-types",
   "version": "57.0.2-oh.1",
   "description": "HarmonyOS port of @expo/config-types",
   "types": "build/ExpoConfig.d.ts",
@@ -40,7 +40,7 @@
   "devDependencies": {
     "chalk": "^4.1.2",
     "commander": "^12.1.0",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "json-schema-to-typescript": "^15.0.0",
     "prettier": "^3.8.3",
     "semver": "^7.7.4"

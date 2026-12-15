@@ -3,8 +3,10 @@ import type * as PackageManager from '@expo/package-manager';
 import chalk from 'chalk';
 
 import { fixPackagesAsync } from './fixPackages';
+import { checkHarmonyUpdatesAsync } from './harmonyUpdates';
 import type { Options } from './resolveOptions';
 import * as Log from '../log';
+import { getHarmonyScope } from '../start/doctor/dependencies/harmonyVersions';
 import {
   getVersionedDependenciesAsync,
   logIncorrectDependencies,
@@ -64,7 +66,14 @@ export async function checkPackagesAsync(
     );
   }
 
-  const dependencies = await getVersionedDependenciesAsync(projectRoot, exp, pkg, packages);
+  const invalid = await getVersionedDependenciesAsync(projectRoot, exp, pkg, packages);
+  const dependencies = await checkHarmonyUpdatesAsync(
+    projectRoot,
+    pkg,
+    exp.sdkVersion!,
+    packages,
+    invalid
+  );
 
   if (!dependencies.length) {
     if (json) {
@@ -81,13 +90,26 @@ export async function checkPackagesAsync(
     process.exit(1);
   }
 
-  logIncorrectDependencies(dependencies);
+  const harmony = getHarmonyScope(projectRoot);
+  if (harmony) {
+    Log.log('Available SDK dependency updates:');
+    for (const dep of dependencies) {
+      Log.log(
+        '  ' + dep.packageName + ' ' + dep.actualVersion + ' → ' + dep.expectedVersionOrRange
+      );
+    }
+    if (!fix) Log.log('Run npx expo install --fix to apply updates.');
+  } else {
+    logIncorrectDependencies(dependencies);
+  }
 
   const value =
     // If `--fix` then always fix.
     fix ||
     // Otherwise prompt to fix when not running in CI.
-    (isInteractive() && (await confirmAsync({ message: 'Fix dependencies?' }).catch(() => false)));
+    (!harmony &&
+      isInteractive() &&
+      (await confirmAsync({ message: 'Fix dependencies?' }).catch(() => false)));
 
   if (value) {
     debug('Installing fixed dependencies:', dependencies);

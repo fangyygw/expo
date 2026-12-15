@@ -184,6 +184,18 @@ NATIVE_METHOD(getParameter) {
       return nullptr;
     }
 
+    case GL_TEXTURE_BINDING_2D: {
+      EXGLObjectId binding = 0;
+      ctx->addBlockingToNextBatch([&] {
+        GLint name = 0;
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &name);
+        auto it = ctx->textureHandles.find(static_cast<GLuint>(name));
+        if (it != ctx->textureHandles.end()) binding = it->second;
+      });
+      if (!binding) return nullptr;
+      return createWebGLObject(runtime, EXWebGLClass::WebGLTexture, {static_cast<double>(binding)});
+    }
+
     case GL_DRAW_FRAMEBUFFER_BINDING:
     case GL_READ_FRAMEBUFFER_BINDING: {
       EXGLObjectId binding = 0;
@@ -203,7 +215,6 @@ NATIVE_METHOD(getParameter) {
     case GL_RENDERBUFFER_BINDING:
     case GL_SAMPLER_BINDING:
     case GL_TEXTURE_BINDING_2D_ARRAY:
-    case GL_TEXTURE_BINDING_2D:
     case GL_TEXTURE_BINDING_3D:
     case GL_TEXTURE_BINDING_CUBE_MAP:
     case GL_TRANSFORM_FEEDBACK_BINDING:

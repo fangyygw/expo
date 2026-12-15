@@ -22,7 +22,7 @@ function expectTypeError(label: string, invoke: () => void): void {
   throw new Error(`${label}：预期抛出 TypeError，但未抛出异常。`);
 }
 
-async function execute(): Promise<string> {
+export async function execute(): Promise<string> {
   assertWidgetsRuntimeReady();
 
   expectTypeError('空名称', () => {

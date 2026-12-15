@@ -44,8 +44,8 @@
   "license": "MIT",
   "homepage": "https://docs.expo.dev/versions/latest/sdk/splash-screen/",
   "dependencies": {
-    "@expo/config-plugins": "workspace:~57.0.13",
-    "@expo/image-utils": "workspace:^0.11.7",
+    "@expo/config-plugins": "workspace:@expo-rnoh/config-plugins@*",
+    "@expo/image-utils": "workspace:@expo-rnoh/image-utils@*",
     "xml2js": "0.6.0",
     "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
   },
@@ -54,7 +54,7 @@
     "@types/node": "^22.14.0",
     "@types/xml2js": "~0.4.11",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "memfs": "^3.2.0"
   },
   "peerDependencies": {

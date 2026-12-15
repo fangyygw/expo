@@ -1,6 +1,6 @@
 {
-  "name": "expo-module-template",
-  "version": "57.0.17",
+  "name": "@expo-rnoh/expo-module-template",
+  "version": "57.0.17-oh.1",
   "description": "ExpoModuleTemplate standalone module",
   "scripts": {},
   "keywords": [
@@ -23,5 +23,11 @@
   "devDependencies": {
     "typescript": "^6.0.3"
   },
-  "peerDependencies": {}
+  "peerDependencies": {},
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-module-template"
+  }
 }

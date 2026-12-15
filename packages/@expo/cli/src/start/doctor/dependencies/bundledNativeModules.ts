@@ -2,6 +2,7 @@ import JsonFile from '@expo/json-file';
 import chalk from 'chalk';
 import resolveFrom from 'resolve-from';
 
+import { getHarmonyScope } from './harmonyVersions';
 import { getNativeModuleVersionsAsync } from '../../../api/getNativeModuleVersions';
 import * as Log from '../../../log';
 import { env } from '../../../utils/env';
@@ -27,7 +28,12 @@ export async function getVersionedNativeModulesAsync(
     skipRemoteVersions?: boolean;
   } = {}
 ): Promise<BundledNativeModules> {
-  if (sdkVersion !== 'UNVERSIONED' && !env.EXPO_OFFLINE && !options.skipRemoteVersions) {
+  if (
+    sdkVersion !== 'UNVERSIONED' &&
+    !env.EXPO_OFFLINE &&
+    !options.skipRemoteVersions &&
+    !getHarmonyScope(projectRoot)
+  ) {
     try {
       debug('Fetching bundled native modules from the server...');
       return await getNativeModuleVersionsAsync(sdkVersion);

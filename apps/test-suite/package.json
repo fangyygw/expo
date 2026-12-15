@@ -11,7 +11,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@expo/html-elements": "workspace:*",
+    "@expo/html-elements": "workspace:@expo-rnoh/html-elements@*",
     "@expo/styleguide-base": "^1.0.1",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "^2.2.0",
@@ -32,7 +32,7 @@
     "expo-calendar": "workspace:@expo-rnoh/expo-calendar@*",
     "expo-camera": "workspace:@expo-rnoh/expo-camera@*",
     "expo-cellular": "workspace:@expo-rnoh/expo-cellular@*",
-    "expo-checkbox": "workspace:*",
+    "expo-checkbox": "workspace:@expo-rnoh/expo-checkbox@*",
     "expo-clipboard": "workspace:@expo-rnoh/expo-clipboard@*",
     "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
     "expo-contacts": "workspace:@expo-rnoh/expo-contacts@*",

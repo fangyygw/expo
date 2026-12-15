@@ -77,7 +77,7 @@ const commandArgs = args._.slice(1);
 if ((args['--help'] && !command) || !command) {
     Log.exit((0, chalk_1.default) `
 {bold Usage}
-  {dim $} npx @expo/fingerprint <command>
+  {dim $} npx @expo-rnoh/fingerprint <command>
 
 {bold Commands}
   ${Object.keys(commands).sort().join(', ')}
@@ -86,7 +86,7 @@ if ((args['--help'] && !command) || !command) {
   --help, -h      Displays this message
 
 For more information run a command with the --help flag
-  {dim $} npx @expo/fingerprint fingerprint:generate --help
+  {dim $} npx @expo-rnoh/fingerprint fingerprint:generate --help
   `, 0);
 }
 // Push the help flag to the subcommand args.

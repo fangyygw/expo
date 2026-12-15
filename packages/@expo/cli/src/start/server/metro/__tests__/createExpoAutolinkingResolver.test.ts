@@ -1,4 +1,34 @@
-import { _dependenciesToRegex } from '../createExpoAutolinkingResolver';
+import {
+  _dependenciesToRegex,
+  createAutolinkingModuleResolver,
+} from '../createExpoAutolinkingResolver';
+
+it.each(['react-native-reanimated', 'react-native-worklets'])(
+  'lets the Harmony adapter resolve its own %s and keeps mobile resolution sticky',
+  (name) => {
+    const description = {
+      moduleTestRe: _dependenciesToRegex([name]),
+      resolvedModulePaths: { [name]: '/app/node_modules/' + name },
+      moduleNameRewrites: {},
+    };
+    const strict = jest.fn(() => ({ type: 'sourceFile' as const, filePath: 'mobile' }));
+    const resolve = createAutolinkingModuleResolver(
+      {
+        harmony: { ...description, platform: 'harmony' },
+        android: { ...description, platform: 'android' },
+        ios: { ...description, platform: 'ios' },
+      },
+      { getStrictResolver: () => strict }
+    )!;
+    const context = {} as Parameters<typeof resolve>[0];
+    expect(resolve(context, name, 'harmony')).toBeNull();
+    expect(resolve(context, name + '/src/index', 'harmony')).toBeNull();
+    expect(strict).not.toHaveBeenCalled();
+    for (const platform of ['android', 'ios']) {
+      expect(resolve(context, name, platform)).toMatchObject({ filePath: 'mobile' });
+    }
+  }
+);
 
 // NOTE(@kitten): This tests converting and matching dependencies from a generated regex
 // To see a more complete test for `createStickyModuleResolver` itself, see: withMetroMultiPlatform.test.ts

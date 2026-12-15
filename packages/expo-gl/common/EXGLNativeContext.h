@@ -131,6 +131,7 @@ public:
   bool needsRedraw = false;
   GLint defaultFramebuffer = 0;
   // GL names can overlap across object types. Preserve the Expo handles for each binding.
+  std::unordered_map<GLuint, EXGLObjectId> textureHandles;
   EXGLObjectId readFramebuffer = 0;
   EXGLObjectId drawFramebuffer = 0;
   bool unpackFLipY = false;

@@ -82,6 +82,11 @@ export function resolveConfigValue<K extends keyof SharedBuildConfigFields>(
  * Interface representing base build properties configuration.
  */
 export interface PluginConfigType extends SharedBuildConfigFields {
+  /** SDK versions for the HarmonyOS build profile, e.g. 6.0.1(21). */
+  harmony?: {
+    compatibleSdkVersion?: string;
+    targetSdkVersion?: string;
+  };
   /**
    * Interface representing available configuration for Android native build properties.
    * @platform android
@@ -651,6 +656,23 @@ const schema: JSONSchema<PluginConfigType> = {
   title: 'expo-build-properties',
   type: 'object',
   properties: {
+    harmony: {
+      type: 'object',
+      nullable: true,
+      additionalProperties: false,
+      properties: {
+        compatibleSdkVersion: {
+          type: 'string',
+          pattern: '^[0-9]+[.][0-9]+[.][0-9]+[(][0-9]+[)]$',
+          nullable: true,
+        },
+        targetSdkVersion: {
+          type: 'string',
+          pattern: '^[0-9]+[.][0-9]+[.][0-9]+[(][0-9]+[)]$',
+          nullable: true,
+        },
+      },
+    },
     buildReactNativeFromSource: { type: 'boolean', nullable: true },
     reactNativeReleaseLevel: {
       type: 'string',

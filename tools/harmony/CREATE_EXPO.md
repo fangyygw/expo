@@ -1,5 +1,27 @@
 # create-expo 鸿蒙脚手架验收
 
+2026-12-15 使用 SDK 57 的应用脚手架 在仓库外生成默认模板，安装依赖并运行预构建。加入配置插件、内联 ArkTS 类及脚手架生成的 sample-clock 后，独立 HAR 和未签名 HAP 均编译成功。另用 RNOH 测试项目核对了环境诊断、SDK 安装、构建参数以及补丁生成和重新应用。
+
+## 合并后的 Expo CLI
+
+已用 141 个包的本地发行清单在仓库外创建默认工程，无需单独安装鸿蒙构建工具。使用 `npx expo build:harmony --module my-sensor` 生成本地模块的 release HAR，`npx expo prebuild -p harmony` 写入模块注册表，`npx expo build:harmony --build-cache` 编译了包含该模块的未签名 HAP。新工程类型检查和依赖检查均通过。
+
+工作区内以 `npx expo run:harmony --reset-cache` 启动 expo-example 普通签名包，设备显示 92 个入口，系统返回及左右边缘返回通过。最新结果见 [真机记录](DEVICE.md)。
+
+## 发布命令与模板来源
+
+`npx create-expo-oh my-app` 默认加载内置的 `@expo-rnoh/expo-template-default`，`-t tabs` 对应 `@expo-rnoh/expo-template-tabs`。`npx create-expo-module-oh my-module` 在当前目录生成独立模块，`--local` 在应用的 `modules/` 目录中生成模块。两者使用同一份内置的 `@expo-rnoh/expo-module-template` 原生工程。
+
+已用两个本地 npm 归档在仓库外测试上述命令。创建默认工程后，在其中用 `npx create-expo-module-oh --local my-sensor` 生成模块。应用类型检查和 `npx expo install --check` 均通过，`pnpm exec expo build:harmony --module my-sensor` 生成 release HAR。预构建后，宿主 `ExpoModulesProvider.ets` 导入并注册了 `MySensorModule`。另外验证了独立模块创建、模板损坏和作用域不匹配时停止创建。此次使用本地归档，未发布到公共注册表。
+
+## 独立工程复测
+
+从仓库外的发行目录直接执行本地 `create-expo-oh-5.0.5-oh.1.tgz`，创建默认 Router 项目 HarmonyStarter。使用隔离的 npm 配置和 pnpm 10.28.2 的本地缓存，完成依赖安装、预构建、类型检查和 `npx expo install --check`。签名构建通过 `EXPO_HARMONY_SIGNING_CONFIG_FILE` 引用示例已有的配置。
+
+用同一应用标识原位安装后，`python3 tools/harmony/starter-device.py HarmonyStarter` 核对首页、计数 0 到 1、详情页、左边缘返回、计数保留和进程未重启。测试包 SHA-256 为 `2f000fac39a5c2df3e6d1135126b2e535e7a69be9d939bbbf1caeca7efbab911`。随后已原位恢复 expo-example。此次使用本地发行包，不包含从公开 npm 注册表首次下载的验收。
+
+## 早期构建记录
+
 2026-12-14 在 macOS 上使用本地 Expo SDK 57 发行包、Node.js 24.23.0、pnpm 10.28.2 和 DevEco Studio 验证。脚手架版本为 `create-expo-rnoh@5.0.5-oh.1`。
 
 ## 已执行

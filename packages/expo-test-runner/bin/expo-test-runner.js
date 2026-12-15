@@ -5,4 +5,9 @@
 // It must be set before `supports-color` (`chalk` dependency) module is imported.
 process.env.FORCE_COLOR = 'true';
 
-require('../build');
+if (process.argv.includes('--harmony')) {
+  require('./harmony.cjs').main(process.argv.slice(2)).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+} else require('../build');

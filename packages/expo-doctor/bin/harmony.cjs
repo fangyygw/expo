@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+const { inspect } = require(
+  fs.existsSync(path.resolve(__dirname, '../../expo-env-info/bin/harmony.cjs'))
+    ? '../../expo-env-info/bin/harmony.cjs'
+    : 'expo-env-info/bin/harmony.cjs'
+);
+function diagnose(info) {
+  const errors = [];
+  if (!info.sdk) errors.push('Set DEVECO_SDK_HOME to the installed HarmonyOS SDK');
+  for (const [name, version] of Object.entries(info.tools))
+    if (!version) errors.push('Cannot run ' + name + ' from PATH');
+  for (const [name, pkg] of Object.entries(info.packages)) {
+    if (!pkg) errors.push('Missing package ' + name);
+    else if (
+      ['expo', 'expo-modules-core'].includes(name) &&
+      (!pkg.name.endsWith('/' + name) || !/^57\.\d+\.\d+-oh\.\d+$/.test(pkg.version))
+    )
+      errors.push('Expected an SDK 57 HarmonyOS alias for ' + name);
+    else if (name.includes('react-native') && !/^0\.86\./.test(pkg.version))
+      errors.push('Expected React Native / RNOH 0.86.x for ' + name);
+  }
+  return errors;
+}
+async function diagnoseProject(projectRoot = process.cwd()) {
+  const root = path.resolve(projectRoot);
+  const errors = diagnose(inspect(root));
+  if (errors.length) return errors;
+  const expo = require.resolve('expo/package.json', { paths: [root] });
+  const sdk = require(expo);
+  if (sdk.harmony?.alias !== 'expo') return errors;
+  // Use the same validator as expo install --check, including file: SDKs and exclusions.
+  const { getVersionedDependenciesAsync } = require(
+    require.resolve('@expo/cli/build/src/start/doctor/dependencies/validateDependenciesVersions', {
+      paths: [path.dirname(expo)],
+    })
+  );
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const mismatches = await getVersionedDependenciesAsync(root, { sdkVersion: sdk.version }, pkg);
+  for (const dep of mismatches) {
+    errors.push(
+      dep.packageName + '@' + dep.actualVersion + ' expected ' + dep.expectedVersionOrRange
+    );
+  }
+  if (mismatches.length) errors.push('Run expo install --fix to align HarmonyOS dependencies.');
+  return errors;
+}
+module.exports = { diagnose, diagnoseProject };
+if (require.main === module) {
+  const args = process.argv.slice(2).filter((a) => a !== '--harmony');
+  if (args.includes('--help')) console.log('expo-doctor --harmony [project]');
+  else
+    diagnoseProject(args[0])
+      .then((errors) => {
+        if (errors.length) {
+          console.error(errors.join('\n'));
+          process.exitCode = 1;
+        } else console.log('HarmonyOS SDK, host commands and project dependencies detected.');
+      })
+      .catch((error) => {
+        console.error(error.message);
+        process.exitCode = 1;
+      });
+}

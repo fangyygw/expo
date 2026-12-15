@@ -1,0 +1,346 @@
+// Checked against SDK 57 source. Keep the match narrow so a new unsupported branch does not
+// inherit another method's decision just because it happens to live in the same file.
+const decisions = [
+  ['AssetModule.ets', /ERR_ASSET_URI/, '输入限制', '下载器支持包内资源及 HTTP(S)，其他 URI 会报错'],
+  [
+    'AudioRecorder.ets',
+    /Audio input selection/,
+    '设备条件',
+    '指定输入设备需要 API 26 和 DeviceEnhance',
+  ],
+  [
+    'AudioModule.harmony.ts',
+    /this.stop\(\).catch/,
+    '清理',
+    '释放时异步停止，停止失败不会向调用者传播',
+  ],
+  ['ExpoCalendar.harmony.ts', /reminders/, '平台专属', '提醒事项为 iOS API，不能用事件读写代替'],
+  ['CameraScanner.ets', /ERR_CAMERA_BARCODE_TYPE/, '输入限制', '未映射的条码类型被拒绝'],
+  ['CameraScanner.ets', /ScanKit is not available/, '设备条件', '扫描依赖 Scan Kit'],
+  ['CameraSurface.ets', /Camera not found/, '设备条件', '没有与请求匹配的相机'],
+  ['CameraSurface.ets', /ERR_CAMERA_COMMAND/, '参数校验', '未知视图命令'],
+  ['PictureRef.harmony.ts', /not mounted/, '生命周期', '访问已卸载相机时失败'],
+  [
+    'CryptoModule.ets',
+    /Digest algorithm/,
+    '输入限制',
+    '摘要支持 SHA-1、SHA-256、SHA-384、SHA-512 和 MD5',
+  ],
+  ['FileSystemModule.ets', /Symbolic links/, '输入限制', '递归复制拒绝符号链接'],
+  [
+    'ImagePickerModule.ets',
+    /getPendingResultAsync/,
+    '平台专属',
+    '公开接口仅在 Android 恢复 Activity 结果，其他平台约定返回 null',
+  ],
+  ['LocationTasks.ets', /continuous location/, '设备条件', '持续定位依赖后台服务'],
+  ['LocationTasks.ets', /GNSS geofence/, '设备条件', '围栏依赖 GNSS 能力'],
+  [
+    'MotionWatch.ets',
+    /ERR_LOCATION_MOTION_UNAVAILABLE/,
+    '功能受限',
+    '静止和计步信号不可用时抛错，未实现完整运动分类',
+  ],
+  [
+    'harmony.ts',
+    /resolveExtraBuildDependenciesAsync/,
+    '构建约定',
+    'OHPM 依赖来自模块描述，没有额外的原生构建依赖清单',
+  ],
+  ['ExpoMedia.ets', /ERR_MEDIA_SOURCE/, '输入限制', '不接受播放器未识别的媒体 URI'],
+  [
+    'ExpoModule.ets',
+    /^public (observe|onWant|onURL|destroy)\(/,
+    '基类钩子',
+    '由需要处理事件的具体模块重写',
+  ],
+  [
+    'HarmonyPlayer.ts',
+    /this.replaceAsync\(source\).catch/,
+    '异常处理',
+    '同步换源通过状态事件报告加载失败，异步入口另抛错误',
+  ],
+  ['NotificationScheduler.ets', /Unknown calendar/, '参数校验', '拒绝未知触发器'],
+  ['NotificationScheduler.ets', /repeating timers/, '功能受限', '间隔重复要求 API 26 且至少一天'],
+  [
+    'NotificationScheduler.ets',
+    /recurring calendar/,
+    '功能受限',
+    '复杂周期不能直接映射为系统重复提醒',
+  ],
+  ['PushManager.ets', /ERR_PUSH_UNAVAILABLE/, '设备条件', '接收远程通知需配置 Push Kit'],
+  [
+    'TopicSubscriptionModule.harmony.ts',
+    /^(addListener|removeListeners):/,
+    '功能受限',
+    '没有 FCM 主题订阅实现，公开入口会报不可用',
+  ],
+  ['PrintRenderer.ets', /ERR_PRINT_BUSY/, '生命周期', '渲染器未挂载或正在工作'],
+  [
+    'ScreenOrientationModule.ets',
+    /ERR_INVALID_ORIENTATION_LOCK/,
+    '输入限制',
+    '只接受已映射的方向锁',
+  ],
+  [
+    'SecureStoreModule.ets',
+    /No suitable biometric/,
+    '设备条件',
+    '受保护项需要已录入的生物识别方式',
+  ],
+  ['SMSModule.ets', /ERR_SMS_ATTACHMENT/, '功能受限', '不支持彩信附件'],
+  ['ExpoSQLite.cpp', /Unsupported SQLite operation/, '参数校验', '本地数据库分发器拒绝未知命令'],
+  ['ExpoSQLite.harmony.ts', /local SQLite database/, '功能受限', '原生句柄操作需要本地连接'],
+  ['ExpoSQLite.harmony.ts', /Use openDatabaseAsync/, '功能受限', '远程连接需要异步打开'],
+  ['ExpoSQLite.harmony.ts', /Embedded libSQL/, '功能受限', '不支持嵌入式副本同步'],
+  ['ExpoSQLite.harmony.ts', /Native SQLite extensions/, '功能受限', '本地动态扩展未启用'],
+  [
+    'HarmonyRemote.ts',
+    /^\(\) => \{\}/,
+    '队列处理',
+    '后续任务仅等待上一个请求结束，原始结果和错误返回给请求者',
+  ],
+  ['index.harmony.tsx', /onStartShouldSetResponder/, '交互约定', '底部面板拖动手柄主动接管触摸'],
+  [
+    'VideoSurface.ets',
+    /ERR_VIDEO_PIP_UNAVAILABLE/,
+    '设备条件',
+    '画中画需要已挂载的视频表面及系统支持',
+  ],
+  [
+    'ExpoWidgets.harmony.ts',
+    /LIVE_ACTIVITY_UNSUPPORTED|getInstances\(\)/,
+    '平台专属',
+    '未提供 Apple Live Activity，查询返回空列表',
+  ],
+  ['Harmony.ts', /named ability/, '构建约定', '命名 Ability 要求已有 module.json5'],
+  [
+    'harmonyJson.ts',
+    /Unsupported JSON5 change/,
+    '输入限制',
+    '遇到无法保留原始结构的 JSON5 修改时中止写入',
+  ],
+];
+
+function harmonySource(file) {
+  return /\.harmony\.|\/harmony\/|\/harmony\w*\.(?:[jt]sx?|cjs)$/i.test(file);
+}
+function assessment(item) {
+  if (!harmonySource(item.file)) return;
+  const match = decisions.find(
+    ([file, pattern]) => item.file.endsWith('/' + file) && pattern.test(item.detail)
+  );
+  if (match) return { category: match[2], note: match[3] };
+}
+// Attach the SDK 57 source review only to the exact Android names checked.
+// New declarations must be reviewed separately, even in a previously reviewed library.
+const declarations = [
+  [
+    'expo-age-range',
+    'requestAgeSignalsAccessAsync setFakeAgeSignals',
+    '平台差异',
+    '使用鸿蒙未成年人保护信息，不能返回 Google Play 年龄信号或注入其测试结果',
+  ],
+  [
+    'expo-application',
+    'androidId getInstallReferrerAsync',
+    '平台差异',
+    '不生成 Android ID，也未接入 Play Install Referrer',
+  ],
+  [
+    'expo-battery',
+    'isBatteryOptimizationEnabledAsync',
+    '行为受限',
+    'JS 对缺少原生实现的设备返回 false，不能据此判断应用是否在省电白名单',
+  ],
+  [
+    'expo-blob',
+    'ExpoBlob',
+    '替代实现',
+    'ExpoBlob.harmony.ts 直接管理字节和切片，尚未证明大文件占用与 Android 相同',
+  ],
+  [
+    'expo-blur',
+    'ExpoBlurTargetView',
+    '行为受限',
+    '使用 ExpoBlurView，未提供 Android 独立背景取样目标',
+  ],
+  [
+    'expo-calendar',
+    'accessLevel allowedAttendeeTypes allowedAvailabilities allowedReminders availability endTimeZone guestsCanInviteOthers guestsCanModify guestsCanSeeGuests isPrimary isSynced isVisible organizerEmail ownerAccount source',
+    '字段缺口',
+    'CalendarRecord 和 EventRecord 尚未映射这些账户、权限及事件属性',
+  ],
+  [
+    'expo-calendar',
+    'getOccurrenceSync instanceId originalId',
+    '功能缺口',
+    '支持写入重复规则，尚不能单独编辑序列中的一次事件',
+  ],
+  [
+    'expo-calendar',
+    'openEventInCalendar',
+    '替代实现',
+    'openInCalendar 转入 openEventInCalendarAsync，系统编辑入口要求 API 26',
+  ],
+  ['expo-cellular', 'allowsVoipAsync', '行为受限', '上游已弃用，当前没有运营商 VoIP 可用性查询'],
+  [
+    'expo-contacts',
+    'addExtraName deleteExtraName getExtraNames updateExtraName',
+    '字段缺口',
+    '支持单个昵称，未支持多个附加姓名',
+  ],
+  [
+    'expo-contacts',
+    'getDepartment getIsFavourite getPhoneticCompanyName getThumbnail setDepartment setIsFavourite setPhoneticCompanyName',
+    '字段缺口',
+    '没有对应的分部门、收藏、公司读音和缩略图访问器',
+  ],
+  [
+    'expo-contacts',
+    'editWithForm presentFormAsync shareContactAsync writeContactToFileAsync',
+    '功能缺口',
+    '系统联系人选择器不覆盖编辑表单、分享和导出',
+  ],
+  [
+    'expo-crypto',
+    'combined combinedSize ivSize tagSize',
+    '替代实现',
+    '通过共享的 aes/SealedData.ts 读取组合密文和长度',
+  ],
+  [
+    'expo-device',
+    'deviceYearClass getPlatformFeaturesAsync isRootedExperimentalAsync isSideLoadingEnabledAsync',
+    '平台差异',
+    '尚无与 Android 年份分类、特性列表、Root 和侧载状态相同的结果',
+  ],
+  [
+    'expo-file-system',
+    'ExponentFileSystem',
+    '替代实现',
+    'legacy/ExponentFileSystem.harmony.ts 通过 LegacyStorage 调用鸿蒙存储模块',
+  ],
+  [
+    'expo-file-system',
+    'createSAFFileAsync getContentUriAsync makeSAFDirectoryAsync readSAFDirectoryAsync requestDirectoryPermissionsAsync',
+    '平台差异',
+    'Android SAF 和 content URI 不直接映射到鸿蒙沙箱路径',
+  ],
+  [
+    'expo-file-system',
+    'pickDirectoryAsync',
+    '功能缺口',
+    '文件选择器可用，尚无可持续读写的外部目录授权对象',
+  ],
+  [
+    'expo-image',
+    'imageLoaded',
+    '替代实现',
+    'ExpoImage.harmony.tsx 从原生加载回调产生 JS 加载与显示事件',
+  ],
+  [
+    'expo-location',
+    'enableNetworkProviderAsync',
+    '平台差异',
+    'Android 网络定位服务设置弹窗没有直接映射',
+  ],
+  [
+    'expo-maps',
+    'ExpoGoogleMaps',
+    '替代实现',
+    'GoogleMapsView.harmony.tsx 将视图配置转到 HarmonyMaps，图层和事件需实机比对',
+  ],
+  ['expo-maps', 'ExpoGoogleStreetView', '功能缺口', '未接入 Google 街景'],
+  [
+    'expo-media-library',
+    'CHANGE_LISTENER_NAME SortBy',
+    '行为受限',
+    '通过 mediaLibraryDidChange 和 Query.orderBy 处理部分行为，需核对外部变更和旧版排序',
+  ],
+  [
+    'expo-media-library',
+    'albumNeedsMigrationAsync getAssetContentUriAsync migrateAlbumIfNeededAsync',
+    '平台差异',
+    'Android 存储迁移及 content URI 不直接适用',
+  ],
+  [
+    'expo-media-library',
+    'createAlbumAsync deleteAlbumsAsync',
+    '功能缺口',
+    '仅能修改已有用户相册成员，尚未提供相册创建和删除',
+  ],
+  [
+    'expo-modules-core',
+    'callMethod',
+    '替代实现',
+    'HarmonyRegistry 使用 invoke 和 invokeSync 调度原生方法',
+  ],
+  [
+    'expo-modules-core',
+    'saveAsync',
+    '行为受限',
+    '未提供 Android SavableTrait 的通用绑定，需在每个具体对象上核对保存能力',
+  ],
+  [
+    'expo-notifications',
+    'ExpoTopicSubscriptionModule subscribeToTopicAsync unsubscribeFromTopicAsync',
+    '功能缺口',
+    'Push Kit 客户端尚无 FCM 主题订阅实现',
+  ],
+  [
+    'expo-screen-capture',
+    'getPermissionsAsync requestPermissionsAsync',
+    '替代实现',
+    'ScreenCapture.ts 沿用默认权限响应，不能证明已触发截图事件',
+  ],
+  [
+    'expo-sensors',
+    'getStepCountAsync',
+    '上游也受限',
+    'Android PedometerModule.kt 对区间步数直接抛出 NotSupportedException',
+  ],
+  ['expo-sqlite', 'syncLibSQL', '功能缺口', '已提供远程异步直连，未提供嵌入式副本同步'],
+  [
+    '@expo/ui',
+    'SwitchDefaultIconSize ToggleButtonIconSize ToggleButtonIconSpacing getMaterialColors isDynamicColorAvailable',
+    '平台差异',
+    'ArkUI 控件没有直接采用 Android Material 主题常量',
+  ],
+  [
+    '@expo/ui',
+    '__expo_ui_shared_object__ getValue setOnChange setValue setWorklet',
+    '功能缺口',
+    '尚未为 ExpoUI.ObservableState 和 WorkletCallback 建立完整绑定',
+  ],
+  [
+    '@expo/ui',
+    'onError onLoad onSlotEvent onValueChangeFinished',
+    '行为受限',
+    '原生 Control 仅注册 onValueChange 和 onPress，其他控件事件尚未逐一核验',
+  ],
+  [
+    'expo-video',
+    'audioMixingMode bufferOptions isExternalPlaybackActive scrubbingModeOptions seekTolerance',
+    '功能缺口',
+    '未完整实现混音、缓冲策略、外部播放和精细拖动选项',
+  ],
+  [
+    'expo',
+    'ExpoFetchModule _rawHeaders arrayBuffer bodyUsed cancel cancelStreaming redirected start startStreaming status statusText text unstable_createBlobData',
+    '行为受限',
+    'fetch.harmony.ts 转交宿主 fetch，未提供 Expo 原生流式传输和完整取消语义',
+  ],
+];
+function declarationReview(name, unresolved) {
+  const pending = new Set(unresolved);
+  const groups = [];
+  for (const [pkg, keys, category, note] of declarations) {
+    if (pkg !== name) continue;
+    const matched = keys.split(' ').filter((key) => pending.delete(key));
+    if (matched.length) groups.push({ category, note, keys: matched });
+  }
+  if (pending.size)
+    groups.push({ category: '待复核', note: '新增声明尚未核对', keys: [...pending] });
+  return groups;
+}
+module.exports = { harmonySource, assessment, declarationReview };

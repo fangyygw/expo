@@ -39,6 +39,8 @@ const commands: { [command: string]: () => Promise<Command> } = {
   // NOTE(EvanBacon): Ensure every bundler-related command sets `NODE_ENV` as expected for the command.
   run: () => import('../src/run/index.js').then((i) => i.expoRun),
   'run:ios': () => import('../src/run/ios/index.js').then((i) => i.expoRunIos),
+  'run:harmony': () => import('../src/run/harmony/index.js').then((i) => i.expoRunHarmony),
+  'build:harmony': () => import('../src/run/harmony/index.js').then((i) => i.expoBuildHarmony),
   'run:android': () => import('../src/run/android/index.js').then((i) => i.expoRunAndroid),
   start: () => import('../src/start/index.js').then((i) => i.expoStart),
   prebuild: () => import('../src/prebuild/index.js').then((i) => i.expoPrebuild),
@@ -109,6 +111,7 @@ if (!isSubcommand && args['--help']) {
     prebuild,
     'run:ios': runIos,
     'run:android': runAndroid,
+    'run:harmony': runHarmony,
     // NOTE(EvanBacon): Don't document this command as it's a temporary
     // workaround until we can use `expo export` for all production bundling.
     // https://github.com/expo/expo/pull/21396/files#r1121025873
@@ -130,7 +133,7 @@ if (!isSubcommand && args['--help']) {
 
   {bold Commands}
     ${Object.keys({ start, export: _export, ...others }).join(', ')}
-    ${Object.keys({ 'run:ios': runIos, 'run:android': runAndroid, prebuild }).join(', ')}
+    ${Object.keys({ 'run:ios': runIos, 'run:android': runAndroid, 'run:harmony': runHarmony, prebuild }).join(', ')}
     ${Object.keys({ install, customize, config, serve }).join(', ')}
     {dim ${Object.keys({ login, logout, whoami, register }).join(', ')}}
 

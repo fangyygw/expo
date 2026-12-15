@@ -1,6 +1,6 @@
 {
-  "name": "@expo/schemer",
-  "version": "2.3.0",
+  "name": "@expo-rnoh/schemer",
+  "version": "2.3.0-oh.1",
   "description": "Centralized scheme validation library for Expo",
   "license": "MIT",
   "main": "./build/index.js",
@@ -35,9 +35,12 @@
   },
   "devDependencies": {
     "@types/probe-image-size": "^7.2.4",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "alias": "@expo/schemer"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@expo-rnoh/expo__config",
+  "name": "@expo-rnoh/config",
   "version": "57.0.12-oh.1",
   "description": "HarmonyOS port of @expo/config",
   "main": "build/index.js",
@@ -34,10 +34,10 @@
     "paths"
   ],
   "dependencies": {
-    "@expo/config-plugins": "workspace:~57.0.13",
-    "@expo/config-types": "workspace:@expo-rnoh/expo__config-types@*",
-    "@expo/json-file": "workspace:^11.0.1",
-    "@expo/require-utils": "workspace:^57.0.7",
+    "@expo/config-plugins": "workspace:@expo-rnoh/config-plugins@*",
+    "@expo/config-types": "workspace:@expo-rnoh/config-types@*",
+    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
+    "@expo/require-utils": "workspace:@expo-rnoh/require-utils@*",
     "glob": "^14.0.3",
     "resolve-workspace-root": "^2.0.0",
     "semver": "^7.6.0",
@@ -48,7 +48,7 @@
     "@types/babel__code-frame": "^7.27.0",
     "@types/node": "^22.14.0",
     "@types/semver": "^7.5.8",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "publishConfig": {
     "access": "public"

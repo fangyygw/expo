@@ -53,6 +53,17 @@ class Saved {
     this.id = id;
   }
 }
+class PreviewFrame {
+  public width: number;
+  public height: number;
+  public rgba: string;
+  constructor(width: number, height: number, rgba: string) {
+    this.width = width;
+    this.height = height;
+    this.rgba = rgba;
+  }
+}
+
 @Component
 export struct CameraSurface {
   public ctx!: RNComponentContext;
@@ -304,6 +315,28 @@ export struct CameraSurface {
     }
   }
 
+  // Read the active preview. No photo capture, disk writes or second camera session.
+  private async readTextureFrame(): Promise<PreviewFrame> {
+    const surface = this.surface;
+    if (!surface || !this.previewRunning) throw new ExpoError('ERR_CAMERA_BUSY', 'Preview not running');
+    const map = await image.createPixelMapFromSurface(surface);
+    try {
+      const info = await map.getImageInfo();
+      const scale = Math.min(1, 192 / Math.max(info.size.width, info.size.height));
+      if (scale < 1) await map.scale(scale, scale);
+      if (info.pixelFormat !== image.PixelMapFormat.RGBA_8888) {
+        await map.convertPixelFormat(image.PixelMapFormat.RGBA_8888);
+      }
+      const size = (await map.getImageInfo()).size;
+      const pixels = new ArrayBuffer(map.getPixelBytesNumber());
+      await map.readPixelsToBuffer(pixels);
+      if (this.surface !== surface || !this.previewRunning) throw new ExpoError('ERR_CAMERA_BUSY', 'Preview stopped');
+      return new PreviewFrame(size.width, size.height, await new util.Base64Helper().encodeToString(new Uint8Array(pixels)));
+    } finally {
+      await map.release();
+    }
+  }
+
   private async command(args: Object[]): Promise<Object | null> {
     await this.pending;
     switch (args[0]) {
@@ -319,6 +352,7 @@ export struct CameraSurface {
         this.previewRunning = this.session !== undefined;
         this.updateScanner();
         return null;
+      case 'readTextureFrame': return this.readTextureFrame();
       case 'takePicture': return this.capture(args[1] as CaptureOptions);
       case 'record': return this.record((args[1] as Record<string,number>)?.['maxDuration'] ?? 0);
       case 'stopRecording': await this.stopVideo(); return null;

@@ -58,7 +58,7 @@
     "prepublishOnly": "run-s clean build",
     "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo",
     "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo"
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo && node ../../tools/harmony/templates.cjs"
   },
   "jest": {
     "preset": "../expo-module-scripts/jest-preset.cjs"
@@ -83,13 +83,13 @@
   "dependencies": {
     "@babel/runtime": "^7.20.0",
     "@expo/cli": "workspace:@expo-rnoh/cli@*",
-    "@expo/config": "workspace:@expo-rnoh/expo__config@*",
-    "@expo/config-plugins": "workspace:~57.0.13",
-    "@expo/devtools": "workspace:~57.0.1",
-    "@expo/dom-webview": "workspace:@expo-rnoh/expo-dom-webview@*",
-    "@expo/fingerprint": "workspace:^0.20.17",
-    "@expo/local-build-cache-provider": "workspace:^57.0.10",
-    "@expo/log-box": "workspace:@expo-rnoh/expo-log-box@*",
+    "@expo/config": "workspace:@expo-rnoh/config@*",
+    "@expo/config-plugins": "workspace:@expo-rnoh/config-plugins@*",
+    "@expo/devtools": "workspace:@expo-rnoh/devtools@*",
+    "@expo/dom-webview": "workspace:@expo-rnoh/dom-webview@*",
+    "@expo/fingerprint": "workspace:@expo-rnoh/fingerprint@*",
+    "@expo/local-build-cache-provider": "workspace:@expo-rnoh/local-build-cache-provider@*",
+    "@expo/log-box": "workspace:@expo-rnoh/log-box@*",
     "@expo/metro": "~56.0.2",
     "@expo/metro-config": "workspace:@expo-rnoh/metro-config@*",
     "@ungap/structured-clone": "^1.3.0",
@@ -106,8 +106,8 @@
     "whatwg-url-minimum": "^0.1.2"
   },
   "devDependencies": {
-    "@expo/dom-webview": "workspace:@expo-rnoh/expo-dom-webview@*",
-    "@expo/metro-runtime": "workspace:*",
+    "@expo/dom-webview": "workspace:@expo-rnoh/dom-webview@*",
+    "@expo/metro-runtime": "workspace:@expo-rnoh/metro-runtime@*",
     "@types/node": "^22.14.0",
     "@types/react": "~19.2.0",
     "expo-updates": "workspace:@expo-rnoh/expo-updates@*",

@@ -54,7 +54,7 @@ export type FingerprintDiffItem = {
      */
     afterSource: FingerprintSource;
 };
-export type Platform = 'android' | 'ios';
+export type Platform = 'android' | 'ios' | 'harmony';
 export type ProjectWorkflow = 'generic' | 'managed' | 'unknown';
 export interface Options {
     /**

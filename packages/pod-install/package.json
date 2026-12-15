@@ -34,10 +34,10 @@
     "url": "https://github.com/expo/expo/issues"
   },
   "devDependencies": {
-    "@expo/package-manager": "workspace:*",
+    "@expo/package-manager": "workspace:@expo-rnoh/package-manager@*",
     "chalk": "^4.0.0",
     "commander": "^12.1.0",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "terminal-link": "^2.1.1",
     "update-check": "^1.5.4"
   }

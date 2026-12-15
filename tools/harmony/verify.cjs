@@ -2,6 +2,7 @@
 const { execFileSync } = require('node:child_process');
 const { createHash, randomUUID } = require('node:crypto');
 const fs = require('node:fs');
+const { createRunCollector } = require('../../packages/expo-modules-test-core/harmony.cjs');
 const path = require('node:path');
 const { setTimeout: pause } = require('node:timers/promises');
 const root = path.resolve(__dirname, '../..');
@@ -48,7 +49,8 @@ async function verify() {
   if (targets.length !== 1 || targets[0] === '[Empty]')
     throw new Error('Connect one HarmonyOS device.');
   if (!reuse && !process.argv.includes('--use-built-hars')) build('build-library.cjs', app);
-  if (!reuse) build('build-hap.cjs', app, '--sign');
+  // Metro may reuse the home screen compiled with a different assertions-only flag.
+  if (!reuse) build('build-hap.cjs', app, '--sign', '--reset-cache');
   const entry = path.join(output, 'entry/src/main/resources/rawfile/index.js');
   const js = execFileSync('unzip', ['-p', hap, 'resources/rawfile/index.js'], {
     maxBuffer: 128 * 1024 * 1024,
@@ -73,11 +75,12 @@ async function verify() {
   if (navigation) console.log(navigation);
   const homeCount = assertionsOnly ? undefined : Number(deviceUI('--start'));
   const started = Date.now();
+  const collect = createRunCollector(session);
   while (Date.now() - started < 180000) {
     await pause(1500);
     const pid = hdc('shell', 'pidof', bundle);
     if (!/^\d+$/.test(pid)) continue;
-    const logs = hdc('shell', 'hilog', '-x', '-P', pid);
+    const logs = collect(pid, hdc('shell', 'hilog', '-x', '-P', pid));
     const marker = 'EXPO_CHECK_BEGIN ' + session + ' ';
     const start = logs.lastIndexOf(marker);
     if (start < 0) continue;

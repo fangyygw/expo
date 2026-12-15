@@ -5,9 +5,6 @@ import path from 'path';
 
 import { spawnAsync, spawnJSONCommandAsync, SpawnOptions } from './Utils';
 
-export const EXPO_DEVELOPERS_TEAM_NAME = 'expo:developers';
-export const EXPO_BOT_ACCOUNT_NAME = 'expo-bot';
-
 export type PackageViewType = null | {
   name: string;
   version: string;
@@ -227,21 +224,41 @@ export async function getTeamMembersAsync(teamName: string): Promise<string[]> {
   return await spawnJSONCommandAsync('npm', ['team', 'ls', teamName, '--json']);
 }
 
-type TeamPackagesRecord = Record<string, 'read-only' | 'read-write'>;
+type AccountPackagesRecord = Record<string, 'read-only' | 'read-write'>;
 
 /**
- * Resolves to a dictionary of packages and their access level added to the team.
+ * Resolves to a dictionary of the account’s package permissions.
  */
-export async function getTeamPackagesAsync(
-  teamName: string = EXPO_DEVELOPERS_TEAM_NAME
-): Promise<TeamPackagesRecord> {
-  return await spawnJSONCommandAsync<TeamPackagesRecord>('npm', [
+export async function getAccountPackagesAsync(user: string): Promise<AccountPackagesRecord> {
+  return spawnJSONCommandAsync<AccountPackagesRecord>('npm', [
     'access',
     'list',
     'packages',
-    teamName,
+    user,
     '--json',
   ]);
+}
+
+export async function isOrganizationMemberAsync(org: string, user: string) {
+  const roster = await spawnJSONCommandAsync<Record<string, string>>('npm', [
+    'org',
+    'ls',
+    org,
+    user,
+    '--json',
+  ]);
+  return Object.hasOwn(roster, user);
+}
+
+// An unpublished version can still belong to a package owned by someone else.
+export async function packageExistsAsync(name: string): Promise<boolean> {
+  try {
+    await spawnJSONCommandAsync('npm', ['view', name, 'versions', '--json']);
+    return true;
+  } catch (error) {
+    if (/\bE404\b/.test(String(error.stderr) + String(error.stdout))) return false;
+    throw error;
+  }
 }
 
 /**

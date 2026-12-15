@@ -3,7 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
 const { test } = require('node:test');
-const { main } = require('./cli.cjs');
+const { main } = require('../../packages/@expo/cli/src/run/harmony/cli.cjs');
 const { buildHap, hostDirectory, signedHapPath } = require('./build-hap.cjs');
 
 const app = path.resolve('example with spaces');
@@ -27,7 +27,7 @@ const start = (bundle) => [
 ];
 const build = (...flags) => [
   process.execPath,
-  path.join(__dirname, 'build-hap.cjs'),
+  require.resolve('../../packages/@expo/cli/src/run/harmony/build-hap.cjs'),
   app,
   ...flags,
 ];
@@ -94,7 +94,13 @@ test('build and module retain their arguments without loading config or touching
   assert.deepEqual(cli.calls, [
     build(),
     build('--reset-cache', '--sign', '--dev-client'),
-    [process.execPath, path.join(__dirname, 'build-library.cjs'), app, '--module', 'expo-location'],
+    [
+      process.execPath,
+      require.resolve('../../packages/@expo/cli/src/run/harmony/build-library.cjs'),
+      app,
+      '--module',
+      'expo-location',
+    ],
   ]);
 });
 
@@ -257,7 +263,7 @@ function hostFixture(t, { managed = true, dev = false } = {}) {
     return {
       packageName: name,
       harPath,
-      ohPackageName: '@expo-rnoh/' + name.replace('@expo/', 'expo-'),
+      ohPackageName: '@expo-rnoh/' + name.replace('@expo/', ''),
     };
   });
   write(
@@ -268,7 +274,10 @@ function hostFixture(t, { managed = true, dev = false } = {}) {
     write(path.join(pkg('expo-modules-core'), 'harmony/library/src/main/cpp', name));
   const links = [];
   const tooling = {
-    packageDir: (_, name) => pkg(name),
+    packageDir: (_, name) =>
+      name === '@expo/prebuild-config'
+        ? path.resolve(__dirname, '../../packages/@expo/prebuild-config')
+        : pkg(name),
     resolve: () => modules,
     linking: (app, command, flag, target) => {
       assert.equal(app, project);
@@ -293,7 +302,7 @@ function hostFixture(t, { managed = true, dev = false } = {}) {
     tooling,
     links,
     calls,
-    invoke: (...args) => buildHap(project, args, { exec, tooling }),
+    invoke: (...args) => buildHap(project, args, { exec, tooling, applyMods: () => {} }),
   };
 }
 
@@ -395,7 +404,7 @@ test('signed build always restores the unsigned DevEco profile, even on a failed
     if (fail) throw new Error('mock failure');
     write(signedHapPath(host));
   }
-  const run = () => buildHap(project, ['--sign'], { tooling, exec });
+  const run = () => buildHap(project, ['--sign'], { tooling, exec, applyMods: () => {} });
   assert.throws(run, /mock failure/);
   assert.doesNotMatch(fs.readFileSync(profile, 'utf8'), /signingConfig|test-value/);
   fail = false;
@@ -403,7 +412,11 @@ test('signed build always restores the unsigned DevEco profile, even on a failed
   assert.doesNotMatch(fs.readFileSync(profile, 'utf8'), /signingConfig|test-value/);
 });
 
-const { getHostTemplate, copyHostTemplates, prepareHostSkeleton } = require('./host-template.cjs');
+const {
+  getHostTemplate,
+  copyHostTemplates,
+  prepareHostSkeleton,
+} = require('../../packages/@expo/cli/src/run/harmony/host-template.cjs');
 
 test('offline creator and packaged builder generate the same host from the bare template', (t) => {
   const project = tempProject(t);
@@ -521,4 +534,53 @@ test('prebuild can stage a sibling host without touching the current native proj
   for (const file of Object.values(json(path.join(stage, 'entry/oh-package.json5')).dependencies)) {
     assert.ok(fs.existsSync(path.resolve(host, 'entry', file)));
   }
+});
+
+test('prebuild evaluates Expo plugins on the generated Harmony project and preserves existing permissions', (t) => {
+  const { project, tooling, host } = hostFixture(t);
+  const plugins = path.resolve(__dirname, '../../packages/@expo/config-plugins');
+  write(path.join(project, 'app.json'), {
+    expo: {
+      name: 'Demo',
+      slug: 'demo',
+      platforms: ['harmony'],
+      harmony: {
+        bundleName: 'org.test.app',
+        permissions: [
+          'ohos.permission.INTERNET',
+          'ohos.permission.CAMERA',
+          'ohos.permission.CAMERA',
+        ],
+      },
+      plugins: ['./plugin.js'],
+    },
+  });
+  write(
+    path.join(project, 'plugin.js'),
+    `
+    const mods = require(${JSON.stringify(plugins)});
+    module.exports = config => {
+      for(const method of ['withHarmonyModuleJson5','withHarmonyAppJson5','withHarmonyOhPackage','withHarmonyEntryOhPackage','withHarmonyBuildProfile']) {
+        config = mods[method](config, async cfg => {
+          cfg.modResults.testMod = method;
+          return cfg;
+        });
+      }
+      return config;
+    };
+  `
+  );
+  buildHap(project, ['--prepare-only'], { tooling });
+  const manifest = json(path.join(host, 'entry/src/main/module.json5'));
+  assert.equal(manifest.testMod, 'withHarmonyModuleJson5');
+  for (const name of ['ohos.permission.CAMERA', 'ohos.permission.INTERNET']) {
+    assert.equal(manifest.module.requestPermissions.filter((p) => p.name === name).length, 1);
+  }
+  assert.equal(json(path.join(host, 'AppScope/app.json5')).testMod, 'withHarmonyAppJson5');
+  assert.equal(json(path.join(host, 'oh-package.json5')).testMod, 'withHarmonyOhPackage');
+  assert.equal(
+    json(path.join(host, 'entry/oh-package.json5')).testMod,
+    'withHarmonyEntryOhPackage'
+  );
+  assert.equal(json(path.join(host, 'build-profile.json5')).testMod, 'withHarmonyBuildProfile');
 });

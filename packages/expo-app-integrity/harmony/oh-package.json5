@@ -3,7 +3,7 @@
   "modelVersion": "5.0.0",
   "version": "57.0.2-oh.1",
   "dependencies": {
-    "@expo-rnoh/expo-app-integrity": "./library"
+    "@expo-rnoh/app-integrity": "./library"
   },
   "overrides": {
     "@rnoh/react-native-openharmony": "./.deps/rnoh.har",

@@ -1,5 +1,6 @@
 import { Platform, UnavailabilityError, type EventSubscription } from 'expo-modules-core';
 import { Component, createRef } from 'react';
+import { findNodeHandle } from 'react-native';
 
 import type {
   CameraCapturedPicture,
@@ -165,6 +166,34 @@ export default class CameraView extends Component<CameraViewProps> {
   };
 
   _cameraRef = createRef<CameraViewRef>();
+
+  private harmonyCameraTag?: number;
+
+  componentDidMount() {
+    if (String(Platform.OS) !== 'harmony') return;
+    const tag = findNodeHandle(this);
+    if (tag == null) return;
+    this.harmonyCameraTag = tag;
+    const registry = globalThis as typeof globalThis & {
+      __expoCameraReaders?: Map<number, () => Promise<unknown>>;
+    };
+    const readers = (registry.__expoCameraReaders ??= new Map());
+    readers.set(tag, async () => {
+      const ref = this._cameraRef.current as
+        | (CameraViewRef & { readTextureFrame(): Promise<unknown> })
+        | null;
+      if (!ref) throw new Error('Camera view is no longer mounted');
+      return ref.readTextureFrame();
+    });
+  }
+
+  componentWillUnmount() {
+    if (this.harmonyCameraTag != null) {
+      (
+        globalThis as typeof globalThis & { __expoCameraReaders?: Map<number, unknown> }
+      ).__expoCameraReaders?.delete(this.harmonyCameraTag);
+    }
+  }
   _lastEvents: { [eventName: string]: string } = {};
   _lastEventsTimes: { [eventName: string]: Date } = {};
 

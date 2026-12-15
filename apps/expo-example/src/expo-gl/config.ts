@@ -15,6 +15,13 @@ export type GLSection = {
 };
 
 export const glCases = {
+  'F-98-002': {
+    id: 'F-98-002',
+    title: '合成帧纹理上传和释放',
+    desc: '不访问相机，用一个红色像素检查预览纹理的上传路径。',
+    action: '验证纹理',
+    expected: '纹理上传与读回一致，原绑定得到还原，重复释放返回 false。',
+  },
   'F-98-001': {
     id: 'F-98-001',
     title: '大帧截图与跨块像素',
@@ -85,13 +92,21 @@ export const glCases = {
     steps: '1. 等待下方 GLView 首次挂载就绪。\n2. 点击「执行卸载重建防泄漏校验」，自动执行：记录首次 contextId → 校验未知对象销毁 → 卸载视图 → 确认旧上下文已释放且 worklet 已注销 → 重新挂载并验证新 contextId 递增。',
     expected: '卸载后旧 contextId 已被原生清理（destroyContextAsync 返回 false、worklet 查询为空），重挂载获得严格递增的新 contextId，未知对象 destroyObjectAsync 返回 false，无上下文泄漏。',
   },
+  'F-03-004': {
+    id: 'F-03-004',
+    title: '相机实时纹理',
+    desc: '将已授权的预览帧上传为 GL 纹理，检查像素和资源释放。',
+    action: '检查并释放纹理',
+    steps: '开启相机预览，允许相机权限。预览稳定后点击检查并释放纹理。',
+    expected: '纹理有效，像素可以回读，测试结束自动关闭预览并回收纹理。',
+  },
 } satisfies Record<string, GLCaseSpec>;
 
 export const expoGLSections: GLSection[] = [
   {
     id: 'F-98',
     title: 'F-98 大帧截图',
-    data: [glCases['F-98-001']],
+    data: [glCases['F-98-001'], glCases['F-98-002']],
   },
   {
     id: 'F-01',
@@ -117,6 +132,7 @@ export const expoGLSections: GLSection[] = [
       glCases['F-03-001'],
       glCases['F-03-002'],
       glCases['F-03-003'],
+      glCases['F-03-004'],
     ],
   },
 ];

@@ -26,7 +26,9 @@ async function resolveBuildCacheAsync(
   const files = await fs.promises.readdir(cacheDir);
 
   const expectedFile = `${platform}-${fingerprintHash}-${getBuildVariant(runOptions)}`;
-  const file = files.find((file) => file.includes(expectedFile));
+  const file = files.find((file) =>
+    platform === 'harmony' ? file === expectedFile + '.hap' : file.includes(expectedFile)
+  );
   if (!file) {
     console.debug('No matching builds found in local cache, starting build process');
     return null;
@@ -39,6 +41,11 @@ async function uploadBuildCacheAsync(
   { projectRoot, platform, fingerprintHash, buildPath, runOptions }: UploadBuildCacheProps,
   options: Options = {}
 ): Promise<string | null> {
+  if (
+    platform === 'harmony' &&
+    (path.extname(buildPath) !== '.hap' || !(await fs.promises.stat(buildPath)).isFile())
+  )
+    return null;
   const cacheDir = resolveCacheDir(projectRoot, options);
 
   if (!fs.existsSync(cacheDir)) {
@@ -82,6 +89,12 @@ function resolveCacheDir(projectRoot: string, options: Options) {
 }
 
 function getBuildVariant(runOptions: RunOptions): string {
+  if ('buildMode' in runOptions) {
+    const { buildMode, signed, product = 'default', architecture = 'arm64-v8a' } = runOptions;
+    return [buildMode, signed ? 'signed' : 'unsigned', product, architecture]
+      .map(encodeURIComponent)
+      .join('_');
+  }
   if ('variant' in runOptions && runOptions.variant !== undefined) {
     return runOptions.variant;
   }

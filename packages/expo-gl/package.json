@@ -52,7 +52,7 @@
     "@types/react-test-renderer": "^19.1.0",
     "@types/webgl2": "^0.0.6",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "react-test-renderer": "19.2.0"
   },
   "peerDependencies": {

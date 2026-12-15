@@ -21,9 +21,9 @@
   },
   "dependencies": {
     "@babel/runtime": "^7.20.0",
-    "@expo/dom-webview": "workspace:@expo-rnoh/expo-dom-webview@*",
+    "@expo/dom-webview": "workspace:@expo-rnoh/dom-webview@*",
     "@expo/styleguide-base": "^1.0.1",
-    "@expo/ui": "workspace:@expo-rnoh/expo-ui@*",
+    "@expo/ui": "workspace:@expo-rnoh/ui@*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "8.6.0",
     "@react-native-community/netinfo": "12.0.1",
@@ -40,7 +40,7 @@
     "expo-app-metrics": "workspace:@expo-rnoh/expo-app-metrics@*",
     "expo-background-fetch": "workspace:@expo-rnoh/expo-background-fetch@*",
     "expo-brownfield": "workspace:@expo-rnoh/expo-brownfield@*",
-    "expo-build-properties": "workspace:*",
+    "expo-build-properties": "workspace:@expo-rnoh/expo-build-properties@*",
     "expo-camera": "workspace:@expo-rnoh/expo-camera@*",
     "expo-dev-client": "workspace:@expo-rnoh/expo-dev-client@*",
     "expo-dev-menu": "workspace:@expo-rnoh/expo-dev-menu@*",
@@ -82,7 +82,7 @@
     "@expo/spawn-async": "^1.8.0",
     "@types/react": "~19.2.0",
     "babel-preset-expo": "workspace:@expo-rnoh/babel-preset-expo@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "jest": "^29.3.1"
   },
   "codegenConfig": {

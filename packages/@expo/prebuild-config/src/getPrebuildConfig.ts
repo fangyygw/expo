@@ -1,5 +1,5 @@
 import { getConfig } from '@expo/config';
-import type { ModPlatform } from '@expo/config-plugins';
+import { compileModsAsync, withHarmonyPermissions, type ModPlatform } from '@expo/config-plugins';
 
 import { getAutolinkedPackagesAsync } from './getAutolinkedPackages';
 import {
@@ -23,6 +23,11 @@ export async function getPrebuildConfigAsync(
     ...props,
     autolinkedModules,
   });
+}
+
+export async function compileHarmonyModsAsync(projectRoot: string, harmonyProjectRoot: string) {
+  const { exp } = await getPrebuildConfigAsync(projectRoot, { platforms: ['harmony'] });
+  return compileModsAsync(exp, { projectRoot, harmonyProjectRoot, platforms: ['harmony'] });
 }
 
 function getPrebuildConfig(
@@ -50,6 +55,12 @@ function getPrebuildConfig(
       config._internal = {};
     }
     config._internal.autolinkedModules = autolinkedModules;
+  }
+
+  if (platforms.includes('harmony')) {
+    const permissions = config.harmony?.permissions;
+    if (permissions?.length) config = withHarmonyPermissions(config, permissions);
+    if (platforms.length === 1) return { exp: config, ...rest };
   }
 
   // Add all built-in plugins first because they should take

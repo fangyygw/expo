@@ -43,14 +43,14 @@
     "preset": "expo-module-scripts"
   },
   "dependencies": {
-    "@expo/image-utils": "workspace:^0.11.7",
+    "@expo/image-utils": "workspace:@expo-rnoh/image-utils@*",
     "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*",
     "expo-task-manager": "workspace:@expo-rnoh/expo-task-manager@*"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "peerDependencies": {
     "expo": "*"

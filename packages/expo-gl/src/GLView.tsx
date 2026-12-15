@@ -1,8 +1,4 @@
-import {
-  UnavailabilityError,
-  requireNativeViewManager,
-  CodedError,
-} from 'expo-modules-core';
+import { UnavailabilityError, requireNativeViewManager, CodedError } from 'expo-modules-core';
 import * as React from 'react';
 import { Platform, View, findNodeHandle } from 'react-native';
 
@@ -30,7 +26,7 @@ const workletContextManager = createWorkletContextManager();
 
 export function getWorkletContext(contextId: number): ExpoWebGLRenderingContext | undefined {
   'worklet';
-  return workletContextManager.getContext(contextId);
+  return global.__EXGLContexts?.[String(contextId)];
 }
 
 // @needsAudit
@@ -126,9 +122,13 @@ export class GLView extends React.Component<GLViewProps> {
     this.nativeRef = nativeRef;
   };
 
-  _onSurfaceCreate = ({nativeEvent}: SurfaceCreateEvent): void => {
-    const exglCtxId = nativeEvent.exglCtxId ??
-      GLNativeModule.createSurface((nativeEvent as {surfaceId?:string}).surfaceId);
+  _onSurfaceCreate = ({ nativeEvent }: SurfaceCreateEvent): void => {
+    const exglCtxId =
+      nativeEvent.exglCtxId ??
+      GLNativeModule.createSurface(
+        (nativeEvent as { surfaceId?: string }).surfaceId,
+        this.props.enableExperimentalWorkletSupport
+      );
     const gl = getGl(exglCtxId);
 
     this.exglCtxId = exglCtxId;
@@ -156,7 +156,9 @@ export class GLView extends React.Component<GLViewProps> {
   }
 
   // @docsMissing
-  async createCameraTextureAsync(cameraRefOrHandle: ComponentOrHandle): Promise<WebGLTexture> {
+  async createCameraTextureAsync(
+    cameraRefOrHandle: ComponentOrHandle
+  ): Promise<WebGLTexture & WebGLObject> {
     if (!GLNativeModule.createCameraTextureAsync) {
       throw new UnavailabilityError('expo-gl', 'createCameraTextureAsync');
     }
@@ -169,13 +171,16 @@ export class GLView extends React.Component<GLViewProps> {
 
     const cameraTag = findNodeHandle(cameraRefOrHandle);
     const { exglObjId } = await GLNativeModule.createCameraTextureAsync(exglCtxId, cameraTag);
-    return { id: exglObjId } as WebGLTexture;
+    return { id: exglObjId } as WebGLTexture & WebGLObject;
   }
 
   // @docsMissing
   async destroyObjectAsync(glObject: WebGLObject): Promise<boolean> {
     if (!GLNativeModule.destroyObjectAsync) {
       throw new UnavailabilityError('expo-gl', 'destroyObjectAsync');
+    }
+    if (String(Platform.OS) === 'harmony') {
+      return GLNativeModule.destroyObjectAsync(glObject.id, this.exglCtxId);
     }
     return await GLNativeModule.destroyObjectAsync(glObject.id);
   }

@@ -3,14 +3,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
-const { resolve } = require('./modules.cjs');
+const { resolve } = require('../../packages/@expo/cli/src/run/harmony/modules.cjs');
 const templates = require('./templates.cjs');
-const { copyHostTemplates } = require('./host-template.cjs');
+const { syncBundledVersions, releaseName, registryAliases } = require('./bundled-versions.cjs');
 const root = path.resolve(__dirname, '../..');
 const app = path.join(root, 'apps/expo-example');
 const output = path.join(root, '.expo/harmony-release');
 const scope = process.env.EXPO_HARMONY_NPM_SCOPE || '@expo-rnoh';
 if (!/^@[a-z][a-z0-9-]*$/.test(scope)) throw new Error('Invalid npm scope');
+const bundledVersions = syncBundledVersions();
 const modules = resolve(app).filter((mod) =>
   path.dirname(mod.harPath).startsWith(path.join(root, 'packages') + path.sep)
 );
@@ -19,39 +20,48 @@ function add(dir, mod) {
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
   if (manifest.private) throw new Error('Refusing to pack a private package ' + manifest.name);
   const upstream = manifest.harmony?.alias;
-  const initializer = upstream === 'create-expo';
   if (
     !upstream ||
-    (initializer
-      ? manifest.name !== 'create-expo-rnoh'
-      : !manifest.name.startsWith('@expo-rnoh/')) ||
+    manifest.name !== releaseName(upstream) ||
     !/^\d+\.\d+\.\d+-oh\.[1-9]\d*$/.test(manifest.version)
   )
     throw new Error('Missing Harmony identity for ' + manifest.name);
   if (mod && (manifest.name !== mod.ohPackageName || manifest.version !== mod.ohPackageVersion))
     throw new Error('npm and HAR names or versions differ for ' + upstream);
-  const name = initializer ? manifest.name : scope + '/' + manifest.name.split('/')[1];
+  const name = releaseName(upstream, scope);
   if ([...packages.values()].some((item) => item.name === name))
     throw new Error('Duplicate release name ' + name);
   packages.set(upstream, { dir, manifest, mod, name, upstream });
 }
 for (const mod of modules) add(path.dirname(path.dirname(mod.harPath)), mod);
-for (const name of [
-  'create-expo',
-  'uri-scheme',
-  'expo-auth-session',
-  'expo-blob',
-  'expo-status-bar',
-  '@expo/cli',
-  '@expo/config',
-  '@expo/config-types',
-  '@expo/metro-config',
-  'babel-preset-expo',
-  'expo-modules-autolinking',
-  'jest-expo',
-]) {
-  if (!packages.has(name)) add(path.join(root, 'packages', name));
+// Non-native SDK packages opt in through their explicit upstream alias.
+// Native modules must have been discovered and validated above.
+for (const parent of ['packages', 'packages/@expo']) {
+  for (const folder of fs.readdirSync(path.join(root, parent)).sort()) {
+    const dir = path.join(root, parent, folder);
+    const file = path.join(dir, 'package.json');
+    if (!fs.existsSync(file)) continue;
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const key = manifest.harmony?.alias;
+    if (!key) continue;
+    if (packages.has(key)) {
+      if (packages.get(key).dir !== dir) throw new Error('Duplicate SDK alias ' + key);
+      continue;
+    }
+    if (
+      fs.existsSync(path.join(dir, 'harmony/library/oh-package.json5')) &&
+      key !== 'expo-module-template'
+    )
+      throw new Error('Missing HAR in the example dependency graph: ' + key);
+    add(dir);
+  }
 }
+const standaloneTools = new Set([
+  'install-expo-modules',
+  'expo-doctor',
+  'expo-env-info',
+  'create-expo-nightly',
+]);
 function sha(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
@@ -97,6 +107,23 @@ function prepare(pkg) {
   copy.name = pkg.name;
   // Templates are runnable apps. Preserve their build scripts and TypeScript tools.
   if (pkg.template) return copy;
+  if (standaloneTools.has(pkg.upstream)) {
+    const executable = pkg.upstream === 'create-expo-nightly' ? 'harmony.cjs' : 'bin/harmony.cjs';
+    copy.main = executable;
+    copy.bin = { [pkg.upstream]: executable };
+    copy.dependencies = {};
+  }
+  if (pkg.upstream === 'expo-doctor') copy.dependencies['expo-env-info'] = '*';
+  if (pkg.upstream === 'expo-test-runner') copy.dependencies['expo-modules-test-core'] = '*';
+  if (pkg.upstream === 'submit-expo-feedback') {
+    copy.dependencies = Object.fromEntries(
+      Object.entries(copy.devDependencies).filter(
+        ([key]) =>
+          !key.startsWith('@types/') && !['@vercel/ncc', 'expo-module-scripts'].includes(key)
+      )
+    );
+    delete copy.types;
+  }
   delete copy.devDependencies;
   delete copy.scripts;
   delete copy.files;
@@ -133,10 +160,23 @@ function prepare(pkg) {
     copy.bin = { [pkg.manifest.name.split('/').pop()]: copy.bin };
   return copy;
 }
+function packDirectory(stage, destination) {
+  const [result] = JSON.parse(
+    execFileSync(
+      'npm',
+      ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', destination],
+      { cwd: stage, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
+    )
+  );
+  return result;
+}
 function pack(entry) {
   const { dir, manifest, mod, name } = entry;
   const stage = fs.mkdtempSync(path.join(output, 'stage-'));
   try {
+    if (entry.upstream === '@expo/cli') {
+      execFileSync('npm', ['run', 'build:harmony'], { cwd: dir, stdio: 'inherit' });
+    }
     if (['create-expo', 'uri-scheme'].includes(entry.upstream)) {
       execFileSync('npm', ['run', 'build:prod'], {
         cwd: dir,
@@ -149,6 +189,32 @@ function pack(entry) {
       filter: (file) => {
         const relative = path.relative(dir, file);
         if (
+          relative &&
+          entry.upstream === 'create-expo-module' &&
+          ![
+            'bin',
+            'bin/harmony.cjs',
+            'bin/create-expo-module.js',
+            'package.json',
+            'README.md',
+            'LICENSE',
+          ].includes(relative)
+        )
+          return false;
+        if (
+          relative &&
+          standaloneTools.has(entry.upstream) &&
+          ![
+            'bin',
+            'bin/harmony.cjs',
+            'harmony.cjs',
+            'package.json',
+            'README.md',
+            'LICENSE',
+          ].includes(relative)
+        )
+          return false;
+        if (
           ['create-expo', 'uri-scheme'].includes(entry.upstream) &&
           relative &&
           !['package.json', 'README.md', 'CHANGELOG.md', 'LICENSE', ...manifest.files].includes(
@@ -156,10 +222,59 @@ function pack(entry) {
           )
         )
           return false;
-        if (['android', 'ios'].includes(relative) && entry.upstream !== 'jest-expo') return false;
+        const parts = relative.split(path.sep);
+        if (
+          ['android', 'ios'].includes(parts[0]) &&
+          parts.some((part) =>
+            [
+              'build',
+              '.build',
+              '.gradle',
+              'Pods',
+              'DerivedData',
+              'xcuserdata',
+              'Podfile.lock',
+              '.xcode.env.local',
+              'local-maven-repo',
+            ].includes(part)
+          )
+        )
+          return false;
         return keep(file);
       },
     });
+    if (entry.upstream === 'create-expo-module') {
+      require('../../packages/create-expo-module/scripts/prepare-template.cjs').prepareTemplate(
+        path.join(stage, 'build/harmony-template')
+      );
+    }
+    if (entry.upstream === 'install-expo-modules') {
+      fs.copyFileSync(
+        path.join(root, 'template-files/harmony-app/metro.config.js'),
+        path.join(stage, 'bin/metro.config.js')
+      );
+      write(path.join(stage, 'bin/sdk-aliases.json'), registryAliases(scope, true));
+    }
+    if (entry.upstream === 'submit-expo-feedback') {
+      const ts = require('typescript');
+      fs.mkdirSync(path.join(stage, 'build'), { recursive: true });
+      for (const file of ['index', 'types', 'cli']) {
+        const source = fs.readFileSync(path.join(dir, 'src', file + '.ts'), 'utf8');
+        const { outputText } = ts.transpileModule(source, {
+          compilerOptions: {
+            module: ts.ModuleKind.CommonJS,
+            target: ts.ScriptTarget.ES2022,
+            esModuleInterop: true,
+          },
+        });
+        fs.writeFileSync(path.join(stage, 'build', file + '.js'), outputText);
+      }
+    }
+    if (entry.upstream === 'expo') {
+      templates.writePrebuildTemplate(stage, scope);
+      const versions = { ...bundledVersions, ...registryAliases(scope, true) };
+      write(path.join(stage, 'bundledNativeModules.json'), versions);
+    }
     const meta = prepare(entry);
     if (JSON.stringify(meta).includes('workspace:'))
       throw new Error('Unresolved workspace dependency in ' + name);
@@ -168,9 +283,12 @@ function pack(entry) {
       fs.copyFileSync(path.join(root, 'LICENSE'), path.join(stage, 'LICENSE'));
     let native;
     if (mod) {
-      const configPath = path.join(stage, 'expo-module.config.json');
-      const { harmony } = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-      write(configPath, { platforms: ['harmony'], harmony });
+      // Preserve the original platform list and the Android and Apple registration metadata.
+      const config = JSON.parse(
+        fs.readFileSync(path.join(stage, 'expo-module.config.json'), 'utf8')
+      );
+      if (!config.platforms.includes('harmony') || !config.harmony)
+        throw new Error('Missing Harmony registration in ' + name);
       const archive = path.join(stage, 'harmony/library.har');
       const info = JSON.parse(
         execFileSync('tar', ['xOf', archive, 'package/oh-package.json5'], { encoding: 'utf8' })
@@ -186,20 +304,24 @@ function pack(entry) {
       native = { name: info.name, version: info.version, file: target, sha256: sha(archive) };
     }
     // Avoid packaging platform build caches even when a package has no .npmignore.
-    const [result] = JSON.parse(
-      execFileSync(
-        'npm',
-        [
-          'pack',
-          '--offline',
-          '--ignore-scripts',
-          '--json',
-          '--pack-destination',
-          path.join(output, 'npm'),
-        ],
-        { cwd: stage, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
-      )
-    );
+    const result = packDirectory(stage, path.join(output, 'npm'));
+    if (entry.upstream === 'create-expo' || entry.upstream === 'create-expo-module') {
+      // Keep the existing CLI download directory, using the exact npm archives.
+      const cliDir = path.join(output, 'cli');
+      fs.mkdirSync(cliDir, { recursive: true });
+      fs.copyFileSync(
+        path.join(output, 'npm', result.filename),
+        path.join(cliDir, result.filename)
+      );
+      const manifestFile =
+        entry.upstream === 'create-expo' ? 'manifest.json' : 'module-manifest.json';
+      write(path.join(cliDir, manifestFile), {
+        name: result.name,
+        version: result.version,
+        file: 'cli/' + result.filename,
+        sha256: sha(path.join(cliDir, result.filename)),
+      });
+    }
     const files = new Set(result.files.map((file) => file.path));
     if (mod)
       for (const file of [
@@ -243,41 +365,6 @@ function pack(entry) {
   }
 }
 for (const name of ['npm', 'ohpm']) fs.mkdirSync(path.join(output, name), { recursive: true });
-const toolsDir = fs.mkdtempSync(path.join(root, '.expo/host-tools-'));
-fs.mkdirSync(toolsDir, { recursive: true });
-for (const file of [
-  'prebuild.cjs',
-  'build-hap.cjs',
-  'host-options.cjs',
-  'build-library.cjs',
-  'modules.cjs',
-  'rnoh-packages.cjs',
-  'cli.cjs',
-  'library/hvigor',
-  'library/hvigorfile.ts',
-  'library/AppScope',
-  'library/build-profile.json5',
-]) {
-  fs.cpSync(path.join(__dirname, file), path.join(toolsDir, file), { recursive: true });
-}
-copyHostTemplates(toolsDir);
-write(path.join(toolsDir, 'package.json'), {
-  name: '@expo-rnoh/harmony-tools',
-  version: '57.0.0-oh.1',
-  harmony: { alias: 'harmony-tools' },
-  publishConfig: { access: 'public' },
-  license: 'MIT',
-  description: 'Standalone Expo SDK 57 HarmonyOS host builder',
-  bin: { 'expo-rnoh': 'cli.cjs' },
-  dependencies: {
-    '@expo/cli': '*',
-    '@expo/config': '*',
-    'expo-modules-autolinking': '*',
-    json5: '^2.2.3',
-  },
-  peerDependencies: { expo: '^57.0.0', '@react-native-oh/react-native-harmony': '0.86.2' },
-});
-add(toolsDir);
 const templateStage = fs.mkdtempSync(path.join(root, '.expo/app-templates-'));
 for (const name of templates.names) {
   const dir = path.join(templateStage, name);
@@ -298,9 +385,14 @@ if (Object.entries(report).some(([key, item]) => packages.get(key)?.name !== ite
 const selected = new Set(process.argv.slice(2));
 // The published CLI and host snapshots must be rebuilt with the same template files.
 const family = [
+  'expo',
+  '@expo/cli',
+  'expo-doctor',
+  'install-expo-modules',
   'create-expo',
+  'create-expo-module',
+  'expo-module-template',
   'uri-scheme',
-  'harmony-tools',
   ...templates.names.map((name) => 'expo-template-' + name),
 ];
 if (family.some((name) => selected.has(name))) for (const name of family) selected.add(name);
@@ -308,7 +400,6 @@ for (const [name, pkg] of packages) {
   if (selected.size && !selected.has(name)) continue;
   report[name] = pack(pkg);
 }
-fs.rmSync(toolsDir, { recursive: true, force: true });
 fs.rmSync(templateStage, { recursive: true, force: true });
 
 write(path.join(output, 'manifest.json'), report);
@@ -322,6 +413,7 @@ for (const file of ['create-expo.cjs', 'create-example.cjs']) {
 fs.copyFileSync(path.join(__dirname, 'DISTRIBUTION.md'), path.join(output, 'README.md'));
 for (const doc of [
   'ANDROID.md',
+  'PARITY.md',
   'DEVICE.md',
   'BACKGROUND.md',
   'UPDATES.md',
@@ -331,7 +423,9 @@ for (const doc of [
   const text = fs.readFileSync(path.join(__dirname, doc), 'utf8');
   fs.writeFileSync(
     path.join(output, doc),
-    text.replace('../../apps/expo-example/PUBLIC_API.md', 'PUBLIC_API.md')
+    doc === 'PARITY.md'
+      ? text.replace(/\[([^\]]+)\]\(\.\.\/\.\.\/([^)]+)\)/g, '$1')
+      : text.replace('../../apps/expo-example/PUBLIC_API.md', 'PUBLIC_API.md')
   );
 }
 // Ship the test index separately from the packages. Never include the example host.

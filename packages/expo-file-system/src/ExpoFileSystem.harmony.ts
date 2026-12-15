@@ -1,10 +1,4 @@
-import {
-  EventEmitter,
-  uuid,
-  type EventSubscription,
-  requireNativeModule,
-  UnavailabilityError,
-} from 'expo-modules-core';
+import { EventEmitter, uuid, type EventSubscription, requireNativeModule } from 'expo-modules-core';
 
 import type { DirectoryCreateOptions } from './Directory.types';
 import type { FileCreateOptions, FileWriteOptions, RelocationOptions } from './File.types';
@@ -26,6 +20,8 @@ type Metadata = {
 
 interface Storage {
   documentDirectory: string;
+  bundleDirectory: string;
+  copyAsync(uri: string, target: string, move: false, overwrite: boolean): Promise<void>;
   cacheDirectory: string;
   freeSpace(): number;
   md5(uri: string): string | null;
@@ -106,6 +102,12 @@ class Entry {
   }
 
   private target(destination: Entry) {
+    this.validatePath();
+    destination.validatePath();
+    if (this.directory && !destination.directory)
+      throw new TypeError('Cannot copy or move a directory to a file');
+    if (!this.directory && destination.directory && !destination.exists)
+      throw new Error('Destination directory does not exist');
     return destination.directory && destination.exists
       ? child(destination.uri, PathUtilities.basename(this.uri))
       : destination.uri;
@@ -120,12 +122,11 @@ class Entry {
   }
 
   copySync(destination: Entry, options: RelocationOptions = {}) {
-    if (this.directory) throw new UnavailabilityError('FileSystem', 'Directory.copySync');
     storage.relocate(this.uri, this.target(destination), false, !!options.overwrite);
   }
 
   async copy(destination: Entry, options?: RelocationOptions) {
-    this.copySync(destination, options);
+    await storage.copyAsync(this.uri, this.target(destination), false, !!options?.overwrite);
   }
 }
 
@@ -325,9 +326,7 @@ export default {
   FileSystemFile,
   documentDirectory: storage.documentDirectory,
   cacheDirectory: storage.cacheDirectory,
-  get bundleDirectory(): string {
-    throw new UnavailabilityError('FileSystem', 'Paths.bundle');
-  },
+  bundleDirectory: storage.bundleDirectory,
   get totalDiskSpace() {
     return storage.totalSpace();
   },

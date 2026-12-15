@@ -4,10 +4,10 @@ import semver from 'semver';
 
 import { CommandError } from '../../../utils/errors';
 
-export async function resolvePackageVersionAsync(
+async function readInstalledPackageAsync(
   projectRoot: string,
   packageName: string
-): Promise<string> {
+): Promise<{ name?: string; version: string }> {
   let packageJsonPath: string | undefined;
   try {
     packageJsonPath = resolveFrom(projectRoot, `${packageName}/package.json`);
@@ -24,19 +24,28 @@ export async function resolvePackageVersionAsync(
       `"${packageName}" is added as a dependency in your project's package.json but it doesn't seem to be installed. Run "npm install", or the equivalent for your package manager, and try again.`
     );
   }
-  const packageJson = await JsonFile.readAsync<{ version: string }>(packageJsonPath);
-  return packageJson.version;
+  return JsonFile.readAsync<{ name?: string; version: string }>(packageJsonPath);
+}
+
+export async function resolvePackageVersionAsync(projectRoot: string, packageName: string) {
+  return (await readInstalledPackageAsync(projectRoot, packageName)).version;
+}
+
+export async function resolveAllPackageInfoAsync(projectRoot: string, packages: string[]) {
+  return Object.fromEntries(
+    await Promise.all(
+      packages.map(
+        async (name) => [name, await readInstalledPackageAsync(projectRoot, name)] as const
+      )
+    )
+  );
 }
 
 export async function resolveAllPackageVersionsAsync(projectRoot: string, packages: string[]) {
-  const resolvedPackages = await Promise.all(
-    packages.map(async (packageName) => [
-      packageName,
-      await resolvePackageVersionAsync(projectRoot, packageName),
-    ])
+  const resolvedPackages = await resolveAllPackageInfoAsync(projectRoot, packages);
+  return Object.fromEntries(
+    Object.entries(resolvedPackages).map(([key, info]) => [key, info.version])
   );
-
-  return Object.fromEntries(resolvedPackages);
 }
 
 /**

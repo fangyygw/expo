@@ -6,7 +6,8 @@ export async function getNativeModuleVersionsAsync(
   projectRoot: string,
   sdkVersion: string
 ): Promise<BundledNativeModules> {
-  if (sdkVersion !== 'UNVERSIONED') {
+  const sdk = resolveFrom.silent(projectRoot, 'expo/package.json');
+  if (sdkVersion !== 'UNVERSIONED' && !(sdk && require(sdk).harmony?.alias === 'expo')) {
     try {
       return await fetchNativeModuleVersionsAsync(sdkVersion);
     } catch {}

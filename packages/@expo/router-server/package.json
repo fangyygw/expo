@@ -1,11 +1,11 @@
 {
-  "name": "@expo/router-server",
-  "version": "57.0.16",
+  "name": "@expo-rnoh/router-server",
+  "version": "57.0.16-oh.1",
   "description": "Expo Router is a file-based router for React Native and web applications.",
   "author": "650 Industries, Inc.",
   "license": "MIT",
-  "main": "build/index",
-  "types": "build/index.d.ts",
+  "main": "build/routes-manifest",
+  "types": "build/routes-manifest.d.ts",
   "files": [
     "build",
     "node"
@@ -34,12 +34,12 @@
     "expo"
   ],
   "peerDependencies": {
-    "@expo/metro-runtime": "workspace:^57.0.19",
+    "@expo/metro-runtime": "workspace:@expo-rnoh/metro-runtime@*",
     "expo": "*",
     "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
     "expo-font": "workspace:@expo-rnoh/expo-font@*",
     "expo-router": "*",
-    "expo-server": "workspace:^57.0.3",
+    "expo-server": "workspace:@expo-rnoh/expo-server@*",
     "react": "*",
     "react-dom": "*",
     "react-server-dom-webpack": "~19.0.1 || ~19.1.2 || ~19.2.1"
@@ -78,5 +78,8 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "alias": "@expo/router-server"
   }
 }

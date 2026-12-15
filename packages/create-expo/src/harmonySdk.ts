@@ -12,8 +12,10 @@ function readJSON(file: string) {
 
 export function resolveSdk(sdkDir?: string) {
   const aliases: Pins = readJSON(path.join(assets, 'aliases.json'));
+  const scope = aliases.expo?.match(/^npm:(@[a-z0-9-]+)\/expo@/)?.[1];
+  if (!scope) throw new Error('Missing Harmony SDK scope');
   const templates: Pins = {};
-  if (!sdkDir) return { aliases, root: undefined, templates };
+  if (!sdkDir) return { aliases, root: undefined, templates, scope };
   const root = fs.realpathSync(sdkDir);
   const manifest: Record<string, ManifestEntry> = readJSON(path.join(root, 'manifest.json'));
   const files: Pins = {};
@@ -23,8 +25,10 @@ export function resolveSdk(sdkDir?: string) {
       !/^(@[a-z0-9-]+\/)?[a-z0-9][a-z0-9._-]*$/.test(key) ||
       typeof entry?.file !== 'string' ||
       !/^npm\/[a-zA-Z0-9._-]+\.tgz$/.test(entry.file) ||
-      typeof entry.name !== 'string' ||
-      !/^@[a-z0-9-]+\/[a-z0-9][a-z0-9._-]*$/.test(entry.name) ||
+      entry.name !==
+        (key === 'create-expo-module'
+          ? 'create-expo-module-oh'
+          : scope + '/' + key.replace(/^@expo\//, '')) ||
       !/^\d+\.\d+\.\d+-oh\.\d+$/.test(entry.version)
     )
       throw new Error('Invalid Harmony SDK manifest entry for ' + key);
@@ -38,7 +42,7 @@ export function resolveSdk(sdkDir?: string) {
   }
   if (!manifest.expo?.version?.startsWith('57.'))
     throw new Error('Expected a HarmonyOS release of Expo SDK 57');
-  return { aliases: files, root, templates };
+  return { aliases: files, root, templates, scope };
 }
 
 type TemplatePackage = {
@@ -64,6 +68,7 @@ export function applicationPackage(
 ) {
   const overrides: Pins = { ...template.pnpm.overrides };
   const dependencies = { ...template.dependencies };
+  const devDependencies = { ...template.devDependencies };
   const scripts = { ...template.scripts };
   if (dev) {
     const additional: string[] = readJSON(path.join(assets, 'dev-client.json'));
@@ -82,7 +87,7 @@ export function applicationPackage(
     if (!value.startsWith('npm:')) continue;
     const spec = sdk.aliases[key];
     if (!spec) {
-      if (Object.hasOwn(dependencies, key))
+      if (Object.hasOwn(dependencies, key) || Object.hasOwn(devDependencies, key))
         throw new Error('Missing Harmony SDK dependency ' + key);
       delete overrides[key];
       continue;
@@ -91,6 +96,7 @@ export function applicationPackage(
       ? 'file:' + path.relative(projectRoot, spec).split(path.sep).join('/')
       : spec;
     if (Object.hasOwn(dependencies, key)) dependencies[key] = overrides[key]!;
+    if (Object.hasOwn(devDependencies, key)) devDependencies[key] = overrides[key]!;
   }
   return {
     name,
@@ -100,7 +106,7 @@ export function applicationPackage(
     packageManager: template.packageManager,
     scripts,
     dependencies,
-    ...(template.devDependencies ? { devDependencies: template.devDependencies } : {}),
+    ...(template.devDependencies ? { devDependencies } : {}),
     pnpm: { overrides },
   };
 }

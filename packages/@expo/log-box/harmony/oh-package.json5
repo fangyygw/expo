@@ -3,7 +3,7 @@
   "modelVersion": "5.0.0",
   "version": "57.0.5-oh.1",
   "dependencies": {
-    "@expo-rnoh/expo-log-box": "./library"
+    "@expo-rnoh/log-box": "./library"
   },
   "overrides": {
     "@expo-rnoh/expo-modules-core": "./.deps/expo-modules-core.har",

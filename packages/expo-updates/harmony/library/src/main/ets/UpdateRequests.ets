@@ -10,10 +10,7 @@ import { UpdateResponse, UpdateState } from '@expo-rnoh/expo-updates-interface';
 import { decode, ensureEndpoint, SignedUpdate, UpdateStore } from './UpdateStore';
 import { verifyAsset, verifyManifest } from './UpdateSignature';
 
-interface Payload {
-  bytes: Uint8Array;
-  signature: string;
-}
+import { Payload, signedPart } from './Multipart';
 
 function validateHeaders(headers: Record<string, string>): void {
   for (const name of Object.keys(headers)) {
@@ -36,7 +33,7 @@ export function normalizeHeaders(raw: Record<string, string>): Record<string, st
   return result;
 }
 
-async function get(url: string, headers: Record<string, string>, limit: number): Promise<Payload> {
+async function get(url: string, headers: Record<string, string>, limit: number, manifest: boolean = false): Promise<Payload> {
   ensureEndpoint(url);
   const client = http.createHttp();
   try {
@@ -62,10 +59,15 @@ async function get(url: string, headers: Record<string, string>, limit: number):
     }
     const fields = response.header as Record<string, string>;
     let signature = '';
+    let contentType = '';
     for (const name of Object.keys(fields)) {
+      if (name.toLowerCase() === 'content-type') contentType = fields[name];
       if (name.toLowerCase() === 'expo-signature') {
         signature = fields[name];
       }
+    }
+    if (manifest && contentType.split(';')[0].trim().toLowerCase() === 'multipart/mixed') {
+      return signedPart(bytes, contentType);
     }
     return { bytes: bytes, signature: signature };
   } finally {
@@ -92,7 +94,7 @@ export class UpdateRequests {
     const options = policy.options;
     const headers = normalizeHeaders(config ? (config.requestHeaders ?? {}) :
       (this.store.headerOverride ?? options.requestHeaders ?? {}));
-    headers['accept'] = 'application/expo+json, application/json';
+    headers['accept'] = 'multipart/mixed, application/expo+json, application/json';
     headers['expo-platform'] = 'harmony';
     headers['expo-runtime-version'] = policy.runtime;
     headers['expo-protocol-version'] = '1';
@@ -105,7 +107,7 @@ export class UpdateRequests {
       headers['expo-current-update-id'] = this.store.current.id;
     }
     validateHeaders(headers);
-    const response = await get(config?.updateUrl ?? options.url ?? '', headers, 1024 * 1024);
+    const response = await get(config?.updateUrl ?? options.url ?? '', headers, 1024 * 1024, true);
     if (!response.bytes.length) {
       return null;
     }
@@ -124,10 +126,15 @@ export class UpdateRequests {
           throw new ExpoError('ERR_UPDATES_SIZE', 'Assets exceed the size limit');
         }
         // Do not send manifest request headers to asset hosts.
-        const response = await get(asset.url, {}, Math.min(remaining, 50 * 1024 * 1024));
-        await verifyAsset(response.bytes, asset.hash);
-        this.store.storeAsset(dir, asset, response.bytes);
-        remaining -= response.bytes.length;
+        const limit = Math.min(remaining, 50 * 1024 * 1024);
+        let bytes = await this.store.reusableAsset(asset,limit);
+        if (!bytes) {
+          const response = await get(asset.url, {}, limit);
+          await verifyAsset(response.bytes, asset.hash);
+          bytes = response.bytes;
+        }
+        this.store.storeAsset(dir, asset, bytes);
+        remaining -= bytes.length;
         this.state.downloadProgress = ++count / assets.length;
         this.changed();
       }

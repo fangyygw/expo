@@ -1,8 +1,27 @@
-# create-expo-rnoh
+# create-expo-oh
 
-在 macOS 上创建 Expo SDK 57 的鸿蒙应用。默认使用 TypeScript、Expo Router 和 RNOH Screens 原生页面栈。应用沿用 `expo`、`expo-router` 等导入名，依赖指向鸿蒙发行包。
+创建支持 Android、iOS、HarmonyOS 的 Expo SDK 57 应用。默认使用 TypeScript 和 Expo Router。应用沿用 `expo`、`expo-router` 等导入名，依赖指向鸿蒙发行包。
 
-包名为 `create-expo-rnoh`，在对应版本发布到目标注册表后可用 `npx create-expo-rnoh my-app` 创建应用。项目内的 `pnpm run harmony` 执行 `expo-rnoh run`。
+发布后直接用 `create-expo-oh` 创建工程。默认读取内置的 `@expo-rnoh/expo-template-default`，使用 `-t tabs` 可切换到 `@expo-rnoh/expo-template-tabs`。鸿蒙真机运行需要配置签名并连接设备。
+
+```sh
+npx create-expo-oh my-app
+cd my-app
+npx expo install expo-video @expo/ui
+npx expo install --check
+npx expo-doctor
+npx expo start
+# 开另一个终端，在项目目录运行
+npx expo run:harmony
+```
+
+在已安装依赖的应用中，执行 `npx create-expo-module-oh --local my-sensor` 会生成 `modules/my-sensor`。项目代码使用 `import { VideoView } from 'expo-video'`。注册表模式将依赖保存为 npm 别名，例如 `"expo-video": "npm:@expo-rnoh/expo-video@57.0.5-oh.1"`。本地 SDK 模式使用对应归档的相对路径。
+
+## 更新已安装的 SDK 包
+
+在通过 npm 创建的项目中，`npx expo install --check` 查询可用修复，`npx expo install --fix` 应用更新。只更新一个模块时可以执行 `npx expo install expo-video`。模板限制上游基线，例如 `57.0.5-oh.1` 可升级到 `57.0.5-oh.2`，不会跨到 `57.0.6-oh.1`。请保留锁文件，升级原生库后重新编译。
+
+现有项目需要安装包含这项功能的 `@expo-rnoh/cli`。新版 CLI 兼容旧版精确别名和 pnpm 覆盖项。使用本地 SDK 或工作区依赖时，依赖检查不会将本地路径切换为注册表版本。
 
 ## 使用本地 SDK
 
@@ -24,15 +43,15 @@ node packages/create-expo/bin/create-expo.js ../my-app --sdk-dir .expo/harmony-r
 
 ## 模板来源
 
-五个项目模板的鸿蒙源文件位于 `templates/expo-template-*/harmony-app/`。额外的电量示例位于 `templates/expo-template-blank/harmony-examples/battery/`。原生宿主共用 `templates/expo-template-bare-minimum/harmony/`。应用包名、名称、版本和启动颜色由 `template-files/harmony-paths.json` 指定的模板生成。使用应用自己的签名文件。
+五个项目模板的共用应用源文件位于 `templates/expo-template-*/harmony-app/`。额外的电量示例位于 `templates/expo-template-blank/harmony-examples/battery/`。原生工程来自 `templates/expo-template-bare-minimum/` 下的 `android/`、`ios/`、`harmony/`。应用包名、名称、版本和启动颜色由 `template-files/harmony-paths.json` 指定的模板生成。使用应用自己的签名文件。
 
-每个官方模板均生成独立的 `@expo-rnoh/expo-template-*` npm 包。本地 SDK 优先读取经过校验的对应模板归档。未指定 SDK 目录时，CLI 使用同一来源生成的内置文件。两种方式均支持 `--template tabs` 和 `--template @expo-rnoh/expo-template-tabs` 等名称。原 Expo 的模板包排除鸿蒙目录。
+每个官方模板均生成独立的 `@expo-rnoh/expo-template-*` npm 包。本地 SDK 优先读取经过校验的对应模板归档。未指定 SDK 目录时，CLI 使用同一来源生成的内置文件。两种方式均支持 `--template tabs` 和 `--template @expo-rnoh/expo-template-tabs` 等名称。`bare-minimum` 直接包含三端工程，其他模板按需生成 Android、iOS 工程。
 
 ## 模板与选项
 
 | 选项 | 作用 |
 | --- | --- |
-| `--harmony` | 显式选择鸿蒙，省略时默认使用鸿蒙 |
+| `--harmony` | 兼容旧命令，和默认选项一样生成三端应用 |
 | `-t default` 或 `-t harmony` | Router 首页、计数器、详情页和返回 |
 | `-t tabs` | Router 双标签页 |
 | `-t blank` 或 `-t blank-typescript` | 单屏 JavaScript 或 TypeScript |
@@ -45,13 +64,14 @@ node packages/create-expo/bin/create-expo.js ../my-app --sdk-dir .expo/harmony-r
 | `--upstream` | 使用原 Expo 的 npm、本地压缩包或 GitHub 模板流程 |
 | `--example` | 使用原 Expo 示例，未自动适配任意第三方示例 |
 
-`-t` 不带模板名时可交互选择。鸿蒙 CLI 固定使用 SDK 57，可以使用 `blank@57` 和 `expo-template-tabs@sdk-57` 等别名。不提供 SDK 目录时使用已锁定的 npm 别名，需注册表中已有相应版本。本地发行包无需预先发布。
+`-t` 不带模板名时可交互选择。鸿蒙 CLI 固定使用 SDK 57，可以使用 `blank@57` 和 `expo-template-tabs@sdk-57` 等别名。不提供 SDK 目录时使用有版本范围的 npm 别名，需注册表中已有相应版本。本地发行包无需预先发布。
 
 ## 生成与运行
 
 准备 Node.js、pnpm 10.28.2、DevEco Studio、ohpm、hvigorw、hdc 和相应的 SDK。使用项目的 `packageManager` 版本。CLI 安装时跳过第三方生命周期脚本。使用 `--no-install` 后可执行 `pnpm install --ignore-scripts`。
 
-- `pnpm exec expo prebuild -p harmony` 生成模块注册、JS 资源和 OHPM 依赖。可在 DevEco Studio 打开应用的 `harmony/`。纯鸿蒙项目也可执行 `pnpm exec expo prebuild`，混合项目需显式指定平台。
+- `pnpm android` 和 `pnpm ios` 分别编译运行 Android 和 iOS。保留 `.pnpmfile.cjs` 使鸿蒙动画组件加载与 HAR 一致的 JS 依赖。
+- `pnpm exec expo prebuild -p harmony` 生成模块注册、JS 资源和 OHPM 依赖。可在 DevEco Studio 打开应用的 `harmony/`。三端应用执行 `pnpm exec expo prebuild` 会依次准备 Android、iOS 和鸿蒙工程。
 - `--no-install` 复用已安装的 JS 依赖，跳过 JS 打包与 OHPM 安装。`--clean` 将已托管的旧工程备份到 `.expo/harmony-backup-*/harmony/`，生成失败时恢复。未托管的现有工程不会被接管。
 - `pnpm run build:harmony` 构建未签名调试包，输出在 `harmony/entry/build/default/outputs/default/`。
 - `pnpm run harmony` 使用项目签名构建，在单台已连接的设备上原位安装并启动。使用 `signing/signing-config.json5` 或设置 `EXPO_HARMONY_SIGNING_CONFIG_FILE`。签名文件由应用自行提供，不包含在模板里。

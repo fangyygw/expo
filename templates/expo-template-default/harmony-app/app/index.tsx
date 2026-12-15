@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { expo } from '../app.json';
@@ -12,7 +12,14 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.caption}>HarmonyOS · 首页</Text>
+        <Text style={styles.caption}>
+          {String(Platform.OS) === 'harmony'
+            ? 'HarmonyOS'
+            : Platform.OS === 'ios'
+              ? 'iOS'
+              : 'Android'}{' '}
+          · 首页
+        </Text>
         <Text accessibilityRole="header" testID="project-name" style={styles.title}>
           {expo.name}
         </Text>

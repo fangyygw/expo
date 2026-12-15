@@ -3,7 +3,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { prebuild } = require('./prebuild.cjs');
+const { prebuild } = require('../../packages/@expo/cli/src/run/harmony/prebuild.cjs');
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-prebuild-harmony-'));

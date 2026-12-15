@@ -16,6 +16,10 @@ const Path_1 = require("./utils/Path");
 exports.FINGERPRINT_IGNORE_FILENAME = '.fingerprintignore';
 exports.DEFAULT_IGNORE_PATHS = [
     exports.FINGERPRINT_IGNORE_FILENAME,
+    // HarmonyOS generated outputs and local signing material
+    '**/harmony/**/{build,oh_modules,.hvigor,.cxx,.deps,signing}/**/*',
+    '**/harmony/**/local.properties',
+    '**/harmony/**/*.{p12,p7b,cer,hap}',
     // Android
     '**/android/build/**/*',
     '**/android/.cxx/**/*',
@@ -128,6 +132,7 @@ async function resolveUseCNGAsync(projectRoot, options, ignorePathMatchObjects) 
     const results = {
         android: false,
         ios: false,
+        harmony: false,
     };
     const platforms = options?.platforms ?? ['android', 'ios'];
     for (const platform of platforms) {

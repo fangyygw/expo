@@ -22,7 +22,7 @@
 | expo-blur | 1 | 1 | 需人工核对工具链、视图或动态注册 |
 | expo-brightness | 1 | 1 | 已扫描的名称无缺项，行为未核验 |
 | expo-brownfield | 2 | 2 | `ExpoBrownfieldStateModule.getSharedState` |
-| expo-calendar | 2 | 2 | `ExpoCalendar.getAttendeesForEventAsync`、`ExpoCalendar.saveAttendeeForEventAsync`、`ExpoCalendar.deleteAttendeeAsync`、`ExpoCalendar.openEventInCalendarAsync`、`ExpoCalendar.editEventInCalendarAsync`、`ExpoCalendar.openEventInCalendar`、`CalendarNext.getCalendars`、`CalendarNext.getCalendarById`、`CalendarNext.listEvents`、`CalendarNext.createCalendar`、`CalendarNext.getEventById` |
+| expo-calendar | 2 | 2 | `ExpoCalendar.openEventInCalendar`、`CalendarNext.getCalendars`、`CalendarNext.getCalendarById`、`CalendarNext.listEvents`、`CalendarNext.createCalendar`、`CalendarNext.getEventById` |
 | expo-camera | 1 | 1 | `ExpoCamera.dismissScanner` |
 | expo-cellular | 1 | 1 | 需人工核对工具链、视图或动态注册 |
 | expo-clipboard | 1 | 1 | 需人工核对工具链、视图或动态注册 |
@@ -36,7 +36,7 @@
 | expo-device | 1 | 1 | `ExpoDevice.deviceYearClass`、`ExpoDevice.isRootedExperimentalAsync`、`ExpoDevice.isSideLoadingEnabledAsync`、`ExpoDevice.getPlatformFeaturesAsync` |
 | expo-document-picker | 1 | 1 | 已扫描的名称无缺项，行为未核验 |
 | expo-eas-client | 1 | 1 | 已扫描的名称无缺项，行为未核验 |
-| expo-file-system | 2 | 1 | `FileSystem.bundleDirectory`、`FileSystem.downloadFileAsync`、`FileSystem.cancelDownloadAsync`、`FileSystem.pickDirectoryAsync`、`FileSystem.pickFileAsync`、`ExponentFileSystem` |
+| expo-file-system | 2 | 1 | `FileSystem.downloadFileAsync`、`FileSystem.cancelDownloadAsync`、`FileSystem.pickDirectoryAsync`、`FileSystem.pickFileAsync`、`ExponentFileSystem` |
 | expo-font | 2 | 2 | 已扫描的名称无缺项，行为未核验 |
 | expo-gl | 1 | 1 | `ExpoGL.destroyObjectAsync`、`ExpoGL.createCameraTextureAsync`、`ExpoGL.takeSnapshotAsync`、`ExpoGL.createContextAsync`、`ExpoGL.destroyContextAsync` |
 | expo-haptics | 1 | 1 | 已扫描的名称无缺项，行为未核验 |
@@ -56,7 +56,7 @@
 | expo-mail-composer | 1 | 1 | 已扫描的名称无缺项，行为未核验 |
 | expo-manifests | 0 | 0 | 需人工核对工具链、视图或动态注册 |
 | expo-maps | 3 | 1 | `ExpoGoogleMaps`、`ExpoGoogleStreetView` |
-| expo-media-library | 2 | 2 | `ExpoMediaLibrary.MediaType`、`ExpoMediaLibrary.SortBy`、`ExpoMediaLibrary.CHANGE_LISTENER_NAME`、`ExpoMediaLibrary.addAssetsToAlbumAsync`、`ExpoMediaLibrary.removeAssetsFromAlbumAsync`、`ExpoMediaLibrary.getAssetContentUriAsync`、`ExpoMediaLibrary.getAlbumAsync`、`ExpoMediaLibrary.createAlbumAsync`、`ExpoMediaLibrary.deleteAlbumsAsync`、`ExpoMediaLibrary.migrateAlbumIfNeededAsync`、`ExpoMediaLibrary.albumNeedsMigrationAsync` |
+| expo-media-library | 2 | 2 | `ExpoMediaLibrary.MediaType`、`ExpoMediaLibrary.SortBy`、`ExpoMediaLibrary.CHANGE_LISTENER_NAME`、`ExpoMediaLibrary.getAssetContentUriAsync`、`ExpoMediaLibrary.createAlbumAsync`、`ExpoMediaLibrary.deleteAlbumsAsync`、`ExpoMediaLibrary.migrateAlbumIfNeededAsync`、`ExpoMediaLibrary.albumNeedsMigrationAsync` |
 | expo-mesh-gradient | 1 | 1 | 需人工核对工具链、视图或动态注册 |
 | expo-module-template | 0 | 0 | 需人工核对工具链、视图或动态注册 |
 | expo-modules-autolinking | 0 | 0 | 需人工核对工具链、视图或动态注册 |

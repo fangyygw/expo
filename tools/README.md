@@ -15,6 +15,12 @@ Run `expotools` or `et` from the Expo repository to run the latest version of ex
 
 For example, running `et --help` will display all the available commands.
 
+### HarmonyOS libraries
+
+Run `pnpm et harmony-build-packages` from the repository root to build the SDK release HARs.
+Use `--list` to preview the output paths or `pnpm et hbp expo-gl` to build a single library.
+See [HarmonyOS builds](harmony/README.md) for prerequisites and examples.
+
 ## Development
 Build the code once using `yarn build`.
 

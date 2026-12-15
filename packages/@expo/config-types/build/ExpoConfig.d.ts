@@ -202,6 +202,7 @@ export interface ExpoConfig {
     android?: Android;
     harmony?: {
         bundleName: string;
+        permissions?: string[];
         /** URI scheme(s) for HarmonyOS. Overrides the shared scheme. Use [] to disable registration. */
         scheme?: string | string[];
         label?: string;

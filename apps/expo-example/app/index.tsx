@@ -1,10 +1,6 @@
-/*!
- * @expo-rnoh-copyright
- *
- * Copyright 2026-present, Baoshuo <i@baoshuo.ren> ( https://baoshuo.ren ).
- * Released under MIT license. https://github.com/renbaoshuo/expo-harmony
- */
-
+import { MountedCheckHost } from '../src/validation/mountedChecks';
+import { ImageCheckHost } from '../src/validation/imageViewChecks';
+import { VerificationVideo } from '../src/validation/videoChecks';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import { useState, useEffect } from 'react';
 import { router } from 'expo-router';
@@ -43,6 +39,13 @@ export default function HomeScreen() {
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       testID="home-module-list">
+      {process.env.EXPO_PUBLIC_HARMONY_ASSERTIONS_ONLY === '1' && (
+        <>
+          <ImageCheckHost />
+          <VerificationVideo />
+          <MountedCheckHost />
+        </>
+      )}
       <View style={styles.header}>
         <View style={styles.badge}>
           <Text style={styles.badgeText}>HARMONYOS · SDK 57</Text>

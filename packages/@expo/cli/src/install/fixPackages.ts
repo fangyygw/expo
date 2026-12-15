@@ -2,8 +2,10 @@ import type * as PackageManager from '@expo/package-manager';
 import chalk from 'chalk';
 
 import { applyPluginsAsync } from './applyPlugins';
+import { applyHarmonyUpdatesAsync } from './harmonyUpdates';
 import { installExpoPackageAsync } from './installExpoPackage';
 import * as Log from '../log';
+import { getHarmonyScope, parseHarmonyAlias } from '../start/doctor/dependencies/harmonyVersions';
 import { getOperationLog } from '../start/doctor/dependencies/getVersionedPackages';
 import type { getVersionedDependenciesAsync } from '../start/doctor/dependencies/validateDependenciesVersions';
 import { groupBy } from '../utils/array';
@@ -36,6 +38,26 @@ export async function fixPackagesAsync(
 ): Promise<void> {
   if (!packages.length) {
     return;
+  }
+
+  const scope = getHarmonyScope(projectRoot);
+  if (scope) {
+    const revisions = packages.filter(
+      (dep) =>
+        parseHarmonyAlias(dep.expectedVersionOrRange) ||
+        (dep.packageName.startsWith(scope + '/') && /-oh\.\d+$/.test(dep.expectedVersionOrRange))
+    );
+    if (revisions.length) {
+      Log.log('Updating SDK revisions: ' + revisions.map((dep) => dep.packageName).join(', '));
+      await applyHarmonyUpdatesAsync(
+        projectRoot,
+        packageManager,
+        revisions,
+        packageManagerArguments
+      );
+      packages = packages.filter((dep) => !revisions.includes(dep));
+      if (!packages.length) return;
+    }
   }
 
   const { dependencies = [], devDependencies = [] } = groupBy(packages, (dep) => dep.packageType);
@@ -72,10 +94,24 @@ export async function fixPackagesAsync(
 
     await packageManager.addAsync([...packageManagerArguments, ...versionedPackages]);
 
-    await applyPluginsAsync(
-      projectRoot,
-      dependencies.map((dep) => dep.packageName)
-    );
+    const names = dependencies.map((dep) => dep.packageName);
+    if (getHarmonyScope(projectRoot)) {
+      // pnpm can replace the symlinks resolved during validation. A fresh Node
+      // resolver avoids loading config plugins from the old virtual store path.
+      const { default: spawnAsync } = await import('@expo/spawn-async');
+      await spawnAsync(
+        process.execPath,
+        [
+          '-e',
+          'require(process.argv[1]).applyPluginsAsync(process.cwd(), process.argv.slice(2)).catch(error => { console.error(error); process.exitCode = 1; })',
+          require.resolve('./applyPlugins'),
+          ...names,
+        ],
+        { cwd: projectRoot, stdio: 'inherit' }
+      );
+    } else {
+      await applyPluginsAsync(projectRoot, names);
+    }
   }
 
   if (devDependencies.length) {

@@ -104,7 +104,14 @@ export async function resolveSDKVersionAsync(
  * Returns an object with versions of bundled native modules.
  */
 export async function getBundledVersionsAsync(): Promise<Record<string, string>> {
-  return require(BUNDLED_NATIVE_MODULES_PATH) as Record<string, string>;
+  const specs = await JsonFile.readAsync<Record<string, string>>(BUNDLED_NATIVE_MODULES_PATH);
+  // Vendoring and native prebuild tooling compare ranges with semver.
+  return Object.fromEntries(
+    Object.entries(specs).map(([name, spec]) => [
+      name,
+      spec.startsWith('npm:') ? spec.slice(spec.lastIndexOf('@') + 1) : spec,
+    ])
+  );
 }
 
 /**

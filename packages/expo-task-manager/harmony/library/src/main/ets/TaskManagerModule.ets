@@ -30,6 +30,9 @@ export class TaskManagerModule extends ExpoModule {
       this.tasks.attach(active);
     }
   }
+  public override onAppStateChange(state: string): void {
+    if (state === 'active') this.tasks.resume();
+  }
   public override destroy(): void {
     this.tasks.destroy();
   }

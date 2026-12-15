@@ -22,7 +22,7 @@
   "license": "MIT",
   "homepage": "https://docs.expo.dev",
   "dependencies": {
-    "@expo/schema-utils": "workspace:^57.0.3",
+    "@expo/schema-utils": "workspace:@expo-rnoh/schema-utils@*",
     "expo-dev-menu": "workspace:@expo-rnoh/expo-dev-menu@*",
     "expo-manifests": "workspace:@expo-rnoh/expo-manifests@*",
     "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*",

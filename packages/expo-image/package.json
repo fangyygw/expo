@@ -43,7 +43,7 @@
     "@types/react": "~19.2.0",
     "expo": "workspace:@expo-rnoh/expo@*",
     "expo-app-metrics": "workspace:@expo-rnoh/expo-app-metrics@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "expo-observe": "workspace:@expo-rnoh/expo-observe@*"
   },
   "peerDependencies": {

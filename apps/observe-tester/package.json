@@ -14,16 +14,16 @@
     "lint": "expo lint"
   },
   "dependencies": {
-    "@expo/html-elements": "workspace:*",
+    "@expo/html-elements": "workspace:@expo-rnoh/html-elements@*",
     "@expo/styleguide-base": "^1.0.1",
-    "@expo/ui": "workspace:@expo-rnoh/expo-ui@*",
+    "@expo/ui": "workspace:@expo-rnoh/ui@*",
     "@expo/vector-icons": "^15.0.2",
     "@react-navigation/bottom-tabs": "^7.15.5",
     "@react-navigation/native": "^7.1.33",
     "@react-navigation/native-stack": "^7.14.5",
     "expo": "workspace:@expo-rnoh/expo@*",
     "expo-app-metrics": "workspace:@expo-rnoh/expo-app-metrics@*",
-    "expo-build-properties": "workspace:*",
+    "expo-build-properties": "workspace:@expo-rnoh/expo-build-properties@*",
     "expo-clipboard": "workspace:@expo-rnoh/expo-clipboard@*",
     "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
     "expo-dev-client": "workspace:@expo-rnoh/expo-dev-client@*",
@@ -47,7 +47,7 @@
     "react-native-screens": "4.26.0"
   },
   "devDependencies": {
-    "@expo/config": "workspace:@expo-rnoh/expo__config@*",
+    "@expo/config": "workspace:@expo-rnoh/config@*",
     "@types/react": "~19.2.10",
     "tsx": "^4.20.6"
   }

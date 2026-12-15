@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { expoPrebuild } from '..';
-import { isHarmonyPrebuild } from '../harmony';
+import { resolvePrebuildTargets } from '../harmony';
 
 jest.mock('@expo/config', () => ({ getConfig: jest.fn() }));
 jest.mock('../../utils/nodeEnv', () => ({ setNodeEnv: jest.fn(), loadEnvFiles: jest.fn() }));
@@ -17,11 +17,11 @@ jest.mock('../../utils/errors', () => ({
 }));
 
 const projectRoot = path.resolve('/test application');
-const cli = path.join(projectRoot, 'node_modules/harmony-tools/cli.cjs');
+const cli = path.resolve(__dirname, '../../run/harmony/cli.cjs');
 const marker = path.join(projectRoot, 'harmony/.expo-rnoh-generated');
 
 beforeEach(() => {
-  vol.fromJSON({ 'node_modules/harmony-tools/cli.cjs': '', 'package.json': '{}' }, projectRoot);
+  vol.fromJSON({ 'package.json': '{}' }, projectRoot);
   jest.mocked(getConfig).mockReturnValue({
     exp: { platforms: [] },
     rootConfig: { expo: { platforms: ['harmony'] } },
@@ -37,7 +37,7 @@ function expectToolCall(...flags: string[]) {
   });
 }
 
-it.each(['--platform', '-p'])('routes %s harmony directly to the installed tools', async (flag) => {
+it.each(['--platform', '-p'])('routes %s harmony directly to the CLI worker', async (flag) => {
   await expoPrebuild([flag, 'harmony', projectRoot]);
   expectToolCall();
   expect(getConfig).not.toHaveBeenCalled();
@@ -52,31 +52,25 @@ it('uses the raw static Harmony-only declaration when SDK defaults filtered the 
   });
 });
 
-it('respects a dynamic Harmony config and allows a scoped tools dependency', async () => {
+it('respects a dynamic Harmony config without a standalone builder', async () => {
   jest.mocked(getConfig).mockReturnValue({
     dynamicConfigPath: 'app.config.ts',
     exp: { platforms: ['harmony'] },
     rootConfig: { expo: { platforms: ['ios'] } },
   } as ReturnType<typeof getConfig>);
-  fs.unlinkSync(cli);
-  const scoped = path.join(projectRoot, 'node_modules/@expo-rnoh/harmony-tools/cli.cjs');
-  vol.fromJSON({ [scoped]: '' });
   await expoPrebuild([projectRoot, '--platform', 'all', '--no-clean']);
-  expect(spawnAsync).toHaveBeenCalledWith(process.execPath, [scoped, 'prebuild'], {
-    cwd: projectRoot,
-    stdio: 'inherit',
-  });
+  expectToolCall();
 });
 
-it('keeps explicit mobile and mixed projects on the existing native pipeline', () => {
-  expect(isHarmonyPrebuild(projectRoot, 'ios')).toBe(false);
-  expect(isHarmonyPrebuild(projectRoot, 'android')).toBe(false);
+it('isolates explicit mobile targets and includes both builders for mixed projects', () => {
+  expect(resolvePrebuildTargets(projectRoot, 'ios')).toEqual({ mobile: true, harmony: false });
+  expect(resolvePrebuildTargets(projectRoot, 'android')).toEqual({ mobile: true, harmony: false });
   jest.mocked(getConfig).mockReturnValue({
     dynamicConfigPath: 'app.config.js',
     exp: { platforms: ['harmony', 'android'] },
     rootConfig: { expo: { platforms: ['harmony'] } },
   } as ReturnType<typeof getConfig>);
-  expect(isHarmonyPrebuild(projectRoot, 'all')).toBe(false);
+  expect(resolvePrebuildTargets(projectRoot, 'all')).toEqual({ mobile: true, harmony: true });
   expect(spawnAsync).not.toHaveBeenCalled();
 });
 
@@ -133,12 +127,10 @@ it.each([
   expect(spawnAsync).not.toHaveBeenCalled();
 });
 
-it('reports a missing project-local tools package', async () => {
-  fs.unlinkSync(cli);
-  await expect(expoPrebuild([projectRoot, '-p', 'harmony'])).rejects.toThrow(
-    /Install the matching @expo-rnoh\/harmony-tools/
-  );
-  expect(spawnAsync).not.toHaveBeenCalled();
+it('ignores an old project-local tools package and uses the current CLI', async () => {
+  vol.fromJSON({ 'node_modules/harmony-tools/cli.cjs': 'unused' }, projectRoot);
+  await expoPrebuild([projectRoot, '-p', 'harmony']);
+  expectToolCall();
 });
 
 it('propagates a rejected generation instead of falling back to Android or iOS', async () => {
@@ -147,81 +139,4 @@ it('propagates a rejected generation instead of falling back to Android or iOS',
   });
   await expect(expoPrebuild([projectRoot, '--no-install'])).rejects.toThrow(/changed native file/);
   expectToolCall('--no-install');
-});
-
-describe('source checkout Harmony tools', () => {
-  const cliRoot = path.resolve(__dirname, '../../..');
-  const workspace = path.resolve(cliRoot, '../../..');
-  const tools = path.join(workspace, 'tools/harmony/cli.cjs');
-  const template = path.join(cliRoot, 'local-template');
-  const app = path.join(workspace, 'apps/expo-example');
-
-  beforeEach(() => {
-    vol.fromJSON(
-      {
-        'packages/@expo/cli/package.json': '{}',
-        'templates/expo-template-bare-minimum/package.json': '{}',
-        'pnpm-workspace.yaml': 'packages: [apps/*]',
-        'apps/expo-example/package.json': '{}',
-        'tools/harmony/cli.cjs': '',
-      },
-      workspace
-    );
-    fs.symlinkSync(path.join(workspace, 'templates/expo-template-bare-minimum'), template, 'dir');
-  });
-
-  it('falls back to the tools in the same source checkout', async () => {
-    await expoPrebuild([app, '-p', 'harmony', '--no-install']);
-    expect(spawnAsync).toHaveBeenCalledWith(process.execPath, [tools, 'prebuild', '--no-install'], {
-      cwd: app,
-      stdio: 'inherit',
-    });
-  });
-
-  it.each(['harmony-tools', '@expo-rnoh/harmony-tools'])(
-    'prefers installed %s over source tools',
-    async (name) => {
-      const local = path.join(app, 'node_modules', name, 'cli.cjs');
-      vol.fromJSON({ [local]: '' });
-      await expoPrebuild([app, '--platform', 'harmony']);
-      expect(spawnAsync).toHaveBeenCalledWith(process.execPath, [local, 'prebuild'], {
-        cwd: app,
-        stdio: 'inherit',
-      });
-    }
-  );
-
-  it.each([
-    'external',
-    'sibling',
-    'linked app',
-    'published',
-    'regular template',
-    'foreign template',
-    'linked tools',
-  ])('never falls back for %s', async (scenario) => {
-    let project = app;
-    const external = workspace + '-unrelated';
-    vol.fromJSON({ 'package.json': '{}', 'cli.cjs': '' }, external);
-    if (scenario === 'external') {
-      fs.unlinkSync(cli);
-      project = projectRoot;
-    } else if (scenario === 'sibling') {
-      project = external;
-    } else if (scenario === 'linked app') {
-      project = path.join(workspace, 'apps/external');
-      fs.symlinkSync(external, project, 'dir');
-    } else if (scenario === 'linked tools') {
-      fs.unlinkSync(tools);
-      fs.symlinkSync(path.join(external, 'cli.cjs'), tools);
-    } else {
-      fs.unlinkSync(template);
-      if (scenario === 'regular template') fs.mkdirSync(template);
-      if (scenario === 'foreign template') fs.symlinkSync(external, template, 'dir');
-    }
-    await expect(expoPrebuild([project, '-p', 'harmony'])).rejects.toMatchObject({
-      code: 'HARMONY_TOOLS_MISSING',
-    });
-    expect(spawnAsync).not.toHaveBeenCalled();
-  });
 });

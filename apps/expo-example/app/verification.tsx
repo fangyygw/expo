@@ -1,3 +1,6 @@
+import { MountedCheckHost } from '../src/validation/mountedChecks';
+import { ImageCheckHost } from '../src/validation/imageViewChecks';
+import { VerificationVideo } from '../src/validation/videoChecks';
 import type { Inventory } from '../src/validation/exports';
 import { useKeepAwake } from 'expo-keep-awake';
 import { probes, runChecks, type Row } from '../src/verification';
@@ -35,6 +38,13 @@ export default function Verification() {
     <ScrollView contentContainerStyle={styles.page}>
       <Stack.Screen options={{ title: '真机验证' }} />
       {running && <RunningWindow />}
+      {running && (
+        <>
+          <ImageCheckHost />
+          <VerificationVideo />
+          <MountedCheckHost />
+        </>
+      )}
       <Text style={styles.heading}>自动用例</Text>
       <Note>
         已收录 {MODULES.length} 个入口，共 {SCANNED_CASE_KEYS.length} 个用例文件。本页只运行其中{' '}

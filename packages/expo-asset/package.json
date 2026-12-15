@@ -53,7 +53,7 @@
     "preset": "expo-module-scripts"
   },
   "dependencies": {
-    "@expo/image-utils": "workspace:^0.11.7",
+    "@expo/image-utils": "workspace:@expo-rnoh/image-utils@*",
     "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
     "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
   },
@@ -63,7 +63,7 @@
     "@types/react": "~19.2.0",
     "@types/react-native__assets": "^1.0.3",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "peerDependencies": {
     "expo": "*",

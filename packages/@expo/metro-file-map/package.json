@@ -1,6 +1,6 @@
 {
-  "name": "@expo/metro-file-map",
-  "version": "57.0.5",
+  "name": "@expo-rnoh/metro-file-map",
+  "version": "57.0.5-oh.1",
   "description": "A metro-file-map fork for Expo used with the Metro bundler",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -43,10 +43,13 @@
     "@types/fb-watchman": "^2.0.6",
     "@types/invariant": "^2.2.37",
     "@types/node": "^22.14.0",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "memfs": "^3.6.0"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "alias": "@expo/metro-file-map"
   }
 }

@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "peerDependencies": {
     "expo": "*"

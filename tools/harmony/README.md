@@ -1,25 +1,55 @@
 # Expo SDK 57 的 HarmonyOS 适配
 
-本目录提供工作区内的构建和真机验证工具。当前目标是使用 RNOH、ArkTS 和 C++ 在 ARM64 鸿蒙设备上独立运行示例应用。保留上游 Android、iOS 工程，便于核对行为和同步版本。鸿蒙 HAP 独立打包。
+本目录提供工作区内的构建和真机验证工具。SDK 57 的同一个 npm 包保留模块已有的 Android、iOS 原生实现，并提供鸿蒙实现和 release HAR。应用共用 JS 代码，按平台构建 Android 应用、iOS 应用和鸿蒙 HAP。
 
-## 创建鸿蒙项目
+## Expo CLI 的鸿蒙命令
+
+应用、脚手架和本地模块直接使用 Expo CLI。鸿蒙实现位于 [packages/@expo/cli/src/run/harmony](../../packages/@expo/cli/src/run/harmony)，由 CLI 的构建流程打包原生模板和脚本。应用不依赖 SDK 仓库中的 tools 目录。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npx expo prebuild -p harmony` | 生成并更新鸿蒙工程 |
+| `npx expo build:harmony` | 编译 HAP，指定 `--sign` 可签名 |
+| `npx expo build:harmony --module my-sensor` | 在应用中编译单个模块的 release HAR |
+| `npx expo build:harmony --prepare-only` | 只准备宿主，指定 `--bundle` 可同时生成 JS 包 |
+| `npx expo run:harmony` | 构建签名包，安装到已连接设备并启动 |
+
+已有项目升级时，请更新 `@expo/cli` 对应的鸿蒙包，删除旧的 `harmony-tools` 依赖及其 pnpm 覆盖项，将旧脚本改成上表的命令。仓库中现有的 `harmony:build` 脚本仍然可用。
+
+## 创建三端项目
 
 生成发行包后运行 `node .expo/harmony-release/create-expo.cjs ../my-app --bundle-name com.example.myapp`。脚手架默认安装依赖并准备可继续构建的原生工程。进入新目录后执行 `pnpm run build:harmony` 或配置签名后执行 `pnpm run harmony`。模板和安装选项见 [create-expo](../../packages/create-expo/README.md)。
 
+同一个工程里执行 `pnpm android`、`pnpm ios` 可分别运行 Android 和 iOS。四个托管模板按需生成原生目录，`bare-minimum` 创建时就提供三个原生目录。保持生成的 `.pnpmfile.cjs`，它将 RNOH 适配包的 JS 依赖和 Android、iOS 使用的版本分开。
+
+`pnpm et publish` 的候选包限定为 `@expo-rnoh/*`、`create-expo-oh`、`create-expo-module-oh`。发布前检查登录账号对已有包的写权限，新建作用域包时核对组织成员身份。npm 仍会校验具体发布权限。权限不足会停止流程。普通发布不再自动授予团队写权限。
+
+## 完整性检查
+
+[逐包核对表](PARITY.md) 将 140 个工作区包和真机用例关联起来。先运行 `node tools/harmony/audit.cjs` 对照 Kotlin 与 ArkTS 声明，真机验证后运行 `node tools/harmony/report.cjs` 和 `node tools/harmony/parity.cjs`。使用 `--check` 复核核对表是否与源码及最新报告一致。可执行的边界测试位于 `tools/harmony/parity.test.cjs`。
+
+目录复制采用同级暂存目录，写入完成后替换目标。HAP 中的 `rawfile/assets` 通过 `Paths.bundle` 只读访问。图像控件支持多源选图、缓存策略和容量限制、BlurHash 与 ThumbHash。GIF 动画在独立 ArkUI 视图中解码，帧预算 64 MiB。桌面卡片、图片动效和布局仍需分别进行视觉检查。
+
+## 单独发布修复版
+
+同一上游版本的 `-oh.N` 代表向后兼容的修复。例如修复 `expo-video` 时将该包的版本从 `57.0.5-oh.1` 升至 `57.0.5-oh.2`。发布任务会同步该库的鸿蒙工程和 HAR 版本。执行 `node tools/harmony/bundled-versions.cjs` 可刷新工作区的版本表。已发布的 SDK 和脚手架无需为这次修复重新发包。
+
+保留依赖方声明的最低版本。要求 `57.0.5-oh.1` 的 HAR 可以使用 `57.0.5-oh.2`，反过来不行。发布前要确认 JS 接口和原生接口仍兼容。涉及不兼容的变更时，应更新基线并同步依赖方。
+
 ## 模板维护
 
-五个模板的发布包名和版本直接取自各自的 `package.json`，例如 `@expo-rnoh/expo-template-default@57.0.36-oh.1`。`harmony.alias` 保留原模板目录名。鸿蒙发布请使用 `tools/harmony/pack.cjs` 生成的归档或仓库发布命令。直接在模板源码目录执行 `npm pack` 会打入 Android 和 iOS 兼容文件，请勿直接发布该目录。
+五个模板的发布包名和版本直接取自各自的 `package.json`，例如 `@expo-rnoh/expo-template-default@57.0.36-oh.1`。`harmony.alias` 保留原模板目录名。鸿蒙发布请使用 `tools/harmony/pack.cjs` 生成的归档或仓库发布命令。发布流程从三端共享的模板源码生成归档。直接在模板目录执行 `npm pack` 会跳过模板生成，缺少鸿蒙配置。
 
-应用源码位于 `templates/expo-template-*/harmony-app/`，原生工程位于 `templates/expo-template-bare-minimum/harmony/`。共用依赖和应用文件来自 `template-files/harmony-app/`，原生配置来自 `template-files/harmony/` 与 `template-files/harmony-paths.json`。请勿编辑 `packages/create-expo/build/` 下的构建产物。
+应用源码位于 `templates/expo-template-*/harmony-app/`，三端原生工程位于 `templates/expo-template-bare-minimum/` 下的 `android/`、`ios/` 和 `harmony/`。共用依赖和应用文件来自 `template-files/harmony-app/`，原生配置来自 `template-files/harmony/` 与 `template-files/harmony-paths.json`。请勿编辑 `packages/create-expo/build/` 下的构建产物。
 
-在应用目录运行 `pnpm exec expo prebuild -p harmony` 生成 `harmony/`。已有 JS 依赖时，`--no-install` 可以只生成原生文件。只声明鸿蒙平台时可省略 `-p harmony`。混合项目默认继续生成原来的 iOS 和 Android 工程。新模板的仓库外验收见 [create-expo](CREATE_EXPO.md)。
+在应用目录运行 `pnpm exec expo prebuild -p harmony` 生成 `harmony/`。已有 JS 依赖时，`--no-install` 可以只生成原生文件。只声明鸿蒙平台时可省略 `-p harmony`。三端模板默认生成 Android、iOS 和鸿蒙工程。新模板的仓库外验收见 [create-expo](CREATE_EXPO.md)。
 
 ## 复现示例
 
 在仓库根目录运行。需要安装 DevEco Studio，配置好 `ohpm`、`hvigorw`、`hdc` 和 SDK 环境。脚本默认使用 macOS 的 DevEco Studio SDK，可用 `DEVECO_SDK_HOME` 覆盖。依赖使用 pnpm 10.28.2，鸿蒙示例的 Worklets 与 Reanimated 版本必须和对应原生 HAR 匹配。
 
 ```sh
-pnpm --filter 'expo-example...' --filter '@expo-rnoh/jest-expo...' --filter 'create-expo-rnoh...' install --ignore-scripts --frozen-lockfile
+pnpm --filter 'expo-example...' --filter '@expo-rnoh/jest-expo...' --filter 'create-expo-oh...' install --ignore-scripts --frozen-lockfile
 pnpm --filter @expo-rnoh/cli exec taskr build
 pnpm exec tsc -p packages/@expo/metro-config
 pnpm exec tsc -p packages/expo-modules-autolinking
@@ -36,11 +66,35 @@ hdc shell aa start -b cn.baoshuo.expoexample -a EntryAbility
 
 ## 包名与版本
 
-独立脚手架的包名为 `create-expo-rnoh`。其余鸿蒙包的 npm 清单使用 `@expo-rnoh/<包名>` 和 `上游版本-oh.N`。例如 `@expo-rnoh/expo-video@57.0.5-oh.1`。应用通过 `expo-video` 导入，工作区用 `workspace:@expo-rnoh/expo-video@*` 指向本地实现。发布时写入对应的 npm 别名。这里提供完整 JS 实现，无需同时安装一份同名上游 JS 包。
+应用和模块脚手架分别发布为 `create-expo-oh` 和 `create-expo-module-oh`。其余上游包名中的 `@expo/` 替换为 `@expo-rnoh/`，无作用域的包名直接添加 `@expo-rnoh/`。这些包的 npm 清单使用 `@expo-rnoh/<包名>` 和 `上游版本-oh.N`。例如 `@expo-rnoh/expo-video@57.0.5-oh.1`。应用通过 `expo-video` 导入，工作区用 `workspace:@expo-rnoh/expo-video@*` 指向本地实现。发布时写入对应的 npm 别名。这里提供完整 JS 实现，无需同时安装一份同名上游 JS 包。
 
 包根目录的 `harmony/oh-package.json5` 使用内部名 `@expo-rnoh-internal/<包名>`。可分发的 `harmony/library/oh-package.json5` 和 HAR 使用 `@expo-rnoh/<包名>`。升级时同步修改 npm 版本、两个 OHPM 清单及依赖方的精确版本。自动验包会检查名称、版本、别名及依赖是否匹配。
 
+## CLI 版本清单
+
+运行 `node tools/harmony/bundled-versions.cjs` 按软件包的 `harmony.alias`、真实包名和版本更新 `packages/expo/bundledNativeModules.json`。加 `--check` 只检查是否同步。原导入名是键，鸿蒙模块的值为 `npm:@expo-rnoh/<包名>@<版本>`。React、RNOH 和导航相关第三方依赖使用 `template-files/harmony-app/sdk.json` 的版本。其余上游第三方兼容范围继续保留，不代表已经完成鸿蒙验证。
+
+`pack.cjs` 会更新清单并按实际发布作用域生成归档。`verify-release.cjs` 对照发行清单逐项检查别名、版本、模板依赖和两个 `-oh` 脚手架入口。在未发布的情况下使用 `node .expo/harmony-release/create-expo.cjs ../my-app`。发布后可以使用 `npx create-expo-oh my-app` 和 `npx create-expo-module-oh my-module`。在已安装依赖的应用中添加 `--local` 创建本地模块。创建后无需修改业务导入名，可以直接运行 `npx expo start`、`npx expo install` 和 `npx expo run:harmony`。
+
 ## 独立工程和发布包
+
+原生库的 `harmony/.gitignore` 保留 `*.har`，编译产物不提交到 Git。`harmony/.npmignore` 单独控制发布内容，保留 `library.har` 并排除构建缓存和本地配置。使用 `package.json` 的 `files` 白名单时也要包含 `harmony`。脚手架从 `packages/expo-module-template/harmony/npmignore` 生成同样的规则。
+
+在仓库根目录执行以下命令。需要 DevEco Studio、`ohpm`、`hvigorw` 和示例工程的依赖。
+
+```sh
+# 编译全部 SDK 原生库
+pnpm et harmony-build-packages
+
+# 只看本次会编译的库及输出路径
+pnpm et harmony-build-packages --list
+
+# 使用短命令编译一个或多个库
+pnpm et hbp expo-gl
+pnpm et hbp -p expo-image,expo-video
+```
+
+默认编译 `apps/expo-example` 自动链接到的 `packages/` 下的原生库，跳过示例专用探针。每个模块的 release HAR 写回各自的 `harmony/library.har`。指定单库时会复用依赖库已有的 HAR，缺失时自动补编。更新示例探针时仍可执行 `node tools/harmony/build-library.cjs apps/expo-example`。
 
 每个原生库有自己的 `harmony/build-profile.json5`、`oh-package.json5`、`hvigorfile.ts`、`AppScope/` 和 `library/`。源码在 `library/src/main/ets`，C++ 代码在 `library/src/main/cpp`。业务包通过 OHPM 导入核心库的公开接口。运行一次批量构建后，可以直接从 DevEco Studio 打开对应的 `harmony/` 目录。
 
@@ -60,7 +114,9 @@ node tools/harmony/test-consumer.cjs
 (cd .expo && COPYFILE_DISABLE=1 tar czf expo-rnoh-sdk-57.tar.gz harmony-release)
 ```
 
-默认包含 84 个独立 HAR 和 102 个 npm 包，含构建工具。可设置 `EXPO_HARMONY_NPM_SCOPE` 指定 npm 作用域。OHPM 的原生包名独立配置。详情见 [发行说明](DISTRIBUTION.md)。检查外部应用时，从解压后的发行目录运行 `node create-expo.cjs ../my-app`，按发行说明安装并运行 `pnpm run build:harmony`。
+独立消费测试解压 21 个 npm 包并校验 HAR 内容，在仓库外导入音频、视频、通讯录、日历、媒体库、定位、任务管理、通知、更新与 SQLite 等模块并运行 release 编译。该测试检查依赖和类型链接，设备运行结果见 [真机报告](DEVICE.md)。
+
+默认包含 84 个独立 HAR 和 141 个 npm 包，含内置鸿蒙构建功能的 Expo CLI。可设置 `EXPO_HARMONY_NPM_SCOPE` 指定 npm 作用域。OHPM 的原生包名独立配置。详情见 [发行说明](DISTRIBUTION.md)。检查外部应用时，从解压后的发行目录运行 `node create-expo.cjs ../my-app`，按发行说明安装并运行 `pnpm run build:harmony`。
 
 ## 验证
 
@@ -78,6 +134,8 @@ node tools/harmony/audit.cjs
 
 [真机记录](DEVICE.md) 分开列出了自动断言和未执行用例。[原生声明对照](ANDROID.md) 只做静态扫描。部分 API 由 JS、共享对象或 C++ 提供，同名检查无法说明行为是否与 Android 一致。
 
+前台验收由 `createRunCollector` 分段合并同一进程、同一运行标识的 hilog 测试行。进程变化或其他场次开始时清空旧记录，无法衔接的日志、重复编号和条数不符会阻止验收。系统数据页面的 F-11-001 按钮必须在前台单独执行，先检查授权，再运行临时记录写入与清理。合成快照和异常测试不能替代这部分。
+
 ## 鸿蒙导航
 
 默认的 `import { Stack } from 'expo-router'` 保留 SDK 57 的 Native Stack。它通过 `react-native-screens` 使用鸿蒙的 `Navigation`、`NavPathStack` 和 `NavDestination`。需要 JS 栈的应用仍能显式导入 `expo-router/js-stack`。
@@ -89,7 +147,7 @@ node tools/harmony/audit.cjs
 
 在示例首页运行 `python3 tools/harmony/device.py --back` 可检查真实的原生页面编号、左边缘返回、右边缘返回和系统返回键。验收还要求上一页的控件消失、显示目标页、恢复此前页面编号且进程不重启。这组检查已纳入 `verify.cjs`。
 
-在手机竖屏首页运行 `python3 tools/harmony/router-device.py` 可复查顶部标签的计数保持、路径和分栏返回。此检查从未筛选的首页或用例页开始，设备需保持在示例应用前台。
+在手机竖屏首页、验证结果页或对应的用例页运行 `python3 tools/harmony/router-device.py` 可复查顶部标签的计数保持、路径和分栏返回。设备需保持在示例应用前台。使用同一验证包完成前台验收后，可将该命令的输出重定向到 `.expo/harmony-tools/router-guard-device.log`，再运行 `node tools/harmony/report.cjs --router`。脚本核对签名包摘要、测试日志和本轮截图时间，单独记录导航结果。
 
 ## 单独核对普通签名包
 
@@ -112,8 +170,8 @@ node tools/harmony/report.cjs
 - 真机自动检查覆盖注册、状态查询和部分功能。相机、相册、通讯录、定位等需授权的实际操作，后台唤醒、桌面卡片、视觉效果和依赖外部服务的流程尚未全部验收。
 - [签名更新](UPDATES.md) 需要配置专用服务和公钥证书。示例使用内嵌资源。Push Kit、后台定位和冷启动的条件见[后台验收](BACKGROUND.md)。系统调度可持久化待处理事件，进程回收后不能直接执行无界面 JS。
 - 续传依赖服务端返回有效的 Range 和版本标识。无标识时会重新请求完整资源。扫码预览、视频缓存、音轨与字幕切换、后台音频、录音设备切换和画中画还要分别验收。
-- 设备支持的控件与 SwiftUI、Compose 存在差异。底部弹层仅采用首个停靠点，选择器提供菜单模式。
-- GL 已接入 EGL 和离屏截图。相机纹理及 Worklets 的 UI 运行时仍缺支持。鸿蒙系统卡片采用标题、摘要和按钮模板，事件在应用再次活跃时处理。
+- 设备支持的控件与 SwiftUI、Compose 存在差异。底部弹层支持多停靠点，选择器提供菜单和滚轮模式。滚轮及拖动手感仍需真机验收。
+- GL 已接入 EGL、离屏截图和 Worklets UI 线程。预览纹理按最长边 192 像素、每次上传后间隔 100 毫秒传输，合成帧与真实相机验收分开记录。鸿蒙系统卡片采用标题、摘要和按钮模板，事件在应用再次活跃时处理。
 - 部分系统接口具有平台差异，例如 Google Play 服务、Apple Live Activities。玻璃效果使用 ArkUI 模糊，系统能力查询按平台实际情况返回。
 
 ## URI Scheme 与深链
@@ -121,3 +179,24 @@ node tools/harmony/report.cjs
 在应用目录执行 `pnpm exec uri-scheme list --harmony` 查看原生注册。在没有原生目录的纯鸿蒙项目中，命令可以先编辑静态 Expo 配置。使用 `pnpm exec uri-scheme add demo --harmony` 添加协议，或用 `remove` 删除。两者均支持 `--dry-run`。重新构建并安装后，通过 `pnpm exec uri-scheme open 'demo://details' --harmony` 验证设备是否按协议匹配到该应用。目标路由必须存在。
 
 预构建和创建项目共用同一套注册逻辑。平台配置 `expo.harmony.scheme` 优先于 `expo.scheme`，支持字符串和数组。普通预构建保留额外的用户规则。手工修改动态应用配置后请重新生成工程。此 CLI 管理自定义协议，HTTP(S) App Links 的域名验证需单独完成。验收范围见 [URI Scheme 验收](URI_SCHEME.md)。
+
+## 鸿蒙配置插件及构建工具
+
+在 `expo.harmony.permissions` 中声明权限名数组。生成工程时会保留模块自带的权限及用途说明，并按名称去重。需要在安装后向用户申请的权限仍需通过运行时 API 请求。
+
+项目的 `expo.plugins` 可以注册本地插件。下例通过 `expo/config-plugins` 修改入口模块。
+
+```js
+const { withHarmonyModuleJson5 } = require('expo/config-plugins');
+module.exports = (config) =>
+  withHarmonyModuleJson5(config, (config) => {
+    config.modResults.module.description = '$string:module_desc';
+    return config;
+  });
+```
+
+另有 `withHarmonyAppJson5`、`withHarmonyBuildProfile`、`withHarmonyOhPackage`、`withHarmonyEntryOhPackage` 和 `withHarmonyPermissions`。文件修改在主工程生成后、打包前执行。修改前会解析 JSON5，写回格式为 JSON。执行 `prebuild --clean` 时保留旧工程备份。
+
+使用 `expo.experiments.inlineModules.watchedDirectories` 指定应用内的 ArkTS 源码目录，例如 `["src/native"]`。入口类使用 `export class DemoModule extends ExpoModule`，构造函数接收 ExpoModuleContext。生成工具将 .ets 文件复制到 entry 的 ExpoInline 目录并注册类。重名类会中止生成。
+
+在项目目录运行 `fingerprint fingerprint:generate --platform harmony` 检查原生工程和自动链接的 HAR。使用本地缓存提供程序时传入 `platform: 'harmony'` 和含 `buildMode`、`signed`、可选 `product`、`architecture` 的 runOptions。缓存只接受 HAP，调用方需要提供与构建输入一致的 fingerprintHash。

@@ -110,7 +110,7 @@
     "@types/node": "^22.14.0",
     "babel-plugin-module-resolver": "^5.0.2",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "expo-splash-screen": "workspace:@expo-rnoh/expo-splash-screen@*",
     "jest": "^29.2.1",
     "react-refresh": "^0.14.2",

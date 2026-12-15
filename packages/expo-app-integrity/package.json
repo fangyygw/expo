@@ -1,5 +1,5 @@
 {
-  "name": "@expo-rnoh/expo-app-integrity",
+  "name": "@expo-rnoh/app-integrity",
   "version": "57.0.2-oh.1",
   "description": "HarmonyOS port of @expo/app-integrity",
   "sideEffects": false,
@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "peerDependencies": {
     "expo": "*",

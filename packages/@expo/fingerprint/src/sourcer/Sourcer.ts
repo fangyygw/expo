@@ -11,6 +11,7 @@ import {
   getCoreAutolinkingSourcesFromExpoIos,
 } from './Bare';
 import {
+  getHarmonySourcesAsync,
   getEasBuildSourcesAsync,
   getExpoAutolinkingAndroidSourcesAsync,
   getExpoAutolinkingIosSourcesAsync,
@@ -60,6 +61,8 @@ export async function getHashSourcesAsync(
     // bare managed files
     profile(options, getGitIgnoreSourcesAsync)(projectRoot, options),
     profile(options, getPackageJsonScriptSourcesAsync)(projectRoot, options),
+
+    profile(options, getHarmonySourcesAsync)(projectRoot, options),
 
     // bare native files
     profile(options, getBareAndroidSourcesAsync)(projectRoot, options),

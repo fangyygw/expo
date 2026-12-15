@@ -21,8 +21,9 @@ export class Task {
 class ExecutionInfo {
   public eventId: string;
   public taskName: string;
-  public appState: string = 'background';
-  constructor(name: string, id: string) {
+  public appState: string;
+  constructor(name: string, id: string, state: string) {
+    this.appState = state;
     this.taskName = name;
     this.eventId = id;
   }
@@ -32,8 +33,8 @@ class TaskEvent {
   public executionInfo: ExecutionInfo;
   public data: Object | null;
   public error: string | null = null;
-  constructor(name: string, data: Object | null, id: string) {
-    this.executionInfo = new ExecutionInfo(name, id);
+  constructor(name: string, data: Object | null, id: string, state: string) {
+    this.executionInfo = new ExecutionInfo(name, id, state);
     this.data = data;
   }
 }
@@ -57,6 +58,7 @@ class Runtime implements BackgroundRuntime {
   public inflight: Map<string, PendingWork> = new Map();
   public context: ExpoModuleContext;
   public observing: boolean = false;
+  public generation: number = 0;
   public pending: Promise<void> = Promise.resolve();
 
   constructor(context: ExpoModuleContext) {
@@ -90,8 +92,13 @@ class Runtime implements BackgroundRuntime {
         continue;
       }
       this.inflight.set(event.eventId, event);
-      this.context.emit('expo:ExpoTaskManager:Expo.taskManagerTaskRegistered',
-        new TaskEvent(task.taskName, null, event.eventId));
+      try {
+        this.context.emit('expo:ExpoTaskManager:Expo.taskManagerTaskRegistered',
+          new TaskEvent(task.taskName, null, event.eventId, this.context.appState));
+      } catch (error) {
+        this.inflight.delete(event.eventId);
+        console.warn('Task delivery failed: ' + (error as Error).message);
+      }
     }
   }
 
@@ -133,11 +140,13 @@ export class TaskStore {
 
   public attach(active: boolean): void {
     const state = this.state;
+    if (state.observing === active) return;
+    const generation = ++state.generation;
     state.observing = active;
     if (active) {
       // Defer until all defineTask calls in the JS entry module have executed.
       setTimeout(() => {
-        if (!state.observing) return;
+        if (!state.observing || generation !== state.generation) return;
         for (const task of state.stored()) {
           const key = 'pending-' + task.workId;
           if (state.prefs.getSync(key, false)) {
@@ -152,6 +161,10 @@ export class TaskStore {
       state.loader.detach(state);
       state.inflight.clear();
     }
+  }
+
+  public resume(): void {
+    this.state.wake();
   }
 
   public finish(name: string, eventId: string): void {
@@ -264,7 +277,7 @@ export class TaskStore {
 
   public dispatch(name: string, data: Object | null): void {
     this.state.context.emit('expo:ExpoTaskManager:Expo.taskManagerTaskRegistered',
-      new TaskEvent(name, data, util.generateRandomUUID(true)));
+      new TaskEvent(name, data, util.generateRandomUUID(true), this.state.context.appState));
   }
 
   public dispatchScheduled(name: string): void {

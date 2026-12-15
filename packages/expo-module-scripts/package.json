@@ -1,6 +1,6 @@
 {
-  "name": "expo-module-scripts",
-  "version": "56.0.3",
+  "name": "@expo-rnoh/expo-module-scripts",
+  "version": "56.0.3-oh.1",
   "description": "A private package for various tasks for Expo module packages like compiling and testing",
   "main": "index.js",
   "type": "module",
@@ -83,7 +83,7 @@
     "@types/jest": "^29.2.1",
     "babel-plugin-dynamic-import-node": "^2.3.3",
     "commander": "^12.1.0",
-    "eslint-config-universe": "workspace:^16.0.0",
+    "eslint-config-universe": "workspace:@expo-rnoh/eslint-config-universe@*",
     "glob": "^14.0.3",
     "jest-expo": "workspace:@expo-rnoh/jest-expo@*",
     "jest-snapshot-prettier": "npm:prettier@^2",
@@ -96,6 +96,7 @@
     "@babel/core": "^7.26.0"
   },
   "publishConfig": {
+    "access": "public",
     "executableFiles": [
       "./bin/expo-module-babel",
       "./bin/expo-module-build",
@@ -112,5 +113,8 @@
       "./bin/expo-module-typecheck",
       "./bin/expo-module.js"
     ]
+  },
+  "harmony": {
+    "alias": "expo-module-scripts"
   }
 }

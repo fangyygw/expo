@@ -1,0 +1,147 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+function configureHost({ packages, dev, ets, manifest, exp, app, raw, updates }) {
+  const page = path.join(ets, 'pages/Index.ets');
+  const imports = [];
+  let fields = '';
+  let body = fs.readFileSync(page, 'utf8');
+  const updateLoader = packages.has('expo-updates') && !dev;
+  if (dev || updateLoader) imports.push("import { common } from '@kit.AbilityKit';");
+  if (updateLoader) {
+    imports.push("import { selectUpdateBundle } from '@expo-rnoh/expo-updates';");
+    body = body.replace('ExpoRoot({', 'ExpoRoot({ bundle: this.selectedBundle,');
+    fields += `
+  private selectedBundle = selectUpdateBundle(this.getUIContext().getHostContext()! as common.UIAbilityContext);
+`;
+    const pem = path.join(raw, 'expo-updates.pem');
+    if (updates?.codeSigningCertificate) {
+      const cert = fs.readFileSync(path.resolve(app, updates.codeSigningCertificate), 'utf8');
+      if (
+        !/^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----$/.test(cert.trim()) ||
+        cert.includes('PRIVATE KEY')
+      )
+        throw new Error('Expected a public X509 certificate');
+      fs.writeFileSync(pem, cert.trim() + '\n');
+    } else if (fs.existsSync(pem)) fs.unlinkSync(pem);
+  }
+  if (dev) {
+    for (const name of [
+      'expo-dev-launcher',
+      'expo-dev-menu-interface',
+      'expo-dev-client',
+      '@expo/log-box',
+    ])
+      if (!packages.has(name)) throw new Error('Development client requires ' + name);
+    imports.push(
+      "import { MetroJSBundleProvider, JSBundleProvider } from '@rnoh/react-native-openharmony';",
+      "import { LauncherView } from '@expo-rnoh/expo-dev-launcher';",
+      "import { Launcher, registerLauncher } from '@expo-rnoh/expo-dev-menu-interface';",
+      "import { ExpoErrors } from '../ExpoErrors';"
+    );
+    fs.copyFileSync(
+      path.join(packages.get('@expo/log-box'), 'harmony/entry/ExpoErrors.ets'),
+      path.join(ets, 'ExpoErrors.ets')
+    );
+    fields += `
+  @State private project: string = '';
+  private provider: JSBundleProvider | undefined = undefined;
+  private host(): common.UIAbilityContext {
+    return this.getUIContext().getHostContext() as common.UIAbilityContext;
+  }
+  private open(url: string): void {
+    this.provider = url === 'embedded' ? undefined : new MetroJSBundleProvider(url, ['main']);
+    this.project = url;
+  }
+  aboutToAppear(): void {
+    const launcher: Launcher = {
+      load: (url: string): void => {
+        this.project = '';
+        setTimeout(() => this.open(url), 16);
+      },
+      current: (): string => this.project,
+      home: (): void => { this.project = ''; }
+    };
+    registerLauncher(this.host(), launcher);
+  }
+  aboutToDisappear(): void {
+    registerLauncher(this.host());
+  }
+`;
+    body = body.replace(
+      '    const context = AppStorage',
+      "    if (this.project === '') return false;\n    const context = AppStorage"
+    );
+    body = body.replace(
+      /      ExpoRoot\(\{([^\n]+)\}\)/,
+      `      if (this.project === '') {
+        LauncherView({ open: (url: string): void => this.open(url) })
+      } else {
+        ExpoRoot({ bundle: this.provider, enableDebugger: true,$1})
+        Button('开发首页').fontSize(12).height(30).position({x: 12, y: 36})
+          .onClick(() => { this.project = ''; })
+      }
+      ExpoErrors()`
+    );
+  }
+  fs.writeFileSync(
+    page,
+    imports.join('\n') + '\n' + body.replace('struct Index {', 'struct Index {' + fields)
+  );
+  if (exp.harmony?.pushKitEnabled) {
+    if (!packages.has('expo-notifications'))
+      throw new Error('pushKitEnabled requires expo-notifications');
+    fs.writeFileSync(
+      path.join(ets, 'EntryAbility.ets'),
+      `import { AbilityConstant, Want } from '@kit.AbilityKit';
+import { ExpoAbility } from '@expo-rnoh/expo';
+import { installExpoPush } from '@expo-rnoh/expo-notifications';
+export default class EntryAbility extends ExpoAbility {
+  private releasePush?: () => void;
+  public override onCreate(want: Want, launch: AbilityConstant.LaunchParam): void {
+    super.onCreate(want, launch);
+    this.releasePush = installExpoPush(this);
+  }
+  public override onDestroy(): void {
+    this.releasePush?.();
+    this.releasePush = undefined;
+    super.onDestroy();
+  }
+}
+`
+    );
+  }
+  const module = manifest.module;
+  const modes = [];
+  if (packages.has('expo-location') && exp.harmony?.backgroundLocation) modes.push('location');
+  if ((packages.has('expo-audio') || packages.has('expo-video')) && exp.harmony?.backgroundAudio)
+    modes.push('audioPlayback');
+  if (modes.length) {
+    module.abilities[0].backgroundModes = modes;
+    module.requestPermissions = [
+      ...(module.requestPermissions ?? []),
+      { name: 'ohos.permission.KEEP_BACKGROUND_RUNNING' },
+    ];
+    if (modes.includes('location')) {
+      module.requestPermissions.push({
+        name: 'ohos.permission.LOCATION_IN_BACKGROUND',
+        reason: '$string:expo_background_location',
+        usedScene: { abilities: ['EntryAbility'], when: 'always' },
+      });
+      const resources = path.join(ets, '../resources/base/element');
+      fs.mkdirSync(resources, { recursive: true });
+      fs.writeFileSync(
+        path.join(resources, 'background.json'),
+        JSON.stringify({
+          string: [
+            {
+              name: 'expo_background_location',
+              value: '在用户开启持续定位后，应用在后台继续获取位置',
+            },
+          ],
+        })
+      );
+    }
+  }
+}
+module.exports = configureHost;

@@ -20,25 +20,30 @@ export async function resolveProjectWorkflowAsync(
   platform: Platform,
   fingerprintIgnorePaths: Minimatch[]
 ): Promise<ProjectWorkflow> {
-  const configPluginsPackageRoot = resolveExpoConfigPluginsPackagePath(projectRoot);
-  if (configPluginsPackageRoot == null) {
-    return 'unknown';
-  }
-  const { AndroidConfig, IOSConfig } = require(configPluginsPackageRoot);
-
   let platformWorkflowMarkers: string[];
-  try {
-    platformWorkflowMarkers =
-      platform === 'android'
-        ? [
-            path.join(projectRoot, 'android/app/build.gradle'),
-            await AndroidConfig.Paths.getAndroidManifestAsync(projectRoot),
-          ]
-        : [IOSConfig.Paths.getPBXProjectPath(projectRoot)];
-  } catch {
-    return 'managed';
-  }
+  if (platform === 'harmony') {
+    platformWorkflowMarkers = ['AppScope/app.json5', 'entry/src/main/module.json5'].map((file) =>
+      path.join(projectRoot, 'harmony', file)
+    );
+  } else {
+    const configPluginsPackageRoot = resolveExpoConfigPluginsPackagePath(projectRoot);
+    if (configPluginsPackageRoot == null) {
+      return 'unknown';
+    }
+    const { AndroidConfig, IOSConfig } = require(configPluginsPackageRoot);
 
+    try {
+      platformWorkflowMarkers =
+        platform === 'android'
+          ? [
+              path.join(projectRoot, 'android/app/build.gradle'),
+              await AndroidConfig.Paths.getAndroidManifestAsync(projectRoot),
+            ]
+          : [IOSConfig.Paths.getPBXProjectPath(projectRoot)];
+    } catch {
+      return 'managed';
+    }
+  }
   const vcsClient = await getVCSClientAsync(projectRoot);
   const vcsRoot = path.normalize(await vcsClient.getRootPathAsync());
   for (const marker of platformWorkflowMarkers) {
@@ -58,11 +63,12 @@ export async function resolveProjectWorkflowPerPlatformAsync(
   projectRoot: string,
   fingerprintIgnorePaths: Minimatch[]
 ): Promise<Record<Platform, ProjectWorkflow>> {
-  const [android, ios] = await Promise.all([
+  const [android, ios, harmony] = await Promise.all([
     resolveProjectWorkflowAsync(projectRoot, 'android', fingerprintIgnorePaths),
     resolveProjectWorkflowAsync(projectRoot, 'ios', fingerprintIgnorePaths),
+    resolveProjectWorkflowAsync(projectRoot, 'harmony', fingerprintIgnorePaths),
   ]);
-  return { android, ios };
+  return { android, ios, harmony };
 }
 
 //#region - a copy of vcs client and ignore handler from expo-updates

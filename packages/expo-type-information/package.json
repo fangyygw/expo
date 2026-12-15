@@ -1,6 +1,6 @@
 {
-  "name": "expo-type-information",
-  "version": "0.1.6",
+  "name": "@expo-rnoh/expo-type-information",
+  "version": "0.1.6-oh.1",
   "keywords": [
     "react-native",
     "expo",
@@ -40,8 +40,14 @@
     "@jest/globals": "^29.7.0",
     "@types/jest": "^29.2.1",
     "@types/node": "^22.14.0",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "jest": "^29.3.1",
     "ts-jest": "^29.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-type-information"
   }
 }

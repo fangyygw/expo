@@ -1,5 +1,7 @@
 import { File } from 'expo-file-system';
-import { GLView } from 'expo-gl';
+import { GLView, getWorkletContext } from 'expo-gl';
+import { requireNativeModule } from 'expo-modules-core';
+import { executeOnUIRuntimeSync } from 'react-native-reanimated';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 function check(ok: unknown, message: string): asserts ok {
@@ -108,5 +110,78 @@ export async function verifyChunkedSnapshot(): Promise<string> {
     } finally {
       await GLView.destroyContextAsync(gl);
     }
+  }
+}
+
+export async function verifyWorkletContext(): Promise<string> {
+  const binding = requireNativeModule<{
+    createContextAsync(enabled: boolean): Promise<{ exglCtxId: number }>;
+  }>('ExpoGL');
+  const read = executeOnUIRuntimeSync((id: number) => {
+    'worklet';
+    const gl = getWorkletContext(id);
+    if (!gl) return '';
+    gl.clearColor(1, 0, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const pixels = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    gl.endFrameEXP();
+    return pixels.join(',');
+  });
+  for (const enabled of [false, true]) {
+    const { exglCtxId } = await binding.createContextAsync(enabled);
+    try {
+      const actual = read(exglCtxId);
+      check(actual === (enabled ? '255,0,255,255' : ''), 'Worklet GL pixel mismatch: ' + actual);
+    } finally {
+      await GLView.destroyContextAsync(exglCtxId);
+    }
+  }
+  return 'UI Worklet 清屏及 RGBA 回读通过，未启用时上下文不可见';
+}
+
+/** Exercise the GL upload and release path with deterministic data, without opening the camera. */
+export async function verifyTextureUpload(): Promise<string> {
+  const gl = await GLView.createContextAsync();
+  const binding = requireNativeModule<{
+    createCameraTextureAsync(id: number, tag: number): Promise<{ exglObjId: number }>;
+    destroyObjectAsync(id: number, contextId: number): Promise<boolean>;
+  }>('ExpoGL');
+  const registry = globalThis as typeof globalThis & {
+    __expoCameraReaders?: Map<number, () => Promise<unknown>>;
+  };
+  const readers = (registry.__expoCameraReaders ??= new Map());
+  const tag = -gl.contextId;
+  readers.set(tag, async () => ({ width: 1, height: 1, rgba: '/wAA/w==' }));
+  try {
+    const previous = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, previous);
+    const { exglObjId } = await binding.createCameraTextureAsync(gl.contextId, tag);
+    const saved = gl.getParameter(gl.TEXTURE_BINDING_2D);
+    check(saved && saved.id === (previous as WebGLTexture & { id: number }).id, '纹理绑定未还原');
+    const framebuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.COLOR_ATTACHMENT0,
+      gl.TEXTURE_2D,
+      { id: exglObjId } as WebGLTexture,
+      0
+    );
+    check(
+      gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE,
+      '纹理帧缓冲不完整'
+    );
+    const pixel = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    check(pixel.join(',') === '255,0,0,255', '纹理像素校验失败 ' + pixel.join(','));
+    gl.deleteFramebuffer(framebuffer);
+    gl.deleteTexture(previous);
+    check(await binding.destroyObjectAsync(exglObjId, gl.contextId), '未能释放纹理');
+    check(!(await binding.destroyObjectAsync(exglObjId, gl.contextId)), '重复释放返回值错误');
+    return '合成红色像素已通过纹理上传、读回和释放校验';
+  } finally {
+    readers.delete(tag);
+    await GLView.destroyContextAsync(gl);
   }
 }

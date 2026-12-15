@@ -144,6 +144,12 @@ export class LocationTasks {
     if (!options['foregroundService'] && !this.permissions.check('ohos.permission.LOCATION_IN_BACKGROUND').granted) {
       throw new ExpoError('ERR_LOCATION_BACKGROUND_UNAUTHORIZED', 'Grant background location or specify foregroundService');
     }
+    for (const key of ['deferredUpdatesInterval','deferredUpdatesTimeout','deferredUpdatesDistance']) {
+      const value = options[key] as number | undefined;
+      if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 2147483647)) {
+        throw new ExpoError('ERR_LOCATION_OPTIONS','Invalid ' + key);
+      }
+    }
     const interval = Math.max(0, (options['deferredUpdatesInterval'] as number) ?? 0);
     const distance = Math.max(0, (options['deferredUpdatesDistance'] as number) ?? 0);
     const timeout = Math.max(0, (options['deferredUpdatesTimeout'] as number) ?? 0);
@@ -182,12 +188,15 @@ export class LocationTasks {
     let listening = false;
     const cleanup = async (): Promise<void> => {
       if (disposed) return;
-      if (listening) geo.off('locationChange', listener);
       started = false;
       if (timer !== -1) clearTimeout(timer);
       pending.splice(0);
       disposed = true;
-      if (foreground) await this.release();
+      try {
+        if (listening) geo.off('locationChange', listener);
+      } finally {
+        if (foreground) await this.release();
+      }
     };
     try {
       if (this.closed) throw new ExpoError('ERR_LOCATION_CLOSED', 'Location runtime has been disposed');

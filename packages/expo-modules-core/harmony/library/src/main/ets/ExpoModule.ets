@@ -76,6 +76,7 @@ export class ExpoViewConfig {
 export const resourcesByAbility: WeakMap<common.UIAbilityContext, ExpoResources> = new WeakMap();
 
 export class ExpoModuleContext {
+  public appState: string = 'inactive';
   public observing: Set<string> = new Set();
   public resources: ExpoResources = new ExpoResources();
   public menu: (items: string[] | null) => void = () => {};
@@ -111,6 +112,7 @@ export type ExpoCallback = (args: Object[]) => Promise<Object | null | undefined
 export type ExpoSyncCallback = (args: Object[]) => Object | null;
 
 export abstract class ExpoModule {
+  public onAppStateChange?(state: string): void;
   public abstract name: string;
   public views: Record<string, ExpoViewConfig> = {};
   public constants: Record<string, Object> = {};

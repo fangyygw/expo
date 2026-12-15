@@ -44,7 +44,7 @@
   "devDependencies": {
     "@types/react": "~19.2.0",
     "@types/invariant": "^2.2.33",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "peerDependencies": {
     "react": "*",

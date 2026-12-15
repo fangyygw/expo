@@ -57,7 +57,11 @@ export struct VideoSurface {
   @State private videoHeight: number = 0;
   @State private elapsed: number = 0;
   @State private duration: number = 0;
+  @State private caption: string = '';
   private observer: PlaybackObserver = {
+    onSubtitle: (text: string): void => {
+      if (!this.disposed) this.caption = text;
+    },
     onPlayback: (state: string, width: number, height: number, time: number, duration: number): void => {
       if (this.disposed) return;
       if (state === 'frame') this.emit('onFirstFrameRender');
@@ -112,6 +116,7 @@ export struct VideoSurface {
     this.target?.unsubscribe(this.observer);
     this.target?.detach(this.largeSurface || this.smallSurface);
     this.target = undefined;
+    this.caption = '';
     this.playing = false;
     this.elapsed = 0;
     this.duration = 0;
@@ -248,6 +253,18 @@ export struct VideoSurface {
   }
 
   @Builder
+  subtitles() {
+    if (this.caption.length > 0) {
+      Column() {
+        Text(this.caption).fontSize(16).fontColor(Color.White).backgroundColor('#99000000')
+          .textAlign(TextAlign.Center).padding(4).maxLines(3)
+      }.width('94%').height('100%').justifyContent(FlexAlign.End)
+        .padding({ bottom: this.options.nativeControls === false ? 8 : 52 })
+        .hitTestBehavior(HitTestMode.None)
+    }
+  }
+
+  @Builder
   fullscreen() {
     Stack() {
       XComponent({ id: this.viewId + '-full', type: XComponentType.SURFACE, controller: this.fullController })
@@ -265,6 +282,7 @@ export struct VideoSurface {
           this.emit('onFullscreenExit');
           this.autoPip();
         })
+      this.subtitles()
       this.controls(true)
     }.width('100%').height('100%').backgroundColor(Color.Black).clip(true)
       .onAreaChange((_old: Area, area: Area) => {
@@ -287,6 +305,7 @@ export struct VideoSurface {
           this.target?.detach(this.smallSurface);
           this.smallSurface = '';
         })
+      this.subtitles()
       if (this.target && this.options.nativeControls !== false) {
         this.controls(false)
       }

@@ -3,6 +3,7 @@ import fs from 'fs';
 import { vol } from 'memfs';
 import path from 'path';
 
+import * as resolver from '../../ExpoResolver';
 import type { NormalizedOptions } from '../../Fingerprint.types';
 import { normalizeOptionsAsync } from '../../Options';
 import {
@@ -160,7 +161,16 @@ describe('getGitIgnoreSourcesAsync', () => {
 });
 
 describe('getCoreAutolinkingSources', () => {
+  beforeEach(() => {
+    // The fixture lives at /root/apps/demo, outside the workspace dependency tree.
+    jest
+      .spyOn(resolver, 'resolveExpoAutolinkingCliPath')
+      .mockReturnValue(
+        '/root/node_modules/expo-modules-autolinking/bin/expo-modules-autolinking.js'
+      );
+  });
   afterEach(() => {
+    jest.restoreAllMocks();
     vol.reset();
   });
 

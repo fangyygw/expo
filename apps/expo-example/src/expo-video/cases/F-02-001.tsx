@@ -17,28 +17,16 @@ export default function PlaybackCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>播放产生进度事件，暂停成功，绝对跳转到 1 秒后再相对前进 0.5 秒。</Text>
+          <Text style={styles.specText}>
+            播放产生进度事件，暂停成功，绝对跳转到 1 秒后再相对前进 0.5 秒。
+          </Text>
         </View>
       </Panel>
-      <VideoCheck expected="播放时产生进度事件，暂停后可分别定位到 1 秒及 1.5 秒。" title="播放、暂停和跳转" verify={async player => {
-        await loadSample(player);
-        let timeUpdates = 0;
-        const subscription = player.addListener('timeUpdate', () => timeUpdates++);
-        try {
-          player.play();
-          await waitFor(() => player.playing && player.currentTime > 0.25 && timeUpdates > 0, '播放进度或事件未到达。');
-          player.pause();
-          await waitFor(() => !player.playing, '暂停未生效。');
-          player.currentTime = 1;
-          await waitFor(() => Math.abs(player.currentTime - 1) < 0.15, '绝对跳转未到达 1 秒。');
-          player.seekBy(0.5);
-          await waitFor(() => Math.abs(player.currentTime - 1.5) < 0.15, '相对跳转未到达 1.5 秒。');
-          return `收到 ${timeUpdates} 次进度事件，暂停后定位到 ${player.currentTime.toFixed(2)} 秒。`;
-        } finally {
-          subscription.remove();
-          player.pause();
-        }
-      }} />
+      <VideoCheck
+        expected="播放时产生进度事件，暂停后可分别定位到 1 秒及 1.5 秒。"
+        title="播放、暂停和跳转"
+        verify={verify}
+      />
     </>
   );
 }
@@ -58,3 +46,26 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
+
+export async function verify(player: import('expo-video').VideoPlayer) {
+  await loadSample(player);
+  let timeUpdates = 0;
+  const subscription = player.addListener('timeUpdate', () => timeUpdates++);
+  try {
+    player.play();
+    await waitFor(
+      () => player.playing && player.currentTime > 0.25 && timeUpdates > 0,
+      '播放进度或事件未到达。'
+    );
+    player.pause();
+    await waitFor(() => !player.playing, '暂停未生效。');
+    player.currentTime = 1;
+    await waitFor(() => Math.abs(player.currentTime - 1) < 0.15, '绝对跳转未到达 1 秒。');
+    player.seekBy(0.5);
+    await waitFor(() => Math.abs(player.currentTime - 1.5) < 0.15, '相对跳转未到达 1.5 秒。');
+    return `收到 ${timeUpdates} 次进度事件，暂停后定位到 ${player.currentTime.toFixed(2)} 秒。`;
+  } finally {
+    subscription.remove();
+    player.pause();
+  }
+}

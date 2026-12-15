@@ -5,7 +5,7 @@ export interface NotificationSchedulerModule extends ProxyNativeModule {
     scheduleNotificationAsync?: (identifier: string, notificationContent: NotificationContentInput, trigger: NativeNotificationTriggerInput) => Promise<string>;
     cancelScheduledNotificationAsync?: (identifier: string) => Promise<void>;
     cancelAllScheduledNotificationsAsync?: () => Promise<void>;
-    getNextTriggerDateAsync?: (trigger: NativeNotificationTriggerInput) => Promise<number>;
+    getNextTriggerDateAsync?: (trigger: NativeNotificationTriggerInput) => Promise<number | null>;
 }
 export interface NativeChannelAwareTriggerInput {
     type: 'channel';

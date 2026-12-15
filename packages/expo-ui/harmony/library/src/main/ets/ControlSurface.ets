@@ -69,6 +69,14 @@ export struct ControlSurface {
           .fontColor(this.options.tint ?? '#1d1d1f')
           .textAlign(TextAlign.Center)
           .width('100%').height('100%')
+      } else if (this.options.kind === 'wheel' && this.options.choices?.length) {
+        TextPicker({ range: this.options.choices, selected: Math.max(0, this.options.value) })
+          .canLoop(false)
+          .onChange((_text, index) => {
+            if (typeof index === 'number') this.emit('onValueChange', index);
+          })
+          .layoutWeight(1)
+          .height('100%')
       } else if (this.options.kind === 'picker') {
         Select(this.items)
           .selected(this.options.value)

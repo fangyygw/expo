@@ -36,7 +36,7 @@ async function render(text: string, options: Font.RenderToImageOptions) {
   }
 }
 
-async function execute() {
+export async function execute() {
   const small = await render('Expo Font', { size: 24 });
   const large = await render('Expo Font', { size: 48 });
   if (large.width <= small.width) throw new Error(`宽度没有增加：${small.width} → ${large.width}`);

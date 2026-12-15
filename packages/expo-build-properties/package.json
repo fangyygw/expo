@@ -1,6 +1,6 @@
 {
-  "name": "expo-build-properties",
-  "version": "57.0.24",
+  "name": "@expo-rnoh/expo-build-properties",
+  "version": "57.0.24-oh.1",
   "description": "Config plugin to customize native build properties on prebuild",
   "main": "build/withBuildProperties.js",
   "types": "build/withBuildProperties.d.ts",
@@ -36,7 +36,7 @@
   "license": "MIT",
   "homepage": "https://docs.expo.dev/versions/latest/sdk/build-properties",
   "dependencies": {
-    "@expo/schema-utils": "workspace:^57.0.3",
+    "@expo/schema-utils": "workspace:@expo-rnoh/schema-utils@*",
     "resolve-from": "^5.0.0",
     "semver": "^7.6.0"
   },
@@ -44,9 +44,15 @@
     "@types/node": "^22.14.0",
     "@types/semver": "^7.0.0",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "peerDependencies": {
     "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-build-properties"
   }
 }

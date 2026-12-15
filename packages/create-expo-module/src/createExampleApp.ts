@@ -1,14 +1,11 @@
 import spawnAsync from '@expo/spawn-async';
-import chalk from 'chalk';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { usesExpoUI } from './features';
 import { installDependencies, type PackageManagerName } from './packageManager';
-import { getTemplateDistTag } from './templateUtils';
 import type { SubstitutionData } from './types';
-import { env } from './utils/env';
 import { newStep } from './utils/ora';
 
 const debug = require('debug')('create-expo-module:createExampleApp') as typeof console.log;
@@ -39,24 +36,7 @@ export async function createExampleApp(
   }
 
   await newStep('Initializing the example app', async (step) => {
-    // Pin the example template to the same SDK as the module template (derived from the CLI's own
-    // version), so `create-expo-module@sdk-XX` scaffolds an SDK XX example rather than always using
-    // `latest`. Fall back to `latest` when the SDK can't be determined or its template isn't published.
-    const distTag = env.EXPO_BETA ? 'next' : getTemplateDistTag(require('../package.json').version);
-
-    try {
-      await initExampleApp(packageManager, exampleProjectSlug, targetDir, distTag);
-    } catch (error: any) {
-      if (env.EXPO_BETA || distTag === 'latest') {
-        throw error;
-      }
-
-      console.warn(
-        chalk.yellow(`Failed to use the "${distTag}" example template, falling back to "latest".`)
-      );
-
-      await initExampleApp(packageManager, exampleProjectSlug, targetDir, 'latest');
-    }
+    await initExampleApp(packageManager, exampleProjectSlug, targetDir);
 
     step.succeed('Initialized the example app');
   });
@@ -111,15 +91,14 @@ async function installExpoUI(exampleAppPath: string): Promise<void> {
 }
 
 /**
- * Initializes the example app from `expo-template-blank-typescript` at the given dist-tag.
+ * Use the Harmony app initializer's own TypeScript template.
  */
 async function initExampleApp(
   packageManager: PackageManagerName,
   exampleProjectSlug: string,
-  targetDir: string,
-  distTag: string
+  targetDir: string
 ): Promise<void> {
-  const template = `expo-template-blank-typescript@${distTag}`;
+  const template = '@expo-rnoh/expo-template-blank-typescript';
   debug(`Using example template: ${template}`);
   const command = createCommand(packageManager, exampleProjectSlug, template);
 
@@ -139,7 +118,7 @@ function createCommand(
   exampleProjectSlug: string,
   template: string
 ): string[] {
-  const command = ['create', 'expo-app'];
+  const command = ['create', 'expo-oh'];
   if (packageManager === 'npm') {
     command.push('--');
   }

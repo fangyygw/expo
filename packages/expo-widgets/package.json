@@ -37,7 +37,7 @@
   "homepage": "https://docs.expo.dev/versions/latest/sdk/widgets/",
   "dependencies": {
     "@expo/plist": "workspace:^0.8.2",
-    "@expo/ui": "workspace:@expo-rnoh/expo-ui@*",
+    "@expo/ui": "workspace:@expo-rnoh/ui@*",
     "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
   },
   "devDependencies": {
@@ -45,7 +45,7 @@
     "@types/node": "^22.14.0",
     "@types/react": "~19.2.0",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "react-native": "0.86.3",
     "resolve-workspace-root": "^2.0.0"
   },

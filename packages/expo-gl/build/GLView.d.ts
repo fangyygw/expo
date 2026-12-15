@@ -49,7 +49,7 @@ export declare class GLView extends React.Component<GLViewProps> {
     _onSurfaceCreate: ({ nativeEvent }: SurfaceCreateEvent) => void;
     componentWillUnmount(): void;
     componentDidUpdate(prevProps: GLViewProps): void;
-    createCameraTextureAsync(cameraRefOrHandle: ComponentOrHandle): Promise<WebGLTexture>;
+    createCameraTextureAsync(cameraRefOrHandle: ComponentOrHandle): Promise<WebGLTexture & WebGLObject>;
     destroyObjectAsync(glObject: WebGLObject): Promise<boolean>;
     /**
      * Same as static [`takeSnapshotAsync()`](#takesnapshotasyncoptions),

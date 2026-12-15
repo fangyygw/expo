@@ -1,5 +1,5 @@
 {
-  "name": "@expo-rnoh/expo-log-box",
+  "name": "@expo-rnoh/log-box",
   "version": "57.0.5-oh.1",
   "main": "app/index.ts",
   "scripts": {
@@ -23,7 +23,7 @@
     "prepack": "node ../../../tools/harmony/build-library.cjs --module @expo/log-box"
   },
   "dependencies": {
-    "@expo/dom-webview": "workspace:@expo-rnoh/expo-dom-webview@*",
+    "@expo/dom-webview": "workspace:@expo-rnoh/dom-webview@*",
     "anser": "^1.4.9",
     "stacktrace-parser": "^0.1.10",
     "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
@@ -34,7 +34,7 @@
     "@types/react": "~19.2.0",
     "@types/react-dom": "^19.1.7",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "glob": "^14.0.3",
     "npm-run-all2": "^8.0.4",
     "react": "19.2.3",
@@ -45,7 +45,7 @@
     "typescript-plugin-css-modules": "^5.2.0"
   },
   "peerDependencies": {
-    "@expo/dom-webview": "workspace:@expo-rnoh/expo-dom-webview@*",
+    "@expo/dom-webview": "workspace:@expo-rnoh/dom-webview@*",
     "expo": "*",
     "react": "*",
     "react-native": "*"

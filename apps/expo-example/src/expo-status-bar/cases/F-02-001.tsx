@@ -11,7 +11,7 @@ import {
 
 const STYLES: readonly StatusBarStyle[] = ['light', 'dark', 'auto', 'inverted'];
 
-function execute(): string {
+export function execute(): string {
   const scheme = Appearance.getColorScheme() ?? 'light';
   const mappings: string[] = [];
 

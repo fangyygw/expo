@@ -1,6 +1,6 @@
 {
-  "name": "expo-server",
-  "version": "57.0.3",
+  "name": "@expo-rnoh/expo-server",
+  "version": "57.0.3-oh.1",
   "description": "Server API for Expo Router projects",
   "main": "build/cjs/index.js",
   "module": "build/mjs/index.js",
@@ -61,7 +61,7 @@
   "devDependencies": {
     "@types/express": "^5.0.3",
     "@types/react": "~19.2.0",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "npm-run-all2": "^8.0.4",
     "rimraf": "^6.1.2"
   },
@@ -70,5 +70,8 @@
   },
   "engines": {
     "node": ">=20.16.0"
+  },
+  "harmony": {
+    "alias": "expo-server"
   }
 }

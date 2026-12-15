@@ -3,29 +3,59 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const source = path.join(root, 'templates');
 const shared = path.join(root, 'template-files/harmony-app');
 const presets = require('../../template-files/harmony-app/sdk.json');
 const names = ['default', 'tabs', 'blank', 'blank-typescript', 'bare-minimum'];
 
-function registryAliases(scope) {
-  const aliases = { 'harmony-tools': 'npm:' + scope + '/harmony-tools@57.0.0-oh.1' };
-  for (const folder of ['packages', 'packages/@expo']) {
-    for (const dir of fs.readdirSync(path.join(root, folder)).sort()) {
-      const file = path.join(root, folder, dir, 'package.json');
-      if (!fs.existsSync(file)) continue;
-      const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-      const key = pkg.harmony?.alias;
-      if (key && key !== 'create-expo' && pkg.name.startsWith('@expo-rnoh/') && !pkg.private)
-        aliases[key] = 'npm:' + scope + '/' + pkg.name.split('/')[1] + '@' + pkg.version;
-    }
-  }
-  return aliases;
-}
+const { registryAliases } = require('./bundled-versions.cjs');
 
 function write(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+}
+
+// Only bare-minimum ships native projects. Managed apps get the same sources from expo/template.tgz.
+function copyMobileProjects(dir, dest) {
+  for (const platform of ['android', 'ios']) {
+    fs.cpSync(path.join(dir, platform), path.join(dest, platform), {
+      recursive: true,
+      filter(file) {
+        const name = path.basename(file);
+        return (
+          !fs.lstatSync(file).isSymbolicLink() &&
+          ![
+            'node_modules',
+            'build',
+            '.build',
+            '.gradle',
+            '.cxx',
+            '.idea',
+            'Pods',
+            'DerivedData',
+            'xcuserdata',
+            '.DS_Store',
+            'local.properties',
+            'Podfile.lock',
+            '.xcode.env.local',
+            'HelloWorld.xcworkspace',
+          ].includes(name) &&
+          !/\.(keystore|jks|key|pem|p12|p8|mobileprovision|apk|aab|ipa|log)$/.test(name)
+        );
+      },
+    });
+  }
+  // Keep the SDK 57 Gradle project while using Android's local debug signing defaults.
+  const gradle = path.join(dest, 'android/app/build.gradle');
+  const source = fs.readFileSync(gradle, 'utf8');
+  fs.writeFileSync(
+    gradle,
+    source.replace(
+      "storeFile file('debug.keystore')",
+      "if (file('debug.keystore').exists()) storeFile file('debug.keystore')"
+    )
+  );
 }
 function copyApp(name, dest, scope, aliases) {
   const example = name === 'battery';
@@ -60,14 +90,18 @@ function copyApp(name, dest, scope, aliases) {
   const info = {
     name: scope === '@expo-rnoh' ? packageName : packageName.replace(/^@expo-rnoh\//, scope + '/'),
     version: pkg.version,
-    description: 'Expo SDK 57 HarmonyOS ' + name + ' application template',
+    description: 'Expo SDK 57 ' + name + ' template for Android, iOS and HarmonyOS',
     license: pkg.license,
     main: pkg.main,
     packageManager: presets.packageManager,
     harmony: { alias },
-    publishConfig: { access: 'public' },
+    publishConfig: { ...pkg.publishConfig, access: 'public' },
     scripts,
     dependencies,
+    devDependencies: {
+      'expo-doctor': aliases['expo-doctor'],
+      ...(typed ? presets.typescript : {}),
+    },
     pnpm: {
       overrides: {
         react: dependencies.react,
@@ -77,6 +111,7 @@ function copyApp(name, dest, scope, aliases) {
     },
   };
   fs.mkdirSync(dest, { recursive: true });
+  if (name === 'bare-minimum') copyMobileProjects(dir, dest);
   fs.cpSync(app, dest, {
     recursive: true,
     filter: (file) => {
@@ -92,17 +127,18 @@ function copyApp(name, dest, scope, aliases) {
   });
   if (typed) {
     scripts.typecheck = 'tsc --noEmit';
-    info.devDependencies = presets.typescript;
     write(path.join(dest, 'tsconfig.json'), {
       extends: 'expo/tsconfig.base',
       compilerOptions: { strict: true, resolveJsonModule: true },
-      exclude: ['node_modules', 'harmony', '.expo'],
+      // Hvigor resolves its own TypeScript plugins inside each native project.
+      exclude: ['node_modules', 'harmony', 'modules/*/harmony', '.expo'],
     });
   }
   if (!fs.existsSync(path.join(dest, router ? 'app/_layout.tsx' : info.main)))
     throw new Error('Missing Harmony entry for ' + name);
   for (const file of ['metro.config.js', 'README.md'])
     fs.copyFileSync(path.join(shared, file), path.join(dest, file));
+  fs.copyFileSync(path.join(shared, 'pnpmfile.cjs'), path.join(dest, '.pnpmfile.cjs'));
   const ignores = [
     path.join(root, 'packages/create-expo/template/gitignore'),
     path.join(shared, 'gitignore'),
@@ -116,7 +152,9 @@ function copyApp(name, dest, scope, aliases) {
       name: config.name,
       slug: alias,
       version: config.version || '1.0.0',
-      platforms: ['harmony'],
+      platforms: ['android', 'ios', 'harmony'],
+      android: { package: 'com.helloworld' },
+      ios: { bundleIdentifier: 'org.name.HelloWorld' },
       experiments: { outOfTreePlatforms: true },
       scheme: 'helloworld',
       harmony: { bundleName: 'com.example.helloworld', versionCode: 1 },
@@ -132,7 +170,7 @@ function prepareAssets(out, scope = '@expo-rnoh') {
   fs.mkdirSync(out, { recursive: true });
   write(path.join(out, 'aliases.json'), aliases);
   write(path.join(out, 'dev-client.json'), presets.devClient);
-  require('./host-template.cjs').copyHostTemplates(out);
+  require('../../packages/@expo/cli/src/run/harmony/host-template.cjs').copyHostTemplates(out);
   for (const name of [...names, 'battery']) {
     const folder = path.join(out, 'apps', name);
     const { info } = copyApp(name, folder, scope, aliases);
@@ -144,11 +182,13 @@ function prepareTemplatePackage(dest, name, scope) {
   const { info, appConfig } = copyApp(name, dest, scope, registryAliases(scope));
   write(path.join(dest, 'package.json'), info);
   if (name === 'bare-minimum')
-    require('./host-template.cjs').prepareHostSkeleton(path.join(dest, 'harmony'), appConfig.expo);
+    require('../../packages/@expo/cli/src/run/harmony/host-template.cjs').prepareHostSkeleton(
+      path.join(dest, 'harmony'),
+      appConfig.expo
+    );
   return info;
 }
-// Source directories also contain the original iOS/Android starter files.
-// Give the release task only the Harmony payload, with the source identity.
+// Share the same three-platform template between the npm release and the initializer.
 async function withTemplateForPublish(packageName, version, publish) {
   const name = packageName.replace(/^@expo-rnoh\/expo-template-/, '');
   if (!names.includes(name)) throw new Error('Unknown Harmony template ' + packageName);
@@ -163,4 +203,32 @@ async function withTemplateForPublish(packageName, version, publish) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
-module.exports = { names, prepareAssets, prepareTemplatePackage, withTemplateForPublish };
+
+function writePrebuildTemplate(dest, scope = '@expo-rnoh') {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-rnoh-prebuild-'));
+  try {
+    const stage = path.join(tmp, 'bare');
+    prepareTemplatePackage(stage, 'bare-minimum', scope);
+    const [packed] = Object.values(
+      JSON.parse(
+        execFileSync(
+          'npm',
+          ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', tmp],
+          { cwd: stage, encoding: 'utf8' }
+        )
+      )
+    );
+    fs.copyFileSync(path.join(tmp, packed.filename), path.join(dest, 'template.tgz'));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+module.exports = {
+  names,
+  prepareAssets,
+  prepareTemplatePackage,
+  withTemplateForPublish,
+  writePrebuildTemplate,
+};
+if (require.main === module) writePrebuildTemplate(path.join(root, 'packages/expo'));

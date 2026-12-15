@@ -59,13 +59,19 @@ function setup(t) {
     },
     async flush() {},
   };
-  const endpoint = { manifest: makeManifest(1, 10), body: fixture, badSignature: false };
+  const endpoint = {
+    manifest: makeManifest(1, 10),
+    body: fixture,
+    badSignature: false,
+    downloads: [],
+  };
   const http = {
     HttpDataType: { ARRAY_BUFFER: 1 },
     RequestMethod: { GET: 1 },
     createHttp() {
       return {
         async request(link, opts) {
+          if (link !== url) endpoint.downloads.push(link);
           assert.equal(opts.maxRedirects, 0);
           let data = endpoint.body,
             header = {};
@@ -76,6 +82,33 @@ function setup(t) {
             header['Expo-Signature'] =
               'sig="' + signature + '", keyid="root", alg="rsa-v1_5-sha256"';
             data = endpoint.badSignature ? Buffer.concat([raw, Buffer.from(' ')]) : raw;
+            if (endpoint.multipart) {
+              assert.match(opts.header.accept, /multipart\/mixed/);
+              const name = endpoint.manifest.type ? 'directive' : 'manifest';
+              const signature = endpoint.unsigned
+                ? ''
+                : 'Expo-Signature: ' + header['Expo-Signature'] + '\r\n';
+              const part = Buffer.concat([
+                Buffer.from(
+                  '--test-part\r\nContent-Disposition: form-data; name="' +
+                    name +
+                    '"\r\n' +
+                    signature +
+                    '\r\n'
+                ),
+                data,
+                Buffer.from('\r\n'),
+              ]);
+              data = Buffer.concat([
+                Buffer.from(
+                  '--test-part\r\nContent-Disposition: form-data; name=extensions\r\n\r\n{}\r\n'
+                ),
+                part,
+                ...(endpoint.duplicate ? [part] : []),
+                Buffer.from('--test-part--\r\n'),
+              ]);
+              header = { 'Content-Type': 'multipart/mixed; boundary="test-part"' };
+            }
           } else assert.deepEqual(opts.header, {});
           return {
             header,
@@ -213,6 +246,7 @@ function setup(t) {
   const { ExpoHeaders } = load('ExpoHeaders', 'expo-structured-headers');
   const { UpdateManifest } = load('UpdateManifest', 'expo-manifests');
   const { UpdateState } = load('UpdateContracts', 'expo-updates-interface');
+  load('Multipart');
   load('UpdateSignature');
   load('UpdateStore');
   const { UpdateRequests } = load('UpdateRequests');
@@ -252,6 +286,21 @@ test('structured header strings round-trip and reject duplicate or malformed mem
     assert.throws(() => ExpoHeaders.parse(data));
   }
 });
+test('a new manifest reuses verified assets and downloads only damaged files', async (t) => {
+  const { boot, endpoint } = setup(t);
+  const first = await boot();
+  await first.client.perform(true);
+  const second = await boot();
+  second.storage.confirm();
+  assert.equal(endpoint.downloads.length, 2);
+  fs.writeFileSync(new URL(second.storage.localAssets.picture), 'broken');
+  endpoint.downloads.length = 0;
+  endpoint.manifest = makeManifest(2, 11);
+  await second.client.perform(true);
+  assert.deepEqual(endpoint.downloads, [url + '/picture']);
+  assert.deepEqual((await boot()).bytes, fixture);
+});
+
 test('only a verified complete update is selected, first-commit failure rolls back', async (t) => {
   const { boot, endpoint } = setup(t);
   const first = await boot();
@@ -297,4 +346,24 @@ test('cached assets are checked again before launch', async (t) => {
   const third = await boot();
   assert.equal(third.bytes.toString(), 'embedded');
   assert.ok(third.storage.recovery.length > 0);
+});
+
+test('multipart signed manifest and directive preserve byte identity, reject unsigned or duplicate parts', async (t) => {
+  const { boot, endpoint } = setup(t);
+  endpoint.multipart = true;
+  endpoint.manifest.extra = { description: '鸿蒙图像' };
+  const { client, storage } = await boot();
+  assert.equal((await client.perform(false)).isAvailable, true);
+  endpoint.unsigned = true;
+  await assert.rejects(client.perform(true), { code: 'ERR_UPDATES_MULTIPART' });
+  endpoint.unsigned = false;
+  endpoint.duplicate = true;
+  await assert.rejects(client.perform(true), { code: 'ERR_UPDATES_MULTIPART' });
+  endpoint.duplicate = false;
+  endpoint.badSignature = true;
+  await assert.rejects(client.perform(true), { code: 'ERR_UPDATES_SIGNATURE' });
+  assert.equal(storage.cursor.pending, '');
+  endpoint.badSignature = false;
+  endpoint.manifest = { type: 'noUpdateAvailable' };
+  assert.equal((await client.perform(false)).isAvailable, false);
 });

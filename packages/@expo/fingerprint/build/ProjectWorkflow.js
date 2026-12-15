@@ -17,23 +17,28 @@ const Path_1 = require("./utils/Path");
  * - https://github.com/expo/expo/blob/9b829e0749b8ff04f55a02b03cd1fefa74c5cd8d/packages/expo-updates/utils/src/vcs.ts
  */
 async function resolveProjectWorkflowAsync(projectRoot, platform, fingerprintIgnorePaths) {
-    const configPluginsPackageRoot = (0, ExpoResolver_1.resolveExpoConfigPluginsPackagePath)(projectRoot);
-    if (configPluginsPackageRoot == null) {
-        return 'unknown';
-    }
-    const { AndroidConfig, IOSConfig } = require(configPluginsPackageRoot);
     let platformWorkflowMarkers;
-    try {
-        platformWorkflowMarkers =
-            platform === 'android'
-                ? [
-                    path_1.default.join(projectRoot, 'android/app/build.gradle'),
-                    await AndroidConfig.Paths.getAndroidManifestAsync(projectRoot),
-                ]
-                : [IOSConfig.Paths.getPBXProjectPath(projectRoot)];
+    if (platform === 'harmony') {
+        platformWorkflowMarkers = ['AppScope/app.json5', 'entry/src/main/module.json5'].map((file) => path_1.default.join(projectRoot, 'harmony', file));
     }
-    catch {
-        return 'managed';
+    else {
+        const configPluginsPackageRoot = (0, ExpoResolver_1.resolveExpoConfigPluginsPackagePath)(projectRoot);
+        if (configPluginsPackageRoot == null) {
+            return 'unknown';
+        }
+        const { AndroidConfig, IOSConfig } = require(configPluginsPackageRoot);
+        try {
+            platformWorkflowMarkers =
+                platform === 'android'
+                    ? [
+                        path_1.default.join(projectRoot, 'android/app/build.gradle'),
+                        await AndroidConfig.Paths.getAndroidManifestAsync(projectRoot),
+                    ]
+                    : [IOSConfig.Paths.getPBXProjectPath(projectRoot)];
+        }
+        catch {
+            return 'managed';
+        }
     }
     const vcsClient = await getVCSClientAsync(projectRoot);
     const vcsRoot = path_1.default.normalize(await vcsClient.getRootPathAsync());
@@ -48,11 +53,12 @@ async function resolveProjectWorkflowAsync(projectRoot, platform, fingerprintIgn
     return 'managed';
 }
 async function resolveProjectWorkflowPerPlatformAsync(projectRoot, fingerprintIgnorePaths) {
-    const [android, ios] = await Promise.all([
+    const [android, ios, harmony] = await Promise.all([
         resolveProjectWorkflowAsync(projectRoot, 'android', fingerprintIgnorePaths),
         resolveProjectWorkflowAsync(projectRoot, 'ios', fingerprintIgnorePaths),
+        resolveProjectWorkflowAsync(projectRoot, 'harmony', fingerprintIgnorePaths),
     ]);
-    return { android, ios };
+    return { android, ios, harmony };
 }
 async function getVCSClientAsync(projectRoot) {
     if (await isGitInstalledAndConfiguredAsync(projectRoot)) {

@@ -1,5 +1,6 @@
 {
   "name": "@expo/expo",
+  "packageManager": "pnpm@10.28.2",
   "version": "1.4.0",
   "private": true,
   "author": "Expo",
@@ -51,7 +52,7 @@
     "@types/jest": "^29.5.12",
     "@types/node": "^22.14.0",
     "@vercel/ncc": "^0.38.4",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "expotools": "workspace:*",
     "jest": "^29.7.0",
     "ts-node": "^10.9.2",

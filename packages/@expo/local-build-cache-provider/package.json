@@ -1,6 +1,6 @@
 {
-  "name": "@expo/local-build-cache-provider",
-  "version": "57.0.10",
+  "name": "@expo-rnoh/local-build-cache-provider",
+  "version": "57.0.10-oh.1",
   "description": "Local build cache provider for Expo",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -39,12 +39,18 @@
     "build"
   ],
   "dependencies": {
-    "@expo/config": "workspace:@expo-rnoh/expo__config@*",
+    "@expo/config": "workspace:@expo-rnoh/config@*",
     "chalk": "^4.1.2"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "memfs": "^3.2.0"
+  },
+  "harmony": {
+    "alias": "@expo/local-build-cache-provider"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

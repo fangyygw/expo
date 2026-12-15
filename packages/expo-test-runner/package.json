@@ -1,6 +1,6 @@
 {
-  "name": "expo-test-runner",
-  "version": "0.5.1",
+  "name": "@expo-rnoh/expo-test-runner",
+  "version": "0.5.1-oh.1",
   "description": "Script that enchants test experience.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -29,8 +29,8 @@
     "@babel/core": "^7.23.7",
     "@types/node": "^22.14.0",
     "@types/node-fetch": "^2.5.12",
-    "eslint-config-universe": "workspace:*",
-    "expo-module-scripts": "workspace:*"
+    "eslint-config-universe": "workspace:@expo-rnoh/eslint-config-universe@*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "dependencies": {
     "@babel/runtime": "^7.23.8",
@@ -39,5 +39,11 @@
     "commander": "^7.2.0",
     "dot": "^2.0.0-beta.1",
     "node-fetch": "^2.6.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-test-runner"
   }
 }

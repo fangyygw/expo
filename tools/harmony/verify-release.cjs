@@ -4,13 +4,31 @@ const fs = require('node:fs');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
+const {
+  compatibleRevision,
+  parseHarmonyAlias,
+} = require('../../packages/@expo/cli/src/run/harmony/revisions.cjs');
+const { releaseName, revisionAlias } = require('./bundled-versions.cjs');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '../../.expo/harmony-release'));
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
 const aliases = JSON.parse(fs.readFileSync(path.join(root, 'aliases.json'), 'utf8'));
+assert.ok(
+  !manifest['harmony-tools'] && !aliases['harmony-tools'],
+  'A separate Harmony builder is no longer published'
+);
 const native = new Map();
 const index = new Map();
 const packages = Object.entries(manifest);
+// Incremental releases keep older consumers. Check the declared minimum and
+// target rather than requiring a new SDK or template archive for every patch.
+function checkAlias(name, spec, bounded = true) {
+  const pkg = manifest[name];
+  const alias = parseHarmonyAlias(spec);
+  assert.ok(pkg && alias && pkg.name === alias.target, 'Invalid alias for ' + name);
+  assert.ok(compatibleRevision(pkg.version, alias.version), name + ' cannot satisfy ' + spec);
+  if (bounded) assert.equal(spec, revisionAlias(pkg.name, alias.version), name);
+}
 const digest = (file) => crypto.createHash('sha256').update(file).digest('hex');
 function inspect(item) {
   const file = path.resolve(root, item.file);
@@ -25,6 +43,12 @@ for (const [key, item] of packages) {
   const file = inspect(item);
   const info = JSON.parse(extract(file, 'package.json'));
   assert.equal(info.name, item.name);
+  assert.doesNotMatch(
+    JSON.stringify([info.dependencies, info.optionalDependencies, info.pnpm, info.scripts]),
+    /harmony-tools|expo-rnoh (build|prepare|module|run)/,
+    'Stale CLI reference in ' + item.name
+  );
+  assert.equal(info.name, releaseName(key, manifest.expo.name.split('/')[0]));
   assert.equal(info.harmony?.alias, key);
   assert.match(info.version, /^\d+\.\d+\.\d+-oh\.[1-9]\d*$/);
   assert.equal(info.publishConfig?.access, 'public');
@@ -38,14 +62,91 @@ for (const [key, item] of packages) {
     /^package\/(?:.*\/)?(?:signing|oh_modules|\.deps|\.hvigor|node_modules)\/|\.(?:p12|p7b|cer|jks|hap|keystore)$/m
   );
   assert.doesNotMatch(JSON.stringify(info), /workspace:|file:\/|link:\//);
+  const entries = new Set(files.trim().split('\n'));
+  for (const entry of Object.values(info.bin ?? {})) {
+    assert.ok(entries.has('package/' + entry.replace(/^\.\//, '')), key + ' missing bin ' + entry);
+  }
+  if (key === 'expo-modules-core') assert.ok(info.dependencies?.['expo-modules-jsi']);
+  if (key === 'expo') {
+    const template = execFileSync('tar', ['tzf', '-'], {
+      input: extract(file, 'template.tgz'),
+      encoding: 'utf8',
+    });
+    for (const entry of ['android/settings.gradle', 'ios/Podfile', 'harmony/AppScope/app.json5'])
+      assert.ok(
+        template.includes('package/' + entry),
+        'Missing ' + entry + ' in expo/template.tgz'
+      );
+  }
+  if (key === 'expo-module-template') {
+    for (const entry of [
+      'npmignore',
+      'hvigorfile.ts',
+      'build-profile.json5',
+      'oh-package.json5',
+      'library/Index.ets',
+      'library/src/main/ets/ExampleModule.ets',
+      'library/src/main/module.json5',
+    ]) {
+      assert.ok(entries.has('package/harmony/' + entry), 'Missing module template file ' + entry);
+    }
+  }
+  if (key === 'install-expo-modules') {
+    assert.ok(entries.has('package/bin/metro.config.js'));
+    const sdk = JSON.parse(extract(file, 'bin/sdk-aliases.json'));
+    for (const alias of Object.keys(aliases))
+      if (!alias.startsWith('expo-template-')) checkAlias(alias, sdk[alias]);
+  }
+  const requiredFiles = {
+    'expo-gl': ['build/GLBindings.harmony.js'],
+    'expo-font': ['harmony/library/src/main/ets/FontLoaderModule.ets'],
+    'expo-file-system': [
+      'harmony/library/src/main/ets/CopyOperation.ets',
+      'harmony/library/src/main/ets/BundleAssets.ets',
+    ],
+    'expo-image': [
+      'src/utils/blurhash/encode.ts',
+      'src/utils/harmonyCache.ts',
+      'src/utils/harmonyLayout.ts',
+      'harmony/library/src/main/ets/AnimationSurface.ets',
+    ],
+    'expo-modules-core': [
+      'src/worklets/HarmonyRuntime.ts',
+      'src/HarmonyPlayer.ts',
+      'build/HarmonyPlayer.d.ts',
+      'harmony/library/src/main/ets/PlaybackSession.ets',
+    ],
+    'expo-updates': [
+      'harmony/library/src/main/ets/Multipart.ets',
+      'harmony/library/src/main/ets/UpdateStore.ets',
+    ],
+    'expo-audio': ['build/AudioModule.harmony.js'],
+    'expo-contacts': [
+      'src/ExpoContactsNext.harmony.ts',
+      'harmony/library/src/main/ets/ContactsModule.ets',
+    ],
+    'expo-calendar': [
+      'src/ExpoCalendar.harmony.ts',
+      'harmony/library/src/main/ets/EventFields.ets',
+    ],
+    'expo-media-library': [
+      'src/ExpoMediaLibraryNext.harmony.ts',
+      'harmony/library/src/main/ets/MediaLibraryModule.ets',
+    ],
+    'expo-modules-test-core': ['harmony.cjs'],
+    'expo-test-runner': ['bin/harmony.cjs'],
+    'expo-video': ['build/NativeVideoModule.harmony.js'],
+    'expo-sqlite': ['build/ExpoSQLite.harmony.js', 'build/HarmonyRemote.js'],
+  };
+  for (const name of requiredFiles[key] ?? [])
+    assert.ok(entries.has('package/' + name), key + ' missing ' + name);
   if (key === 'uri-scheme') {
     assert.ok(info.bin['uri-scheme'].endsWith('cli.js'));
     assert.ok(files.includes('package/build/index.js'));
     assert.doesNotMatch(files, /^package\/(src|scripts|__tests__)\//m);
   }
   if (key === 'create-expo') {
-    assert.equal(info.name, 'create-expo-rnoh');
-    assert.ok(info.bin['create-expo'].endsWith('bin/create-expo.js'));
+    assert.equal(info.bin['create-expo-oh'], './bin/create-expo.js');
     for (const file of [
       'bin/create-expo.js',
       'build/index.js',
@@ -62,13 +163,38 @@ for (const [key, item] of packages) {
       assert.ok(files.includes('package/' + file), 'Missing CLI file ' + file);
     }
     const pins = JSON.parse(extract(file, 'build/harmony/aliases.json'));
-    for (const [key, spec] of Object.entries(aliases))
-      if (key !== 'create-expo' && !key.startsWith('expo-template-'))
-        assert.equal(pins[key], spec, 'CLI dependency drift ' + key);
+    for (const key of Object.keys(aliases))
+      if (key !== 'create-expo' && !key.startsWith('expo-template-')) checkAlias(key, pins[key]);
+  }
+  if (key === 'expo') {
+    const pins = JSON.parse(extract(file, 'bundledNativeModules.json'));
+    for (const [name] of packages) {
+      if (!name.startsWith('expo-template-')) checkAlias(name, pins[name]);
+    }
+    for (const [name, version] of Object.entries(pins)) {
+      if (version.startsWith('npm:')) checkAlias(name, version);
+    }
+    const router = JSON.parse(extract(inspect(manifest['expo-template-default']), 'package.json'));
+    for (const [name, version] of Object.entries(router.dependencies)) {
+      if (!aliases[name]) assert.equal(pins[name], version, 'RNOH template version drift: ' + name);
+    }
+    assert.equal(
+      pins['@react-native-oh/react-native-harmony-cli'],
+      pins['@react-native-oh/react-native-harmony']
+    );
   }
   if (key === '@expo/cli') {
+    assert.ok(entries.has('package/build/src/start/doctor/dependencies/harmonyVersions.js'));
+    assert.ok(entries.has('package/build/src/install/harmonyUpdates.js'));
+    assert.match(
+      extract(file, 'build/src/start/doctor/dependencies/getVersionedPackages.js').toString(),
+      /getInstallSpec/
+    );
     assert.match(extract(file, 'build/src/prebuild/index.js').toString(), /prebuildHarmonyAsync/);
     assert.ok(files.includes('package/build/src/prebuild/harmony.js'));
+    assert.ok(entries.has('package/build/src/run/harmony/index.js'));
+    assert.match(extract(file, 'build/bin/cli').toString(), /build:harmony/);
+    assert.match(extract(file, 'build/bin/cli').toString(), /run:harmony/);
   }
   if (key.startsWith('expo-template-')) {
     const id = key.slice('expo-template-'.length);
@@ -76,9 +202,18 @@ for (const [key, item] of packages) {
     const cli = inspect(manifest['create-expo']);
     const bundled = JSON.parse(extract(cli, snapshot + 'template.json'));
     assert.deepEqual(info, bundled, 'Embedded and standalone template metadata differ for ' + key);
+    assert.ok(entries.has('package/.pnpmfile.cjs'), 'Missing RNOH peer resolution in ' + key);
     assert.match(info.scripts['prebuild:harmony'], /^expo prebuild --platform harmony/);
-    assert.deepEqual(JSON.parse(extract(file, 'app.json')).expo.platforms, ['harmony']);
-    assert.doesNotMatch(files, /^package\/(android|ios|harmony-app|harmony-examples)\//m);
+    assert.deepEqual(JSON.parse(extract(file, 'app.json')).expo.platforms, [
+      'android',
+      'ios',
+      'harmony',
+    ]);
+    assert.doesNotMatch(files, /^package\/(harmony-app|harmony-examples)\//m);
+    for (const platform of ['android', 'ios']) {
+      assert.equal(info.scripts[platform], 'expo run:' + platform);
+      assert.equal(files.includes('package/' + platform + '/'), id === 'bare-minimum');
+    }
     for (const name of files.trim().split('\n')) {
       const relative = name.slice('package/'.length);
       if (
@@ -112,12 +247,12 @@ for (const [key, item] of packages) {
     assert.ok(files.includes('package/build/harmonyResolver.js'));
     assert.ok(files.includes('package/build/harmonyScreenProps.js'));
   }
-  if (key === 'harmony-tools') {
-    assert.equal(info.bin['expo-rnoh'], 'cli.cjs');
-    assert.ok(files.includes('package/cli.cjs'));
+  if (key === '@expo/cli') {
+    const prefix = 'build/src/run/harmony/';
     const cli = inspect(manifest['create-expo']);
     for (const entry of files.trim().split('\n')) {
-      const rel = entry.slice('package/'.length);
+      if (!entry.startsWith('package/' + prefix)) continue;
+      const rel = entry.slice(('package/' + prefix).length);
       if (
         rel.startsWith('host/') ||
         rel.startsWith('template-files/') ||
@@ -125,17 +260,37 @@ for (const [key, item] of packages) {
         rel === 'host-template.cjs'
       ) {
         assert.ok(
-          extract(file, rel).equals(extract(cli, 'build/harmony/' + rel)),
+          extract(file, prefix + rel).equals(extract(cli, 'build/harmony/' + rel)),
           'Native host drift ' + rel
         );
       }
     }
-    assert.ok(files.includes('package/prebuild.cjs'));
-    assert.ok(files.includes('package/harmonyManifest.cjs'));
-    assert.ok(files.includes('package/template-files/harmony-paths.json'));
-    assert.match(extract(file, 'rnoh-packages.cjs').toString(), /RNSScreenContentWrapper/);
+    for (const rel of [
+      'cli.cjs',
+      'dispatch.js',
+      'build-hap.cjs',
+      'build-library.cjs',
+      'modules.cjs',
+      'revisions.cjs',
+      'prebuild.cjs',
+      'hap-cache.cjs',
+      'host-template.cjs',
+      'host-options.cjs',
+      'rnoh-packages.cjs',
+      'harmonyManifest.cjs',
+      'template-files/harmony-paths.json',
+      'library/build-profile.json5',
+      'library/hvigorfile.ts',
+      'host/entry/src/main/ets/pages/Index.ets',
+    ]) {
+      assert.ok(entries.has('package/' + prefix + rel), 'Missing bundled Expo CLI asset ' + rel);
+    }
+    for (const dep of ['@expo/local-build-cache-provider', 'expo-modules-autolinking'])
+      checkAlias(dep, info.dependencies[dep], false);
+    assert.doesNotMatch(extract(file, 'build/src/prebuild/harmony.js').toString(), /harmony-tools/);
+    assert.match(extract(file, prefix + 'rnoh-packages.cjs').toString(), /RNSScreenContentWrapper/);
     assert.match(
-      extract(file, 'host/entry/src/main/ets/pages/Index.ets').toString(),
+      extract(file, prefix + 'host/entry/src/main/ets/pages/Index.ets').toString(),
       /dispatchBackPress/
     );
   }
@@ -151,7 +306,14 @@ for (const [key, item] of packages) {
   assert.ok(!native.has(nativeMeta.name));
   native.set(nativeMeta.name, nativeMeta);
   const config = JSON.parse(extract(file, 'expo-module.config.json'));
-  assert.deepEqual(config.platforms, ['harmony']);
+  assert.ok(config.platforms.includes('harmony'));
+  for (const [registration, directory] of [
+    ['apple', 'ios'],
+    ['android', 'android'],
+  ]) {
+    if (config.platforms.includes(registration))
+      assert.ok(files.includes('package/' + directory + '/'), key + ' missing ' + directory);
+  }
   for (const cls of [...config.harmony.modules, ...(config.harmony.sources || [])]) {
     assert.ok(files.includes('package/harmony/library/src/main/ets/' + cls + '.ets'), cls);
   }
@@ -159,12 +321,19 @@ for (const [key, item] of packages) {
 for (const meta of native.values()) {
   for (const [dep, version] of Object.entries(meta.dependencies)) {
     if (dep === '@rnoh/react-native-openharmony') assert.equal(version, '0.86.2');
-    else assert.equal(native.get(dep)?.version, version, meta.name + ' depends on ' + dep);
+    else
+      assert.ok(
+        compatibleRevision(native.get(dep)?.version, version),
+        meta.name + ' depends on ' + dep
+      );
   }
 }
 for (const info of index.values()) {
   for (const [key, version] of Object.entries(info.dependencies || {})) {
-    if (aliases[key]) assert.equal(version, aliases[key], info.name + ' depends on ' + key);
+    if (aliases[key]) {
+      const template = info.harmony.alias.startsWith('expo-template-');
+      checkAlias(key, version, template);
+    }
   }
 }
 assert.equal(
@@ -188,6 +357,118 @@ assert.equal(
 // ncc chunks, templates and invalid SDK paths without installing any dependencies.
 const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'verify-create-expo-')));
 try {
+  const moduleCli = JSON.parse(
+    fs.readFileSync(path.join(root, 'cli/module-manifest.json'), 'utf8')
+  );
+  assert.equal(moduleCli.name, 'create-expo-module-oh');
+  assert.equal(moduleCli.sha256, manifest['create-expo-module'].sha256);
+  const moduleFile = inspect(moduleCli);
+  const moduleInfo = JSON.parse(extract(moduleFile, 'package.json'));
+  assert.equal(moduleInfo.bin[moduleCli.name], './bin/create-expo-module.js');
+  const moduleTemplate = JSON.parse(extract(moduleFile, 'build/harmony-template/template.json'));
+  assert.equal(moduleTemplate.name, '@expo-rnoh/expo-module-template');
+  assert.equal(moduleTemplate.version, manifest['expo-module-template'].version);
+  const originalTemplate = inspect(manifest['expo-module-template']);
+  for (const name of [
+    'harmony/npmignore',
+    'harmony/build-profile.json5',
+    'harmony/library/Index.ets',
+    'harmony/library/src/main/ets/ExampleModule.ets',
+  ]) {
+    assert.deepEqual(
+      extract(moduleFile, 'build/harmony-template/' + name),
+      extract(originalTemplate, name)
+    );
+  }
+  const moduleDir = path.join(scratch, 'module-cli');
+  fs.mkdirSync(moduleDir);
+  execFileSync('tar', ['xzf', moduleFile, '-C', moduleDir]);
+  const createModule = path.join(moduleDir, 'package/bin/create-expo-module.js');
+  execFileSync(process.execPath, [createModule, 'sample-clock'], { cwd: scratch });
+  assert.deepEqual(
+    fs.readFileSync(path.join(scratch, 'sample-clock/harmony/.npmignore')),
+    extract(originalTemplate, 'harmony/npmignore')
+  );
+  assert.ok(
+    fs.existsSync(
+      path.join(scratch, 'sample-clock/harmony/library/src/main/ets/SampleClockModule.ets')
+    )
+  );
+  const localApp = path.join(scratch, 'module-app');
+  const core = path.join(localApp, 'node_modules/expo-modules-core');
+  fs.mkdirSync(core, { recursive: true });
+  fs.writeFileSync(
+    path.join(core, 'package.json'),
+    extract(inspect(manifest['expo-modules-core']), 'package.json')
+  );
+  execFileSync(process.execPath, [createModule, '--local', 'app-clock'], { cwd: localApp });
+  assert.ok(
+    fs.existsSync(
+      path.join(localApp, 'modules/app-clock/harmony/library/src/main/ets/AppClockModule.ets')
+    )
+  );
+  console.log('Validated create-expo-module-oh with bundled standalone and local templates');
+  const short = JSON.parse(fs.readFileSync(path.join(root, 'cli/manifest.json'), 'utf8'));
+  assert.equal(short.name, 'create-expo-oh');
+  assert.equal(short.sha256, manifest['create-expo'].sha256);
+  assert.equal(short.version, manifest['create-expo'].version);
+  const archive = inspect(short);
+  const shortInfo = JSON.parse(extract(archive, 'package.json'));
+  assert.equal(shortInfo.name, short.name);
+  assert.equal(shortInfo.version, short.version);
+  assert.equal(shortInfo.bin[short.name], './bin/create-expo.js');
+  assert.ok(
+    extract(archive, 'build/index.js').equals(
+      extract(inspect(manifest['create-expo']), 'build/index.js')
+    )
+  );
+  execFileSync('tar', ['xzf', archive, '-C', scratch]);
+  const command = path.join(scratch, 'package/bin/create-expo.js');
+  assert.match(
+    execFileSync(process.execPath, [command, '--help'], { encoding: 'utf8' }),
+    /npx create-expo-oh /
+  );
+  const demo = path.join(scratch, 'short-cli-demo');
+  execFileSync(process.execPath, [command, demo, '--no-install', '--no-git', '--no-agents-md'], {
+    cwd: scratch,
+    env: { ...process.env, EXPO_HARMONY_SDK_DIR: '', EXPO_OFFLINE: '1' },
+  });
+  const app = JSON.parse(fs.readFileSync(path.join(demo, 'package.json'), 'utf8'));
+  checkAlias('expo', app.dependencies.expo);
+  checkAlias('expo-doctor', app.devDependencies['expo-doctor']);
+  checkAlias('@expo/cli', app.dependencies['@expo/cli']);
+  checkAlias('expo-video', app.pnpm.overrides['expo-video']);
+  // Damage only the isolated extracts. Neither initializer should use an
+  // upstream package, a sibling template or the registry as a fallback.
+  for (const [bin, templatePath, flags] of [
+    [
+      command,
+      'build/harmony/apps/default/template.json',
+      ['--no-install', '--no-git', '--no-agents-md'],
+    ],
+    [createModule, 'build/harmony-template/template.json', []],
+  ]) {
+    const templateFile = path.resolve(path.dirname(bin), '..', templatePath);
+    const template = JSON.parse(fs.readFileSync(templateFile, 'utf8'));
+    for (const kind of ['wrong-scope', 'missing']) {
+      if (kind === 'wrong-scope') {
+        template.name = template.name.split('/').pop();
+        fs.writeFileSync(templateFile, JSON.stringify(template));
+      } else {
+        fs.renameSync(templateFile, templateFile + '.disabled');
+      }
+      const project = path.basename(bin).replace('.js', '') + '-' + kind;
+      const result = spawnSync(process.execPath, [bin, project, ...flags], {
+        cwd: scratch,
+        encoding: 'utf8',
+        env: { PATH: '', CI: '1', EXPO_OFFLINE: '1', npm_config_offline: 'true' },
+      });
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /template/i);
+      assert.ok(!fs.existsSync(path.join(scratch, project, 'package.json')));
+    }
+  }
+  console.log('Verified both initializers reject missing or unscoped templates offline');
   const schemeCli = path.join(scratch, 'scheme-cli');
   fs.mkdirSync(schemeCli);
   execFileSync('tar', ['xzf', inspect(manifest['uri-scheme']), '-C', schemeCli]);
@@ -229,8 +510,10 @@ try {
     const p = JSON.parse(fs.readFileSync(path.join(project, 'package.json'), 'utf8'));
     assert.ok(fs.existsSync(path.join(project, entry)), template);
     assert.equal(p.scripts['prebuild:harmony'], 'expo prebuild --platform harmony');
-    assert.equal(p.scripts.harmony, 'expo-rnoh run');
-    assert.equal(p.scripts['build:harmony'], 'expo-rnoh build');
+    assert.equal(p.scripts.harmony, 'expo run:harmony');
+    assert.equal(p.scripts.start, 'expo start');
+    assert.match(p.devDependencies['expo-doctor'], /^file:/);
+    assert.equal(p.scripts['build:harmony'], 'expo build:harmony');
     assert.ok(p.dependencies['uri-scheme']);
     const nativeConfig = JSON.parse(
       fs.readFileSync(path.join(project, 'harmony/entry/src/main/module.json5'), 'utf8')
@@ -264,7 +547,7 @@ try {
     }
     assert.deepEqual(
       JSON.parse(fs.readFileSync(path.join(project, 'app.json'), 'utf8')).expo.platforms,
-      ['harmony']
+      ['android', 'ios', 'harmony']
     );
     for (const [name, spec] of Object.entries(p.dependencies)) {
       if (!manifest[name]) continue;
@@ -284,6 +567,7 @@ assert.ok(!manifest['expo-example-image-loader-probe']);
 assert.ok(!manifest['expo-example-contract-probe']);
 for (const artifact of [
   'README.md',
+  'PARITY.md',
   'DEVICE.md',
   'ANDROID.md',
   'BACKGROUND.md',
@@ -296,6 +580,11 @@ for (const artifact of [
       assert.ok(fs.existsSync(path.resolve(root, url)), artifact + ' missing linked file ' + url);
   }
 }
+const expected = fs
+  .readFileSync(path.join(root, 'README.md'), 'utf8')
+  .match(/--report results\.json --expected (\d+)/);
+const device = fs.readFileSync(path.join(root, 'DEVICE.md'), 'utf8').match(/自动执行 (\d+) 项/);
+assert.ok(expected && device && expected[1] === device[1], 'Stale device report example count');
 const cases = JSON.parse(fs.readFileSync(path.join(root, 'api-cases.json'), 'utf8'));
 let routes = 0;
 for (const [id, items] of Object.entries(cases)) {

@@ -82,6 +82,7 @@ templates/**/Pods/**
 templates/**/Podfile.lock
 templates/**/yarn.lock
 templates/expo-template-bare-minimum/*.tgz
+packages/expo/template.tgz
 
 # Codemod
 .codemod.bookmark

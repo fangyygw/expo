@@ -64,12 +64,12 @@
     "test:e2e": "./maestro/test.sh"
   },
   "dependencies": {
-    "@expo/dom-webview": "workspace:@expo-rnoh/expo-dom-webview@*",
+    "@expo/dom-webview": "workspace:@expo-rnoh/dom-webview@*",
     "@expo/material-symbols": "0.1.1",
     "@expo/vector-icons": "^15.0.2",
     "expo": "workspace:@expo-rnoh/expo@*",
     "expo-asset": "workspace:@expo-rnoh/expo-asset@*",
-    "expo-build-properties": "workspace:*",
+    "expo-build-properties": "workspace:@expo-rnoh/expo-build-properties@*",
     "expo-haptics": "workspace:@expo-rnoh/expo-haptics@*",
     "expo-image": "workspace:@expo-rnoh/expo-image@*",
     "expo-linking": "workspace:@expo-rnoh/expo-linking@*",

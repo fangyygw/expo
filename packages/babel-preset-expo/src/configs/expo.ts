@@ -1,5 +1,6 @@
 import type { ConfigAPI, PluginItem } from '@babel/core';
 import type { PluginOptions as ReactCompilerOptions } from 'babel-plugin-react-compiler';
+import { createRequire } from 'node:module';
 
 import { ReactConfigOptions } from './react';
 import { reactClientReferencesPlugin } from '../plugins/client-module-proxy-plugin';
@@ -147,7 +148,13 @@ module.exports = function (api: ConfigAPI, options: ExpoConfigOptions) {
 
   // Automatically add worklets or reanimated plugin when package is installed.
   if (options.worklets !== false && options.reanimated !== false) {
-    const workletsPluginPath = resolveModule(api, 'react-native-worklets/plugin');
+    // RNOH pins its own Worklets runtime. Compile worklets with its matching plugin.
+    const adapter =
+      options.platform === 'harmony' &&
+      resolveModule(api, '@react-native-ohos/react-native-worklets/package.json');
+    const workletsPluginPath = adapter
+      ? createRequire(adapter).resolve('react-native-worklets/plugin')
+      : resolveModule(api, 'react-native-worklets/plugin');
     if (workletsPluginPath) {
       plugins.push([require(workletsPluginPath)]);
     }

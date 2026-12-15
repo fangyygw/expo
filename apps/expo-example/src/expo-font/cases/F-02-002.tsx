@@ -4,7 +4,7 @@ import { FontCase } from '../FontCase';
 import { fontCases } from '../config';
 import { assertFontState, expectFontError } from '../fixtures';
 
-async function execute() {
+export async function execute() {
   const family = 'ExpoExampleEmptyFile';
   const file = new File(Paths.cache, 'expo-example-font-empty.ttf');
   file.create({ overwrite: true });

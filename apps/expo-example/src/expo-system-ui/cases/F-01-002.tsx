@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Panel } from '../../ui';
 import * as SystemUI from 'expo-system-ui';
 
-async function verify() {
+export async function verify() {
   const previous = await SystemUI.getBackgroundColorAsync();
   try {
     await SystemUI.setBackgroundColorAsync(null);

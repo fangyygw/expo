@@ -7,7 +7,7 @@
 
 import './location/install';
 
-import '@expo/metro-runtime/rsc/runtime';
+import '../rsc/runtime';
 
 if (__DEV__) {
   require('./metroServerLogs').captureStackForServerLogs();

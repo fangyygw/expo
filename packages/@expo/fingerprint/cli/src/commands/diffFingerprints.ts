@@ -25,7 +25,7 @@ export const diffFingerprintsAsync: Command = async (argv) => {
 Diff two fingerprints
 
 {bold Usage}
-  {dim $} npx @expo/fingerprint fingerprint:diff <fingerprintFile1> <fingerprintFile2>
+  {dim $} npx @expo-rnoh/fingerprint fingerprint:diff <fingerprintFile1> <fingerprintFile2>
 
   Options
   -h, --help                           Output usage information

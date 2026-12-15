@@ -3,6 +3,7 @@ import { resolveFrom } from '@expo/require-utils';
 import semver from 'semver';
 
 import { getCombinedKnownVersionsAsync } from './getVersionedPackages';
+import { parseHarmonyAlias, revisionRange } from './harmonyVersions';
 
 const debug = require('debug')('expo:doctor:dependencies:getMissingPackages') as typeof console.log;
 
@@ -110,7 +111,9 @@ export async function mutatePackagesWithKnownVersionsAsync(
       !pkg.version &&
       pkg.pkg in relatedPackages
     ) {
-      pkg.version = relatedPackages[pkg.pkg];
+      const spec = relatedPackages[pkg.pkg];
+      const alias = parseHarmonyAlias(spec);
+      pkg.version = alias ? revisionRange(alias.version) : spec;
     }
   }
   return packages;

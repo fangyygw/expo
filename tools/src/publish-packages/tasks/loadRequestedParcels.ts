@@ -7,6 +7,7 @@ import { Task } from '../../TasksRunner';
 import { runWithSpinner } from '../../Utils';
 import { PackagesGraph, PackagesGraphNode } from '../../packages-graph';
 import { getMinReleaseType, getPackageGitLogsAsync } from '../helpers';
+import { isReleasePackage } from '../releaseScope';
 import { CommandOptions, Parcel, TaskArgs } from '../types';
 
 const { green } = chalk;
@@ -25,20 +26,19 @@ export const loadRequestedParcels = new Task<TaskArgs>(
 
     const allPackages = await runWithSpinner(
       'Loading requested workspace packages',
-      async () => await getListOfPackagesAsync(),
+      async () => (await getListOfPackagesAsync()).filter(isReleasePackage),
       'Loaded requested workspace packages'
     );
 
-    const graph = new PackagesGraph(allPackages.filter((pkg) => !pkg.packageJson.private));
-    const allPackagesObj = allPackages.reduce((acc, pkg) => {
-      acc[pkg.packageName] = pkg;
-      return acc;
-    }, {});
+    const graph = new PackagesGraph(allPackages);
+    const available = new Set(allPackages.map((pkg) => pkg.packageName));
 
     // Verify that provided package names are valid.
     for (const packageName of packageNames) {
-      if (!allPackagesObj[packageName]) {
-        throw new Error(`Package with provided name ${green(packageName)} does not exist.`);
+      if (!available.has(packageName)) {
+        throw new Error(
+          `Unknown package or outside the Expo RNOH release scope: ${green(packageName)}`
+        );
       }
     }
 

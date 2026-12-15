@@ -62,6 +62,10 @@ void EXGLContext::endNextBatch() noexcept {
 // [JS thread] Add an Op to the 'next' batch -- the arguments are any form of
 // constructor arguments for Op
 void EXGLContext::addToNextBatch(Op &&op) noexcept {
+#ifdef __OHOS__
+  // Both the JS runtime and an opted-in Worklet can enqueue a command.
+  std::lock_guard<std::mutex> lock(backlogMutex);
+#endif
   nextBatch.push_back(std::move(op));
 }
 

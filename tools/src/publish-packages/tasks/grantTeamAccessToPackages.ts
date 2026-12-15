@@ -22,7 +22,13 @@ export const grantTeamAccessToPackages = new Task<TaskArgs>(
     // There is no good way to check whether the package is added to organization team,
     // so let's get all team members and check if they all are declared as maintainers.
     // If they don't, grant access for the team.
-    const teamMembers = await Npm.getTeamMembersAsync(Npm.EXPO_DEVELOPERS_TEAM_NAME);
+    const team = process.env.EXPO_RNOH_PUBLISH_TEAM;
+    if (!team || !/^expo-rnoh:[a-zA-Z0-9_-]+$/.test(team)) {
+      throw new Error(
+        'Set EXPO_RNOH_PUBLISH_TEAM to the intended expo-rnoh team for --grant-access.'
+      );
+    }
+    const teamMembers = await Npm.getTeamMembersAsync(team);
     const packagesToGrantAccess = parcels
       .filter(filterPackagesToGrantAccess(teamMembers))
       .map(({ pkg }) => pkg.packageName);
@@ -40,9 +46,7 @@ export const grantTeamAccessToPackages = new Task<TaskArgs>(
     if (!options.dry) {
       for (const packageName of packagesToGrantAccess) {
         try {
-          await withOtpRetry(() =>
-            Npm.grantReadWriteAccessAsync(packageName, Npm.EXPO_DEVELOPERS_TEAM_NAME)
-          );
+          await withOtpRetry(() => Npm.grantReadWriteAccessAsync(packageName, team));
         } catch (e) {
           logger.debug(e.stderr || e.stdout);
           logger.error(`🎖  Granting access to ${green(packageName)} failed`);

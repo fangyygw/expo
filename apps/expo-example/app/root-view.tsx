@@ -1,12 +1,3 @@
-/**
- * 根窗口观察窗 —— expo-system-ui 视觉验证页(路由 /root-view)。
- *
- * 页面本体 contentStyle/根 View 全透明:整屏直通根窗口背景(Window
- * setWindowBackgroundColor 写入面)——在常规 LabScreen(不透明画布)上不可见的
- * 窗口底色,在此页即整个屏幕(SUI-07 目检通道 / 效果演示屏入口)。
- *
- * 浮层:半透明毛玻璃卡片承载快设色板+读值——换色时整屏实时变化即视觉闭环。
- */
 import { useCallback, useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StyleSheet, Text as RNText, View } from 'react-native';

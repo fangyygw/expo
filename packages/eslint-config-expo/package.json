@@ -1,6 +1,6 @@
 {
-  "name": "eslint-config-expo",
-  "version": "57.0.2",
+  "name": "@expo-rnoh/eslint-config-expo",
+  "version": "57.0.2-oh.1",
   "description": "ESLint config for Expo apps",
   "main": "default.js",
   "scripts": {
@@ -39,7 +39,7 @@
     "@typescript-eslint/eslint-plugin": "^8.59.0",
     "@typescript-eslint/parser": "^8.59.0",
     "eslint-import-resolver-typescript": "^3.6.3",
-    "eslint-plugin-expo": "workspace:^1.1.0",
+    "eslint-plugin-expo": "workspace:@expo-rnoh/eslint-plugin-expo@*",
     "eslint-plugin-import": "^2.30.0",
     "eslint-plugin-react": "^7.37.3",
     "eslint-plugin-react-hooks": "^7.0.0",
@@ -55,5 +55,11 @@
   },
   "peerDependencies": {
     "eslint": ">=8.10"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "eslint-config-expo"
   }
 }

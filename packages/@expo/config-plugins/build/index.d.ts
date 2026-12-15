@@ -17,6 +17,7 @@ export { WarningAggregator, CodeGenerator, History, XML };
  * These are the "config-plugins"
  */
 export * from './Plugin.types';
+export * from './plugins/harmony-plugins';
 export { withPlugins } from './plugins/withPlugins';
 export { withRunOnce, createRunOncePlugin } from './plugins/withRunOnce';
 export { withDangerousMod } from './plugins/withDangerousMod';

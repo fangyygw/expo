@@ -38,6 +38,7 @@ let mode: Partial<AudioMode> = {};
 class Player extends HarmonyPlayer {
   constructor(source: PlayerSource, interval = 500) {
     super('ExpoAudio', source, interval / 1000);
+    this.staysActiveInBackground = mode.shouldPlayInBackground ?? false;
     players.add(this);
   }
   override play() {
@@ -379,6 +380,8 @@ export default {
   },
   async setAudioModeAsync(next: Partial<AudioMode>) {
     mode = { ...mode, ...next };
+    if (next.shouldPlayInBackground !== undefined)
+      for (const player of players) player.staysActiveInBackground = next.shouldPlayInBackground;
   },
   async preload(source: PlayerSource) {
     if (source?.uri && !preloaded.has(source.uri)) preloaded.set(source.uri, new Player(source));

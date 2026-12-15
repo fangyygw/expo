@@ -9,7 +9,7 @@ import {
   restoreDefaultStatusBar,
 } from '../helpers';
 
-function execute(): string {
+export function execute(): string {
   const autoExpected = expectedBarStyleFor('auto');
 
   try {

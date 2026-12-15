@@ -361,6 +361,9 @@ export const checks: Record<string, Probe[]> = {
       assert(a !== b && /^[a-f0-9-]{14}4[a-f0-9-]{21}$/i.test(a), 'UUID v4 格式错误');
       return '两个 UUID 格式正确';
     }),
+    check('UI 线程共享引用', '通过真实的 UI Worklet 读取图片引用，释放后不能再次解析。', () =>
+      require('./workletChecks').verifyUIRefs()
+    ),
   ],
   'expo-application': [
     check('版本和应用标识', '包名、版本和构建号与当前示例配置一致。', () => {
@@ -530,6 +533,9 @@ export const checks: Record<string, Probe[]> = {
         player.release();
       }
     }),
+    check('系统媒体会话生命周期', '以空音源创建会话，更新两组元数据，关闭后检查失效引用。', () =>
+      require('./systemChecks').sessionLifecycle()
+    ),
   ],
   'expo-cellular': [
     check('移动网络制式', '不读取号码，仅检查制式枚举值。', async () => {
@@ -575,8 +581,20 @@ export const checks: Record<string, Probe[]> = {
   ],
   'expo-calendar': [
     permission('日历状态', () => require('expo-calendar').getCalendarPermissions(false)),
+    check(
+      '日程查询的日期边界',
+      '分别传入倒置的起止时间和无效日期，确认在读取系统数据之前拒绝。',
+      () => require('./systemChecks').calendarBounds()
+    ),
   ],
-  'expo-contacts': [permission('通讯录权限', () => require('expo-contacts').getPermissionsAsync())],
+  'expo-contacts': [
+    permission('通讯录权限', () => require('expo-contacts').getPermissionsAsync()),
+    check(
+      '联系人快照与重复号码',
+      '验证合成记录中的公司、备注、地址和重复电话编号，不查询个人联系人。',
+      () => require('./systemChecks').contactSnapshot()
+    ),
+  ],
   'expo-document-picker': [
     check('文件选择器注册', '核对原生和 JS 两端选择器接口。实际选择需手动执行。', () => {
       assert(typeof require('expo-document-picker').getDocumentAsync === 'function', 'JS 导出缺失');
@@ -591,6 +609,9 @@ export const checks: Record<string, Probe[]> = {
   ],
   'expo-media-library': [
     permission('媒体库授权', () => require('expo-media-library').getPermissionsAsync()),
+    check('媒体尺寸与分页边界', '校验合成图片的宽高、零上限和非法参数，不读取相册。', () =>
+      require('./systemChecks').mediaBounds()
+    ),
   ],
   'expo-location': [
     permission('前台定位授权', () => require('expo-location').getForegroundPermissionsAsync()),
@@ -703,6 +724,45 @@ export const checks: Record<string, Probe[]> = {
       assert(Math.abs(date - start - 60000) < 3000, '计算偏差超过 3 秒');
       return '约 60 秒';
     }),
+    check(
+      '时区、星期序号和无效日期',
+      '计算上海时区每月第二个星期一，处理无效日期和越界值。不发布通知。',
+      async () => {
+        const { getNextTriggerDateAsync } = require('expo-notifications');
+        const year = new Date().getUTCFullYear() + 1;
+        const next = {
+          type: 'calendar',
+          year,
+          month: 0,
+          hour: 9,
+          minute: 15,
+          timezone: 'Asia/Shanghai',
+          weekday: 2,
+          weekdayOrdinal: 2,
+        };
+        const result = await getNextTriggerDateAsync(next);
+        const monday = 8 + ((8 - new Date(Date.UTC(year, 0, 1)).getUTCDay()) % 7);
+        assert(result === Date.UTC(year, 0, monday, 1, 15), '上海时区或星期序号错误 ' + result);
+        assert(
+          (await getNextTriggerDateAsync({
+            type: 'calendar',
+            year,
+            month: 1,
+            day: 31,
+            timezone: 'UTC',
+          })) === null,
+          '2 月 31 日应无匹配'
+        );
+        let invalid = false;
+        try {
+          await getNextTriggerDateAsync({ ...next, weekdayOrdinal: 0 });
+        } catch {
+          invalid = true;
+        }
+        assert(invalid, '非法星期序号没有被拒绝');
+        return '时区、第二个周一、不存在的日期和非法参数通过';
+      }
+    ),
   ],
   'expo-task-manager': [
     check('未知任务', '只查询新生成的任务名称，应返回未注册。', async () => {
@@ -717,6 +777,11 @@ export const checks: Record<string, Probe[]> = {
       assert([1, 2].includes(n), '状态无效');
       return String(n);
     }),
+    check(
+      '任务注册生命周期',
+      '注册专用任务，检查非法间隔、重复注册、前台执行回执和注销，不等待周期唤醒。',
+      () => require('../backgroundTestTasks').checkRegistration('worker')
+    ),
   ],
   'expo-background-fetch': [
     check('后台拉取状态', '查询状态，不发起请求或注册后台任务。', async () => {
@@ -724,6 +789,11 @@ export const checks: Record<string, Probe[]> = {
       assert([1, 2, 3].includes(n), '状态无效');
       return String(n);
     }),
+    check(
+      '任务注册生命周期',
+      '注册专用任务，检查非法间隔、重复注册、前台执行回执和注销，不等待周期唤醒。',
+      () => require('../backgroundTestTasks').checkRegistration('fetch')
+    ),
   ],
   'expo-tracking-transparency': [
     check('跟踪权限接口', '仅核对接口，不读取设备广告标识。', () =>
@@ -940,6 +1010,17 @@ export const checks: Record<string, Probe[]> = {
         }
       }
     ),
+    check(
+      '递归复制并替换目录',
+      '同步和异步复制保留空目录、中文路径与内容。覆盖时移除旧文件。',
+      () => require('./fileChecks').verifyDirectoryCopy()
+    ),
+    check('复制边界与失败清理', '拒绝覆盖自身、复制到子树和无效目标，失败后保持源目录完整。', () =>
+      require('./fileChecks').verifyCopyBoundaries()
+    ),
+    check('读取 HAP 资源', '列出内置资源，核对 PNG 文件头与副本摘要，并拒绝写入。', () =>
+      require('./fileChecks').verifyBundleAssets()
+    ),
   ],
   'expo-image-manipulator': [
     check('缩放和旋转', '把本地样本缩放到 30×20 并旋转 90°，结果应为 20×30。', async () => {
@@ -1108,6 +1189,40 @@ export const checks: Record<string, Probe[]> = {
         await db.closeAsync();
       }
     }),
+    check(
+      'libSQL 连接边界',
+      '验证远程模式初始化、关闭及明文 URL 拒绝，不发送远程请求。',
+      async () => {
+        const { openDatabaseAsync } = require('expo-sqlite');
+        const open = (url: string) =>
+          openDatabaseAsync(':memory:', {
+            useNewConnection: true,
+            libSQLOptions: { url, authToken: '', remoteOnly: true },
+          });
+        let rejected = false;
+        try {
+          const invalid = await open('http://example.invalid');
+          await invalid.closeAsync();
+        } catch {
+          rejected = true;
+        }
+        assert(rejected, '未拒绝明文地址');
+        const remote = await open('libsql://example.invalid');
+        try {
+          assert(!(await remote.isInTransactionAsync()), '未执行 SQL 就进入事务');
+        } finally {
+          await remote.closeAsync();
+        }
+        let closed = false;
+        try {
+          await remote.isInTransactionAsync();
+        } catch {
+          closed = true;
+        }
+        assert(closed, '关闭后仍可使用');
+        return '已拒绝明文地址，远程句柄关闭后失效。未连接外部服务。';
+      }
+    ),
   ],
 };
 

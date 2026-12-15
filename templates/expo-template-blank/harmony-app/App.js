@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 
 import { expo } from './app.json';
 
@@ -10,7 +10,14 @@ export default function App() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <StatusBar barStyle="dark-content" />
       <View style={styles.intro}>
-        <Text style={styles.caption}>Expo · HarmonyOS</Text>
+        <Text style={styles.caption}>
+          Expo ·{' '}
+          {String(Platform.OS) === 'harmony'
+            ? 'HarmonyOS'
+            : Platform.OS === 'ios'
+              ? 'iOS'
+              : 'Android'}
+        </Text>
         <Text accessibilityRole="header" style={styles.title} testID="project-name">
           {expo.name}
         </Text>

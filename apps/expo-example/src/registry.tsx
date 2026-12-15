@@ -4,6 +4,7 @@
 import type { ComponentType } from 'react';
 
 import { useState } from 'react';
+import { useCaseOutcome } from './validation/caseDriver';
 
 import { ResultPanel, type AsyncResultState } from './ui';
 
@@ -200,6 +201,7 @@ export function CaseResult({ state = idle, expected, manual = false, ready = tru
   manual?: boolean;
   ready?: boolean;
 }) {
+  useCaseOutcome(state.phase, state.output, manual, state.conditionUnmet);
   const label = state.phase === 'running' ? '执行中'
     : state.conditionUnmet ? '条件不满足'
     : state.phase === 'error' ? 'FAIL'

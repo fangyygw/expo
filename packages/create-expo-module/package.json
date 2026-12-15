@@ -1,7 +1,7 @@
 {
-  "name": "create-expo-module",
-  "version": "57.0.1",
-  "description": "The script to create the Expo module",
+  "name": "create-expo-module-oh",
+  "version": "57.0.1-oh.1",
+  "description": "Create Expo SDK 57 modules for HarmonyOS",
   "keywords": [
     "expo",
     "module",
@@ -21,28 +21,30 @@
     "url": "https://github.com/expo/expo/issues"
   },
   "author": "Expo",
-  "bin": "bin/create-expo-module.js",
-  "main": "build/index.js",
+  "bin": {
+    "create-expo-module-oh": "./bin/create-expo-module.js"
+  },
+  "main": "bin/harmony.cjs",
   "files": [
     "bin",
-    "build"
+    "build/harmony-template"
   ],
   "engines": {
     "node": ">=18.13.0"
   },
   "scripts": {
-    "build": "ncc build ./src/index.ts -o build/",
-    "build:prod": "ncc build ./src/index.ts -o build/ --minify --no-cache --no-source-map-register",
+    "build": "node scripts/prepare-template.cjs",
+    "build:prod": "node scripts/prepare-template.cjs",
     "clean": "expo-module clean",
     "lint": "expo-module lint",
     "typecheck": "expo-module typecheck",
     "test": "expo-module test",
     "test:e2e": "expo-module test --config e2e/jest.config.js --runInBand",
     "watch": "pnpm run build --watch",
-    "prepublishOnly": "pnpm run clean && pnpm run build:prod"
+    "prepack": "node scripts/prepare-template.cjs"
   },
   "devDependencies": {
-    "@expo/json-file": "workspace:*",
+    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
     "@expo/rudder-sdk-node": "^1.1.1",
     "@expo/spawn-async": "^1.8.0",
     "@octokit/types": "^15.0.0",
@@ -59,11 +61,18 @@
     "cross-spawn": "^7.0.5",
     "debug": "^4.3.4",
     "ejs": "^3.1.10",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "getenv": "^2.0.0",
     "multitars": "^1.0.2",
     "ora": "^5.4.1",
     "prompts": "^2.4.2",
     "validate-npm-package-name": "^6.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "create-expo-module",
+    "template": "@expo-rnoh/expo-module-template"
   }
 }

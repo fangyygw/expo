@@ -23,6 +23,7 @@ export { WarningAggregator, CodeGenerator, History, XML };
  */
 
 export * from './Plugin.types';
+export * from './plugins/harmony-plugins';
 
 export { withPlugins } from './plugins/withPlugins';
 

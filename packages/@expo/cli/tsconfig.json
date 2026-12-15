@@ -1,7 +1,7 @@
 {
   "extends": "expo-module-scripts/tsconfig.node",
   "include": ["./src", "./ts-declarations"],
-  "exclude": ["**/__mocks__/*", "**/__tests__/*", "**/__typetests__/*"],
+  "exclude": ["**/__mocks__/*", "**/__tests__/*", "**/__typetests__/*", "src/run/harmony/library"],
   "compilerOptions": {
     "lib": ["dom", "esnext"],
     "rootDirs": ["./src", "./bin"],

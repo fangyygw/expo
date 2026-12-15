@@ -39,7 +39,14 @@ const KNOWN_STICKY_DEPENDENCIES = [
   '@react-navigation/native',
 ];
 
-const AUTOLINKING_PLATFORMS: readonly Platform[] = ['android', 'ios', 'web', 'tvos', 'macos', 'harmony'];
+const AUTOLINKING_PLATFORMS: readonly Platform[] = [
+  'android',
+  'ios',
+  'web',
+  'tvos',
+  'macos',
+  'harmony',
+];
 
 export type AutolinkingPlatform = Platform;
 
@@ -151,6 +158,11 @@ export function createAutolinkingModuleResolver(
     if (!isAutolinkingPlatform(platform)) {
       return null;
     } else if (fileSpecifierRe.test(moduleName)) {
+      return null;
+    }
+    // RNOH adapters resolve the JS runtime matching their own HAR. Resolving from
+    // the app root here would replace it with the Android/iOS runtime.
+    if (platform === 'harmony' && /^react-native-(reanimated|worklets)(?:\/|$)/.test(moduleName)) {
       return null;
     }
 

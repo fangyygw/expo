@@ -222,6 +222,27 @@ export class UpdateStore {
     this.write(dir + '/' + asset.filename(), bytes);
   }
 
+  // Only reuse bytes from the last confirmed installation. Validate against
+  // the new signed hash, including when the cache was altered after startup.
+  public async reusableAsset(asset: ManifestAsset, limit: number): Promise<Uint8Array | undefined> {
+    if (!this.cursor.current) return undefined;
+    const path = this.path(this.cursor.current) + '/' + asset.filename();
+    try {
+      if (!fs.accessSync(path)) return undefined;
+      const file = await fs.open(path, fs.OpenMode.READ_ONLY);
+      try {
+        const size = (await fs.stat(file.fd)).size;
+        if (size < 1 || size > limit) return undefined;
+        const bytes = new Uint8Array(size);
+        if (await fs.read(file.fd, bytes.buffer) !== size) return undefined;
+        await verifyAsset(bytes, asset.hash);
+        return bytes;
+      } finally { await fs.close(file); }
+    } catch {
+      return undefined;
+    }
+  }
+
   public commitDownload(dir: string, signed: SignedUpdate): void {
     const meta: CachedManifest = { directory: dir, signed: signed };
     this.write(dir + '/manifest.json', new util.TextEncoder().encodeInto(JSON.stringify(meta)));

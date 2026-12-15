@@ -40,6 +40,8 @@ it('maps Picker indices to typed values and rejects invalid or disabled events',
     React.createElement(PickerItem, { key: value, label: String(value), value })
   );
   const options = { selectedValue: 5, children, onValueChange };
+  const wheel = Picker({ ...options, appearance: 'wheel' });
+  expect(wheel.props).toMatchObject({ kind: 'wheel', choices: ['1', '5'], value: 1 });
   const control = Picker(options);
   expect(control.props).toMatchObject({ kind: 'picker', choices: ['1', '5'], value: 1 });
   control.props.onValueChange({ nativeEvent: 0 });
@@ -70,4 +72,13 @@ it('respects sheet dismissal controls and fractional height', () => {
   const [overlay, body] = sheet.props.children.props.children;
   expect(overlay.props.disabled).toBe(true);
   expect(body.props.style.height).toBe(240);
+});
+
+it('normalizes, clamps and deduplicates draggable sheet snap points', () => {
+  const sheet = BottomSheet({
+    isPresented: true,
+    snapPoints: ['half', { height: 400 }, { fraction: 0.75 }, 'full', { height: 1000 }],
+    onDismiss: jest.fn(),
+  });
+  expect(sheet.props.stops).toEqual([400, 600, 800]);
 });

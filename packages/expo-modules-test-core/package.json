@@ -1,6 +1,6 @@
 {
-  "name": "expo-modules-test-core",
-  "version": "57.0.7",
+  "name": "@expo-rnoh/expo-modules-test-core",
+  "version": "57.0.7-oh.1",
   "main": "./app.plugin.js",
   "description": "Module providing native testing utilities for testing Expo modules",
   "keywords": [
@@ -36,12 +36,18 @@
     "prettier": "^3.8.3",
     "xml-js": "^1.6.11",
     "yaml": "^2.8.3",
-    "expo-type-information": "workspace:^0.1.6"
+    "expo-type-information": "workspace:@expo-rnoh/expo-type-information@*"
   },
   "devDependencies": {
     "expo": "workspace:@expo-rnoh/expo@*"
   },
   "peerDependencies": {
     "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-modules-test-core"
   }
 }

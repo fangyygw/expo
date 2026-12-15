@@ -8,7 +8,7 @@ import {
   deepEqual,
 } from '../helpers';
 
-async function execute(): Promise<string> {
+export async function execute(): Promise<string> {
   const nativeModule = assertWidgetsRuntimeReady();
   const now = Date.now();
 

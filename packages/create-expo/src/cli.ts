@@ -21,10 +21,10 @@ async function run() {
       Log.exit(require('../package.json').version, 0);
     if (argv.includes('--help') || argv.includes('-h')) {
       printHelp(
-        'Creates an Expo SDK 57 app for HarmonyOS',
+        'Creates an Expo SDK 57 app for Android, iOS and HarmonyOS',
         'npx ' + CLI_NAME + ' <path> [options]',
         [
-          '    --harmony            Create a HarmonyOS project (default)',
+          '    --harmony            Use the built-in three-platform templates (default)',
           '-t, --template [name]    harmony, default (Router), tabs, blank, blank-typescript, bare-minimum, battery',
           '    --bundle-name <id>   HarmonyOS bundle name, e.g. com.example.demo',
           '    --sdk-dir <path>     Local SDK release with manifest.json and npm/ (or EXPO_HARMONY_SDK_DIR)',

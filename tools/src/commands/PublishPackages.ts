@@ -11,6 +11,7 @@ import { TaskRunner, Task, TasksRunnerBackup } from '../TasksRunner';
 import { PackagesGraph } from '../packages-graph';
 import { BACKUP_PATH, BACKUP_EXPIRATION_TIME, isBareTemplate } from '../publish-packages/constants';
 import { pickBackupableOptions, shouldUseBackupAsync } from '../publish-packages/helpers';
+import { isReleasePackage } from '../publish-packages/releaseScope';
 import { assignTagForSdkRelease } from '../publish-packages/tasks/assignTagForSdkRelease';
 import { checkPackagesIntegrity } from '../publish-packages/tasks/checkPackagesIntegrity';
 import { grantTeamAccessToPackages } from '../publish-packages/tasks/grantTeamAccessToPackages';
@@ -73,7 +74,7 @@ export default (program: Command) => {
     )
     .option(
       '-g, --grant-access',
-      'Grants organization team access to packages in which someone from the team is not included as package maintainer.',
+      'Grant access to the expo-rnoh team set in EXPO_RNOH_PUBLISH_TEAM.',
       false
     )
     .option(
@@ -215,16 +216,15 @@ async function main(packageNames: string[], options: CommandOptions): Promise<vo
       logger.info(`♻️  Restoring from backup saved on ${chalk.magenta(dateString)}...`);
 
       const allPackages = await getListOfPackagesAsync();
-      const graph = new PackagesGraph(allPackages);
+      const graph = new PackagesGraph(allPackages.filter(isReleasePackage));
 
       for (const [packageName, restoredState] of Object.entries(backup.data!.state)) {
         const node = graph.getNode(packageName);
 
-        if (node) {
-          const parcel = await getCachedParcel(node);
-          parcel.state = { ...parcel.state, ...restoredState };
-          parcels.push(parcel);
-        }
+        if (!node) throw new Error('Outdated or out-of-scope publish backup for ' + packageName);
+        const parcel = await getCachedParcel(node);
+        parcel.state = { ...parcel.state, ...restoredState };
+        parcels.push(parcel);
       }
     },
 

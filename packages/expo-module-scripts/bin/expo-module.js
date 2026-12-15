@@ -1,6 +1,16 @@
 #!/usr/bin/env node
 
+import { spawnSync } from 'node:child_process';
 import { program } from 'commander';
+
+program
+  .command('harmony <name>')
+  .description('Build a local HarmonyOS module in the current Expo app')
+  .action((name) => {
+    const child = spawnSync('expo', ['build:harmony', '--module', name], { stdio: 'inherit' });
+    if (child.error) throw child.error;
+    process.exitCode = child.status ?? 1;
+  });
 
 // Common scripts
 program.command('configure', `Generate common configuration files`);

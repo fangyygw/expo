@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import chalk from 'chalk';
 
-import { isHarmonyPrebuild, prebuildHarmonyAsync } from './harmony';
+import { resolvePrebuildTargets, prebuildHarmonyAsync } from './harmony';
 import type { Command } from '../../bin/cli';
 import { assertArgs, getProjectRoot, printHelp } from '../utils/args';
 import { CommandError, logCmdError } from '../utils/errors';
@@ -55,10 +55,11 @@ export const expoPrebuild: Command = async (argv) => {
   // Load modules after the help prompt so `npx expo prebuild -h` shows as fast as possible.
   try {
     const projectRoot = getProjectRoot(args);
-    if (isHarmonyPrebuild(projectRoot, args['--platform'])) {
+    const targets = resolvePrebuildTargets(projectRoot, args['--platform']);
+    if (!targets.mobile) {
       return await prebuildHarmonyAsync(projectRoot, args);
     }
-    if (args['--dev-client']) {
+    if (!targets.harmony && args['--dev-client']) {
       throw new CommandError('BAD_ARGS', 'Use --platform harmony with --dev-client.');
     }
     const [
@@ -66,7 +67,7 @@ export const expoPrebuild: Command = async (argv) => {
       { resolvePlatformOption, resolvePackageManagerOptions, resolveSkipDependencyUpdate },
     ] = await Promise.all([import('./prebuildAsync.js'), import('./resolveOptions.js')]);
 
-    return await prebuildAsync(projectRoot, {
+    const result = await prebuildAsync(projectRoot, {
       // Parsed options
       clean: !args['--no-clean'],
 
@@ -77,6 +78,16 @@ export const expoPrebuild: Command = async (argv) => {
       skipDependencyUpdate: resolveSkipDependencyUpdate(args['--skip-dependency-update']),
       template: args['--template'],
     });
+    if (targets.harmony && result) {
+      // The Android/iOS template and package manager switches are specific to prebuildAsync.
+      await prebuildHarmonyAsync(projectRoot, {
+        '--no-install': args['--no-install'],
+        '--dev-client': args['--dev-client'],
+        '--clean': args['--clean'],
+        '--no-clean': args['--no-clean'],
+      });
+    }
+    return result;
   } catch (error) {
     logCmdError(error);
   }

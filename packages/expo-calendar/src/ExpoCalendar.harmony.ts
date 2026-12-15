@@ -6,12 +6,17 @@ interface Data {
   title?: string;
   startDate?: string;
   endDate?: string;
-  attendees?: object[];
+  attendees?: Data[];
 }
 const store = requireNativeModule<{
   getCalendarsAsync(): Promise<Data[]>;
   getEventsAsync(start: string, end: string, ids: string[]): Promise<Data[]>;
   getEventByIdAsync(id: string): Promise<Data>;
+  getAttendeesForEventAsync(id: string): Promise<Data[]>;
+  saveAttendeeForEventAsync(input: object, eventId: string | null): Promise<string>;
+  deleteAttendeeAsync(id: string): Promise<void>;
+  editEventInCalendarAsync(input: object): Promise<object>;
+  openEventInCalendarAsync(input: object): Promise<object>;
   saveCalendarAsync(data: object): Promise<string>;
   deleteCalendarAsync(id: string): Promise<void>;
   saveEventAsync(data: object): Promise<string>;
@@ -28,12 +33,36 @@ class Entry extends SharedObject {
     Object.assign(this, data);
   }
 }
-class Attendee extends Entry {}
+class Attendee extends Entry {
+  async update(fields: object) {
+    const id = await store.saveAttendeeForEventAsync({ ...fields, id: this.id }, null);
+    Object.assign(this, fields, { id });
+  }
+  async delete() {
+    await store.deleteAttendeeAsync(this.id);
+  }
+}
 class Event extends Entry {
-  calendarId!: string;
+  calendarId: string;
   attendees?: Data[];
+  constructor(data: Data) {
+    super(data);
+    this.calendarId = data.calendarId ?? '';
+    this.attendees = data.attendees;
+  }
   async getAttendees() {
-    return (this.attendees ?? []).map((value) => new Attendee(value));
+    this.attendees = await store.getAttendeesForEventAsync(this.id);
+    return this.attendees.map((value) => new Attendee(value));
+  }
+  async createAttendee(input: object) {
+    const id = await store.saveAttendeeForEventAsync(input, this.id);
+    return new Attendee({ ...input, id });
+  }
+  editInCalendar(options?: object) {
+    return store.editEventInCalendarAsync({ ...options, id: this.id });
+  }
+  openInCalendar(options?: object) {
+    return store.openEventInCalendarAsync({ ...options, id: this.id });
   }
   async update(fields: object) {
     await store.saveEventAsync({ ...fields, id: this.id, calendarId: this.calendarId });
@@ -53,6 +82,13 @@ async function getEventById(id: string) {
   return new Event(await store.getEventByIdAsync(id));
 }
 async function listEvents(ids: string[], start: string, end: string) {
+  if (
+    !Number.isFinite(Date.parse(start)) ||
+    !Number.isFinite(Date.parse(end)) ||
+    Date.parse(start) > Date.parse(end)
+  ) {
+    throw new RangeError('Invalid calendar date range');
+  }
   return (await store.getEventsAsync(start, end, ids)).map((data) => new Event(data));
 }
 class Calendar extends Entry {

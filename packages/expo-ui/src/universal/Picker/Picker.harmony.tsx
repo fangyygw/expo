@@ -4,6 +4,7 @@ import type { PickerItemValue, PickerProps } from './types';
 
 const NativePicker = requireNativeView<Record<string, unknown>>('ExpoUI', 'Control');
 export function Picker<T extends PickerItemValue>({
+  appearance,
   selectedValue,
   onValueChange,
   enabled = true,
@@ -15,8 +16,8 @@ export function Picker<T extends PickerItemValue>({
   return (
     <NativePicker
       testID={testID}
-      style={{ height: 44, width: '100%' }}
-      kind="picker"
+      style={{ height: appearance === 'wheel' ? 156 : 44, width: '100%' }}
+      kind={appearance === 'wheel' ? 'wheel' : 'picker'}
       disabled={!enabled || !items.length}
       value={selected}
       label={items[selected]?.label ?? ''}

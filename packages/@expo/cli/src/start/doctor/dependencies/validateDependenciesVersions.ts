@@ -6,13 +6,19 @@ import semver from 'semver';
 import semverRangeSubset from 'semver/ranges/subset';
 
 import type { BundledNativeModules } from './bundledNativeModules';
+import {
+  compatibleRevision,
+  getHarmonyScope,
+  getInstallSpec,
+  parseHarmonyAlias,
+} from './harmonyVersions';
 import { getCombinedKnownVersionsAsync } from './getVersionedPackages';
 import {
   correctReactNativeTvVersion,
   isReactNativeTvProjectAsync,
   reactNativeTvVersionMatchesBundled,
 } from './reactNativeTv';
-import { resolveAllPackageVersionsAsync } from './resolvePackages';
+import { resolveAllPackageInfoAsync } from './resolvePackages';
 import * as Log from '../../../log';
 import { env } from '../../../utils/env';
 
@@ -23,6 +29,8 @@ export type IncorrectDependency = {
   packageType: 'dependencies' | 'devDependencies';
   expectedVersionOrRange: string;
   actualVersion: string;
+  /** Updates a pnpm override without adding a new direct dependency. */
+  transitive?: boolean;
 };
 
 type DependenciesToCheck = { known: string[]; unknown: string[] };
@@ -43,7 +51,7 @@ export async function validateDependenciesVersionsAsync(
   pkg: PackageJSONConfig,
   packagesToCheck?: string[]
 ): Promise<boolean | null> {
-  if (env.EXPO_OFFLINE) {
+  if (env.EXPO_OFFLINE && !getHarmonyScope(projectRoot)) {
     Log.warn('Skipping dependency validation in offline mode');
     return null;
   } else if (env.EXPO_NO_DEPENDENCY_VALIDATION) {
@@ -102,11 +110,19 @@ export async function getVersionedDependenciesAsync(
   assert(exp.sdkVersion, 'SDK Version is missing');
 
   // Get from both endpoints and combine the known package versions.
-  const combinedKnownPackages = await getCombinedKnownVersionsAsync({
+  const specs = await getCombinedKnownVersionsAsync({
     projectRoot,
     sdkVersion: exp.sdkVersion,
   });
-  // debug(`Known dependencies: %O`, combinedKnownPackages);
+  const combinedKnownPackages = { ...specs };
+  const expectedNames: Record<string, string> = {};
+  for (const [key, spec] of Object.entries(specs)) {
+    const alias = parseHarmonyAlias(spec);
+    if (alias) {
+      combinedKnownPackages[key] = alias.version;
+      expectedNames[key] = alias.target;
+    }
+  }
 
   const resolvedDependencies = packagesToCheck?.length
     ? // Diff the provided packages to ensure we only check against installed packages.
@@ -123,10 +139,7 @@ export async function getVersionedDependenciesAsync(
   debug(`Comparing known versions: %O`, resolvedPackagesToCheck);
   debug(`Skipping packages that cannot be versioned automatically: %O`, unknown);
   // read package versions from the file system (node_modules)
-  const packageVersions = await resolveAllPackageVersionsAsync(
-    projectRoot,
-    resolvedPackagesToCheck
-  );
+  const packageVersions = await resolveAllPackageInfoAsync(projectRoot, resolvedPackagesToCheck);
   debug(`Package versions: %O`, packageVersions);
   // Detect TV projects via the installed `react-native` package's `name`, since
   // `pkg.dependencies['react-native']` can vary across package managers.
@@ -137,6 +150,7 @@ export async function getVersionedDependenciesAsync(
     pkg,
     packageVersions,
     combinedKnownPackages,
+    expectedNames,
     isReactNativeTvProject
   );
   debug(`Incorrect dependencies: %O`, incorrectDeps);
@@ -201,6 +215,11 @@ export async function getVersionedDependenciesAsync(
     );
   }
 
+  for (const dep of incorrectDeps) {
+    if (expectedNames[dep.packageName]) {
+      dep.expectedVersionOrRange = getInstallSpec(pkg, dep.packageName, specs[dep.packageName]!);
+    }
+  }
   return incorrectDeps;
 }
 
@@ -230,8 +249,9 @@ function getPackagesToCheck(
 
 async function findIncorrectDependencies(
   pkg: PackageJSONConfig,
-  packageVersions: Record<string, string>,
+  packageVersions: Awaited<ReturnType<typeof resolveAllPackageInfoAsync>>,
   bundledNativeModules: BundledNativeModules,
+  expectedNames: Record<string, string>,
   isReactNativeTvProject: boolean
 ): Promise<IncorrectDependency[]> {
   // For TV projects, compare the installed `major.minor` against the bundled
@@ -250,7 +270,7 @@ async function findIncorrectDependencies(
   const packages = Object.keys(packageVersions);
   const incorrectDeps: IncorrectDependency[] = [];
   for (const packageName of packages) {
-    const actualVersion = packageVersions[packageName]!;
+    const { name, version: actualVersion } = packageVersions[packageName]!;
 
     if (isReactNativeTvProject && packageName === 'react-native') {
       if (
@@ -269,7 +289,13 @@ async function findIncorrectDependencies(
     }
 
     const expectedVersionOrRange = bundledNativeModules[packageName]!;
-    if (isDependencyVersionIncorrect(packageName, actualVersion, expectedVersionOrRange)) {
+    const expectedName = expectedNames[packageName];
+    if (
+      (expectedName && expectedName !== name) ||
+      (expectedName
+        ? !compatibleRevision(actualVersion, expectedVersionOrRange)
+        : isDependencyVersionIncorrect(packageName, actualVersion, expectedVersionOrRange))
+    ) {
       incorrectDeps.push({
         packageName,
         packageType: findDependencyType(pkg, packageName),
@@ -291,7 +317,7 @@ export function isDependencyVersionIncorrect(
   }
 
   // we never want to go backwards with the expo patch version
-  if (packageName === 'expo') {
+  if (packageName === 'expo' && !/-oh\.\d+$/.test(expectedVersionOrRange)) {
     return semver.ltr(actualVersion, expectedVersionOrRange);
   }
 

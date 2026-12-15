@@ -82,7 +82,7 @@ class LegacyStorage extends NativeModule<FileSystemEvents> {
 
   documentDirectory = storage.documentDirectory;
   cacheDirectory = storage.cacheDirectory;
-  bundleDirectory = null;
+  bundleDirectory = storage.bundleDirectory;
 
   async downloadAsync(
     url: string,

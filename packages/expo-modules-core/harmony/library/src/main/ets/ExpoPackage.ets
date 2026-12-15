@@ -1,6 +1,6 @@
 import { common, Want } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
-import { RNOHPackage, UITurboModule, UITurboModuleContext } from '@rnoh/react-native-openharmony';
+import { LifecycleState, RNOHPackage, UITurboModule, UITurboModuleContext } from '@rnoh/react-native-openharmony';
 import { ExpoError, ExpoModule, ExpoModuleContext, ExpoViewConfig } from './ExpoModule';
 
 
@@ -44,6 +44,7 @@ export function dispatchExpoURL(ability: common.UIAbilityContext, url: string): 
 }
 
 class Registry extends UITurboModule {
+  private subscriptions: Array<() => void> = [];
   private modules: Map<string, ExpoModule> = new Map();
 
   private context: ExpoModuleContext;
@@ -56,6 +57,22 @@ class Registry extends UITurboModule {
         throw new Error('Duplicate Expo module: ' + module.name);
       }
       this.modules.set(module.name, module);
+    });
+    this.subscriptions.push(ctx.rnInstance.subscribeToLifecycleEvents('FOREGROUND', () => this.stateChanged('active')));
+    this.subscriptions.push(ctx.rnInstance.subscribeToLifecycleEvents('BACKGROUND', () => this.stateChanged('background')));
+    const state = ctx.rnInstance.getLifecycleState();
+    this.stateChanged(state === LifecycleState.PAUSED ? 'background' : 'active');
+  }
+
+  private stateChanged(state: string): void {
+    if (this.context.appState === state) return;
+    this.context.appState = state;
+    this.modules.forEach((module: ExpoModule) => {
+      try {
+        module.onAppStateChange?.(state);
+      } catch (error) {
+        console.warn(module.name + ' lifecycle: ' + (error as Error).message);
+      }
     });
   }
 
@@ -136,7 +153,15 @@ class Registry extends UITurboModule {
     if (registries.get(this.ctx.uiAbilityContext) === this) {
       registries.delete(this.ctx.uiAbilityContext);
     }
-    this.modules.forEach((module: ExpoModule) => module.destroy());
+    this.subscriptions.splice(0).forEach((unsubscribe: () => void) => unsubscribe());
+    this.stateChanged('inactive');
+    this.modules.forEach((module: ExpoModule) => {
+      try {
+        module.destroy();
+      } catch (error) {
+        console.warn(module.name + ' cleanup: ' + (error as Error).message);
+      }
+    });
     this.modules.clear();
     this.context.resources.destroy();
   }

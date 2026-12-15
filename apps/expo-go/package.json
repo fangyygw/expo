@@ -12,7 +12,7 @@
   "author": "Expo",
   "license": "MIT",
   "dependencies": {
-    "@expo/ui": "workspace:@expo-rnoh/expo-ui@*",
+    "@expo/ui": "workspace:@expo-rnoh/ui@*",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "^9.1.0",
@@ -25,7 +25,7 @@
     "@stripe/stripe-react-native": "0.64.0",
     "expo": "workspace:@expo-rnoh/expo@*",
     "expo-age-range": "workspace:@expo-rnoh/expo-age-range@*",
-    "expo-apple-authentication": "workspace:*",
+    "expo-apple-authentication": "workspace:@expo-rnoh/expo-apple-authentication@*",
     "expo-application": "workspace:@expo-rnoh/expo-application@*",
     "expo-asset": "workspace:@expo-rnoh/expo-asset@*",
     "expo-audio": "workspace:@expo-rnoh/expo-audio@*",

@@ -217,11 +217,56 @@ function schedulerFixture() {
     '@kit.BackgroundTasksKit': { reminderAgentManager: reminders },
     '@kit.BasicServicesKit': { deviceInfo: { sdkApiVersion: 26 } },
     '@kit.NotificationKit': {},
+    '@kit.LocalizationKit': {
+      i18n: {
+        TimeZone: { getAvailableIDs: () => ['Asia/Shanghai', 'America/New_York'] },
+        getTimeZone: (zone) => ({
+          getOffset: (ms) => {
+            if (zone === undefined) return -new Date(ms).getTimezoneOffset() * 60000;
+            if (zone === 'Asia/Shanghai') return 8 * 3600000;
+            if (zone === 'America/New_York')
+              return (
+                (ms >= Date.UTC(2040, 2, 11, 7) && ms < Date.UTC(2040, 10, 4, 6) ? -4 : -5) *
+                3600000
+              );
+            return 0;
+          },
+        }),
+      },
+    },
     './NotificationStore': { Notice, NotificationStore },
   });
   const module = new NotificationScheduler(host());
   return { module, requests, call: (method, ...args) => module.methods.get(method)(args) };
 }
+
+test('a foreground resume retries a failed delivery without repeating an in-flight task', async () => {
+  const { context, loader, store } = taskFixture();
+  context.appState = 'background';
+  await store.register('retry', 'backgroundFetch', { minimumInterval: 7200 });
+  store.attach(true);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const emit = context.emit;
+  context.emit = () => {
+    throw new Error('simulated runtime suspend');
+  };
+  store.dispatchScheduled('retry');
+  assert.equal(loader.pending().length, 1);
+  context.appState = 'active';
+  context.emit = emit;
+  store.resume();
+  store.resume();
+  assert.equal(context.events.length, 1);
+  const info = context.events[0].data.executionInfo;
+  assert.equal(info.appState, 'active');
+  store.finish('retry', info.eventId);
+  assert.equal(loader.pending().length, 0);
+  store.attach(false);
+  store.attach(true);
+  store.destroy();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(context.events.length, 1);
+});
 
 test('weekday and month conversion, invalid inputs, replacement and cancellation', async () => {
   const { module, requests, call } = schedulerFixture();
@@ -296,4 +341,48 @@ test('unconfigured Push Kit makes no token request; callback registration is rev
   cleanup();
   assert.ok(!listeners.has('tokenUpdate'));
   manager.destroy();
+});
+
+test('calendar conversion supports offsets, ordinals, DST gaps and invalid dates', async () => {
+  const { module, call, requests } = schedulerFixture();
+  const trigger = {
+    type: 'calendar',
+    year: 2040,
+    month: 0,
+    hour: 9,
+    minute: 15,
+    timezone: 'Asia/Shanghai',
+    weekday: 2,
+    weekdayOrdinal: 2,
+  };
+  const next = (extra) => call('getNextTriggerDateAsync', { ...trigger, ...extra });
+  try {
+    assert.equal(await next({}), Date.UTC(2040, 0, 9, 1, 15));
+    assert.equal(await next({ weekdayOrdinal: -1 }), Date.UTC(2040, 0, 30, 1, 15));
+    assert.equal(await next({ weekOfYear: 2 }), Date.UTC(2040, 0, 9, 1, 15));
+    assert.equal(await next({ month: 2, weekday: 1, hour: 2, timezone: 'America/New_York' }), null);
+    assert.equal(
+      await next({
+        month: 10,
+        weekday: 1,
+        weekdayOrdinal: 1,
+        hour: 1,
+        timezone: 'America/New_York',
+      }),
+      Date.UTC(2040, 10, 4, 5, 15)
+    );
+    assert.equal(await next({ month: 1, day: 31 }), null);
+    await assert.rejects(next({ timezone: 'invalid' }), /timezone/);
+    await assert.rejects(next({ weekdayOrdinal: 0 }), /ordinal/);
+    await call('scheduleNotificationAsync', 'timezone', { title: 'one-shot' }, trigger);
+    const local = new Date(Date.UTC(2040, 0, 9, 1, 15));
+    assert.equal(requests[0].dateTime.hour, local.getHours());
+    assert.equal(requests[0].dateTime.day, local.getDate());
+    await assert.rejects(
+      call('scheduleNotificationAsync', 'unsupported', {}, { ...trigger, repeats: true }),
+      { code: 'ERR_TRIGGER_UNSUPPORTED' }
+    );
+  } finally {
+    module.destroy();
+  }
 });

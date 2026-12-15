@@ -1,5 +1,7 @@
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { uniformTypeDescriptor as utd } from '@kit.ArkData';
+import { BUNDLE_ROOT, BundleAssets, isAsset } from './BundleAssets';
+import { CopyOperation } from './CopyOperation';
 import { startWatcher } from './FileWatcher';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs, fileUri, statfs } from '@kit.CoreFileKit';
@@ -38,6 +40,8 @@ export class FileSystemModule extends ExpoModule {
 
   constructor(context: ExpoModuleContext) {
     super(context);
+    const assets = new BundleAssets(context);
+    this.constants['bundleDirectory'] = BUNDLE_ROOT;
     this.roots = [context.ability.filesDir, context.ability.cacheDir];
     this.constants['documentDirectory'] = fileUri.getUriFromPath(context.ability.filesDir);
     this.constants['cacheDirectory'] = fileUri.getUriFromPath(context.ability.cacheDir);
@@ -47,16 +51,22 @@ export class FileSystemModule extends ExpoModule {
       return null;
     });
     this.syncMethods.set('mime', (args: Object[]) => {
-      const path = this.resolve(args[0]);
+      const path = isAsset(args[0]) ? args[0] as string : this.resolve(args[0]);
       const dot = path.lastIndexOf('.');
       if (dot <= path.lastIndexOf('/')) return '';
       const type = utd.getUniformDataTypeByFilenameExtension(path.substring(dot).toLowerCase());
       return utd.getTypeDescriptor(type)?.mimeTypes[0] ?? '';
     });
     this.syncMethods.set('md5', (args: Object[]) => {
+      const md = cryptoFramework.createMd('MD5');
+      if (isAsset(args[0])) {
+        const uri = args[0] as string;
+        if (!assets.info(uri).exists) return null;
+        md.updateSync({ data: assets.read(uri) });
+        return this.hex(md.digestSync().data);
+      }
       const path = this.resolve(args[0]);
       if (!fs.accessSync(path)) return null;
-      const md = cryptoFramework.createMd('MD5');
       const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
       try {
         const chunk = new ArrayBuffer(65536);
@@ -65,20 +75,20 @@ export class FileSystemModule extends ExpoModule {
           md.updateSync({data: new Uint8Array(chunk, 0, n)});
           n = fs.readSync(file.fd, chunk);
         }
-        let digest = '';
-        md.digestSync().data.forEach((byte: number) => {
-          digest += byte.toString(16).padStart(2, '0');
-        });
-        return digest;
+        return this.hex(md.digestSync().data);
       } finally {
         fs.closeSync(file);
       }
     });
     this.syncMethods.set('totalSpace', () => statfs.getTotalSizeSync(context.ability.filesDir));
     this.syncMethods.set('freeSpace', () => statfs.getFreeSizeSync(context.ability.filesDir));
-    this.syncMethods.set('info', (args: Object[]) => new PathInfo(this.resolve(args[0])));
+    this.syncMethods.set('info', (args: Object[]) => {
+      if (isAsset(args[0])) return assets.info(args[0] as string);
+      return new PathInfo(this.resolve(args[0]));
+    });
     this.syncMethods.set('create', (args: Object[]) => this.create(args));
     this.syncMethods.set('list', (args: Object[]) => {
+      if (isAsset(args[0])) return assets.list(args[0] as string);
       const path = this.resolve(args[0]);
       return fs.listFileSync(path).map((name: string) => new PathInfo(this.resolve(path + '/' + name)));
     });
@@ -95,11 +105,19 @@ export class FileSystemModule extends ExpoModule {
       }
       return null;
     });
-    this.syncMethods.set('read', (args: Object[]) => this.read(this.resolve(args[0]), args[1] as string));
+    this.syncMethods.set('read', (args: Object[]) => {
+      const format = args[1] as string;
+      if (!isAsset(args[0])) return this.read(this.resolve(args[0]), format);
+      const bytes = assets.read(args[0] as string);
+      if (format === 'utf8') return util.TextDecoder.create('utf-8').decodeToString(bytes);
+      if (format === 'base64') return new util.Base64Helper().encodeToStringSync(bytes);
+      return Array.from(bytes);
+    });
     this.syncMethods.set('readRange', (args: Object[]) => {
-      const path = this.resolve(args[0]);
       const offset = args[1] as number;
       const length = args[2] as number;
+      if (isAsset(args[0])) return Array.from(assets.read(args[0] as string).subarray(offset, offset + length));
+      const path = this.resolve(args[0]);
       const size = Math.min(fs.statSync(path).size - offset, length);
       if (size <= 0) {
         return new Array<number>();
@@ -129,19 +147,36 @@ export class FileSystemModule extends ExpoModule {
       }
     });
     this.syncMethods.set('write', (args: Object[]) => this.write(args));
+    this.methods.set('copyAsync', async (args: Object[]): Promise<null> => {
+      await this.prepareCopy(assets, args).copy();
+      return null;
+    });
     this.syncMethods.set('relocate', (args: Object[]) => {
+      if (args[2] !== true) {
+        this.prepareCopy(assets, args).copySync();
+        return args[1];
+      }
       const origin = this.resolve(args[0], true);
       const destination = this.resolve(args[1], true);
       if (fs.accessSync(destination) && args[3] !== true) {
         throw new ExpoError('ERR_FILE_EXISTS', 'Destination exists');
       }
-      if (args[2] === true) {
-        fs.renameSync(origin, destination);
-      } else {
-        fs.copyFileSync(origin, destination);
-      }
+      fs.renameSync(origin, destination);
       return fileUri.getUriFromPath(destination);
     });
+  }
+
+  private hex(bytes: Uint8Array): string {
+    let digest = '';
+    bytes.forEach((byte: number) => {
+      digest += byte.toString(16).padStart(2, '0');
+    });
+    return digest;
+  }
+
+  private prepareCopy(assets: BundleAssets, args: Object[]): CopyOperation {
+    const source = isAsset(args[0]) ? args[0] as string : this.resolve(args[0], true);
+    return new CopyOperation(assets, source, this.resolve(args[1], true), args[3] === true);
   }
 
   // Accept only app-owned files. Do not follow symlinks or mutate a root directory.

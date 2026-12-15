@@ -1,11 +1,47 @@
 // Only publish case IDs and status, never raw hilog output.
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const path = require('node:path');
 const app = path.resolve(__dirname, '../../apps/expo-example');
 const report = JSON.parse(
   fs.readFileSync(path.join(require('./build-hap.cjs').hostDirectory(app), 'results.json'), 'utf8')
 );
 const evidenceDir = path.resolve(__dirname, '../../.expo/harmony-evidence');
+const routerFile = path.join(evidenceDir, 'router.json');
+if (process.argv.includes('--router')) {
+  const host = require('./build-hap.cjs').hostDirectory(app);
+  const hap = path.join(host, 'entry/build/default/outputs/default/entry-default-signed.hap');
+  if (
+    !report.ui ||
+    createHash('sha256').update(fs.readFileSync(hap)).digest('hex') !== report.sha256
+  )
+    throw new Error('Run the foreground verification with this signed HAP first');
+  const dir = path.resolve(__dirname, '../../.expo/harmony-tools');
+  const log = path.join(dir, 'router-guard-device.log');
+  const text = fs.readFileSync(log, 'utf8');
+  const date = fs.statSync(log).mtime;
+  const captures = ['demo', 'count', 'path', 'return', 'split', 'detail', 'back'];
+  if (
+    !/^PASS tabs$/m.test(text) ||
+    !/^PASS split$/m.test(text) ||
+    captures.some((name) => {
+      const file = fs.statSync(path.join(dir, 'nested-' + name + '.jpeg'));
+      return !file.size || file.mtimeMs < Date.parse(report.timestamp) || file.mtime > date;
+    })
+  )
+    throw new Error('Missing or stale tabs and split check on the current app');
+  fs.mkdirSync(evidenceDir, { recursive: true });
+  fs.writeFileSync(
+    routerFile,
+    JSON.stringify({
+      sha256: report.sha256,
+      assertions: report.timestamp,
+      checked: date.toISOString(),
+    }) + '\n'
+  );
+}
+const router = fs.existsSync(routerFile) ? JSON.parse(fs.readFileSync(routerFile, 'utf8')) : null;
+const checkedRouter = router?.sha256 === report.sha256 && router.assertions === report.timestamp;
 const ordinaryFile = path.join(evidenceDir, 'ordinary.json');
 const ordinary = fs.existsSync(ordinaryFile)
   ? JSON.parse(fs.readFileSync(ordinaryFile, 'utf8'))
@@ -118,10 +154,11 @@ const lines = [
     ' 项，另有 ' +
     pending.length +
     ' 项未列入自动断言。',
-  ...(report.ordinary?.router
+  ...(report.ordinary?.router || checkedRouter
     ? [
         '',
-        '另在普通签名包操作了 expo-router 的 F-11-001。切换到路径标签再返回，计数保持为 1。窄屏分栏选择第二个项目，详情显示 B。系统返回先恢复主栏，再回到原用例。宽屏分栏和其他手势仍需验证。该项单列，未计入自动断言。',
+        (checkedRouter ? '另在相同验证包操作了' : '另在普通签名包操作了') +
+          ' expo-router 的 F-11-001。切换到路径标签再返回，计数保持为 1。窄屏分栏选择第二个项目，详情显示 B。系统返回先恢复主栏，再回到原用例。宽屏分栏和其他手势仍需验证。该项单列，未计入自动断言。',
       ]
     : []),
   '',
@@ -151,7 +188,11 @@ const lines = [
   '',
   '自动检查包括组件加载、方法注册、权限状态和实际功能断言。组件加载检查只验证模块能导入及组件能找到。含目检步骤的用例仅统计已执行的代码断言。',
   '',
-  '数据库测试覆盖参数绑定、事务回滚、备份和会话变更集。GL 测试覆盖离屏像素、截图文件头和帧缓冲恢复。图片加载检查使用本地样本。未申请新权限，未自动操作系统授权弹窗。',
+  '复选框布局、字体的注销和重新加载、GL 视图渲染及卸载重建、视频全屏往返通过挂载现有页面运行。验证器调用已启用的按钮回调或等待原生视图的初始化事件，读取用例断言结果。按钮回调不验证物理触摸是否命中控件，屏幕视觉效果也需另验。',
+  '',
+  '数据库测试覆盖参数绑定、事务回滚、备份和会话变更集。GL 测试覆盖 UI 线程与离屏像素、合成帧纹理上传、截图文件头和帧缓冲恢复。本轮未操作真实相机。图片与视频检查使用内置样本并挂载真实视图，GIF 检查包含加载事件和启停调用，未逐帧目检。后台任务使用示例探针投递，核对前台状态、JS 执行器和完成回执，未等待系统周期唤醒。未申请新权限，未自动操作系统授权弹窗。',
+  '',
+  '通讯录使用合成字段快照，日历验证错误时间范围，媒体库使用合成图片和分页边界。三者均未写入系统记录。AVSession 检查覆盖设置元数据、清理以及释放后的错误，未验证锁屏卡片和持续后台播放。示例中 F-11 的权限操作单独列出。',
   '',
   '每行编号对应 `apps/expo-example/src/<模块>/cases/<编号>.tsx`。原生声明差异另见 [Android 对照](ANDROID.md)。',
   '',
@@ -161,4 +202,11 @@ const lines = [
   '',
 ];
 fs.writeFileSync(path.join(__dirname, 'DEVICE.md'), lines.join('\n'));
+const distribution = path.join(__dirname, 'DISTRIBUTION.md');
+const previous = fs.readFileSync(distribution, 'utf8');
+const next = previous.replace(
+  /--report results\.json --expected \d+/,
+  '--report results.json --expected ' + report.rows.length
+);
+if (previous !== next) fs.writeFileSync(distribution, next);
 console.log(passed, report.rows.length, pending.length, total);

@@ -9,7 +9,7 @@ const index_js_1 = require("../../build/index.js");
 async function runLegacyCLIAsync(args) {
     const projectRoot = args[0];
     if (projectRoot == null || (args.length !== 1 && args.length !== 2 && args.length !== 3)) {
-        console.log(`Usage: npx @expo/fingerprint <projectRoot> [fingerprintFile1ToDiff] [fingerprintFile2ToDiff]`);
+        console.log(`Usage: npx @expo-rnoh/fingerprint <projectRoot> [fingerprintFile1ToDiff] [fingerprintFile2ToDiff]`);
         process.exit(1);
     }
     const fingerprintFile1ToDiff = args[1];

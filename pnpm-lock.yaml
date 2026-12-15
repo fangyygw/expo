@@ -74,7 +74,7 @@ importers:
         specifier: ^0.38.4
         version: 0.38.4
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:packages/expo-module-scripts
       expotools:
         specifier: workspace:*
@@ -95,13 +95,13 @@ importers:
         specifier: ^7.20.0
         version: 7.29.2
       '@expo/dom-webview':
-        specifier: workspace:@expo-rnoh/expo-dom-webview@*
+        specifier: workspace:@expo-rnoh/dom-webview@*
         version: link:../../packages/@expo/dom-webview
       '@expo/styleguide-base':
         specifier: ^1.0.1
         version: 1.0.1(react@19.2.3)
       '@expo/ui':
-        specifier: workspace:@expo-rnoh/expo-ui@*
+        specifier: workspace:@expo-rnoh/ui@*
         version: link:../../packages/expo-ui
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
@@ -152,7 +152,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-brownfield@*
         version: link:../../packages/expo-brownfield
       expo-build-properties:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-build-properties@*
         version: link:../../packages/expo-build-properties
       expo-camera:
         specifier: workspace:@expo-rnoh/expo-camera@*
@@ -273,7 +273,7 @@ importers:
         specifier: workspace:@expo-rnoh/babel-preset-expo@*
         version: link:../../packages/babel-preset-expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../packages/expo-module-scripts
       jest:
         specifier: ^29.3.1
@@ -453,25 +453,25 @@ importers:
         specifier: ^0.4.1
         version: 0.4.27
       '@expo/app-integrity':
-        specifier: workspace:@expo-rnoh/expo-app-integrity@*
+        specifier: workspace:@expo-rnoh/app-integrity@*
         version: link:../../packages/expo-app-integrity
       '@expo/dom-webview':
-        specifier: workspace:@expo-rnoh/expo-dom-webview@*
+        specifier: workspace:@expo-rnoh/dom-webview@*
         version: link:../../packages/@expo/dom-webview
       '@expo/html-elements':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/html-elements@*
         version: link:../../packages/html-elements
       '@expo/log-box':
-        specifier: workspace:@expo-rnoh/expo-log-box@*
+        specifier: workspace:@expo-rnoh/log-box@*
         version: link:../../packages/@expo/log-box
       '@expo/metro-config':
         specifier: workspace:@expo-rnoh/metro-config@*
         version: link:../../packages/@expo/metro-config
       '@expo/metro-runtime':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/metro-runtime@*
         version: link:../../packages/@expo/metro-runtime
       '@expo/ui':
-        specifier: workspace:@expo-rnoh/expo-ui@*
+        specifier: workspace:@expo-rnoh/ui@*
         version: link:../../packages/expo-ui
       '@expo/vector-icons':
         specifier: 15.1.1
@@ -507,7 +507,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-app-metrics@*
         version: link:../../packages/expo-app-metrics
       expo-apple-authentication:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-apple-authentication@*
         version: link:../../packages/expo-apple-authentication
       expo-application:
         specifier: workspace:@expo-rnoh/expo-application@*
@@ -552,7 +552,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-cellular@*
         version: link:../../packages/expo-cellular
       expo-checkbox:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-checkbox@*
         version: link:../../packages/expo-checkbox
       expo-clipboard:
         specifier: workspace:@expo-rnoh/expo-clipboard@*
@@ -681,7 +681,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-print@*
         version: link:../../packages/expo-print
       expo-processing:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-processing@*
         version: link:../../packages/expo-processing
       expo-router:
         specifier: workspace:@expo-rnoh/expo-router@*
@@ -714,7 +714,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-sqlite@*
         version: link:../../packages/expo-sqlite
       expo-standard-web-crypto:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-standard-web-crypto@*
         version: link:../../packages/expo-standard-web-crypto
       expo-status-bar:
         specifier: workspace:@expo-rnoh/expo-status-bar@*
@@ -835,7 +835,7 @@ importers:
         specifier: 29.7.0
         version: 29.7.0(@babel/core@7.29.7)
       expo-test-runner:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-test-runner@*
         version: link:../../packages/expo-test-runner
       jest:
         specifier: 29.7.0
@@ -847,7 +847,7 @@ importers:
   apps/expo-go:
     dependencies:
       '@expo/ui':
-        specifier: workspace:@expo-rnoh/expo-ui@*
+        specifier: workspace:@expo-rnoh/ui@*
         version: link:../../packages/expo-ui
       '@expo/vector-icons':
         specifier: ^15.0.2
@@ -886,7 +886,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-age-range@*
         version: link:../../packages/expo-age-range
       expo-apple-authentication:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-apple-authentication@*
         version: link:../../packages/expo-apple-authentication
       expo-application:
         specifier: workspace:@expo-rnoh/expo-application@*
@@ -1135,7 +1135,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../../packages/expo
       expo-apple-authentication:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-apple-authentication@*
         version: link:../../packages/expo-apple-authentication
       expo-blur:
         specifier: workspace:@expo-rnoh/expo-blur@*
@@ -1144,7 +1144,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-brownfield@*
         version: link:../../packages/expo-brownfield
       expo-build-properties:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-build-properties@*
         version: link:../../packages/expo-build-properties
       expo-camera:
         specifier: workspace:@expo-rnoh/expo-camera@*
@@ -1189,10 +1189,10 @@ importers:
         specifier: ^0.2.3
         version: 0.2.3
       '@expo/app-integrity':
-        specifier: workspace:@expo-rnoh/expo-app-integrity@*
+        specifier: workspace:@expo-rnoh/app-integrity@*
         version: link:../../packages/expo-app-integrity
       '@expo/html-elements':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/html-elements@*
         version: link:../../packages/html-elements
       '@expo/material-symbols':
         specifier: ~0.1.1
@@ -1204,7 +1204,7 @@ importers:
         specifier: ^1.0.1
         version: 1.0.1(react@19.2.3)
       '@expo/ui':
-        specifier: workspace:@expo-rnoh/expo-ui@*
+        specifier: workspace:@expo-rnoh/ui@*
         version: link:../../packages/expo-ui
       '@expo/vector-icons':
         specifier: ^15.0.2
@@ -1279,7 +1279,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-age-range@*
         version: link:../../packages/expo-age-range
       expo-apple-authentication:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-apple-authentication@*
         version: link:../../packages/expo-apple-authentication
       expo-application:
         specifier: workspace:@expo-rnoh/expo-application@*
@@ -1321,7 +1321,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-cellular@*
         version: link:../../packages/expo-cellular
       expo-checkbox:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-checkbox@*
         version: link:../../packages/expo-checkbox
       expo-clipboard:
         specifier: workspace:@expo-rnoh/expo-clipboard@*
@@ -1405,7 +1405,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-mesh-gradient@*
         version: link:../../packages/expo-mesh-gradient
       expo-modules-test-core:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-modules-test-core@*
         version: link:../../packages/expo-modules-test-core
       expo-navigation-bar:
         specifier: workspace:@expo-rnoh/expo-navigation-bar@*
@@ -1423,7 +1423,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-print@*
         version: link:../../packages/expo-print
       expo-processing:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-processing@*
         version: link:../../packages/expo-processing
       expo-screen-capture:
         specifier: workspace:@expo-rnoh/expo-screen-capture@*
@@ -1453,7 +1453,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-sqlite@*
         version: link:../../packages/expo-sqlite
       expo-standard-web-crypto:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-standard-web-crypto@*
         version: link:../../packages/expo-standard-web-crypto
       expo-status-bar:
         specifier: workspace:@expo-rnoh/expo-status-bar@*
@@ -1613,7 +1613,7 @@ importers:
         specifier: ^29.2.1
         version: 29.7.0(@babel/core@7.29.0)
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../packages/expo-module-scripts
       jest:
         specifier: ^29.2.1
@@ -1674,7 +1674,7 @@ importers:
   apps/notification-tester:
     dependencies:
       '@expo/ui':
-        specifier: workspace:@expo-rnoh/expo-ui@*
+        specifier: workspace:@expo-rnoh/ui@*
         version: link:../../packages/expo-ui
       '@expo/vector-icons':
         specifier: ^15.0.2
@@ -1762,13 +1762,13 @@ importers:
   apps/observe-tester:
     dependencies:
       '@expo/html-elements':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/html-elements@*
         version: link:../../packages/html-elements
       '@expo/styleguide-base':
         specifier: ^1.0.1
         version: 1.0.1(react@19.2.3)
       '@expo/ui':
-        specifier: workspace:@expo-rnoh/expo-ui@*
+        specifier: workspace:@expo-rnoh/ui@*
         version: link:../../packages/expo-ui
       '@expo/vector-icons':
         specifier: ^15.0.2
@@ -1789,7 +1789,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-app-metrics@*
         version: link:../../packages/expo-app-metrics
       expo-build-properties:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-build-properties@*
         version: link:../../packages/expo-build-properties
       expo-clipboard:
         specifier: workspace:@expo-rnoh/expo-clipboard@*
@@ -1856,7 +1856,7 @@ importers:
         version: 4.26.0(react-native@0.86.3(@babel/core@7.29.7)(@react-native-community/cli@15.1.3(typescript@6.0.3))(@react-native/jest-preset@0.86.3(@babel/core@7.29.7)(react@19.2.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.14)(react@19.2.3))(react@19.2.3)
     devDependencies:
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../../packages/@expo/config
       '@types/react':
         specifier: ~19.2.10
@@ -1868,7 +1868,7 @@ importers:
   apps/router-e2e:
     dependencies:
       '@expo/dom-webview':
-        specifier: workspace:@expo-rnoh/expo-dom-webview@*
+        specifier: workspace:@expo-rnoh/dom-webview@*
         version: link:../../packages/@expo/dom-webview
       '@expo/material-symbols':
         specifier: 0.1.1
@@ -1883,7 +1883,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-asset@*
         version: link:../../packages/expo-asset
       expo-build-properties:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-build-properties@*
         version: link:../../packages/expo-build-properties
       expo-haptics:
         specifier: workspace:@expo-rnoh/expo-haptics@*
@@ -2014,7 +2014,7 @@ importers:
   apps/test-suite:
     dependencies:
       '@expo/html-elements':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/html-elements@*
         version: link:../../packages/html-elements
       '@expo/styleguide-base':
         specifier: ^1.0.1
@@ -2077,7 +2077,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-cellular@*
         version: link:../../packages/expo-cellular
       expo-checkbox:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-checkbox@*
         version: link:../../packages/expo-checkbox
       expo-clipboard:
         specifier: workspace:@expo-rnoh/expo-clipboard@*
@@ -2243,28 +2243,31 @@ importers:
         specifier: ^0.0.6
         version: 0.0.6
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../config
       '@expo/config-plugins':
-        specifier: workspace:~57.0.13
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../config-plugins
       '@expo/devcert':
         specifier: ^1.2.1
         version: 1.2.1
       '@expo/env':
-        specifier: workspace:~2.4.4
+        specifier: workspace:@expo-rnoh/env@*
         version: link:../env
       '@expo/image-utils':
-        specifier: workspace:^0.11.7
+        specifier: workspace:@expo-rnoh/image-utils@*
         version: link:../image-utils
       '@expo/inline-modules':
-        specifier: workspace:^0.1.10
+        specifier: workspace:@expo-rnoh/inline-modules@*
         version: link:../inline-modules
       '@expo/json-file':
-        specifier: workspace:^11.0.1
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../json-file
+      '@expo/local-build-cache-provider':
+        specifier: workspace:@expo-rnoh/local-build-cache-provider@*
+        version: link:../local-build-cache-provider
       '@expo/log-box':
-        specifier: workspace:@expo-rnoh/expo-log-box@*
+        specifier: workspace:@expo-rnoh/log-box@*
         version: link:../log-box
       '@expo/metro':
         specifier: ~56.0.2
@@ -2273,28 +2276,28 @@ importers:
         specifier: workspace:@expo-rnoh/metro-config@*
         version: link:../metro-config
       '@expo/metro-file-map':
-        specifier: workspace:^57.0.5
+        specifier: workspace:@expo-rnoh/metro-file-map@*
         version: link:../metro-file-map
       '@expo/osascript':
         specifier: workspace:^2.7.1
         version: link:../osascript
       '@expo/package-manager':
-        specifier: workspace:^1.13.1
+        specifier: workspace:@expo-rnoh/package-manager@*
         version: link:../package-manager
       '@expo/plist':
         specifier: workspace:^0.8.2
         version: link:../plist
       '@expo/prebuild-config':
-        specifier: workspace:^57.0.21
+        specifier: workspace:@expo-rnoh/prebuild-config@*
         version: link:../prebuild-config
       '@expo/require-utils':
-        specifier: workspace:^57.0.7
+        specifier: workspace:@expo-rnoh/require-utils@*
         version: link:../require-utils
       '@expo/router-server':
-        specifier: workspace:^57.0.16
+        specifier: workspace:@expo-rnoh/router-server@*
         version: link:../router-server
       '@expo/schema-utils':
-        specifier: workspace:^57.0.3
+        specifier: workspace:@expo-rnoh/schema-utils@*
         version: link:../schema-utils
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -2344,8 +2347,11 @@ importers:
       expo-mcp:
         specifier: '*'
         version: 0.2.4
+      expo-modules-autolinking:
+        specifier: workspace:@expo-rnoh/expo-modules-autolinking@*
+        version: link:../../expo-modules-autolinking
       expo-server:
-        specifier: workspace:^57.0.3
+        specifier: workspace:@expo-rnoh/expo-server@*
         version: link:../../expo-server
       fetch-nodeshim:
         specifier: ^0.4.10
@@ -2356,6 +2362,9 @@ importers:
       glob:
         specifier: ^14.0.3
         version: 14.0.3
+      json5:
+        specifier: ^2.2.3
+        version: 2.2.3
       lan-network:
         specifier: ^0.2.1
         version: 0.2.1
@@ -2421,7 +2430,7 @@ importers:
         version: 8.19.0
     devDependencies:
       '@expo/fingerprint':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/fingerprint@*
         version: link:../fingerprint
       '@expo/mcp-tunnel':
         specifier: ~0.2.3
@@ -2523,11 +2532,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0(expo@packages+expo)
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
-      expo-modules-autolinking:
-        specifier: workspace:@expo-rnoh/expo-modules-autolinking@*
-        version: link:../../expo-modules-autolinking
       expo-router:
         specifier: workspace:@expo-rnoh/expo-router@*
         version: link:../../expo-router
@@ -2565,16 +2571,16 @@ importers:
   packages/@expo/config:
     dependencies:
       '@expo/config-plugins':
-        specifier: workspace:~57.0.13
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../config-plugins
       '@expo/config-types':
-        specifier: workspace:@expo-rnoh/expo__config-types@*
+        specifier: workspace:@expo-rnoh/config-types@*
         version: link:../config-types
       '@expo/json-file':
-        specifier: workspace:^11.0.1
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../json-file
       '@expo/require-utils':
-        specifier: workspace:^57.0.7
+        specifier: workspace:@expo-rnoh/require-utils@*
         version: link:../require-utils
       glob:
         specifier: ^14.0.3
@@ -2602,22 +2608,22 @@ importers:
         specifier: ^7.5.8
         version: 7.7.1
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/config-plugins:
     dependencies:
       '@expo/config-types':
-        specifier: workspace:@expo-rnoh/expo__config-types@*
+        specifier: workspace:@expo-rnoh/config-types@*
         version: link:../config-types
       '@expo/json-file':
-        specifier: workspace:~11.0.1
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../json-file
       '@expo/plist':
         specifier: workspace:^0.8.2
         version: link:../plist
       '@expo/require-utils':
-        specifier: workspace:^57.0.7
+        specifier: workspace:@expo-rnoh/require-utils@*
         version: link:../require-utils
       '@expo/sdk-runtime-versions':
         specifier: ^1.0.0
@@ -2657,7 +2663,7 @@ importers:
         specifier: ~0.4.11
         version: 0.4.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/config-types:
@@ -2669,7 +2675,7 @@ importers:
         specifier: ^12.1.0
         version: 12.1.0
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       json-schema-to-typescript:
         specifier: ^15.0.0
@@ -2700,7 +2706,7 @@ importers:
         specifier: ~19.2.0
         version: 19.2.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       ws:
         specifier: ^8.18.0
@@ -2725,7 +2731,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/env:
@@ -2750,13 +2756,13 @@ importers:
         specifier: ^1.0.0
         version: 1.0.3
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/fingerprint:
     dependencies:
       '@expo/env':
-        specifier: workspace:^2.4.4
+        specifier: workspace:@expo-rnoh/env@*
         version: link:../env
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -2802,7 +2808,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       expo-splash-screen:
         specifier: workspace:@expo-rnoh/expo-splash-screen@*
@@ -2814,7 +2820,7 @@ importers:
   packages/@expo/image-utils:
     dependencies:
       '@expo/require-utils':
-        specifier: workspace:^57.0.7
+        specifier: workspace:@expo-rnoh/require-utils@*
         version: link:../require-utils
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -2836,7 +2842,7 @@ importers:
         specifier: ^7.0.0
         version: 7.7.1
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       sharp:
         specifier: ~0.34.2
@@ -2848,7 +2854,7 @@ importers:
   packages/@expo/inline-modules:
     dependencies:
       '@expo/config-plugins':
-        specifier: workspace:~57.0.13
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../config-plugins
     devDependencies:
       '@types/jest':
@@ -2858,7 +2864,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/json-file:
@@ -2880,7 +2886,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       memfs:
         specifier: ^3.2.0
@@ -2889,7 +2895,7 @@ importers:
   packages/@expo/local-build-cache-provider:
     dependencies:
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../config
       chalk:
         specifier: ^4.1.2
@@ -2899,7 +2905,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       memfs:
         specifier: ^3.2.0
@@ -2908,7 +2914,7 @@ importers:
   packages/@expo/log-box:
     dependencies:
       '@expo/dom-webview':
-        specifier: workspace:@expo-rnoh/expo-dom-webview@*
+        specifier: workspace:@expo-rnoh/dom-webview@*
         version: link:../dom-webview
       anser:
         specifier: ^1.4.9
@@ -2936,7 +2942,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       glob:
         specifier: ^14.0.3
@@ -2975,19 +2981,19 @@ importers:
         specifier: ^7.20.5
         version: 7.29.1
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../config
       '@expo/env':
-        specifier: workspace:~2.4.4
+        specifier: workspace:@expo-rnoh/env@*
         version: link:../env
       '@expo/json-file':
-        specifier: workspace:~11.0.1
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../json-file
       '@expo/metro':
         specifier: ~56.0.2
         version: 56.0.2
       '@expo/require-utils':
-        specifier: workspace:^57.0.7
+        specifier: workspace:@expo-rnoh/require-utils@*
         version: link:../require-utils
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -3060,7 +3066,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       metro-minify-terser:
         specifier: ^0.84.2
@@ -3103,7 +3109,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       memfs:
         specifier: ^3.6.0
@@ -3112,7 +3118,7 @@ importers:
   packages/@expo/metro-runtime:
     dependencies:
       '@expo/log-box':
-        specifier: workspace:@expo-rnoh/expo-log-box@*
+        specifier: workspace:@expo-rnoh/log-box@*
         version: link:../log-box
       anser:
         specifier: ^1.4.9
@@ -3143,7 +3149,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-constants@*
         version: link:../../expo-constants
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       react-dom:
         specifier: 19.2.3
@@ -3159,13 +3165,13 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/package-manager:
     dependencies:
       '@expo/json-file':
-        specifier: workspace:^11.0.1
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../json-file
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -3190,7 +3196,7 @@ importers:
         specifier: ^6.1.0
         version: 6.1.4
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/pkcs12:
@@ -3206,7 +3212,7 @@ importers:
         specifier: ^1.0.0
         version: 1.3.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/plist:
@@ -3222,25 +3228,25 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/@expo/prebuild-config:
     dependencies:
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../config
       '@expo/config-plugins':
-        specifier: workspace:~57.0.13
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../config-plugins
       '@expo/config-types':
-        specifier: workspace:@expo-rnoh/expo__config-types@*
+        specifier: workspace:@expo-rnoh/config-types@*
         version: link:../config-types
       '@expo/image-utils':
-        specifier: workspace:^0.11.7
+        specifier: workspace:@expo-rnoh/image-utils@*
         version: link:../image-utils
       '@expo/json-file':
-        specifier: workspace:^11.0.1
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../json-file
       '@react-native/normalize-colors':
         specifier: 0.86.3
@@ -3271,7 +3277,7 @@ importers:
         specifier: ^7.5.8
         version: 7.7.1
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       memfs:
         specifier: ^3.2.0
@@ -3305,7 +3311,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       memfs:
         specifier: ^3.2.0
@@ -3314,7 +3320,7 @@ importers:
   packages/@expo/router-server:
     dependencies:
       '@expo/metro-runtime':
-        specifier: workspace:^57.0.19
+        specifier: workspace:@expo-rnoh/metro-runtime@*
         version: link:../metro-runtime
       debug:
         specifier: ^4.3.4
@@ -3326,7 +3332,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-font@*
         version: link:../../expo-font
       expo-server:
-        specifier: workspace:^57.0.3
+        specifier: workspace:@expo-rnoh/expo-server@*
         version: link:../../expo-server
       react:
         specifier: 19.2.3
@@ -3384,7 +3390,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
       json-schema-to-typescript:
         specifier: ^15.0.0
@@ -3409,7 +3415,7 @@ importers:
         specifier: ^7.2.4
         version: 7.2.5
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../../expo-module-scripts
 
   packages/babel-preset-expo:
@@ -3572,7 +3578,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       expo-splash-screen:
         specifier: workspace:@expo-rnoh/expo-splash-screen@*
@@ -3590,13 +3596,13 @@ importers:
   packages/create-expo:
     devDependencies:
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../@expo/config
       '@expo/json-file':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../@expo/json-file
       '@expo/package-manager':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/package-manager@*
         version: link:../@expo/package-manager
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -3632,7 +3638,7 @@ importers:
         specifier: ^4.3.4
         version: 4.4.3
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       getenv:
         specifier: ^2.0.0
@@ -3665,7 +3671,7 @@ importers:
   packages/create-expo-module:
     devDependencies:
       '@expo/json-file':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../@expo/json-file
       '@expo/rudder-sdk-node':
         specifier: ^1.1.1
@@ -3716,7 +3722,7 @@ importers:
         specifier: ^3.1.10
         version: 3.1.10
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       getenv:
         specifier: ^2.0.0
@@ -3747,7 +3753,7 @@ importers:
         specifier: ^22.0.3
         version: 22.0.5
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/eslint-config-expo:
@@ -3762,7 +3768,7 @@ importers:
         specifier: ^3.6.3
         version: 3.10.1(eslint-plugin-import@2.32.0)(eslint@9.39.4(jiti@1.21.7))
       eslint-plugin-expo:
-        specifier: workspace:^1.1.0
+        specifier: workspace:@expo-rnoh/eslint-plugin-expo@*
         version: link:../eslint-plugin-expo
       eslint-plugin-import:
         specifier: ^2.30.0
@@ -3870,7 +3876,7 @@ importers:
         specifier: ^8.59.0
         version: 8.59.1(eslint@9.39.4(jiti@1.21.7))(typescript@6.0.3)
       eslint-config-universe:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/eslint-config-universe@*
         version: link:../eslint-config-universe
       eslint-plugin-eslint-plugin:
         specifier: ^6.2.0
@@ -3891,25 +3897,25 @@ importers:
         specifier: workspace:@expo-rnoh/cli@*
         version: link:../@expo/cli
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../@expo/config
       '@expo/config-plugins':
-        specifier: workspace:~57.0.13
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../@expo/config-plugins
       '@expo/devtools':
-        specifier: workspace:~57.0.1
+        specifier: workspace:@expo-rnoh/devtools@*
         version: link:../@expo/devtools
       '@expo/dom-webview':
-        specifier: workspace:@expo-rnoh/expo-dom-webview@*
+        specifier: workspace:@expo-rnoh/dom-webview@*
         version: link:../@expo/dom-webview
       '@expo/fingerprint':
-        specifier: workspace:^0.20.17
+        specifier: workspace:@expo-rnoh/fingerprint@*
         version: link:../@expo/fingerprint
       '@expo/local-build-cache-provider':
-        specifier: workspace:^57.0.10
+        specifier: workspace:@expo-rnoh/local-build-cache-provider@*
         version: link:../@expo/local-build-cache-provider
       '@expo/log-box':
-        specifier: workspace:@expo-rnoh/expo-log-box@*
+        specifier: workspace:@expo-rnoh/log-box@*
         version: link:../@expo/log-box
       '@expo/metro':
         specifier: ~56.0.2
@@ -3961,7 +3967,7 @@ importers:
         version: 0.1.2
     devDependencies:
       '@expo/metro-runtime':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/metro-runtime@*
         version: link:../@expo/metro-runtime
       '@types/node':
         specifier: ^22.14.0
@@ -4004,7 +4010,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-app-integrity:
@@ -4020,7 +4026,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-app-metrics:
@@ -4045,7 +4051,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-apple-authentication:
@@ -4067,7 +4073,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-application:
@@ -4080,13 +4086,13 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-asset:
     dependencies:
       '@expo/image-utils':
-        specifier: workspace:^0.11.7
+        specifier: workspace:@expo-rnoh/image-utils@*
         version: link:../@expo/image-utils
       expo-constants:
         specifier: workspace:@expo-rnoh/expo-constants@*
@@ -4117,7 +4123,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-audio:
@@ -4145,7 +4151,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-asset@*
         version: link:../expo-asset
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-auth-session:
@@ -4185,7 +4191,7 @@ importers:
         specifier: ~19.2.0
         version: 19.2.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-background-fetch:
@@ -4204,7 +4210,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-background-task:
@@ -4223,7 +4229,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-battery:
@@ -4242,7 +4248,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-blob:
@@ -4254,7 +4260,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-blur:
@@ -4288,7 +4294,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-brightness:
@@ -4307,13 +4313,13 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-brownfield:
     dependencies:
       '@expo/env':
-        specifier: workspace:~2.4.4
+        specifier: workspace:@expo-rnoh/env@*
         version: link:../@expo/env
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -4328,7 +4334,7 @@ importers:
         specifier: ^5.2.0
         version: 5.2.2
       expo-build-properties:
-        specifier: workspace:~57.0.24
+        specifier: workspace:@expo-rnoh/expo-build-properties@*
         version: link:../expo-build-properties
       expo-manifests:
         specifier: workspace:@expo-rnoh/expo-manifests@*
@@ -4362,13 +4368,13 @@ importers:
         specifier: ~19.2.0
         version: 19.2.14
       create-expo:
-        specifier: workspace:create-expo-rnoh@*
+        specifier: workspace:create-expo-oh@*
         version: link:../create-expo
       expo:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       glob:
         specifier: ^14.0.3
@@ -4377,7 +4383,7 @@ importers:
   packages/expo-build-properties:
     dependencies:
       '@expo/schema-utils':
-        specifier: workspace:^57.0.3
+        specifier: workspace:@expo-rnoh/schema-utils@*
         version: link:../@expo/schema-utils
       resolve-from:
         specifier: ^5.0.0
@@ -4396,7 +4402,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-calendar:
@@ -4415,7 +4421,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-camera:
@@ -4449,7 +4455,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-cellular:
@@ -4465,7 +4471,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-checkbox:
@@ -4496,7 +4502,7 @@ importers:
         specifier: ~19.2.0
         version: 19.2.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-clipboard:
@@ -4518,7 +4524,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-codemod:
@@ -4540,13 +4546,13 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-constants:
     dependencies:
       '@expo/env':
-        specifier: workspace:~2.4.4
+        specifier: workspace:@expo-rnoh/env@*
         version: link:../@expo/env
       expo-modules-core:
         specifier: workspace:@expo-rnoh/expo-modules-core@*
@@ -4565,7 +4571,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-manifests@*
         version: link:../expo-manifests
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       expo-updates:
         specifier: workspace:@expo-rnoh/expo-updates@*
@@ -4593,7 +4599,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-crypto:
@@ -4606,7 +4612,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-dev-client:
@@ -4637,16 +4643,16 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       expo-test-runner:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-test-runner@*
         version: link:../expo-test-runner
 
   packages/expo-dev-launcher:
     dependencies:
       '@expo/schema-utils':
-        specifier: workspace:^57.0.3
+        specifier: workspace:@expo-rnoh/schema-utils@*
         version: link:../@expo/schema-utils
       expo-dev-menu:
         specifier: workspace:@expo-rnoh/expo-dev-menu@*
@@ -4696,7 +4702,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       react:
         specifier: 19.2.3
@@ -4731,25 +4737,25 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-doctor:
     devDependencies:
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../@expo/config
       '@expo/env':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/env@*
         version: link:../@expo/env
       '@expo/json-file':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../@expo/json-file
       '@expo/metro':
         specifier: ~56.0.2
         version: 56.0.2
       '@expo/schemer':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/schemer@*
         version: link:../@expo/schemer
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -4776,7 +4782,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       expo-modules-autolinking:
         specifier: workspace:@expo-rnoh/expo-modules-autolinking@*
@@ -4819,7 +4825,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-eas-client:
@@ -4829,7 +4835,7 @@ importers:
         version: link:../expo-modules-core
     devDependencies:
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-env-info:
@@ -4845,7 +4851,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-file-system:
@@ -4864,7 +4870,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       jest-expo:
         specifier: workspace:@expo-rnoh/jest-expo@*
@@ -4901,7 +4907,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-gl:
@@ -4950,7 +4956,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       react-test-renderer:
         specifier: 19.2.0
@@ -4987,7 +4993,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-haptics:
@@ -5000,7 +5006,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-image:
@@ -5037,7 +5043,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-app-metrics@*
         version: link:../expo-app-metrics
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       expo-observe:
         specifier: workspace:@expo-rnoh/expo-observe@*
@@ -5066,7 +5072,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-image-picker:
@@ -5091,7 +5097,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-insights:
@@ -5107,7 +5113,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-intent-launcher:
@@ -5120,7 +5126,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-json-utils: {}
@@ -5144,7 +5150,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-linear-gradient:
@@ -5178,7 +5184,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-linking:
@@ -5206,7 +5212,7 @@ importers:
         specifier: ~19.2.0
         version: 19.2.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-live-photo:
@@ -5228,7 +5234,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-local-authentication:
@@ -5250,7 +5256,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-localization:
@@ -5281,7 +5287,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       i18n-js:
         specifier: ^3.9.2
@@ -5290,7 +5296,7 @@ importers:
   packages/expo-location:
     dependencies:
       '@expo/image-utils':
-        specifier: workspace:^0.11.7
+        specifier: workspace:@expo-rnoh/image-utils@*
         version: link:../@expo/image-utils
       expo-modules-core:
         specifier: workspace:@expo-rnoh/expo-modules-core@*
@@ -5306,7 +5312,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-mail-composer:
@@ -5322,7 +5328,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-manifests:
@@ -5335,7 +5341,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-maps:
@@ -5360,7 +5366,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-media-library:
@@ -5379,7 +5385,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-mesh-gradient:
@@ -5401,7 +5407,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-module-scripts:
@@ -5437,7 +5443,7 @@ importers:
         specifier: ^12.1.0
         version: 12.1.0
       eslint-config-universe:
-        specifier: workspace:^16.0.0
+        specifier: workspace:@expo-rnoh/eslint-config-universe@*
         version: link:../eslint-config-universe
       glob:
         specifier: ^14.0.3
@@ -5474,7 +5480,7 @@ importers:
   packages/expo-modules-autolinking:
     dependencies:
       '@expo/require-utils':
-        specifier: workspace:^57.0.7
+        specifier: workspace:@expo-rnoh/require-utils@*
         version: link:../@expo/require-utils
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -5487,7 +5493,7 @@ importers:
         version: 7.2.0
     devDependencies:
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       memfs:
         specifier: ^3.2.0
@@ -5524,7 +5530,7 @@ importers:
         specifier: ~19.2.0
         version: 19.2.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-modules-jsi:
@@ -5539,7 +5545,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-type-information:
-        specifier: workspace:^0.1.6
+        specifier: workspace:@expo-rnoh/expo-type-information@*
         version: link:../expo-type-information
       glob:
         specifier: ^14.0.3
@@ -5586,7 +5592,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-network:
@@ -5605,7 +5611,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-network-addons:
@@ -5618,13 +5624,13 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-notifications:
     dependencies:
       '@expo/image-utils':
-        specifier: workspace:^0.11.7
+        specifier: workspace:@expo-rnoh/image-utils@*
         version: link:../@expo/image-utils
       abort-controller:
         specifier: ^3.0.0
@@ -5661,7 +5667,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       memfs:
         specifier: ^3.2.0
@@ -5698,7 +5704,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       expo-router:
         specifier: workspace:@expo-rnoh/expo-router@*
@@ -5717,7 +5723,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-processing:
@@ -5736,16 +5742,16 @@ importers:
   packages/expo-router:
     dependencies:
       '@expo/log-box':
-        specifier: workspace:@expo-rnoh/expo-log-box@*
+        specifier: workspace:@expo-rnoh/log-box@*
         version: link:../@expo/log-box
       '@expo/metro-runtime':
-        specifier: workspace:^57.0.19
+        specifier: workspace:@expo-rnoh/metro-runtime@*
         version: link:../@expo/metro-runtime
       '@expo/schema-utils':
-        specifier: workspace:^57.0.3
+        specifier: workspace:@expo-rnoh/schema-utils@*
         version: link:../@expo/schema-utils
       '@expo/ui':
-        specifier: workspace:@expo-rnoh/expo-ui@*
+        specifier: workspace:@expo-rnoh/ui@*
         version: link:../expo-ui
       '@radix-ui/react-slot':
         specifier: ^1.2.0
@@ -5781,7 +5787,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-modules-core@*
         version: link:../expo-modules-core
       expo-server:
-        specifier: workspace:^57.0.3
+        specifier: workspace:@expo-rnoh/expo-server@*
         version: link:../expo-server
       expo-symbols:
         specifier: workspace:@expo-rnoh/expo-symbols@*
@@ -5924,7 +5930,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-screen-orientation:
@@ -5943,7 +5949,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-secure-store:
@@ -5959,7 +5965,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-sensors:
@@ -5984,7 +5990,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-server:
@@ -5996,7 +6002,7 @@ importers:
         specifier: ~19.2.0
         version: 19.2.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       npm-run-all2:
         specifier: ^8.0.4
@@ -6008,10 +6014,10 @@ importers:
   packages/expo-sharing:
     dependencies:
       '@expo/config-plugins':
-        specifier: workspace:^57.0.13
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../@expo/config-plugins
       '@expo/config-types':
-        specifier: workspace:@expo-rnoh/expo__config-types@*
+        specifier: workspace:@expo-rnoh/config-types@*
         version: link:../@expo/config-types
       '@expo/plist':
         specifier: workspace:^0.8.2
@@ -6036,7 +6042,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-sms:
@@ -6049,7 +6055,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-speech:
@@ -6062,16 +6068,16 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-splash-screen:
     dependencies:
       '@expo/config-plugins':
-        specifier: workspace:~57.0.13
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../@expo/config-plugins
       '@expo/image-utils':
-        specifier: workspace:^0.11.7
+        specifier: workspace:@expo-rnoh/image-utils@*
         version: link:../@expo/image-utils
       expo-modules-core:
         specifier: workspace:@expo-rnoh/expo-modules-core@*
@@ -6093,7 +6099,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       memfs:
         specifier: ^3.2.0
@@ -6133,7 +6139,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       react-error-boundary:
         specifier: ^4.0.11
@@ -6145,7 +6151,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-crypto@*
         version: link:../expo-crypto
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-status-bar:
@@ -6179,7 +6185,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-store-review:
@@ -6198,7 +6204,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-constants@*
         version: link:../expo-constants
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-structured-headers: {}
@@ -6231,7 +6237,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-font@*
         version: link:../expo-font
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-system-ui:
@@ -6259,7 +6265,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-task-manager:
@@ -6281,7 +6287,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-test-runner:
@@ -6315,10 +6321,10 @@ importers:
         specifier: ^2.5.12
         version: 2.6.13
       eslint-config-universe:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/eslint-config-universe@*
         version: link:../eslint-config-universe
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-tracking-transparency:
@@ -6337,7 +6343,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-type-information:
@@ -6368,7 +6374,7 @@ importers:
         specifier: ^22.14.0
         version: 22.19.15
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       jest:
         specifier: ^29.3.1
@@ -6417,7 +6423,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       react-native-reanimated:
         specifier: 4.5.1
@@ -6523,7 +6529,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo-dev-client@*
         version: link:../expo-dev-client
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       express:
         specifier: ^5.1.0
@@ -6575,7 +6581,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-video-thumbnails:
@@ -6594,7 +6600,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-web-browser:
@@ -6613,7 +6619,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/expo-widgets:
@@ -6622,7 +6628,7 @@ importers:
         specifier: workspace:^0.8.2
         version: link:../@expo/plist
       '@expo/ui':
-        specifier: workspace:@expo-rnoh/expo-ui@*
+        specifier: workspace:@expo-rnoh/ui@*
         version: link:../expo-ui
       expo-modules-core:
         specifier: workspace:@expo-rnoh/expo-modules-core@*
@@ -6644,7 +6650,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       react-native:
         specifier: 0.86.3
@@ -6681,19 +6687,19 @@ importers:
         specifier: ~19.2.2
         version: 19.2.14
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/install-expo-modules:
     devDependencies:
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../@expo/config
       '@expo/config-plugins':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../@expo/config-plugins
       '@expo/package-manager':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/package-manager@*
         version: link:../@expo/package-manager
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -6711,7 +6717,7 @@ importers:
         specifier: ^12.1.0
         version: 12.1.0
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       glob:
         specifier: ^14.0.3
@@ -6796,13 +6802,13 @@ importers:
         specifier: 1.0.0-alpha.24
         version: 1.0.0-alpha.24
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../@expo/config
       '@expo/config-plugins':
-        specifier: workspace:~57.0.13
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../@expo/config-plugins
       '@expo/env':
-        specifier: workspace:~2.4.4
+        specifier: workspace:@expo-rnoh/env@*
         version: link:../@expo/env
       '@expo/spawn-async':
         specifier: ^1.8.0
@@ -6839,7 +6845,7 @@ importers:
         specifier: workspace:@expo-rnoh/expo@*
         version: link:../expo
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       memfs:
         specifier: ^3.2.0
@@ -6848,7 +6854,7 @@ importers:
   packages/pod-install:
     devDependencies:
       '@expo/package-manager':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/package-manager@*
         version: link:../@expo/package-manager
       chalk:
         specifier: ^4.0.0
@@ -6857,7 +6863,7 @@ importers:
         specifier: ^12.1.0
         version: 12.1.0
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       terminal-link:
         specifier: ^2.1.1
@@ -6869,10 +6875,10 @@ importers:
   packages/submit-expo-feedback:
     devDependencies:
       '@expo/config':
-        specifier: workspace:@expo-rnoh/expo__config@*
+        specifier: workspace:@expo-rnoh/config@*
         version: link:../@expo/config
       '@expo/package-manager':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/package-manager@*
         version: link:../@expo/package-manager
       '@types/jest':
         specifier: ^29.2.1
@@ -6896,7 +6902,7 @@ importers:
         specifier: ^3.3.0
         version: 3.9.0
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       prompts:
         specifier: ^2.3.2
@@ -6908,7 +6914,7 @@ importers:
   packages/unimodules-app-loader:
     devDependencies:
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
 
   packages/uri-scheme:
@@ -6917,7 +6923,7 @@ importers:
         specifier: 7.29.2
         version: 7.29.2
       '@expo/config-plugins':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/config-plugins@*
         version: link:../@expo/config-plugins
       '@expo/plist':
         specifier: workspace:*
@@ -6938,7 +6944,7 @@ importers:
         specifier: ^12.1.0
         version: 12.1.0
       expo-module-scripts:
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/expo-module-scripts@*
         version: link:../expo-module-scripts
       glob:
         specifier: ^14.0.3
@@ -6959,7 +6965,7 @@ importers:
         specifier: 2.21.1
         version: 2.21.1
       '@expo/json-file':
-        specifier: workspace:*
+        specifier: workspace:@expo-rnoh/json-file@*
         version: link:../packages/@expo/json-file
       '@expo/multipart-body-parser':
         specifier: ^1.1.0
@@ -7122,7 +7128,7 @@ importers:
         specifier: ^9.39.4
         version: 9.39.4(jiti@1.21.7)
       eslint-config-universe:
-        specifier: workspace:^16.0.0
+        specifier: workspace:@expo-rnoh/eslint-config-universe@*
         version: link:../packages/eslint-config-universe
       eslint-plugin-lodash:
         specifier: ^7.4.0
@@ -23441,11 +23447,11 @@ snapshots:
   '@types/babel__template@7.4.4':
     dependencies:
       '@babel/parser': 7.29.2
-      '@babel/types': 7.29.18
+      '@babel/types': 7.29.0
 
   '@types/babel__traverse@7.28.0':
     dependencies:
-      '@babel/types': 7.29.18
+      '@babel/types': 7.29.0
 
   '@types/better-sqlite3@7.6.13':
     dependencies:

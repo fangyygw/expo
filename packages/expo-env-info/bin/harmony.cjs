@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+function inspect(project = process.cwd()) {
+  const root = path.resolve(project);
+  const sdk =
+    process.env.DEVECO_SDK_HOME ||
+    process.env.HOS_SDK_HOME ||
+    '/Applications/DevEco-Studio.app/Contents/sdk';
+  const tools = {};
+  for (const [name, flag] of [
+    ['hdc', '-v'],
+    ['hvigorw', '--version'],
+    ['ohpm', '--version'],
+    ['java', '-version'],
+  ]) {
+    const p = spawnSync(name, [flag], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 15000,
+      env: { ...process.env, DEVECO_SDK_HOME: sdk },
+    });
+    tools[name] =
+      p.status === 0
+        ? (p.stdout || p.stderr)
+            .replace(/\x1b\[[0-9;]*m/g, '')
+            .trim()
+            .split('\n')[0]
+        : null;
+  }
+  const packages = {};
+  for (const name of [
+    'react-native',
+    '@react-native-oh/react-native-harmony',
+    'expo',
+    'expo-modules-core',
+  ]) {
+    try {
+      const pkg = require(require.resolve(name + '/package.json', { paths: [root] }));
+      packages[name] = { name: pkg.name, version: pkg.version };
+    } catch {
+      packages[name] = null;
+    }
+  }
+  return {
+    host: process.platform,
+    arch: process.arch,
+    node: process.version,
+    sdk: fs.existsSync(sdk) ? sdk : null,
+    tools,
+    packages,
+  };
+}
+module.exports = { inspect };
+if (require.main === module) {
+  const args = process.argv.slice(2).filter((a) => a !== '--harmony');
+  if (args.includes('--help')) console.log('expo-env-info --harmony [project]');
+  else console.log(JSON.stringify(inspect(args[0]), null, 2));
+}

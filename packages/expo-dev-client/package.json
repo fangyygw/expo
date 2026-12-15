@@ -44,8 +44,8 @@
   "devDependencies": {
     "@types/node": "^22.14.0",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*",
-    "expo-test-runner": "workspace:*"
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
+    "expo-test-runner": "workspace:@expo-rnoh/expo-test-runner@*"
   },
   "peerDependencies": {
     "expo": "*"

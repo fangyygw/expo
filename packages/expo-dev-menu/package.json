@@ -46,7 +46,7 @@
     "@types/node": "^22.14.0",
     "babel-preset-expo": "workspace:@expo-rnoh/babel-preset-expo@*",
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "react": "19.2.3",
     "react-native": "0.86.3"
   },

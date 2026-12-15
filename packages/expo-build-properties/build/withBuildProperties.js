@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.withBuildProperties = void 0;
+const config_plugins_1 = require("expo/config-plugins");
 const android_1 = require("./android");
 const ios_1 = require("./ios");
 const iosSceneSupport_1 = require("./iosSceneSupport");
@@ -13,6 +14,22 @@ const pluginConfig_1 = require("./pluginConfig");
 const withBuildProperties = (config, props) => {
     const projectRoot = config._internal?.projectRoot;
     const pluginConfig = (0, pluginConfig_1.validateConfig)(props || {}, projectRoot);
+    if (pluginConfig.harmony) {
+        const { compatibleSdkVersion, targetSdkVersion } = pluginConfig.harmony;
+        config = (0, config_plugins_1.withHarmonyBuildProfile)(config, (mod) => {
+            for (const product of mod.modResults.app.products) {
+                if (compatibleSdkVersion)
+                    product.compatibleSdkVersion = compatibleSdkVersion;
+                if (targetSdkVersion)
+                    product.targetSdkVersion = targetSdkVersion;
+                const api = (version) => Number(version?.match(/\((\d+)\)$/)?.[1]);
+                if (api(product.compatibleSdkVersion) > api(product.targetSdkVersion)) {
+                    throw new Error('HarmonyOS compatibleSdkVersion exceeds targetSdkVersion');
+                }
+            }
+            return mod;
+        });
+    }
     config = (0, android_1.withAndroidBuildProperties)(config, pluginConfig);
     config = (0, android_1.withAndroidProguardRules)(config, pluginConfig);
     config = (0, android_1.withAndroidCleartextTraffic)(config, pluginConfig);

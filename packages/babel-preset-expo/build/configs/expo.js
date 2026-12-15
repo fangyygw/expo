@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+const node_module_1 = require("node:module");
 const client_module_proxy_plugin_1 = require("../plugins/client-module-proxy-plugin");
 const environment_restricted_imports_1 = require("../plugins/environment-restricted-imports");
 const expo_inline_manifest_plugin_1 = require("../plugins/expo-inline-manifest-plugin");
@@ -97,7 +98,12 @@ module.exports = function (api, options) {
     plugins.push(...(0, lazy_decorators_plugin_1.lazyDecoratorsPlugins)(options.lazyDecorators));
     // Automatically add worklets or reanimated plugin when package is installed.
     if (options.worklets !== false && options.reanimated !== false) {
-        const workletsPluginPath = (0, resolveModule_1.resolveModule)(api, 'react-native-worklets/plugin');
+        // RNOH pins its own Worklets runtime. Compile worklets with its matching plugin.
+        const adapter = options.platform === 'harmony' &&
+            (0, resolveModule_1.resolveModule)(api, '@react-native-ohos/react-native-worklets/package.json');
+        const workletsPluginPath = adapter
+            ? (0, node_module_1.createRequire)(adapter).resolve('react-native-worklets/plugin')
+            : (0, resolveModule_1.resolveModule)(api, 'react-native-worklets/plugin');
         if (workletsPluginPath) {
             plugins.push([require(workletsPluginPath)]);
         }

@@ -11,10 +11,10 @@
   },
   "dependencies": {
     "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-apple-authentication": "workspace:*",
+    "expo-apple-authentication": "workspace:@expo-rnoh/expo-apple-authentication@*",
     "expo-blur": "workspace:@expo-rnoh/expo-blur@*",
     "expo-brownfield": "workspace:@expo-rnoh/expo-brownfield@*",
-    "expo-build-properties": "workspace:*",
+    "expo-build-properties": "workspace:@expo-rnoh/expo-build-properties@*",
     "expo-camera": "workspace:@expo-rnoh/expo-camera@*",
     "expo-dev-client": "workspace:@expo-rnoh/expo-dev-client@*",
     "expo-image": "workspace:@expo-rnoh/expo-image@*",

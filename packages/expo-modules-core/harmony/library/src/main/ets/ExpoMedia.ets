@@ -1,4 +1,5 @@
 import { media } from '@kit.MediaKit';
+import { PlaybackSession, PlaybackInfo, Controls } from './PlaybackSession';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { ExpoModuleContext, ExpoModule, ExpoError, rawAssetPath } from './ExpoModule';
 
@@ -17,7 +18,23 @@ export interface MediaCache {
   detach(id: number): void;
 }
 
+class MediaTrack {
+  public id: string;
+  public language: string;
+  public label: string;
+  public name?: string;
+  public selected: boolean;
+  constructor(index: number, description: media.MediaDescription, selected: boolean) {
+    this.id = String(index);
+    this.language = String(description['language'] ?? 'und');
+    this.name = description['track_name'] as string | undefined;
+    this.label = this.name || this.language;
+    this.selected = selected;
+  }
+}
+
 export interface PlaybackObserver {
+  onSubtitle?: (text: string) => void;
   onPlayback: (state: string, width: number, height: number, time: number, duration: number) => void;
 }
 
@@ -31,6 +48,8 @@ class PlayerEvent {
   public buffered: number = -1;
   public buffering: boolean = false;
   public live: boolean = false;
+  public audioTracks?: MediaTrack[];
+  public subtitleTracks?: MediaTrack[];
 
   constructor(state: string, player: media.AVPlayer, error?: string) {
     this.state = state;
@@ -65,11 +84,20 @@ export class ExpoPlayer {
   private buffered: number = -1;
   private buffering: boolean = false;
   private disposed: boolean = false;
+  private tracksRevision: number = 0;
+  private audioTracks: MediaTrack[] = [];
+  private subtitleTracks: MediaTrack[] = [];
+  private cue?: media.SubtitleInfo;
+  private caption: string = '';
+  public session: PlaybackSession;
 
   constructor(context: ExpoModuleContext, video: boolean, cache?: MediaCache) {
     this.cache = cache;
     this.context = context;
     this.video = video;
+    this.session = new PlaybackSession(context, video, (action: string, value: number) => {
+      this.command(action, value);
+    });
   }
 
   public subscribe(observer: PlaybackObserver): void {
@@ -101,9 +129,23 @@ export class ExpoPlayer {
   private notify(state: string, error?: string): void {
     if (this.player) {
       const event = new PlayerEvent(state, this.player, error);
+      this.session.update(this.player.state === 'playing',event.position,event.duration);
       event.buffered = this.buffered;
       event.buffering = this.buffering;
       event.live = this.ready && this.player.duration < 0;
+      if (state === 'prepared' || state === 'tracks') {
+        event.audioTracks = this.audioTracks;
+        event.subtitleTracks = this.subtitleTracks;
+      }
+      if (state === 'seek' || state === 'completed' || state === 'error') this.cue = undefined;
+      const cue = this.cue;
+      const start = cue?.startTime ?? 0;
+      const now = this.player.currentTime;
+      const text = cue && now >= start && now < start + (cue.duration ?? 0) ? (cue.text ?? '') : '';
+      if (text !== this.caption) {
+        this.caption = text;
+        this.observers.forEach((observer: PlaybackObserver) => observer.onSubtitle?.(text));
+      }
       this.context.emit('expo:player:' + this.id, event);
       this.observers.forEach((observer: PlaybackObserver) => {
         observer.onPlayback(state, event.width, event.height, event.position, event.duration);
@@ -124,6 +166,65 @@ export class ExpoPlayer {
         this.preparing = false;
         this.failed(err);
       }
+    });
+  }
+
+  private async readTracks(player: media.AVPlayer): Promise<void> {
+    const revision = ++this.tracksRevision;
+    const info = await player.getTrackDescription();
+    const selected = await player.getSelectedTracks();
+    if (this.player !== player || revision !== this.tracksRevision) return;
+    const audio: MediaTrack[] = [];
+    const subtitles: MediaTrack[] = [];
+    for (const desc of info) {
+      const index = Number(desc['track_index']);
+      if (!Number.isInteger(index) || index < 0) continue;
+      const kind = Number(desc['track_type']);
+      const track = new MediaTrack(index, desc, selected.includes(index));
+      if (kind === media.MediaType.MEDIA_TYPE_AUD) audio.push(track);
+      if (kind === media.MediaType.MEDIA_TYPE_SUBTITLE) subtitles.push(track);
+    }
+    this.audioTracks = audio;
+    this.subtitleTracks = subtitles;
+    if (this.ready) this.notify('tracks');
+  }
+
+  private async prepared(player: media.AVPlayer): Promise<void> {
+    if (this.video) {
+      try {
+        await this.readTracks(player);
+      } catch (error) {
+        // Some live streams expose track descriptions only after the first frame.
+        console.warn('Video track metadata: ' + (error as Error).message);
+      }
+    }
+    if (this.player !== player || this.disposed) return;
+    this.preparing = false;
+    this.ready = true;
+    this.configure(player);
+    this.notify('prepared');
+    if (this.startTime > 0) player.seek(this.startTime, media.SeekMode.SEEK_CLOSEST);
+    if (this.playing) player.play().catch((err: Error) => {
+      if (player === this.player) this.failed(err);
+    });
+  }
+
+  private selectTrack(subtitle: boolean, index: number): void {
+    const player = this.player;
+    if (!player || !this.ready) throw new ExpoError('ERR_VIDEO_TRACK', 'No prepared player');
+    const tracks = subtitle ? this.subtitleTracks : this.audioTracks;
+    const current = tracks.find((item: MediaTrack) => item.selected);
+    if (index === -1 && !current) return;
+    if (index !== -1 && !tracks.some((item: MediaTrack) => item.id === String(index))) {
+      throw new ExpoError('ERR_VIDEO_TRACK', 'Track does not belong to this source');
+    }
+    if (current?.id === String(index)) return;
+    if (subtitle) this.cue = undefined;
+    const change = index === -1 ? player.deselectTrack(Number(current!.id)) : player.selectTrack(index);
+    change.then(async () => {
+      if (this.player === player) await this.readTracks(player);
+    }).catch((error: Error) => {
+      if (this.player === player) this.notify('trackError', error.message);
     });
   }
 
@@ -162,15 +263,27 @@ export class ExpoPlayer {
       if (player !== this.player) return;
       if (state === 'initialized') this.prepare(player);
       if (state === 'prepared') {
-        this.preparing = false;
-        this.ready = true;
-        this.configure(player);
-        if (this.startTime > 0) player.seek(this.startTime, media.SeekMode.SEEK_CLOSEST);
-        if (this.playing) player.play().catch((err: Error) => this.failed(err));
+        this.prepared(player).catch((error: Error) => {
+          if (this.player === player) this.failed(error);
+        });
+        return;
       }
       if (state === 'completed' && !this.loop) this.playing = false;
       this.notify(state);
     });
+    if (this.video) {
+      const refresh = (): void => {
+        if (player !== this.player || !this.ready) return;
+        this.readTracks(player).catch((error: Error) => console.warn(error.message));
+      };
+      player.on('trackChange', refresh);
+      player.on('trackInfoUpdate', refresh);
+      player.on('subtitleUpdate', (cue: media.SubtitleInfo) => {
+        if (player !== this.player) return;
+        this.cue = cue;
+        this.notify('subtitle');
+      });
+    }
     player.on('seekDone', () => {
       if (player === this.player) this.notify('seek');
     });
@@ -214,6 +327,10 @@ export class ExpoPlayer {
   public command(action: string, value: number): null {
     const player = this.player;
     switch (action) {
+      case 'audioTrack':
+      case 'subtitleTrack':
+        this.selectTrack(action === 'subtitleTrack', value);
+        break;
       case 'play':
         this.playing = true;
         if (player && this.ready && player.state !== 'playing') {
@@ -249,6 +366,7 @@ export class ExpoPlayer {
 
   public release(): void {
     this.disposed = true;
+    this.session.close();
     this.cache?.unregister(this.id);
     this.observers.forEach((observer: PlaybackObserver) => observer.onPlayback('released', 0, 0, 0, 0));
     this.observers.clear();
@@ -256,9 +374,15 @@ export class ExpoPlayer {
   }
 
   private async cleanup(): Promise<void> {
+    this.session.update(false, 0, 0);
     const player = this.player;
     const file = this.file;
     const raw = this.raw;
+    this.audioTracks = [];
+    this.subtitleTracks = [];
+    this.cue = undefined;
+    this.caption = '';
+    this.observers.forEach((observer: PlaybackObserver) => observer.onSubtitle?.(''));
     this.player = undefined;
     this.file = undefined;
     this.raw = '';
@@ -276,6 +400,12 @@ export class ExpoPlayer {
 }
 
 export function bindPlayer(module: ExpoModule, context: ExpoModuleContext, video: boolean, cache?: MediaCache): void {
+  module.methods.set('setPlaybackSession', async (args: Object[]): Promise<null> => {
+    const player = context.resources.get(args[0] as number, 'player') as ExpoPlayer;
+    await player.session.configure(player.id, args[1] as boolean, args[2] as boolean,
+      args[3] as PlaybackInfo, args[4] as Controls);
+    return null;
+  });
   module.syncMethods.set('createPlayer', () => {
     const player = new ExpoPlayer(context, video, cache);
     player.id = context.resources.retain('player', player, () => player.release());

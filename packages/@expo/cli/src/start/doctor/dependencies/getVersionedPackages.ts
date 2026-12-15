@@ -2,6 +2,7 @@ import type { PackageJSONConfig } from '@expo/config';
 import npmPackageArg from 'npm-package-arg';
 
 import { getVersionedNativeModulesAsync } from './bundledNativeModules';
+import { getHarmonyScope, getInstallSpec, parseHarmonyAlias } from './harmonyVersions';
 import { hasExpoCanaryAsync } from './resolvePackages';
 import type { SDKVersion } from '../../../api/getVersions';
 import { getVersionsAsync } from '../../../api/getVersions';
@@ -50,6 +51,29 @@ export async function getCombinedKnownVersionsAsync({
   sdkVersion?: string;
   skipCache?: boolean;
 }) {
+  const scope = getHarmonyScope(projectRoot);
+  if (scope) {
+    const versions = await getVersionedNativeModulesAsync(
+      projectRoot,
+      sdkVersion ?? 'UNVERSIONED',
+      {
+        skipRemoteVersions: true,
+      }
+    );
+    if (parseHarmonyAlias(versions.expo)?.target !== scope + '/expo') {
+      throw new CommandError(
+        'INVALID_HARMONY_SDK',
+        'Missing HarmonyOS SDK pins in expo/bundledNativeModules.json. Rebuild or reinstall the HarmonyOS SDK.'
+      );
+    }
+    // Also recognize an explicit scoped dependency without changing its import key.
+    const known = { ...versions };
+    for (const version of Object.values(versions)) {
+      const alias = parseHarmonyAlias(version);
+      if (alias) known[alias.target] = version;
+    }
+    return known;
+  }
   const skipRemoteVersions = await hasExpoCanaryAsync(projectRoot);
   if (skipRemoteVersions) {
     Log.warn('Dependency validation might be unreliable when using canary SDK versions');
@@ -141,6 +165,7 @@ export async function getVersionedPackagesAsync(
     skipCache: true,
   });
 
+  const scope = getHarmonyScope(projectRoot);
   let nativeModulesCount = 0;
   let othersCount = 0;
   const excludedNativeModules: ExcludedNativeModules[] = [];
@@ -161,10 +186,13 @@ export async function getVersionedPackagesAsync(
           isExcludedFromValidation,
           specifiedVersion: hasSpecifiedExactVersion ? rawSpec : '',
         });
+        if (scope && parseHarmonyAlias(versionsForSdk[name]) && hasSpecifiedExactVersion) {
+          return name + '@' + getInstallSpec(pkg, name, versionsForSdk[name], rawSpec);
+        }
         return raw;
       }
       nativeModulesCount++;
-      return `${name}@${versionsForSdk[name]}`;
+      return name + '@' + getInstallSpec(pkg, name, versionsForSdk[name]);
     } else {
       // Other packages are passed through unmodified.
       othersCount++;

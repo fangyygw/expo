@@ -1,0 +1,17 @@
+oh_modules/
+.deps/
+.hvigor/
+.idea/
+.cxx/
+local.properties
+**/build/
+!/library.har
+oh-package-lock.json5
+library/BuildProfile.ets
+library.har.*.tmp
+signing/
+*.p12
+*.p7b
+*.jks
+*.keystore
+*.hap

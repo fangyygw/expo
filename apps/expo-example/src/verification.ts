@@ -1,3 +1,8 @@
+import { mountedChecks } from './validation/mountedChecks';
+import { platformChecks } from './validation/platformChecks';
+import { imageViewChecks } from './validation/imageViewChecks';
+import { imageChecks } from './validation/imageChecks';
+import { videoChecks } from './validation/videoChecks';
 import { inspectExports, type Inventory } from './validation/exports';
 import { scenarios, caseId } from './validation/scenarios';
 import { additionalChecks, checks, execute } from './validation/checks';
@@ -5,6 +10,29 @@ import { CaseConditionError, MODULES, SCANNED_CASE_KEYS } from './registry';
 
 // Explicit allowlist. Loading a component does not automatically execute its test.
 export const probes = [
+  ...imageChecks,
+  ...imageViewChecks,
+  ...videoChecks,
+  ...mountedChecks,
+  ...platformChecks,
+  {
+    key: 'expo-gl',
+    code: 'F-98-002',
+    item: {
+      name: '合成帧纹理上传',
+      expected: '纹理绑定还原、像素回读及资源释放',
+      run: () => require('./validation/glChecks').verifyTextureUpload(),
+    },
+  },
+  {
+    key: 'expo-gl',
+    code: 'F-03-002',
+    item: {
+      name: 'Worklet 上下文',
+      expected: 'UI 线程可回读开启共享的上下文，未开启时不可见',
+      run: () => require('./validation/glChecks').verifyWorkletContext(),
+    },
+  },
   {
     key: 'expo-gl',
     code: 'F-98-001',

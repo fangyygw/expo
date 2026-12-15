@@ -1,6 +1,6 @@
 {
-  "name": "@expo/json-file",
-  "version": "11.0.1",
+  "name": "@expo-rnoh/json-file",
+  "version": "11.0.1-oh.1",
   "description": "A module for reading, writing, and manipulating JSON files",
   "main": "build/JsonFile.js",
   "scripts": {
@@ -36,10 +36,13 @@
     "@types/babel__code-frame": "^7.27.0",
     "@types/json5": "^2.2.0",
     "@types/node": "^22.14.0",
-    "expo-module-scripts": "workspace:*",
+    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "memfs": "^3.2.0"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "alias": "@expo/json-file"
   }
 }

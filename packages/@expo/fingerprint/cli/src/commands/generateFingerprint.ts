@@ -32,10 +32,10 @@ export const generateFingerprintAsync: Command = async (argv) => {
 Generate fingerprint for a project
 
 {bold Usage}
-  {dim $} npx @expo/fingerprint fingerprint:generate
+  {dim $} npx @expo-rnoh/fingerprint fingerprint:generate
 
   Options
-  --platform <string[]>                Limit native files to those for specified platforms. Default is ['android', 'ios'].
+  --platform <string[]>                Select android, ios or harmony. Default is ['android', 'ios'].
   --concurrent-io-limit <number>       I/O concurrent limit. Default is the number of CPU cores.
   --hash-algorithm <string>            The algorithm to use for crypto.createHash(). Default is 'sha1'.
   --ignore-path <string[]>             Ignore files and directories from hashing. The supported pattern is the same as glob().
@@ -53,7 +53,7 @@ Generate fingerprint for a project
       throw new CommandError(`Invalid value for --platform`);
     }
 
-    if (!(platforms as any[]).every((elem) => ['ios', 'android'].includes(elem))) {
+    if (!(platforms as any[]).every((elem) => ['ios', 'android', 'harmony'].includes(elem))) {
       throw new CommandError(`Invalid value for --platform: ${platforms}`);
     }
   }

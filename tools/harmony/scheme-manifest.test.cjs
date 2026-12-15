@@ -11,7 +11,10 @@ const {
   removeScheme,
   expoSchemes,
 } = require('../../packages/uri-scheme/src/harmonyManifest.cjs');
-const { copyHostTemplates, prepareHostSkeleton } = require('./host-template.cjs');
+const {
+  copyHostTemplates,
+  prepareHostSkeleton,
+} = require('../../packages/@expo/cli/src/run/harmony/host-template.cjs');
 
 // The two fields are required together by HarmonyOS Deep Linking.
 const link = (...uris) => ({
@@ -170,7 +173,10 @@ test('both offline and packaged host generators register inbound schemes in modu
 });
 
 test('schemeStatus distinguishes absent, protected, web and plain registrations', () => {
-  const { schemeStatus, expoSchemes: fromHost } = require('./host-template.cjs');
+  const {
+    schemeStatus,
+    expoSchemes: fromHost,
+  } = require('../../packages/@expo/cli/src/run/harmony/host-template.cjs');
   assert.equal(fromHost, expoSchemes);
   const manifest = fixture(
     link({ scheme: 'open' }),
@@ -186,7 +192,7 @@ test('schemeStatus distinguishes absent, protected, web and plain registrations'
 
 test('regeneration replaces only unmodified generated rules and preserves custom ability settings', (t) => {
   const root = temporary(t);
-  const { schemeMarker } = require('./host-template.cjs');
+  const { schemeMarker } = require('../../packages/@expo/cli/src/run/harmony/host-template.cjs');
   const host = path.join(root, 'harmony');
   const file = path.join(host, 'entry/src/main/module.json5');
   const record = path.join(host, schemeMarker);
@@ -251,7 +257,7 @@ test('regeneration replaces only unmodified generated rules and preserves custom
 
 test('missing ownership state leaves manual custom links alone; linked or corrupt state aborts safely', (t) => {
   const root = temporary(t);
-  const { schemeMarker } = require('./host-template.cjs');
+  const { schemeMarker } = require('../../packages/@expo/cli/src/run/harmony/host-template.cjs');
   const host = path.join(root, 'harmony');
   const file = path.join(host, 'entry/src/main/module.json5');
   const record = path.join(host, schemeMarker);
@@ -271,7 +277,7 @@ test('missing ownership state leaves manual custom links alone; linked or corrup
 
 test('clean prebuild starts fresh and leaves the previous customized manifest in its backup', (t) => {
   const root = temporary(t);
-  const { prebuild } = require('./prebuild.cjs');
+  const { prebuild } = require('../../packages/@expo/cli/src/run/harmony/prebuild.cjs');
   const host = path.join(root, 'harmony');
   const relative = 'entry/src/main/module.json5';
   const exp = { name: 'Demo', harmony: { bundleName: 'dev.example.app' }, scheme: 'new' };
