@@ -1,0 +1,33 @@
+{
+  "name": "@expo-rnoh/expo-structured-headers",
+  "version": "57.0.1-oh.1",
+  "description": "HarmonyOS port of expo-structured-headers",
+  "main": "index.js",
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-structured-headers"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-structured-headers"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://github.com/expo/expo/tree/main/packages/expo-structured-headers",
+  "harmony": {
+    "alias": "expo-structured-headers"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-structured-headers",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-structured-headers --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-structured-headers"
+  }
+}

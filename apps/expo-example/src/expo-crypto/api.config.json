@@ -1,0 +1,290 @@
+{
+  "cases": [
+    {
+      "entry": "expo-crypto",
+      "key": "aesDecryptAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "{ (sealedData: AESSealedData, key: AESEncryptionKey, options: Base64DecryptOptions): Promise<string>; (sealedData: AESSealedData, key: AESEncryptionKey, options?: ArrayBufferDecryptOptions | unde",
+      "args": [
+        "sealedData",
+        "key",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "aesEncryptAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(plaintext: BinaryInput, key: AESEncryptionKey, options?: AESEncryptOptions | undefined) => Promise<AESSealedData>",
+      "args": [
+        "plaintext",
+        "key",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "digest",
+      "kind": "call",
+      "group": 20,
+      "sig": "(algorithm: CryptoDigestAlgorithm, data: BufferSource) => Promise<ArrayBuffer>",
+      "args": [
+        "algorithm",
+        "data"
+      ],
+      "min": 2,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "digestStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(algorithm: CryptoDigestAlgorithm, data: string, options?: CryptoDigestOptions | undefined) => Promise<string>",
+      "args": [
+        "algorithm",
+        "data",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "getRandomBytes",
+      "kind": "call",
+      "group": 20,
+      "sig": "(byteCount: number) => Uint8Array<ArrayBufferLike>",
+      "args": [
+        "byteCount"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "getRandomBytesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(byteCount: number) => Promise<Uint8Array<ArrayBufferLike>>",
+      "args": [
+        "byteCount"
+      ],
+      "min": 1,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "getRandomValues",
+      "kind": "call",
+      "group": 20,
+      "sig": "<T extends IntBasedTypedArray | UintBasedTypedArray>(typedArray: T) => T",
+      "args": [
+        "typedArray"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "randomUUID",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => string",
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESKeySize",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AESKeySize",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "CryptoDigestAlgorithm",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CryptoDigestAlgorithm",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "CryptoEncoding",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CryptoEncoding",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESEncryptionKey",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AESEncryptionKey",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AESSealedData",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESEncryptionKey.generate",
+      "kind": "static",
+      "group": 27,
+      "sig": "(size?: AESKeySize | undefined) => Promise<EncryptionKey>",
+      "args": [
+        "size"
+      ],
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESEncryptionKey.import",
+      "kind": "static",
+      "group": 27,
+      "sig": "{ (bytes: Uint8Array<ArrayBufferLike>): Promise<EncryptionKey>; (hexString: string, encoding: \"hex\" | \"base64\"): Promise<EncryptionKey>; }",
+      "args": [
+        "bytes"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData.fromCombined",
+      "kind": "static",
+      "group": 27,
+      "sig": "(combined: BinaryInput, config?: AESSealedDataConfig | undefined) => AESSealedData",
+      "args": [
+        "combined",
+        "config"
+      ],
+      "min": 1,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData.fromParts",
+      "kind": "static",
+      "group": 27,
+      "sig": "{ (iv: BinaryInput, ciphertext: BinaryInput, tag: BinaryInput): AESSealedData; (iv: BinaryInput, ciphertextWithTag: BinaryInput, tagLength?: number | undefined): AESSealedData; }",
+      "args": [
+        "iv",
+        "ciphertextWithTag",
+        "tagLength"
+      ],
+      "min": 2,
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESEncryptionKey#bytes",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Uint8Array<ArrayBufferLike>>",
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESEncryptionKey#encoded",
+      "kind": "method",
+      "group": 28,
+      "sig": "(encoding: \"hex\" | \"base64\") => Promise<string>",
+      "args": [
+        "encoding"
+      ],
+      "min": 1,
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData#ciphertext",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ (options: { includeTag?: boolean | undefined; encoding: \"base64\"; }): Promise<string>; (options?: { includeTag?: boolean | undefined; encoding?: \"bytes\" | undefined; } | undefined): Promise<Uin",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData#combined",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ (encoding?: \"bytes\" | undefined): Promise<Uint8Array<ArrayBufferLike>>; (encoding: \"base64\"): Promise<string>; (encoding?: \"base64\" | \"bytes\" | undefined): Promise<string | Uint8Array<ArrayBuff",
+      "args": [
+        "encoding"
+      ],
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData#iv",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ (encoding?: \"bytes\" | undefined): Promise<Uint8Array<ArrayBufferLike>>; (encoding: \"base64\"): Promise<string>; (encoding?: \"base64\" | \"bytes\" | undefined): Promise<string | Uint8Array<ArrayBuff",
+      "args": [
+        "encoding"
+      ],
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData#tag",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ (encoding?: \"bytes\" | undefined): Promise<Uint8Array<ArrayBufferLike>>; (encoding: \"base64\"): Promise<string>; (encoding?: \"base64\" | \"bytes\" | undefined): Promise<string | Uint8Array<ArrayBuff",
+      "args": [
+        "encoding"
+      ],
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESEncryptionKey#size",
+      "kind": "property",
+      "group": 29,
+      "sig": "AESKeySize",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData#combinedSize",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData#ivSize",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-crypto",
+      "key": "AESSealedData#tagSize",
+      "kind": "property",
+      "group": 29,
+      "sig": "GCMTagByteLength",
+      "id": "F-29-004"
+    }
+  ]
+}

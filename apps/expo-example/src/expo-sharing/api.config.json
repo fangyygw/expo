@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "entry": "expo-sharing",
+      "key": "clearSharedPayloads",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-sharing",
+      "key": "getResolvedSharedPayloadsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ResolvedSharePayload[]>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-sharing",
+      "key": "getSharedPayloads",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => SharePayload[]",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-sharing",
+      "key": "shareAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, options?: SharingOptions | undefined) => Promise<void>",
+      "args": [
+        "url",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-sharing",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-sharing",
+      "key": "useIncomingShare",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => UseIncomingShareResult",
+      "id": "F-23-001"
+    }
+  ]
+}

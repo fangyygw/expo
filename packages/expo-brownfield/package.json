@@ -1,0 +1,88 @@
+{
+  "name": "@expo-rnoh/expo-brownfield",
+  "version": "57.0.26-oh.1",
+  "description": "HarmonyOS port of expo-brownfield",
+  "main": "./build/index.js",
+  "types": "./build/index.d.ts",
+  "bin": "./bin/cli.js",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./package.json": "./package.json",
+    "./app.plugin.js": "./app.plugin.js",
+    "./plugin": "./plugin/build/index.js"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "build:shared": "expo-module build shared",
+    "build:plugin": "expo-module build plugin",
+    "build:cli": "expo-module build cli",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint && expo-module lint shared && expo-module lint plugin && expo-module lint cli",
+    "lint:fix": "expo-module lint --fix && expo-module lint shared --fix && expo-module lint plugin --fix && expo-module lint cli --fix",
+    "test": "expo-module test",
+    "test:e2e-cli": "expo-module test --config e2e/cli/jest.config.js",
+    "test:e2e-plugin": "expo-module test --config e2e/plugin/jest.config.js",
+    "prepack": "node scripts/resolve-symlinks.js resolve && node ../../tools/harmony/build-library.cjs --module expo-brownfield",
+    "postpack": "node scripts/resolve-symlinks.js restore",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-brownfield",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-brownfield --clean-only"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "brownfield",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-brownfield"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/unversioned/sdk/brownfield/",
+  "dependencies": {
+    "@expo/env": "workspace:~2.4.4",
+    "@expo/spawn-async": "^1.8.0",
+    "chalk": "^4.1.2",
+    "commander": "^14.0.3",
+    "diff": "^5.2.0",
+    "expo-build-properties": "workspace:~57.0.24",
+    "expo-manifests": "workspace:@expo-rnoh/expo-manifests@*",
+    "ora": "^5.4.1",
+    "prompts": "^2.4.2",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@bacons/xcode": "1.0.0-alpha.29",
+    "@types/diff": "^5.2.0",
+    "@types/node": "^22.14.0",
+    "@types/prompts": "^2.0.6",
+    "@types/react": "~19.2.0",
+    "create-expo": "workspace:create-expo-rnoh@*",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*",
+    "glob": "^14.0.3"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-brownfield"
+  }
+}

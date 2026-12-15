@@ -1,0 +1,33 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "VideoModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.video.VideoModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "VideoModule"
+    ],
+    "sources": [
+      "VideoSurface",
+      "VideoFrames",
+      "VideoCache"
+    ],
+    "views": {
+      "ExpoVideo_VideoView": "VideoSurface"
+    },
+    "permissions": [
+      "ohos.permission.INTERNET"
+    ]
+  }
+}

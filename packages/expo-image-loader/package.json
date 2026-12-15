@@ -1,0 +1,46 @@
+{
+  "name": "@expo-rnoh/expo-image-loader",
+  "version": "57.0.1-oh.1",
+  "description": "HarmonyOS port of expo-image-loader",
+  "main": "index.js",
+  "keywords": [
+    "unimodules",
+    "image-loader",
+    "expo-image-loader",
+    "react-native",
+    "expo",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-image-loader"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://github.com/expo/expo/tree/main/packages/expo-image-loader",
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-image-loader"
+  },
+  "scripts": {
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-image-loader",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-image-loader --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-image-loader"
+  }
+}

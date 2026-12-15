@@ -1,0 +1,12 @@
+{
+  "module": {
+    "name": "expo_dev_client",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "tablet",
+      "2in1"
+    ],
+    "requestPermissions": []
+  }
+}

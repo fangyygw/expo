@@ -1,0 +1,69 @@
+{
+  "name": "@expo-rnoh/expo-image",
+  "title": "Expo Image",
+  "version": "57.0.5-oh.1",
+  "description": "HarmonyOS port of expo-image",
+  "main": "src/index.ts",
+  "types": "build/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "build:plugin": "expo-module build plugin",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "test:rsc": "jest --config jest-rsc.config.js",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-image",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-image --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-image"
+  },
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/image/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-image"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "dependencies": {
+    "sf-symbols-typescript": "^2.2.0",
+    "expo-image-loader": "workspace:@expo-rnoh/expo-image-loader@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "~19.2.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-app-metrics": "workspace:@expo-rnoh/expo-app-metrics@*",
+    "expo-module-scripts": "workspace:*",
+    "expo-observe": "workspace:@expo-rnoh/expo-observe@*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-web": "*"
+  },
+  "peerDependenciesMeta": {
+    "react-native-web": {
+      "optional": true
+    }
+  },
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-image"
+  }
+}

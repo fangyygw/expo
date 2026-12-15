@@ -1,0 +1,77 @@
+{
+  "name": "@expo-rnoh/expo-calendar",
+  "version": "57.0.7-oh.1",
+  "description": "HarmonyOS port of expo-calendar",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "exports": {
+    "./app.plugin": "./app.plugin.js",
+    "./app.plugin.js": "./app.plugin.js",
+    "./package.json": "./package.json",
+    "./plugin": "./plugin/build/index.js",
+    "./legacy": {
+      "types": "./build/legacy/index.d.ts",
+      "default": "./src/legacy/index.ts"
+    },
+    "./next": {
+      "types": "./build/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-calendar",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-calendar --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-calendar"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "calendar",
+    "reminders",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-calendar"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/calendar/",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react-native": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-calendar"
+  },
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  }
+}

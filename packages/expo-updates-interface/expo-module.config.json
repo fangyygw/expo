@@ -1,0 +1,13 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "harmony": {
+    "modules": [],
+    "sources": [
+      "UpdateContracts"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "platforms": [
+    "apple",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "GlassEffectModule"
+    ]
+  },
+  "android": {},
+  "harmony": {
+    "modules": [
+      "GlassEffectModule"
+    ],
+    "sources": [
+      "GlassSurface"
+    ],
+    "views": {
+      "ExpoGlassEffect_GlassView": "GlassSurface"
+    }
+  }
+}

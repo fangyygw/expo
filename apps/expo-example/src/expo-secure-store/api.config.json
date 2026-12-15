@@ -1,0 +1,145 @@
+{
+  "cases": [
+    {
+      "entry": "expo-secure-store",
+      "key": "canUseBiometricAuthentication",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => boolean",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "deleteItemAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key: string, options?: SecureStoreOptions | undefined) => Promise<void>",
+      "args": [
+        "key",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "getItem",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key: string, options?: SecureStoreOptions | undefined) => string | null",
+      "args": [
+        "key",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "getItemAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key: string, options?: SecureStoreOptions | undefined) => Promise<string | null>",
+      "args": [
+        "key",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "setItem",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key: string, value: string, options?: SecureStoreOptions | undefined) => void",
+      "args": [
+        "key",
+        "value",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "setItemAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key: string, value: string, options?: SecureStoreOptions | undefined) => Promise<void>",
+      "args": [
+        "key",
+        "value",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "AFTER_FIRST_UNLOCK",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "ALWAYS",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "deprecated": true,
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "ALWAYS_THIS_DEVICE_ONLY",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "deprecated": true,
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "WHEN_PASSCODE_SET_THIS_DEVICE_ONLY",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "WHEN_UNLOCKED",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-secure-store",
+      "key": "WHEN_UNLOCKED_THIS_DEVICE_ONLY",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "id": "F-25-007"
+    }
+  ]
+}

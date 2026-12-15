@@ -1,0 +1,338 @@
+import {
+  EventEmitter,
+  uuid,
+  type EventSubscription,
+  requireNativeModule,
+  UnavailabilityError,
+} from 'expo-modules-core';
+
+import type { DirectoryCreateOptions } from './Directory.types';
+import type { FileCreateOptions, FileWriteOptions, RelocationOptions } from './File.types';
+import { makeTransfers } from './internal/HarmonyTransfers';
+import type { PickFileOptions } from './File.types';
+import { PathUtilities } from './pathUtilities';
+
+import type { NativeFileSystemWatcherEvent } from './internal/NativeFileSystem.types';
+import type { WatchOptions } from './FileSystemWatcher.types';
+
+type Metadata = {
+  exists: boolean;
+  uri: string;
+  isDirectory: boolean | null;
+  size: number;
+  modificationTime: number | null;
+  creationTime: number | null;
+};
+
+interface Storage {
+  documentDirectory: string;
+  cacheDirectory: string;
+  freeSpace(): number;
+  md5(uri: string): string | null;
+  mime(uri: string): string;
+  startWatching(uri: string, key: string): number;
+  stopWatching(id: number): void;
+  addListener(
+    key: string,
+    callback: (value: NativeFileSystemWatcherEvent) => void
+  ): EventSubscription;
+  totalSpace(): number;
+  readRange(uri: string, offset: number, length: number): number[];
+  writeRange(uri: string, offset: number, data: number[]): number;
+  info(uri: string): Metadata;
+  create(
+    uri: string,
+    directory: boolean,
+    options: DirectoryCreateOptions | FileCreateOptions
+  ): void;
+  list(uri: string): Metadata[];
+  delete(uri: string, directory: boolean): void;
+  read(uri: string, format: 'utf8' | 'base64'): string;
+  read(uri: string, format: 'bytes'): number[];
+  write(uri: string, data: string | number[], format: string, append: boolean): void;
+  relocate(uri: string, target: string, move: boolean, overwrite: boolean): string;
+}
+
+const storage = requireNativeModule<Storage>('FileSystem');
+
+function child(parent: string, name: string) {
+  if (!name || name === '.' || name === '..' || /[\\/]/.test(name)) {
+    throw new TypeError('Expected a single file name');
+  }
+  return PathUtilities.join(parent, name);
+}
+
+class Entry {
+  constructor(
+    public uri: string,
+    protected directory: boolean
+  ) {}
+
+  validatePath() {
+    const info = storage.info(this.uri);
+    if (info.exists && info.isDirectory !== this.directory) {
+      throw new TypeError('Expected a ' + (this.directory ? 'directory' : 'file'));
+    }
+  }
+
+  get exists() {
+    const info = storage.info(this.uri);
+    return info.exists && info.isDirectory === this.directory;
+  }
+
+  get size() {
+    return storage.info(this.uri).size;
+  }
+
+  get modificationTime() {
+    return storage.info(this.uri).modificationTime;
+  }
+
+  get creationTime() {
+    return storage.info(this.uri).creationTime;
+  }
+
+  create(options: DirectoryCreateOptions | FileCreateOptions = {}) {
+    storage.create(this.uri, this.directory, options);
+  }
+
+  delete() {
+    storage.delete(this.uri, this.directory);
+  }
+
+  rename(name: string) {
+    const dest = child(PathUtilities.dirname(this.uri), name);
+    this.uri = storage.relocate(this.uri, dest, true, false);
+  }
+
+  private target(destination: Entry) {
+    return destination.directory && destination.exists
+      ? child(destination.uri, PathUtilities.basename(this.uri))
+      : destination.uri;
+  }
+
+  moveSync(destination: Entry, options: RelocationOptions = {}) {
+    this.uri = storage.relocate(this.uri, this.target(destination), true, !!options.overwrite);
+  }
+
+  async move(destination: Entry, options?: RelocationOptions) {
+    this.moveSync(destination, options);
+  }
+
+  copySync(destination: Entry, options: RelocationOptions = {}) {
+    if (this.directory) throw new UnavailabilityError('FileSystem', 'Directory.copySync');
+    storage.relocate(this.uri, this.target(destination), false, !!options.overwrite);
+  }
+
+  async copy(destination: Entry, options?: RelocationOptions) {
+    this.copySync(destination, options);
+  }
+}
+
+class Handle {
+  private position: number | null = 0;
+
+  constructor(
+    private file: FileSystemFile,
+    private mode: string
+  ) {
+    if (!['r', 'w', 'rw', 'wa', 'wt'].includes(mode)) throw new TypeError('Invalid file mode');
+    if (!file.exists) throw new Error('File does not exist');
+    if (mode === 'wt') file.write('');
+    if (mode === 'wa') this.position = file.size;
+  }
+  close() {
+    this.position = null;
+  }
+  get offset() {
+    return this.position;
+  }
+  set offset(value: number | null) {
+    if (this.position == null) throw new Error('File handle is closed');
+    if (value === null || !Number.isSafeInteger(value) || value < 0)
+      throw new RangeError('Invalid offset');
+    this.position = value;
+  }
+  get size() {
+    return this.position === null ? null : this.file.size;
+  }
+  readBytes(length: number) {
+    if (this.position == null) throw new Error('File handle is closed');
+    if (this.mode !== 'r' && this.mode !== 'rw') throw new Error('Not open for reading');
+    if (!Number.isSafeInteger(length) || length < 0) throw new RangeError('Invalid read length');
+    const result = Uint8Array.from(storage.readRange(this.file.uri, this.position, length));
+    this.position += result.length;
+    return result;
+  }
+  writeBytes(data: Uint8Array) {
+    if (this.position == null) throw new Error('File handle is closed');
+    if (this.mode === 'r') throw new Error('Not open for writing');
+    if (data.length)
+      this.position = storage.writeRange(this.file.uri, this.position, Array.from(data));
+  }
+}
+
+class FileSystemFile extends Entry {
+  constructor(uri: string) {
+    super(uri, false);
+  }
+  get contentUri() {
+    return this.uri;
+  }
+  get lastModified() {
+    return this.modificationTime;
+  }
+  get md5() {
+    return storage.md5(this.uri);
+  }
+  get type() {
+    return storage.mime(this.uri);
+  }
+  info(options?: { md5?: boolean }) {
+    return { ...storage.info(this.uri), ...(options?.md5 ? { md5: this.md5 } : {}) };
+  }
+  textSync() {
+    return storage.read(this.uri, 'utf8');
+  }
+  async text() {
+    return this.textSync();
+  }
+  base64Sync() {
+    return storage.read(this.uri, 'base64');
+  }
+  async base64() {
+    return this.base64Sync();
+  }
+  bytesSync() {
+    return Uint8Array.from(storage.read(this.uri, 'bytes'));
+  }
+  async bytes() {
+    return this.bytesSync();
+  }
+  write(content: string | Uint8Array, options: FileWriteOptions = {}) {
+    if (typeof content === 'string') {
+      storage.write(this.uri, content, options.encoding ?? 'utf8', !!options.append);
+    } else {
+      storage.write(this.uri, Array.from(content), 'bytes', !!options.append);
+    }
+  }
+  open(mode = 'rw') {
+    return new Handle(this, mode);
+  }
+}
+
+class FileSystemDirectory extends Entry {
+  constructor(uri: string) {
+    super(uri, true);
+  }
+  createFile(name: string) {
+    const file = new FileSystemFile(child(this.uri, name));
+    file.create();
+    return file;
+  }
+  createDirectory(name: string) {
+    const dir = new FileSystemDirectory(child(this.uri, name));
+    dir.create();
+    return dir;
+  }
+  listAsRecords() {
+    return storage.list(this.uri);
+  }
+  info() {
+    const info = storage.info(this.uri);
+    return info.exists
+      ? { ...info, files: this.listAsRecords().map((item) => PathUtilities.basename(item.uri)) }
+      : info;
+  }
+}
+
+class FileSystemWatcher extends EventEmitter<{
+  change: (event: NativeFileSystemWatcherEvent) => void;
+}> {
+  private token?: number;
+  private subscription?: EventSubscription;
+  private pending = new Map<string, ReturnType<typeof setTimeout>>();
+  constructor(
+    private uri: string,
+    private options: WatchOptions
+  ) {
+    super();
+  }
+  start() {
+    if (this.token !== undefined) return;
+    const eventName = 'watch-' + uuid.v4();
+    this.subscription = storage.addListener(eventName, (event) => {
+      const timeout = this.options.debounce ?? 0;
+      if (timeout <= 0 || event.type !== 'modified') {
+        clearTimeout(this.pending.get(event.path));
+        this.pending.delete(event.path);
+        this.emit('change', event);
+        return;
+      }
+      clearTimeout(this.pending.get(event.path));
+      this.pending.set(
+        event.path,
+        setTimeout(() => {
+          this.pending.delete(event.path);
+          this.emit('change', event);
+        }, timeout)
+      );
+    });
+    try {
+      this.token = storage.startWatching(this.uri, eventName);
+    } catch (e) {
+      this.stop();
+      throw e;
+    }
+  }
+  stop() {
+    this.subscription?.remove();
+    this.subscription = undefined;
+    for (const timer of this.pending.values()) clearTimeout(timer);
+    this.pending.clear();
+    if (this.token !== undefined) storage.stopWatching(this.token);
+    this.token = undefined;
+  }
+}
+
+const transfers = makeTransfers({
+  isDirectory: (uri) => storage.info(uri).isDirectory === true,
+  exists: (uri) => storage.info(uri).exists,
+  size: (uri) => storage.info(uri).size,
+  write: (uri, data, append) => storage.write(uri, Array.from(data), 'bytes', append),
+  move: (from, to, overwrite) => storage.relocate(from, to, true, overwrite),
+  remove: (uri) => storage.delete(uri, false),
+});
+
+export default {
+  ...transfers,
+  FileSystemWatcher,
+  async pickFileAsync(options: PickFileOptions = {}) {
+    const picker = requireNativeModule<{
+      getDocumentAsync(params: object): Promise<{ assets: { uri: string }[] | null }>;
+    }>('ExpoDocumentPicker');
+    const types = options.mimeTypes ?? '*/*';
+    const result = await picker.getDocumentAsync({
+      type: Array.isArray(types) ? types : [types],
+      initialUri: options.initialUri,
+      copyToCacheDirectory: true,
+      multiple: !!options.multipleFiles,
+    });
+    if (!result.assets?.length) throw new Error('Document selection cancelled');
+    return options.multipleFiles ? result.assets : result.assets[0]!;
+  },
+  FileSystemDirectory,
+  FileSystemFile,
+  documentDirectory: storage.documentDirectory,
+  cacheDirectory: storage.cacheDirectory,
+  get bundleDirectory(): string {
+    throw new UnavailabilityError('FileSystem', 'Paths.bundle');
+  },
+  get totalDiskSpace() {
+    return storage.totalSpace();
+  },
+  get availableDiskSpace() {
+    return storage.freeSpace();
+  },
+  info: (uri: string) => storage.info(uri),
+};

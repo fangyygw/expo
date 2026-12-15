@@ -1,0 +1,521 @@
+{
+  "cases": [
+    {
+      "entry": "expo-notifications",
+      "key": "clearLastNotificationResponse",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "clearLastNotificationResponseAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "deprecated": true,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "deleteNotificationCategoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(identifier: string) => Promise<boolean>",
+      "args": [
+        "identifier"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "deleteNotificationChannelAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(channelId: string) => Promise<void>",
+      "args": [
+        "channelId"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "deleteNotificationChannelGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string) => Promise<void>",
+      "args": [
+        "groupId"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "dismissAllNotificationsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "dismissNotificationAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(notificationIdentifier: string) => Promise<void>",
+      "args": [
+        "notificationIdentifier"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getAllScheduledNotificationsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<NotificationRequest[]>",
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getBadgeCountAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getDevicePushTokenAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<DevicePushToken>",
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getExpoPushTokenAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: ExpoPushTokenOptions | undefined) => Promise<ExpoPushToken>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getLastNotificationResponse",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => NotificationResponse | null",
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getLastNotificationResponseAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<NotificationResponse | null>",
+      "deprecated": true,
+      "id": "F-20-013"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getNextTriggerDateAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(trigger: SchedulableNotificationTriggerInput) => Promise<number | null>",
+      "args": [
+        "trigger"
+      ],
+      "min": 1,
+      "id": "F-20-014"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getNotificationCategoriesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<NotificationCategory[]>",
+      "id": "F-20-015"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getNotificationChannelAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(channelId: string) => Promise<NotificationChannel | null>",
+      "args": [
+        "channelId"
+      ],
+      "min": 1,
+      "id": "F-20-016"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getNotificationChannelGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string) => Promise<NotificationChannelGroup | null>",
+      "args": [
+        "groupId"
+      ],
+      "min": 1,
+      "id": "F-20-017"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getNotificationChannelGroupsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<NotificationChannelGroup[]>",
+      "id": "F-20-018"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getNotificationChannelsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<NotificationChannel[]>",
+      "id": "F-20-019"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getPresentedNotificationsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Notification[]>",
+      "id": "F-20-020"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "registerTaskAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<null>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-021"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "scheduleNotificationAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(request: NotificationRequestInput) => Promise<string>",
+      "args": [
+        "request"
+      ],
+      "min": 1,
+      "id": "F-20-022"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "setBadgeCountAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(badgeCount: number, options?: SetBadgeCountOptions | undefined) => Promise<boolean>",
+      "args": [
+        "badgeCount",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-023"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "setNotificationCategoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(identifier: string, actions: NotificationAction[], options?: NotificationCategoryOptions | undefined) => Promise<NotificationCategory>",
+      "args": [
+        "identifier",
+        "actions",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-024"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "setNotificationChannelAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(channelId: string, channel: NotificationChannelInput) => Promise<NotificationChannel | null>",
+      "args": [
+        "channelId",
+        "channel"
+      ],
+      "min": 2,
+      "id": "F-20-025"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "setNotificationChannelGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string, group: NotificationChannelGroupInput) => Promise<NotificationChannelGroup | null>",
+      "args": [
+        "groupId",
+        "group"
+      ],
+      "min": 2,
+      "id": "F-20-026"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "setNotificationHandler",
+      "kind": "call",
+      "group": 20,
+      "sig": "(handler: NotificationHandler | null) => void",
+      "args": [
+        "handler"
+      ],
+      "min": 1,
+      "id": "F-20-027"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "subscribeToTopicAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(topic: string) => Promise<null>",
+      "args": [
+        "topic"
+      ],
+      "min": 1,
+      "id": "F-20-028"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "unregisterForNotificationsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-029"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "unregisterTaskAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<null>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-030"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "unsubscribeFromTopicAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(topic: string) => Promise<null>",
+      "args": [
+        "topic"
+      ],
+      "min": 1,
+      "id": "F-20-031"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<NotificationPermissionsStatus>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(permissions?: NotificationPermissionsRequest | undefined) => Promise<NotificationPermissionsStatus>",
+      "args": [
+        "permissions"
+      ],
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "addNotificationReceivedListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: Notification) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "addNotificationResponseReceivedListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: NotificationResponse) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "addNotificationsDroppedListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: () => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "addPushTokenListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: PushTokenListener) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-004"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "useLastNotificationResponse",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => MaybeNotificationResponse",
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "AndroidAudioContentType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AndroidAudioContentType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "AndroidAudioUsage",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AndroidAudioUsage",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "AndroidImportance",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AndroidImportance",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "AndroidNotificationPriority",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AndroidNotificationPriority",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "AndroidNotificationVisibility",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AndroidNotificationVisibility",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "BackgroundNotificationTaskResult",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof BackgroundNotificationTaskResult",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "DEFAULT_ACTION_IDENTIFIER",
+      "kind": "value",
+      "group": 25,
+      "sig": "\"expo.modules.notifications.actions.DEFAULT\"",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "IosAlertStyle",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof IosAlertStyle",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "IosAllowsPreviews",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof IosAllowsPreviews",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "IosAuthorizationStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof IosAuthorizationStatus",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "SchedulableTriggerInputTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SchedulableTriggerInputTypes",
+      "id": "F-25-012"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "cancelAllScheduledNotificationsAsync",
+      "kind": "call",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-001"
+    },
+    {
+      "entry": "expo-notifications",
+      "key": "cancelScheduledNotificationAsync",
+      "kind": "call",
+      "group": 31,
+      "sig": "(identifier: string) => Promise<void>",
+      "args": [
+        "identifier"
+      ],
+      "min": 1,
+      "id": "F-31-002"
+    }
+  ]
+}

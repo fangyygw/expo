@@ -1,0 +1,18 @@
+# HarmonyOS generated build products and local signing material
+signing/
+*.cer
+*.p7b
+*.keystore
+*.jks
+*.csr
+*.p12
+*.key
+*.pem
+harmony/.hvigor/
+harmony/.idea/
+harmony/**/build/
+harmony/**/.cxx/
+harmony/**/oh_modules/
+harmony/local.properties
+harmony/index.map
+harmony/entry/src/main/resources/rawfile/

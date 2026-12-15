@@ -1,0 +1,1686 @@
+{
+  "cases": [
+    {
+      "entry": "expo-file-system",
+      "key": "copyAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: RelocatingOptions) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "createDownloadResumable",
+      "kind": "call",
+      "group": 20,
+      "sig": "(uri: string, fileUri: string, options?: DownloadOptions | undefined, callback?: FileSystemNetworkTaskProgressCallback<DownloadProgressData> | undefined, resumeData?: string | undefined) => any",
+      "args": [
+        "uri",
+        "fileUri",
+        "options",
+        "callback",
+        "resumeData"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "createUploadTask",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, fileUri: string, options?: FileSystemUploadOptions | undefined, callback?: FileSystemNetworkTaskProgressCallback<UploadProgressData> | undefined) => any",
+      "args": [
+        "url",
+        "fileUri",
+        "options",
+        "callback"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "deleteAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: DeletingOptions | undefined) => Promise<void>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "deleteLegacyDocumentDirectoryAndroid",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "deprecated": true,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "downloadAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(uri: string, fileUri: string, options?: DownloadOptions | undefined) => Promise<FileSystemDownloadResult>",
+      "args": [
+        "uri",
+        "fileUri",
+        "options"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "getContentUriAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string) => Promise<string>",
+      "args": [
+        "fileUri"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "getFreeDiskStorageAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "deprecated": true,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "getInfoAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: InfoOptions | undefined) => Promise<FileInfo>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "getTotalDiskCapacityAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "deprecated": true,
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "makeDirectoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: MakeDirectoryOptions | undefined) => Promise<void>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "moveAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: RelocatingOptions) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "readAsStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: ReadingOptions | undefined) => Promise<string>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-013"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "readDirectoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string) => Promise<string[]>",
+      "args": [
+        "fileUri"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-014"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "uploadAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, fileUri: string, options?: FileSystemUploadOptions | undefined) => Promise<FileSystemUploadResult>",
+      "args": [
+        "url",
+        "fileUri",
+        "options"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-015"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "writeAsStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, contents: string, options?: WritingOptions | undefined) => Promise<void>",
+      "args": [
+        "fileUri",
+        "contents",
+        "options"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-016"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.copyAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: RelocatingOptions) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-017"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.createFileAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(parentUri: string, fileName: string, mimeType: string) => Promise<string>",
+      "args": [
+        "parentUri",
+        "fileName",
+        "mimeType"
+      ],
+      "min": 3,
+      "id": "F-20-018"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.deleteAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: DeletingOptions | undefined) => Promise<void>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-019"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.getUriForDirectoryInRoot",
+      "kind": "call",
+      "group": 20,
+      "sig": "(folderName: string) => string",
+      "args": [
+        "folderName"
+      ],
+      "min": 1,
+      "id": "F-20-020"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.makeDirectoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(parentUri: string, dirName: string) => Promise<string>",
+      "args": [
+        "parentUri",
+        "dirName"
+      ],
+      "min": 2,
+      "id": "F-20-021"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.moveAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: RelocatingOptions) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-022"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.readAsStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: ReadingOptions | undefined) => Promise<string>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-023"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.readDirectoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(dirUri: string) => Promise<string[]>",
+      "args": [
+        "dirUri"
+      ],
+      "min": 1,
+      "id": "F-20-024"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.writeAsStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, contents: string, options?: WritingOptions | undefined) => Promise<void>",
+      "args": [
+        "fileUri",
+        "contents",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-025"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "copyAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: RelocatingOptions) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-026"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "createDownloadResumable",
+      "kind": "call",
+      "group": 20,
+      "sig": "(uri: string, fileUri: string, options?: DownloadOptions | undefined, callback?: FileSystemNetworkTaskProgressCallback<DownloadProgressData> | undefined, resumeData?: string | undefined) => Downl",
+      "args": [
+        "uri",
+        "fileUri",
+        "options",
+        "callback",
+        "resumeData"
+      ],
+      "min": 2,
+      "id": "F-20-027"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "createUploadTask",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, fileUri: string, options?: FileSystemUploadOptions | undefined, callback?: FileSystemNetworkTaskProgressCallback<UploadProgressData> | undefined) => UploadTask",
+      "args": [
+        "url",
+        "fileUri",
+        "options",
+        "callback"
+      ],
+      "min": 2,
+      "id": "F-20-028"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "deleteAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: DeletingOptions | undefined) => Promise<void>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-029"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "deleteLegacyDocumentDirectoryAndroid",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-030"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "downloadAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(uri: string, fileUri: string, options?: DownloadOptions | undefined) => Promise<FileSystemDownloadResult>",
+      "args": [
+        "uri",
+        "fileUri",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-031"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "getContentUriAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string) => Promise<string>",
+      "args": [
+        "fileUri"
+      ],
+      "min": 1,
+      "id": "F-20-032"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "getFreeDiskStorageAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "id": "F-20-033"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "getInfoAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: InfoOptions | undefined) => Promise<FileInfo>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-034"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "getTotalDiskCapacityAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "id": "F-20-035"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "makeDirectoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: MakeDirectoryOptions | undefined) => Promise<void>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-036"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "moveAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: RelocatingOptions) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-037"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "readAsStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, options?: ReadingOptions | undefined) => Promise<string>",
+      "args": [
+        "fileUri",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-038"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "readDirectoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string) => Promise<string[]>",
+      "args": [
+        "fileUri"
+      ],
+      "min": 1,
+      "id": "F-20-039"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "uploadAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, fileUri: string, options?: FileSystemUploadOptions | undefined) => Promise<FileSystemUploadResult>",
+      "args": [
+        "url",
+        "fileUri",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-040"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "writeAsStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fileUri: string, contents: string, options?: WritingOptions | undefined) => Promise<void>",
+      "args": [
+        "fileUri",
+        "contents",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-041"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "StorageAccessFramework.requestDirectoryPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(initialFileUrl?: string | null | undefined) => Promise<FileSystemRequestDirectoryPermissionsResult>",
+      "args": [
+        "initialFileUrl"
+      ],
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#addListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "(eventName: \"progress\", listener: (data: DownloadProgress) => void) => EventSubscription",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "UploadTask#addListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "(eventName: \"progress\", listener: (data: UploadProgress) => void) => EventSubscription",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "EncodingType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EncodingType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "FileMode",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof FileMode",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "UploadType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UploadType",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "EncodingType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EncodingType",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "FileSystemSessionType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof FileSystemSessionType",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "FileSystemUploadType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof FileSystemUploadType",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "bundleDirectory",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "cacheDirectory",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "documentDirectory",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Directory",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof DownloadTask",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof File",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "FileHandle",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof FileHandle",
+      "id": "F-26-004"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Paths",
+      "id": "F-26-005"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "UploadTask",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof UploadTask",
+      "id": "F-26-006"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "DownloadResumable",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof DownloadResumable",
+      "id": "F-26-007"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "FileSystemCancellableNetworkTask",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof FileSystemCancellableNetworkTask",
+      "id": "F-26-008"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "UploadTask",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof UploadTask",
+      "id": "F-26-009"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory.pickDirectoryAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(initialUri?: string | undefined) => Promise<Directory>",
+      "args": [
+        "initialUri"
+      ],
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask.fromSavable",
+      "kind": "static",
+      "group": 27,
+      "sig": "(state: DownloadPauseState, options?: DownloadTaskOptions | undefined) => DownloadTask",
+      "args": [
+        "state",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File.createDownloadTask",
+      "kind": "static",
+      "group": 27,
+      "sig": "(url: string, destination: Directory | File, options?: DownloadTaskOptions | undefined) => DownloadTask",
+      "args": [
+        "url",
+        "destination",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File.downloadFileAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(url: string, destination: Directory | File, options?: DownloadOptions | undefined) => Promise<File>",
+      "args": [
+        "url",
+        "destination",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File.pickFileAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "{ (options?: PickSingleFileOptions | undefined): Promise<PickSingleFileResult>; (options?: PickMultipleFilesOptions | undefined): Promise<PickMultipleFilesResult>; (initialUri?: string | undefine",
+      "args": [
+        "options"
+      ],
+      "deprecated": true,
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.basename",
+      "kind": "static",
+      "group": 27,
+      "sig": "(path: string | Directory | File, ext?: string | undefined) => string",
+      "args": [
+        "path",
+        "ext"
+      ],
+      "min": 1,
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.dirname",
+      "kind": "static",
+      "group": 27,
+      "sig": "(path: string | Directory | File) => string",
+      "args": [
+        "path"
+      ],
+      "min": 1,
+      "id": "F-27-007"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.extname",
+      "kind": "static",
+      "group": 27,
+      "sig": "(path: string | Directory | File) => string",
+      "args": [
+        "path"
+      ],
+      "min": 1,
+      "id": "F-27-008"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.info",
+      "kind": "static",
+      "group": 27,
+      "sig": "(...uris: string[]) => PathInfo",
+      "args": [
+        "uris"
+      ],
+      "id": "F-27-009"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.isAbsolute",
+      "kind": "static",
+      "group": 27,
+      "sig": "(path: string | Directory | File) => boolean",
+      "args": [
+        "path"
+      ],
+      "min": 1,
+      "id": "F-27-010"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.join",
+      "kind": "static",
+      "group": 27,
+      "sig": "(...paths: (string | Directory | File)[]) => string",
+      "args": [
+        "paths"
+      ],
+      "id": "F-27-011"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.normalize",
+      "kind": "static",
+      "group": 27,
+      "sig": "(path: string | Directory | File) => string",
+      "args": [
+        "path"
+      ],
+      "min": 1,
+      "id": "F-27-012"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.parse",
+      "kind": "static",
+      "group": 27,
+      "sig": "(path: string | Directory | File) => { root: string; dir: string; base: string; ext: string; name: string; }",
+      "args": [
+        "path"
+      ],
+      "min": 1,
+      "id": "F-27-013"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.relative",
+      "kind": "static",
+      "group": 27,
+      "sig": "(from: string | Directory | File, to: string | Directory | File) => string",
+      "args": [
+        "from",
+        "to"
+      ],
+      "min": 2,
+      "id": "F-27-014"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#copy",
+      "kind": "method",
+      "group": 28,
+      "sig": "(destination: Directory | File, options?: RelocationOptions | undefined) => Promise<void>",
+      "args": [
+        "destination",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#copySync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(destination: Directory | File, options?: RelocationOptions | undefined) => void",
+      "args": [
+        "destination",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#create",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: DirectoryCreateOptions | undefined) => void",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#createDirectory",
+      "kind": "method",
+      "group": 28,
+      "sig": "(name: string) => Directory",
+      "args": [
+        "name"
+      ],
+      "min": 1,
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#createFile",
+      "kind": "method",
+      "group": 28,
+      "sig": "(name: string, mimeType: string | null) => File",
+      "args": [
+        "name",
+        "mimeType"
+      ],
+      "min": 2,
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#info",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => DirectoryInfo",
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#list",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => (Directory | File)[]",
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#move",
+      "kind": "method",
+      "group": 28,
+      "sig": "(destination: Directory | File, options?: RelocationOptions | undefined) => Promise<void>",
+      "args": [
+        "destination",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#moveSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(destination: Directory | File, options?: RelocationOptions | undefined) => void",
+      "args": [
+        "destination",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#rename",
+      "kind": "method",
+      "group": 28,
+      "sig": "(newName: string) => void",
+      "args": [
+        "newName"
+      ],
+      "min": 1,
+      "id": "F-28-011"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#watch",
+      "kind": "method",
+      "group": 28,
+      "sig": "(callback: (event: WatchEvent<Directory | File>) => void, options?: WatchOptions | undefined) => WatchSubscription",
+      "args": [
+        "callback",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-012"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#downloadAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<File | null>",
+      "id": "F-28-013"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#pause",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-014"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#pauseAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-015"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#resumeAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<File | null>",
+      "id": "F-28-016"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#savable",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => DownloadPauseState",
+      "id": "F-28-017"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#arrayBuffer",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ArrayBuffer>",
+      "id": "F-28-018"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#base64",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-019"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#base64Sync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => string",
+      "id": "F-28-020"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#bytes",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Uint8Array<ArrayBuffer>>",
+      "id": "F-28-021"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#bytesSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Uint8Array<ArrayBufferLike>",
+      "id": "F-28-022"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#copy",
+      "kind": "method",
+      "group": 28,
+      "sig": "(destination: Directory | File, options?: RelocationOptions | undefined) => Promise<void>",
+      "args": [
+        "destination",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-023"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#copySync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(destination: Directory | File, options?: RelocationOptions | undefined) => void",
+      "args": [
+        "destination",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-024"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#create",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: FileCreateOptions | undefined) => void",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-025"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#createUploadTask",
+      "kind": "method",
+      "group": 28,
+      "sig": "(url: string, options?: UploadOptions | undefined) => UploadTask",
+      "args": [
+        "url",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-026"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-027"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#formData",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<FormData>",
+      "id": "F-28-028"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#info",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: InfoOptions | undefined) => FileInfo",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-029"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#json",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<any>",
+      "id": "F-28-030"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#move",
+      "kind": "method",
+      "group": 28,
+      "sig": "(destination: Directory | File, options?: RelocationOptions | undefined) => Promise<void>",
+      "args": [
+        "destination",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-031"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#moveSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(destination: Directory | File, options?: RelocationOptions | undefined) => void",
+      "args": [
+        "destination",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-032"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#open",
+      "kind": "method",
+      "group": 28,
+      "sig": "(mode?: FileMode | undefined) => FileHandle",
+      "args": [
+        "mode"
+      ],
+      "id": "F-28-033"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#readableStream",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => ReadableStream<Uint8Array<ArrayBuffer>>",
+      "id": "F-28-034"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#rename",
+      "kind": "method",
+      "group": 28,
+      "sig": "(newName: string) => void",
+      "args": [
+        "newName"
+      ],
+      "min": 1,
+      "id": "F-28-035"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#slice",
+      "kind": "method",
+      "group": 28,
+      "sig": "(start?: number | undefined, end?: number | undefined, contentType?: string | undefined) => Blob",
+      "args": [
+        "start",
+        "end",
+        "contentType"
+      ],
+      "id": "F-28-036"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#stream",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => ReadableStream<Uint8Array<ArrayBuffer>>",
+      "id": "F-28-037"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#text",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-038"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#textSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => string",
+      "id": "F-28-039"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#upload",
+      "kind": "method",
+      "group": 28,
+      "sig": "(url: string, options?: UploadOptions | undefined) => Promise<UploadResult>",
+      "args": [
+        "url",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-040"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#watch",
+      "kind": "method",
+      "group": 28,
+      "sig": "(callback: (event: WatchEvent<File>) => void, options?: WatchOptions | undefined) => WatchSubscription",
+      "args": [
+        "callback",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-041"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#writableStream",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => WritableStream<Uint8Array<ArrayBufferLike>>",
+      "id": "F-28-042"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#write",
+      "kind": "method",
+      "group": 28,
+      "sig": "(content: string | Uint8Array<ArrayBufferLike>, options?: FileWriteOptions | undefined) => void",
+      "args": [
+        "content",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-043"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "FileHandle#readBytes",
+      "kind": "method",
+      "group": 28,
+      "sig": "(length: number) => Uint8Array<ArrayBuffer>",
+      "args": [
+        "length"
+      ],
+      "min": 1,
+      "id": "F-28-044"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "FileHandle#writeBytes",
+      "kind": "method",
+      "group": 28,
+      "sig": "(bytes: Uint8Array<ArrayBufferLike>) => void",
+      "args": [
+        "bytes"
+      ],
+      "min": 1,
+      "id": "F-28-045"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "UploadTask#uploadAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<UploadResult>",
+      "id": "F-28-046"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "DownloadResumable#downloadAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<FileSystemDownloadResult | undefined>",
+      "id": "F-28-047"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "DownloadResumable#pauseAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<DownloadPauseState>",
+      "id": "F-28-048"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "DownloadResumable#resumeAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<FileSystemDownloadResult | undefined>",
+      "id": "F-28-049"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "DownloadResumable#savable",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => DownloadPauseState",
+      "id": "F-28-050"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "UploadTask#uploadAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<FileSystemUploadResult | null | undefined>",
+      "id": "F-28-051"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#exists",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#name",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#parentDirectory",
+      "kind": "property",
+      "group": 29,
+      "sig": "Directory",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#size",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Directory#uri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#state",
+      "kind": "property",
+      "group": 29,
+      "sig": "TaskState",
+      "id": "F-29-027"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#contentUri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#creationTime",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#exists",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#extension",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#lastModified",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#md5",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#modificationTime",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "deprecated": true,
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#name",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#parentDirectory",
+      "kind": "property",
+      "group": 29,
+      "sig": "Directory",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#size",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-015"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#type",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-016"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "File#uri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-017"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "FileHandle#offset",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-018"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "FileHandle#size",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-019"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.appleSharedContainers",
+      "kind": "field",
+      "group": 29,
+      "sig": "Record<string, Directory>",
+      "id": "F-29-020"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.availableDiskSpace",
+      "kind": "field",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-021"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.bundle",
+      "kind": "field",
+      "group": 29,
+      "sig": "Directory",
+      "id": "F-29-022"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.cache",
+      "kind": "field",
+      "group": 29,
+      "sig": "Directory",
+      "id": "F-29-023"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.document",
+      "kind": "field",
+      "group": 29,
+      "sig": "Directory",
+      "id": "F-29-024"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "Paths.totalDiskSpace",
+      "kind": "field",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-025"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "UploadTask#state",
+      "kind": "property",
+      "group": 29,
+      "sig": "UploadTaskState",
+      "id": "F-29-028"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "DownloadResumable#fileUri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-026"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#cancel",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "DownloadTask#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-002"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "FileHandle#close",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-003"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "UploadTask#cancel",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-004"
+    },
+    {
+      "entry": "expo-file-system",
+      "key": "UploadTask#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-005"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "DownloadResumable#cancelAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-006"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "FileSystemCancellableNetworkTask#cancelAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-007"
+    },
+    {
+      "entry": "expo-file-system/legacy",
+      "key": "UploadTask#cancelAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-008"
+    }
+  ]
+}

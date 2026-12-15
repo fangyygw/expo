@@ -1,0 +1,55 @@
+{
+  "packageManager": "pnpm@10.28.2",
+  "dependencies": {
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "@babel/core": "7.29.7",
+    "json5": "2.2.3"
+  },
+  "base": [
+    "expo",
+    "expo-modules-core",
+    "@expo/cli",
+    "@expo/config",
+    "@expo/metro-config",
+    "expo-modules-autolinking",
+    "babel-preset-expo",
+    "harmony-tools",
+    "uri-scheme"
+  ],
+  "router": ["expo-router", "expo-constants", "expo-linking", "@expo/log-box", "@expo/dom-webview"],
+  "navigation": {
+    "@expo/metro-runtime": "57.0.19",
+    "@react-native-ohos/react-native-screens": "4.9.1",
+    "@react-native-ohos/react-native-safe-area-context": "5.6.5",
+    "react-native-screens": "4.26.2",
+    "react-native-safe-area-context": "5.6.2",
+    "react-dom": "19.2.3",
+    "@react-native-ohos/react-native-gesture-handler": "2.30.2",
+    "@react-native-ohos/react-native-reanimated": "4.0.2",
+    "@react-native-ohos/react-native-worklets": "1.0.1",
+    "react-native-gesture-handler": "2.30.0",
+    "react-native-reanimated": "4.2.1",
+    "react-native-worklets": "0.7.1"
+  },
+  "devClient": [
+    "expo-dev-client",
+    "expo-dev-launcher",
+    "expo-dev-menu",
+    "expo-dev-menu-interface",
+    "@expo/log-box"
+  ],
+  "typescript": {
+    "@types/react": "19.2.2",
+    "typescript": "6.0.3"
+  },
+  "scripts": {
+    "start": "EXPO_METRO_TARGET=harmony expo start",
+    "harmony": "expo-rnoh run",
+    "run:harmony": "expo-rnoh run",
+    "build:harmony": "expo-rnoh build",
+    "prebuild:harmony": "expo prebuild --platform harmony",
+    "harmony:prebuild": "expo prebuild --platform harmony"
+  }
+}

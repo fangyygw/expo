@@ -1,0 +1,1290 @@
+{
+  "cases": [
+    {
+      "entry": "expo-auth-session",
+      "key": "dismiss",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "exchangeCodeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(config: AccessTokenRequestConfig, discovery: Pick<DiscoveryDocument, \"tokenEndpoint\">) => Promise<TokenResponse>",
+      "args": [
+        "config",
+        "discovery"
+      ],
+      "min": 2,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "fetchDiscoveryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(issuer: string) => Promise<DiscoveryDocument>",
+      "args": [
+        "issuer"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "fetchUserInfoAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(config: Pick<TokenResponse, \"accessToken\">, discovery: Pick<DiscoveryDocument, \"userInfoEndpoint\">) => Promise<Record<string, any>>",
+      "args": [
+        "config",
+        "discovery"
+      ],
+      "min": 2,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "getCurrentTimeInSeconds",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => number",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "getDefaultReturnUrl",
+      "kind": "call",
+      "group": 20,
+      "sig": "(urlPath?: string | undefined, options?: Omit<CreateURLOptions, \"queryParams\"> | undefined) => string",
+      "args": [
+        "urlPath",
+        "options"
+      ],
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "getRedirectUrl",
+      "kind": "call",
+      "group": 20,
+      "sig": "(path?: string | undefined) => string",
+      "args": [
+        "path"
+      ],
+      "deprecated": true,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "issuerWithWellKnownUrl",
+      "kind": "call",
+      "group": 20,
+      "sig": "(issuer: string) => string",
+      "args": [
+        "issuer"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "loadAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(config: AuthRequestConfig, issuerOrDiscovery: IssuerOrDiscovery) => Promise<AuthRequest>",
+      "args": [
+        "config",
+        "issuerOrDiscovery"
+      ],
+      "min": 2,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "makeRedirectUri",
+      "kind": "call",
+      "group": 20,
+      "sig": "({ native, scheme, isTripleSlashed, queryParams, path, preferLocalhost, }?: AuthSessionRedirectUriOptions | undefined) => string",
+      "args": [
+        "__0"
+      ],
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "refreshAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(config: RefreshTokenRequestConfig, discovery: Pick<DiscoveryDocument, \"tokenEndpoint\">) => Promise<TokenResponse>",
+      "args": [
+        "config",
+        "discovery"
+      ],
+      "min": 2,
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "requestAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "<T>(requestUrl: string, fetchRequest: FetchRequest) => Promise<T>",
+      "args": [
+        "requestUrl",
+        "fetchRequest"
+      ],
+      "min": 2,
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "resolveDiscoveryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(issuerOrDiscovery: IssuerOrDiscovery) => Promise<DiscoveryDocument>",
+      "args": [
+        "issuerOrDiscovery"
+      ],
+      "min": 1,
+      "id": "F-20-013"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "revokeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(config: RevokeTokenRequestConfig, discovery: Pick<DiscoveryDocument, \"revocationEndpoint\">) => Promise<boolean>",
+      "args": [
+        "config",
+        "discovery"
+      ],
+      "min": 2,
+      "id": "F-20-014"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "useAuthRequest",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(config: AuthRequestConfig, discovery: DiscoveryDocument | null) => [AuthRequest | null, AuthSessionResult | null, (options?: AuthRequestPromptOptions | undefined) => Promise<AuthSessionResult>]",
+      "args": [
+        "config",
+        "discovery"
+      ],
+      "min": 2,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "useAuthRequestResult",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(request: AuthRequest | null, discovery: DiscoveryDocument | null, customOptions?: AuthRequestPromptOptions | undefined) => [AuthSessionResult | null, PromptMethod]",
+      "args": [
+        "request",
+        "discovery",
+        "customOptions"
+      ],
+      "min": 2,
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "useAutoDiscovery",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(issuerOrDiscovery: IssuerOrDiscovery) => DiscoveryDocument | null",
+      "args": [
+        "issuerOrDiscovery"
+      ],
+      "min": 1,
+      "id": "F-23-003"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "useLoadedAuthRequest",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(config: AuthRequestConfig, discovery: DiscoveryDocument | null, AuthRequestInstance: typeof AuthRequest) => AuthRequest | null",
+      "args": [
+        "config",
+        "discovery",
+        "AuthRequestInstance"
+      ],
+      "min": 3,
+      "id": "F-23-004"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "useAuthRequest",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(config?: Partial<FacebookAuthRequestConfig> | undefined, redirectUriOptions?: Partial<AuthSessionRedirectUriOptions> | undefined) => [FacebookAuthRequest | null, AuthSessionResult | null, (optio",
+      "args": [
+        "config",
+        "redirectUriOptions"
+      ],
+      "id": "F-23-005"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "useAuthRequest",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(config?: Partial<GoogleAuthRequestConfig> | undefined, redirectUriOptions?: Partial<AuthSessionRedirectUriOptions> | undefined) => [GoogleAuthRequest | null, AuthSessionResult | null, (options?:",
+      "args": [
+        "config",
+        "redirectUriOptions"
+      ],
+      "id": "F-23-006"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "useIdTokenAuthRequest",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(config: Partial<GoogleAuthRequestConfig>, redirectUriOptions?: Partial<AuthSessionRedirectUriOptions> | undefined) => [GoogleAuthRequest | null, AuthSessionResult | null, (options?: AuthRequestP",
+      "args": [
+        "config",
+        "redirectUriOptions"
+      ],
+      "min": 1,
+      "id": "F-23-007"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "CodeChallengeMethod",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CodeChallengeMethod",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "GrantType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof GrantType",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "Prompt",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Prompt",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "ResponseType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ResponseType",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenTypeHint",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof TokenTypeHint",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "discovery",
+      "kind": "value",
+      "group": 25,
+      "sig": "DiscoveryDocument",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "discovery",
+      "kind": "value",
+      "group": 25,
+      "sig": "DiscoveryDocument",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AccessTokenRequest",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthError",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AuthError",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AuthRequest",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof RefreshTokenRequest",
+      "id": "F-26-004"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "Request",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Request",
+      "id": "F-26-005"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "ResponseError",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ResponseError",
+      "id": "F-26-006"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof RevokeTokenRequest",
+      "id": "F-26-007"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenError",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof TokenError",
+      "id": "F-26-008"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof TokenRequest",
+      "id": "F-26-009"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof TokenResponse",
+      "id": "F-26-010"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse.fromQueryParams",
+      "kind": "static",
+      "group": 27,
+      "sig": "(params: Record<string, any>) => TokenResponse",
+      "args": [
+        "params"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse.isTokenFresh",
+      "kind": "static",
+      "group": 27,
+      "sig": "(token: Pick<TokenResponse, \"expiresIn\" | \"issuedAt\">, secondsMargin?: number | undefined) => boolean",
+      "args": [
+        "token",
+        "secondsMargin"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#getHeaders",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Headers",
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#getQueryBody",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Record<string, string>",
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#getRequestConfig",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => { clientId: string; clientSecret: string | undefined; grantType: GrantType; code: string; redirectUri: string; extraParams: Record<string, string> | undefined; extraHeaders: Record<string, ",
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#performAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(discovery: Pick<DiscoveryDocument, \"tokenEndpoint\">) => Promise<TokenResponse>",
+      "args": [
+        "discovery"
+      ],
+      "min": 1,
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#getAuthRequestConfigAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<AuthRequestConfig>",
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#makeAuthUrlAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(discovery: AuthDiscoveryDocument) => Promise<string>",
+      "args": [
+        "discovery"
+      ],
+      "min": 1,
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#parseReturnUrl",
+      "kind": "method",
+      "group": 28,
+      "sig": "(url: string) => AuthSessionResult",
+      "args": [
+        "url"
+      ],
+      "min": 1,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#promptAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(discovery: AuthDiscoveryDocument, { url, ...options }?: AuthRequestPromptOptions | undefined) => Promise<AuthSessionResult>",
+      "args": [
+        "discovery",
+        "__1"
+      ],
+      "min": 1,
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#getHeaders",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Headers",
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#getQueryBody",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Record<string, string>",
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#getRequestConfig",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => { clientId: string; clientSecret: string | undefined; grantType: GrantType; refreshToken: string | undefined; extraParams: Record<string, string> | undefined; extraHeaders: Record<string, s",
+      "id": "F-28-011"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#performAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(discovery: Pick<DiscoveryDocument, \"tokenEndpoint\">) => Promise<TokenResponse>",
+      "args": [
+        "discovery"
+      ],
+      "min": 1,
+      "id": "F-28-012"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "Request#getQueryBody",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Record<string, string>",
+      "id": "F-28-013"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "Request#getRequestConfig",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => T",
+      "id": "F-28-014"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "Request#performAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(discovery: DiscoveryDocument) => Promise<B>",
+      "args": [
+        "discovery"
+      ],
+      "min": 1,
+      "id": "F-28-015"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#getHeaders",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Headers",
+      "id": "F-28-016"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#getQueryBody",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Record<string, string>",
+      "id": "F-28-017"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#getRequestConfig",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => { clientId: string | undefined; clientSecret: string | undefined; token: string; tokenTypeHint: TokenTypeHint | undefined; extraHeaders: Record<string, string> | undefined; }",
+      "id": "F-28-018"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#performAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(discovery: Pick<DiscoveryDocument, \"revocationEndpoint\">) => Promise<boolean>",
+      "args": [
+        "discovery"
+      ],
+      "min": 1,
+      "id": "F-28-019"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#getHeaders",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Headers",
+      "id": "F-28-020"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#getQueryBody",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Record<string, string>",
+      "id": "F-28-021"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#getRequestConfig",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => T",
+      "id": "F-28-022"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#performAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(discovery: Pick<DiscoveryDocument, \"tokenEndpoint\">) => Promise<TokenResponse>",
+      "args": [
+        "discovery"
+      ],
+      "min": 1,
+      "id": "F-28-023"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#getRequestConfig",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => TokenResponseConfig",
+      "id": "F-28-024"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#refreshAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(config: Omit<TokenRequestConfig, \"grantType\" | \"refreshToken\">, discovery: Pick<DiscoveryDocument, \"tokenEndpoint\">) => Promise<TokenResponse>",
+      "args": [
+        "config",
+        "discovery"
+      ],
+      "min": 2,
+      "id": "F-28-025"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#shouldRefresh",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => boolean",
+      "id": "F-28-026"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#clientId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#clientSecret",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#code",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#extraHeaders",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string> | undefined",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#extraParams",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string> | undefined",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#grantType",
+      "kind": "property",
+      "group": 29,
+      "sig": "GrantType",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#redirectUri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AccessTokenRequest#scopes",
+      "kind": "property",
+      "group": 29,
+      "sig": "string[] | undefined",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthError#code",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthError#description",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthError#info",
+      "kind": "property",
+      "group": 29,
+      "sig": "any",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthError#params",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string>",
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthError#state",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-076"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthError#uri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#clientId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#clientSecret",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-015"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#codeChallenge",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-016"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#codeChallengeMethod",
+      "kind": "property",
+      "group": 29,
+      "sig": "CodeChallengeMethod",
+      "id": "F-29-017"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#codeVerifier",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-018"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#extraParams",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string>",
+      "id": "F-29-019"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#prompt",
+      "kind": "property",
+      "group": 29,
+      "sig": "Prompt | Prompt[] | undefined",
+      "id": "F-29-020"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#redirectUri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-021"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#responseType",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-022"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#scopes",
+      "kind": "property",
+      "group": 29,
+      "sig": "string[] | undefined",
+      "id": "F-29-023"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#state",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-077"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#url",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-024"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "AuthRequest#usePKCE",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-025"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#clientId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-026"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#clientSecret",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-027"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#extraHeaders",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string> | undefined",
+      "id": "F-29-028"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#extraParams",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string> | undefined",
+      "id": "F-29-029"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#grantType",
+      "kind": "property",
+      "group": 29,
+      "sig": "GrantType",
+      "id": "F-29-030"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#refreshToken",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-031"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RefreshTokenRequest#scopes",
+      "kind": "property",
+      "group": 29,
+      "sig": "string[] | undefined",
+      "id": "F-29-032"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "ResponseError#code",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-033"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "ResponseError#description",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-034"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "ResponseError#info",
+      "kind": "property",
+      "group": 29,
+      "sig": "any",
+      "id": "F-29-035"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "ResponseError#params",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string>",
+      "id": "F-29-036"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "ResponseError#uri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-037"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#clientId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-038"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#clientSecret",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-039"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#extraHeaders",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string> | undefined",
+      "id": "F-29-040"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#token",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-041"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "RevokeTokenRequest#tokenTypeHint",
+      "kind": "property",
+      "group": 29,
+      "sig": "TokenTypeHint | undefined",
+      "id": "F-29-042"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenError#code",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-043"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenError#description",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-044"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenError#info",
+      "kind": "property",
+      "group": 29,
+      "sig": "any",
+      "id": "F-29-045"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenError#params",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string>",
+      "id": "F-29-046"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenError#uri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-047"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#clientId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-048"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#clientSecret",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-049"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#extraHeaders",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string> | undefined",
+      "id": "F-29-050"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#extraParams",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<string, string> | undefined",
+      "id": "F-29-051"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#grantType",
+      "kind": "property",
+      "group": 29,
+      "sig": "GrantType",
+      "id": "F-29-052"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenRequest#scopes",
+      "kind": "property",
+      "group": 29,
+      "sig": "string[] | undefined",
+      "id": "F-29-053"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#accessToken",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-054"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#expiresIn",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | undefined",
+      "id": "F-29-055"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#idToken",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-056"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#issuedAt",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-057"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#rawResponse",
+      "kind": "property",
+      "group": 29,
+      "sig": "unknown",
+      "id": "F-29-058"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#refreshToken",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-059"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#scope",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-060"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#state",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-078"
+    },
+    {
+      "entry": "expo-auth-session",
+      "key": "TokenResponse#tokenType",
+      "kind": "property",
+      "group": 29,
+      "sig": "TokenType",
+      "id": "F-29-061"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "discovery.authorizationEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-062"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "discovery.discoveryDocument",
+      "kind": "field",
+      "group": 29,
+      "sig": "ProviderMetadata | undefined",
+      "id": "F-29-063"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "discovery.endSessionEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-064"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "discovery.registrationEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-065"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "discovery.revocationEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-066"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "discovery.tokenEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-067"
+    },
+    {
+      "entry": "expo-auth-session/providers/facebook",
+      "key": "discovery.userInfoEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-068"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "discovery.authorizationEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-069"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "discovery.discoveryDocument",
+      "kind": "field",
+      "group": 29,
+      "sig": "ProviderMetadata | undefined",
+      "id": "F-29-070"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "discovery.endSessionEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-071"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "discovery.registrationEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-072"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "discovery.revocationEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-073"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "discovery.tokenEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-074"
+    },
+    {
+      "entry": "expo-auth-session/providers/google",
+      "key": "discovery.userInfoEndpoint",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-075"
+    }
+  ]
+}

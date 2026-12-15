@@ -1,0 +1,16 @@
+{
+  "name": "@expo-rnoh-internal/expo-updates",
+  "modelVersion": "5.0.0",
+  "version": "57.0.29-oh.1",
+  "dependencies": {
+    "@expo-rnoh/expo-updates": "./library"
+  },
+  "overrides": {
+    "@rnoh/react-native-openharmony": "./.deps/rnoh.har",
+    "@expo-rnoh/expo-modules-core": "./.deps/expo-modules-core.har",
+    "@expo-rnoh/expo-manifests": "./.deps/expo-manifests.har",
+    "@expo-rnoh/expo-updates-interface": "./.deps/expo-updates-interface.har",
+    "@expo-rnoh/expo-structured-headers": "./.deps/expo-structured-headers.har",
+    "@expo-rnoh/expo-json-utils": "./.deps/expo-json-utils.har"
+  }
+}

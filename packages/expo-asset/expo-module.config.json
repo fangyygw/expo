@@ -1,0 +1,26 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "web",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "AssetModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.asset.AssetModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "AssetModule"
+    ],
+    "permissions": [
+      "ohos.permission.INTERNET"
+    ]
+  }
+}

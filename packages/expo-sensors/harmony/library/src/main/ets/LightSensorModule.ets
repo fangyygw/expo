@@ -1,0 +1,32 @@
+import { sensor } from '@kit.SensorServiceKit';
+import { ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import { NS_PER_SECOND, SensorBase } from './SensorBase';
+
+class Reading {
+  public illuminance: number;
+  public timestamp: number;
+
+  constructor(data: sensor.LightResponse) {
+    this.illuminance = data.intensity;
+    this.timestamp = data.timestamp / NS_PER_SECOND;
+  }
+}
+
+export class LightSensorModule extends SensorBase {
+  public name: string = 'ExpoLightSensor';
+  private reading = (data: sensor.LightResponse): void => {
+    this.sendEvent(this.event, new Reading(data));
+  };
+
+  constructor(context: ExpoModuleContext) {
+    super(context, sensor.SensorId.AMBIENT_LIGHT, 'lightSensorDidUpdate');
+  }
+
+  protected override start(options: sensor.Options): void {
+    sensor.on(sensor.SensorId.AMBIENT_LIGHT, this.reading, options);
+  }
+
+  protected override stop(): void {
+    sensor.off(sensor.SensorId.AMBIENT_LIGHT, this.reading);
+  }
+}

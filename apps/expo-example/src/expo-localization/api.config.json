@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "entry": "expo-localization",
+      "key": "getCalendars",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => [Calendar, ...Calendar[]]",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-localization",
+      "key": "getLocales",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => [Locale, ...Locale[]]",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-localization",
+      "key": "useCalendars",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => [Calendar, ...Calendar[]]",
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-localization",
+      "key": "useLocales",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => [Locale, ...Locale[]]",
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-localization",
+      "key": "CalendarIdentifier",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarIdentifier",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-localization",
+      "key": "Weekday",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Weekday",
+      "id": "F-25-002"
+    }
+  ]
+}

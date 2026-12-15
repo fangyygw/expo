@@ -1,0 +1,56 @@
+{
+  "name": "@expo-rnoh/expo-background-task",
+  "version": "57.0.24-oh.1",
+  "description": "HarmonyOS port of expo-background-task",
+  "main": "build/BackgroundTask.js",
+  "types": "build/BackgroundTask.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-background-task",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-background-task --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-background-task"
+  },
+  "keywords": [
+    "expo",
+    "react-native",
+    "background",
+    "background-task",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-background-task"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/background-task/",
+  "dependencies": {
+    "expo-task-manager": "workspace:@expo-rnoh/expo-task-manager@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "@types/node": "^22.14.0",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-background-task"
+  }
+}

@@ -1,0 +1,365 @@
+{
+  "cases": [
+    {
+      "entry": "expo",
+      "key": "installOnUIRuntime",
+      "kind": "call",
+      "group": 20,
+      "sig": "(uiRuntimeHolder: object) => void",
+      "args": [
+        "uiRuntimeHolder"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo",
+      "key": "isRunningInExpoGo",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => boolean",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo",
+      "key": "registerRootComponent",
+      "kind": "call",
+      "group": 20,
+      "sig": "<P extends InitialProps>(component: ComponentType<P>) => void",
+      "args": [
+        "component"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo",
+      "key": "registerWebModule",
+      "kind": "call",
+      "group": 20,
+      "sig": "<EventsMap extends Record<never, never>, ModuleType extends typeof NativeModule<EventsMap>>(moduleImplementation: ModuleType, moduleName: string) => ModuleType",
+      "args": [
+        "moduleImplementation",
+        "moduleName"
+      ],
+      "min": 2,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo",
+      "key": "reloadAppAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(reason?: string | undefined) => Promise<void>",
+      "args": [
+        "reason"
+      ],
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo",
+      "key": "requireNativeModule",
+      "kind": "call",
+      "group": 20,
+      "sig": "<ModuleType = any>(moduleName: string) => ModuleType",
+      "args": [
+        "moduleName"
+      ],
+      "min": 1,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo",
+      "key": "requireNativeView",
+      "kind": "call",
+      "group": 20,
+      "sig": "<P = any>(moduleName: string, viewName?: string | undefined) => ComponentType<P>",
+      "args": [
+        "moduleName",
+        "viewName"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo",
+      "key": "requireOptionalNativeModule",
+      "kind": "call",
+      "group": 20,
+      "sig": "<ModuleType = any>(moduleName: string) => ModuleType | null",
+      "args": [
+        "moduleName"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "getDevToolsPluginClientAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(pluginName: string, options?: DevToolsPluginClientOptions | undefined) => Promise<DevToolsPluginClient>",
+      "args": [
+        "pluginName",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "setEnableLogging",
+      "kind": "call",
+      "group": 20,
+      "sig": "(enabled: boolean) => void",
+      "args": [
+        "enabled"
+      ],
+      "min": 1,
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "unstable_getConnectionInfo",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Omit<ConnectionInfo, \"pluginName\">",
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo/fetch",
+      "key": "fetch",
+      "kind": "call",
+      "group": 20,
+      "sig": "(input: string | URL | FetchRequestLike, init?: FetchRequestInit | undefined) => Promise<FetchResponse>",
+      "args": [
+        "input",
+        "init"
+      ],
+      "min": 1,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo",
+      "key": "createPermissionHook",
+      "kind": "call",
+      "group": 21,
+      "sig": "<Permission extends PermissionResponse, Options extends object>(methods: PermissionHookMethods<Permission, Options>) => (options?: PermissionHookOptions<Options> | undefined) => [Permission | nul",
+      "args": [
+        "methods"
+      ],
+      "min": 1,
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "DevToolsPluginClient#addMessageListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "(method: string, listener: (params: any) => void) => EventSubscription",
+      "args": [
+        "method",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "DevToolsPluginClient#addMessageListenerOnce",
+      "kind": "method",
+      "group": 22,
+      "sig": "(method: string, listener: (params: any) => void) => void",
+      "args": [
+        "method",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo/dom/global",
+      "key": "addGlobalDomEventListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "<TData extends JSONValue>(onSubscribe: (message: BridgeMessage<TData>) => void) => () => void",
+      "args": [
+        "onSubscribe"
+      ],
+      "min": 1,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo",
+      "key": "useEvent",
+      "kind": "hook",
+      "group": 23,
+      "sig": "<TEventsMap extends Record<string, AnyEventListener>, TEventName extends InferEventName<TEventsMap>, TEventListener extends InferEventListener<TEventsMap, TEventName>, TInitialValue extends Param",
+      "args": [
+        "eventEmitter",
+        "eventName",
+        "initialValue"
+      ],
+      "min": 2,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo",
+      "key": "useEventListener",
+      "kind": "hook",
+      "group": 23,
+      "sig": "<TEventsMap extends Record<string, AnyEventListener>, TEventName extends InferEventName<TEventsMap>, TEventListener extends InferEventListener<TEventsMap, TEventName>>(eventEmitter: EventEmitter<",
+      "args": [
+        "eventEmitter",
+        "eventName",
+        "listener"
+      ],
+      "min": 3,
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "useDevToolsPluginClient",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(pluginName: string, options?: DevToolsPluginClientOptions | undefined) => DevToolsPluginClient | null",
+      "args": [
+        "pluginName",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-23-003"
+    },
+    {
+      "entry": "expo/dom",
+      "key": "useDOMImperativeHandle",
+      "kind": "hook",
+      "group": 23,
+      "sig": "<T extends DOMImperativeFactory>(ref: Ref<T>, init: () => T, deps?: DependencyList | undefined) => void",
+      "args": [
+        "ref",
+        "init",
+        "deps"
+      ],
+      "min": 2,
+      "id": "F-23-004"
+    },
+    {
+      "entry": "expo",
+      "key": "EventEmitter",
+      "kind": "value",
+      "group": 25,
+      "sig": "typeof EventEmitter",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo",
+      "key": "NativeModule",
+      "kind": "value",
+      "group": 25,
+      "sig": "typeof NativeModule",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo",
+      "key": "SharedObject",
+      "kind": "value",
+      "group": 25,
+      "sig": "typeof SharedObject",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo",
+      "key": "SharedRef",
+      "kind": "value",
+      "group": 25,
+      "sig": "typeof SharedRef",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo/dom",
+      "key": "IS_DOM",
+      "kind": "value",
+      "group": 25,
+      "sig": "false",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "DevToolsPluginClient",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof DevToolsPluginClient",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "unstable_WebSocketBackingStore",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof WebSocketBackingStore",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "DevToolsPluginClient#isConnected",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => boolean",
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "DevToolsPluginClient#sendMessage",
+      "kind": "method",
+      "group": 28,
+      "sig": "(method: string, params: any) => void",
+      "args": [
+        "method",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "DevToolsPluginClient#connectionInfo",
+      "kind": "property",
+      "group": 29,
+      "sig": "ConnectionInfo",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "unstable_WebSocketBackingStore#refCount",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "unstable_WebSocketBackingStore#ws",
+      "kind": "property",
+      "group": 29,
+      "sig": "WebSocket | null",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo/devtools",
+      "key": "DevToolsPluginClient#closeAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-001"
+    }
+  ]
+}

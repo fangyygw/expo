@@ -1,0 +1,23 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "web",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "ClipboardModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.clipboard.ClipboardModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "ClipboardModule"
+    ]
+  }
+}

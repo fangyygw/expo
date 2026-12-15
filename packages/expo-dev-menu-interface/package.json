@@ -1,0 +1,45 @@
+{
+  "name": "@expo-rnoh/expo-dev-menu-interface",
+  "version": "57.0.0-oh.1",
+  "description": "HarmonyOS port of expo-dev-menu-interface",
+  "main": "index.js",
+  "keywords": [
+    "expo",
+    "react-native",
+    "dev-menu",
+    "dev",
+    "menu",
+    "interface"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-dev-menu-interface"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev",
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*"
+  },
+  "harmony": {
+    "alias": "expo-dev-menu-interface"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-dev-menu-interface",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-dev-menu-interface --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-dev-menu-interface"
+  },
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  }
+}

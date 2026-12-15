@@ -1,0 +1,67 @@
+{
+  "name": "@expo-rnoh/expo-linking",
+  "version": "57.0.14-oh.1",
+  "description": "HarmonyOS port of expo-linking",
+  "main": "build/Linking.js",
+  "types": "build/Linking.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "react-server": "./build/Linking.server.js",
+      "default": "./build/Linking.js"
+    }
+  },
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "test:rsc": "jest --config jest-rsc.config.js",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-linking",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-linking --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-linking"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-linking",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-linking"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/linking",
+  "dependencies": {
+    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
+    "invariant": "^2.2.4",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.0",
+    "@types/invariant": "^2.2.33",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-linking"
+  }
+}

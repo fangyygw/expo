@@ -1,0 +1,8 @@
+{
+  "app": {
+    "bundleName": "dev.expo.expowidgets",
+    "vendor": "expo",
+    "versionCode": 1,
+    "versionName": "57.0.28"
+  }
+}

@@ -1,0 +1,36 @@
+import { getLinkingImplementationForPlatform } from '../platforms';
+import { generateHarmonyProviderAsync } from '../platforms/harmony';
+import type { ModuleDescriptor, ModuleDescriptorIos, SupportedPlatform } from '../types';
+
+interface GenerateModulesProviderParams {
+  platform: SupportedPlatform;
+  targetPath: string;
+  targetName?: string;
+  entitlementPath: string | null;
+  watchedDirectories: string[];
+  inlineModulesTargets: { mainTarget?: string; targets: string[] };
+  appRoot: string;
+}
+
+/** Generates ExpoModulesProvider file listing all packages to link
+ */
+export async function generateModulesProviderAsync(
+  modules: ModuleDescriptor[],
+  params: GenerateModulesProviderParams
+) {
+  if (params.platform === 'harmony') {
+    return generateHarmonyProviderAsync(modules, params.targetPath);
+  }
+  const platformLinking = getLinkingImplementationForPlatform(params.platform);
+  if (!('generateModulesProviderAsync' in platformLinking)) {
+    throw new Error(
+      `Generating modules provider is not available for platform "${params.platform}"`
+    );
+  }
+  await platformLinking.generateModulesProviderAsync(
+    modules as ModuleDescriptorIos[],
+    params.targetPath,
+    params.entitlementPath,
+    params
+  );
+}

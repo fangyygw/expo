@@ -1,0 +1,47 @@
+{
+  "name": "@expo-rnoh/expo-dev-launcher",
+  "title": "Expo Development Launcher",
+  "version": "57.0.23-oh.1",
+  "description": "HarmonyOS port of expo-dev-launcher",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-dev-launcher"
+  },
+  "scripts": {
+    "build:plugin": "expo-module build plugin",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-dev-launcher",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-dev-launcher --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-dev-launcher"
+  },
+  "keywords": [
+    "react-native"
+  ],
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev",
+  "dependencies": {
+    "@expo/schema-utils": "workspace:^57.0.3",
+    "expo-dev-menu": "workspace:@expo-rnoh/expo-dev-menu@*",
+    "expo-manifests": "workspace:@expo-rnoh/expo-manifests@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*",
+    "expo-dev-menu-interface": "workspace:@expo-rnoh/expo-dev-menu-interface@*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "expo": "workspace:@expo-rnoh/expo@*"
+  },
+  "harmony": {
+    "alias": "expo-dev-launcher"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "index.js",
+  "types": "index.d.ts"
+}

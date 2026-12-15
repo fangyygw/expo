@@ -1,0 +1,115 @@
+{
+  "cases": [
+    {
+      "entry": "@expo/app-integrity",
+      "key": "attestKeyAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(keyId: string, challenge: string) => Promise<string>",
+      "args": [
+        "keyId",
+        "challenge"
+      ],
+      "min": 2,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "checkSystemIntegrityAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(nonce: string) => Promise<string>",
+      "args": [
+        "nonce"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "generateAssertionAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(keyId: string, challenge: string) => Promise<string>",
+      "args": [
+        "keyId",
+        "challenge"
+      ],
+      "min": 2,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "generateHardwareAttestedKeyAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(keyAlias: string, challenge: string) => Promise<void>",
+      "args": [
+        "keyAlias",
+        "challenge"
+      ],
+      "min": 2,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "generateKeyAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "getAttestationCertificateChainAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(keyAlias: string) => Promise<string[]>",
+      "args": [
+        "keyAlias"
+      ],
+      "min": 1,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "prepareIntegrityTokenProviderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(cloudProjectNumber: string) => Promise<void>",
+      "args": [
+        "cloudProjectNumber"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "requestIntegrityCheckAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(requestHash: string) => Promise<string>",
+      "args": [
+        "requestHash"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "isHardwareAttestationSupportedAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "@expo/app-integrity",
+      "key": "isSupported",
+      "kind": "value",
+      "group": 25,
+      "sig": "boolean",
+      "id": "F-25-001"
+    }
+  ]
+}

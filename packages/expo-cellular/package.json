@@ -1,0 +1,53 @@
+{
+  "name": "@expo-rnoh/expo-cellular",
+  "version": "57.0.2-oh.1",
+  "description": "HarmonyOS port of expo-cellular",
+  "main": "build/Cellular.js",
+  "types": "build/Cellular.d.ts",
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-cellular",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-cellular --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-cellular"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-cellular",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-cellular"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/cellular/",
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-cellular"
+  }
+}

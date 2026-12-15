@@ -1,0 +1,40 @@
+{
+  "name": "@expo-rnoh/expo-updates-interface",
+  "version": "57.0.2-oh.1",
+  "description": "HarmonyOS port of expo-updates-interface",
+  "main": "index.js",
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-updates-interface"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-updates-interface"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev",
+  "dependencies": {},
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*"
+  },
+  "harmony": {
+    "alias": "expo-updates-interface"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-updates-interface",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-updates-interface --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-updates-interface"
+  }
+}

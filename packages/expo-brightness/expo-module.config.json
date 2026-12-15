@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "BrightnessModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.brightness.BrightnessModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "BrightnessModule"
+    ]
+  }
+}

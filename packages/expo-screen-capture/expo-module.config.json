@@ -1,0 +1,24 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "web",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "ScreenCaptureModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.screencapture.ScreenCaptureModule"
+    ]
+  },
+  "harmony": {
+    "permissions": ["ohos.permission.PRIVACY_WINDOW"],
+    "modules": [
+      "ScreenCaptureModule"
+    ]
+  }
+}

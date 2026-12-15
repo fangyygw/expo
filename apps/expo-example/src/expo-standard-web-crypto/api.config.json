@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "entry": "expo-standard-web-crypto",
+      "key": "polyfillWebCrypto",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-standard-web-crypto",
+      "key": "default",
+      "kind": "value",
+      "group": 25,
+      "sig": "Crypto | Crypto",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-standard-web-crypto",
+      "key": "default.getRandomValues",
+      "kind": "static",
+      "group": 27,
+      "sig": "(<TArray extends ArrayBufferView>(values: TArray) => TArray) | (<T extends Exclude<BufferSource, ArrayBuffer>>(array: T) => T)",
+      "id": "F-27-001"
+    }
+  ]
+}

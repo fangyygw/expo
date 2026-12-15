@@ -1,0 +1,42 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "UpdatesModule"
+    ],
+    "reactDelegateHandlers": [
+      "ExpoUpdatesReactDelegateHandler"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.updates.UpdatesModule"
+    ],
+    "gradlePlugins": [
+      {
+        "id": "expo-updates-gradle-plugin",
+        "group": "expo.modules",
+        "sourceDir": "expo-updates-gradle-plugin"
+      }
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "UpdatesModule"
+    ],
+    "sources": [
+      "UpdateStore",
+      "UpdateRequests",
+      "UpdateLaunch",
+      "UpdateSignature"
+    ],
+    "permissions": [
+      "ohos.permission.INTERNET",
+      "ohos.permission.GET_NETWORK_INFO"
+    ]
+  }
+}

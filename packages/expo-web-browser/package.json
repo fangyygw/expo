@@ -1,0 +1,61 @@
+{
+  "name": "@expo-rnoh/expo-web-browser",
+  "version": "57.0.3-oh.1",
+  "description": "HarmonyOS port of expo-web-browser",
+  "main": "build/WebBrowser.js",
+  "types": "build/WebBrowser.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "build:plugin": "expo-module build plugin",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-web-browser",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-web-browser --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-web-browser"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-web-browser",
+    "web",
+    "browser",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-web-browser"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/webbrowser/",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react-native": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-web-browser"
+  },
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  }
+}

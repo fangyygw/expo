@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "entry": "expo-network-addons",
+      "key": "inspectEncodingAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string) => Promise<EncodingInfo>",
+      "args": [
+        "url"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-network-addons",
+      "key": "default",
+      "kind": "value",
+      "group": 25,
+      "sig": "{ inspectEncodingAsync: (url: string) => Promise<EncodingInfo>; }",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-network-addons",
+      "key": "default.inspectEncodingAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(url: string) => Promise<EncodingInfo>",
+      "args": [
+        "url"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    }
+  ]
+}

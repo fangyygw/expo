@@ -1,0 +1,35 @@
+{
+  "name": "@expo-rnoh/unimodules-app-loader",
+  "version": "57.0.2-oh.1",
+  "description": "HarmonyOS port of unimodules-app-loader",
+  "keywords": [
+    "react-native",
+    "expo",
+    "unimodules-app-loader"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/unimodules-app-loader"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://github.com/expo/expo/tree/main/packages/unimodules-app-loader",
+  "devDependencies": {
+    "expo-module-scripts": "workspace:*"
+  },
+  "harmony": {
+    "alias": "unimodules-app-loader"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module unimodules-app-loader",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module unimodules-app-loader --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module unimodules-app-loader"
+  }
+}

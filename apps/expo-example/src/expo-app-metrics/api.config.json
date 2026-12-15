@@ -1,0 +1,182 @@
+{
+  "cases": [
+    {
+      "entry": "expo-app-metrics",
+      "key": "NetworkRequestObserver#requestCompleted",
+      "kind": "event",
+      "group": 22,
+      "sig": "(event: NetworkRequestCompletedEvent) => void",
+      "args": [
+        "event"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "NetworkRequestObserver#requestStarted",
+      "kind": "event",
+      "group": 22,
+      "sig": "(event: NetworkRequestStartedEvent) => void",
+      "args": [
+        "event"
+      ],
+      "min": 1,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "useNetworkRequestObserver",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: UseNetworkRequestObserverOptions | undefined) => NetworkRequestObserver",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "AppMetricsErrorBoundary",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof AppMetricsErrorBoundary",
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "AppMetricsRoot",
+      "kind": "component",
+      "group": 24,
+      "sig": "typeof AppMetricsRoot",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-002"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "default",
+      "kind": "value",
+      "group": 25,
+      "sig": "ExpoAppMetricsModuleType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "NetworkRequestObserver",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof NetworkRequestObserver",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "AppMetricsRoot.wrap",
+      "kind": "static",
+      "group": 27,
+      "sig": "<P extends Record<string, unknown>>(Component: ComponentType<P>) => ComponentType<P>",
+      "args": [
+        "Component"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "default.clearStoredEntries",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<void>",
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "default.logEvent",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, options?: LogEventOptions | undefined) => void",
+      "args": [
+        "name",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "default.markFirstRender",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => void",
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "default.markInteractive",
+      "kind": "static",
+      "group": 27,
+      "sig": "(attributes?: MetricAttributes | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "default.setGlobalAttributes",
+      "kind": "static",
+      "group": 27,
+      "sig": "(attributes?: Record<string, LogAttributeValue> | null | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "NetworkRequestObserver#setFilter",
+      "kind": "method",
+      "group": 28,
+      "sig": "(filter: NetworkRequestFilter | null) => void",
+      "args": [
+        "filter"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "default.NetworkRequestObserver",
+      "kind": "field",
+      "group": 29,
+      "sig": "typeof NetworkRequestObserver",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "AppMetricsErrorBoundary@fallback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ReactElement<unknown, string | JSXElementConstructor<any>> | ((props: AppMetricsErrorBoundaryFallbackProps) => ReactNode) | null",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "AppMetricsRoot@errorBoundaryFallback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ReactElement<unknown, string | JSXElementConstructor<any>> | ((props: AppMetricsErrorBoundaryFallbackProps) => ReactNode) | null | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-app-metrics",
+      "key": "NetworkRequestObserver#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    }
+  ]
+}

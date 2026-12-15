@@ -1,0 +1,57 @@
+{
+  "name": "@expo-rnoh/expo-app-metrics",
+  "title": "Expo App Metrics",
+  "version": "57.0.25-oh.1",
+  "description": "HarmonyOS port of expo-app-metrics",
+  "main": "src/index.ts",
+  "types": "build/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-app-metrics",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-app-metrics --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-app-metrics"
+  },
+  "homepage": "https://docs.expo.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-app-metrics"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-app-metrics",
+    "ExpoAppMetrics",
+    "metrics",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "dependencies": {
+    "expo-updates-interface": "workspace:@expo-rnoh/expo-updates-interface@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-app-metrics"
+  }
+}

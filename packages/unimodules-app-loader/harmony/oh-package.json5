@@ -1,0 +1,9 @@
+{
+  "name": "@expo-rnoh-internal/unimodules-app-loader",
+  "version": "57.0.2-oh.1",
+  "modelVersion": "5.0.0",
+  "dependencies": {
+    "@expo-rnoh/unimodules-app-loader": "./library"
+  },
+  "overrides": {}
+}

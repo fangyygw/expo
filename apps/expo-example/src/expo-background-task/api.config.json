@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "entry": "expo-background-task",
+      "key": "getStatusAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<BackgroundTaskStatus>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-background-task",
+      "key": "registerTaskAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string, options?: BackgroundTaskOptions | undefined) => Promise<void>",
+      "args": [
+        "taskName",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-background-task",
+      "key": "triggerTaskWorkerForTestingAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-background-task",
+      "key": "unregisterTaskAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<void>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-background-task",
+      "key": "addExpirationListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: () => void) => { remove: () => void; }",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-background-task",
+      "key": "BackgroundTaskResult",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof BackgroundTaskResult",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-background-task",
+      "key": "BackgroundTaskStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof BackgroundTaskStatus",
+      "id": "F-25-002"
+    }
+  ]
+}

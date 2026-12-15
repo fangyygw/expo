@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "entry": "expo-document-picker",
+      "key": "getDocumentAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "({ type, copyToCacheDirectory, multiple, base64, }?: DocumentPickerOptions | undefined) => Promise<DocumentPickerResult>",
+      "args": [
+        "__0"
+      ],
+      "id": "F-20-001"
+    }
+  ]
+}

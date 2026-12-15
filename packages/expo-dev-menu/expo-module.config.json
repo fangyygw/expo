@@ -1,0 +1,26 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "podspecPath": "expo-dev-menu.podspec",
+    "swiftModuleName": "EXDevMenu",
+    "modules": [
+      "DevMenuModule",
+      "DevMenuPreferences"
+    ],
+    "debugOnly": true
+  },
+  "android": {
+    "modules": [
+      "expo.modules.devmenu.modules.DevMenuModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "DevMenuModule"
+    ]
+  }
+}

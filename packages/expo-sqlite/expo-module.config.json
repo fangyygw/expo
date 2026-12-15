@@ -1,0 +1,27 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "devtools",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "SQLiteModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.sqlite.SQLiteModule"
+    ],
+    "shouldUsePublicationScriptPath": "android/shouldUsePublication.groovy"
+  },
+  "devtools": {
+    "webpageRoot": "dev-plugin-dist"
+  },
+  "harmony": {
+    "modules": [
+      "SQLiteModule"
+    ]
+  }
+}

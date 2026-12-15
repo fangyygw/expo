@@ -1,0 +1,14 @@
+{
+  "name": "jest-expo-mock-generator",
+  "version": "0.0.0",
+  "author": "Expo",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "@expo/mux": "^1.0.7",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-clipboard": "workspace:@expo-rnoh/expo-clipboard@*",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  }
+}

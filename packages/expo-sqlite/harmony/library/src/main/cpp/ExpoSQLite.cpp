@@ -1,0 +1,317 @@
+#include "ExpoSQLite.h"
+#include "sqlite3.h"
+#include <cmath>
+#include <cstring>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace expo_sqlite {
+using namespace facebook::jsi;
+
+struct Database final : HostObject {
+  sqlite3 *db = nullptr;
+  std::vector<std::tuple<std::string, std::string, sqlite3_int64>> changes;
+  ~Database() override {
+    if (db)
+      exsqlite3_close_v2(db);
+  }
+};
+struct Statement final : HostObject {
+  std::shared_ptr<Database> owner;
+  exsqlite3_stmt *stmt = nullptr;
+  bool done = false;
+  ~Statement() override {
+    if (stmt)
+      exsqlite3_finalize(stmt);
+  }
+};
+struct Session final : HostObject {
+  std::shared_ptr<Database> owner;
+  exsqlite3_session *session = nullptr;
+  ~Session() override {
+    if (session)
+      exsqlite3session_delete(session);
+  }
+};
+
+template <typename T>
+std::shared_ptr<T> handle(Runtime &rt, const Value &input) {
+  auto obj = input.asObject(rt);
+  if (!obj.isHostObject<T>(rt))
+    throw JSError(rt, "Wrong SQLite handle");
+  return obj.getHostObject<T>(rt);
+}
+
+void check(Runtime &rt, int code, sqlite3 *db = nullptr) {
+  if (code != SQLITE_OK)
+    throw JSError(rt, db ? exsqlite3_errmsg(db) : exsqlite3_errstr(code));
+}
+
+ArrayBuffer bytes(Runtime &rt, const void *data, size_t count) {
+  auto buffer = rt.global()
+                    .getPropertyAsFunction(rt, "ArrayBuffer")
+                    .callAsConstructor(rt, static_cast<double>(count))
+                    .asObject(rt)
+                    .getArrayBuffer(rt);
+  if (count)
+    std::memcpy(buffer.data(rt), data, count);
+  return buffer;
+}
+
+Value next(Runtime &rt, Statement &statement) {
+  if (statement.done)
+    return Value::null();
+  auto stmt = statement.stmt;
+  const auto code = exsqlite3_step(stmt);
+  if (code == SQLITE_DONE) {
+    statement.done = true;
+    return Value::null();
+  }
+  if (code != SQLITE_ROW)
+    check(rt, code, statement.owner->db);
+  Array row(rt, exsqlite3_column_count(stmt));
+  for (int i = 0; i < exsqlite3_column_count(stmt); ++i) {
+    switch (exsqlite3_column_type(stmt, i)) {
+    case SQLITE_NULL:
+      row.setValueAtIndex(rt, i, Value::null());
+      break;
+    case SQLITE_BLOB:
+      row.setValueAtIndex(rt, i,
+                          bytes(rt, exsqlite3_column_blob(stmt, i),
+                                exsqlite3_column_bytes(stmt, i)));
+      break;
+    case SQLITE_TEXT:
+      row.setValueAtIndex(
+          rt, i,
+          String::createFromUtf8(rt, exsqlite3_column_text(stmt, i),
+                                 exsqlite3_column_bytes(stmt, i)));
+      break;
+    default:
+      row.setValueAtIndex(rt, i, exsqlite3_column_double(stmt, i));
+    }
+  }
+  return row;
+}
+
+void bind(Runtime &rt, exsqlite3_stmt *stmt, const Value &params,
+          bool positional) {
+  auto map = params.asObject(rt);
+  auto props = map.getPropertyNames(rt);
+  for (size_t i = 0; i < props.size(rt); ++i) {
+    auto name = props.getValueAtIndex(rt, i).asString(rt);
+    auto key = name.utf8(rt);
+    const auto index = positional
+                           ? std::stoi(key) + 1
+                           : exsqlite3_bind_parameter_index(stmt, key.c_str());
+    auto value = map.getProperty(rt, name);
+    int rc;
+    if (value.isNull() || value.isUndefined())
+      rc = exsqlite3_bind_null(stmt, index);
+    else if (value.isBool())
+      rc = exsqlite3_bind_int(stmt, index, value.getBool());
+    else if (value.isNumber()) {
+      double n = value.getNumber();
+      rc =
+          std::trunc(n) == n && std::abs(n) <= 9007199254740991.0
+              ? exsqlite3_bind_int64(stmt, index, static_cast<sqlite3_int64>(n))
+              : exsqlite3_bind_double(stmt, index, n);
+    } else if (value.isString()) {
+      auto text = value.asString(rt).utf8(rt);
+      rc = exsqlite3_bind_text(stmt, index, text.data(),
+                               static_cast<int>(text.size()), SQLITE_TRANSIENT);
+    } else {
+      auto data = value.asObject(rt).getArrayBuffer(rt);
+      rc = data.size(rt) == 0
+               ? exsqlite3_bind_zeroblob(stmt, index, 0)
+               : exsqlite3_bind_blob64(stmt, index, data.data(rt),
+                                       data.size(rt), SQLITE_TRANSIENT);
+    }
+    check(rt, rc);
+  }
+}
+
+Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
+             size_t count) {
+  if (count != 2)
+    throw JSError(rt, "Expected SQLite operation and arguments");
+  const auto op = argv[0].asString(rt).utf8(rt);
+  auto args = argv[1].asObject(rt).asArray(rt);
+  auto arg = [&](size_t i) { return args.getValueAtIndex(rt, i); };
+  auto text = [&](size_t i) { return arg(i).asString(rt).utf8(rt); };
+  if (op == "open") {
+    auto owner = std::make_shared<Database>();
+    auto path = text(0);
+    check(rt,
+          exsqlite3_open_v2(path.c_str(), &owner->db,
+                            SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE |
+                                SQLITE_OPEN_FULLMUTEX | SQLITE_OPEN_NOFOLLOW,
+                            nullptr));
+    if (arg(1).isObject()) {
+      auto input = arg(1).asObject(rt).getArrayBuffer(rt);
+      const auto n = input.size(rt);
+      auto ptr = static_cast<unsigned char *>(exsqlite3_malloc64(n));
+      if (!ptr || !n) {
+        exsqlite3_free(ptr);
+        throw JSError(rt, "Invalid SQLite data");
+      }
+      std::memcpy(ptr, input.data(rt), n);
+      check(rt, exsqlite3_deserialize(owner->db, "main", ptr, n, n,
+                                      SQLITE_DESERIALIZE_FREEONCLOSE |
+                                          SQLITE_DESERIALIZE_RESIZEABLE));
+    }
+    if (arg(2).getBool()) {
+      exsqlite3_update_hook(
+          owner->db,
+          [](void *data, int, const char *db, const char *table,
+             sqlite3_int64 id) {
+            static_cast<Database *>(data)->changes.emplace_back(db, table, id);
+          },
+          owner.get());
+    }
+    return Object::createFromHostObject(rt, owner);
+  }
+  auto owner = handle<Database>(rt, arg(0));
+  sqlite3 *db = owner->db;
+  if (!db)
+    throw JSError(rt, "Database is closed");
+  if (op == "close") {
+    check(rt, exsqlite3_close_v2(db), db);
+    owner->db = nullptr;
+    return Value::undefined();
+  }
+  if (op == "changes") {
+    Array all(rt, owner->changes.size());
+    size_t index = 0;
+    for (const auto &[database, table, row] : owner->changes) {
+      Object obj(rt);
+      obj.setProperty(rt, "databaseName", String::createFromUtf8(rt, database));
+      obj.setProperty(rt, "tableName", String::createFromUtf8(rt, table));
+      obj.setProperty(rt, "rowId", static_cast<double>(row));
+      all.setValueAtIndex(rt, index++, std::move(obj));
+    }
+    owner->changes.clear();
+    return all;
+  }
+  if (op == "transaction")
+    return Value(!exsqlite3_get_autocommit(db));
+  if (op == "exec") {
+    check(rt, exsqlite3_exec(db, text(1).c_str(), nullptr, nullptr, nullptr),
+          db);
+    return Value::undefined();
+  }
+  if (op == "serialize") {
+    sqlite3_int64 n = 0;
+    std::unique_ptr<unsigned char, decltype(&exsqlite3_free)> data(
+        exsqlite3_serialize(db, text(1).c_str(), &n, 0), exsqlite3_free);
+    if (!data || n < 0)
+      throw JSError(rt, "Could not serialize database");
+    return bytes(rt, data.get(), n);
+  }
+  if (op == "backup") {
+    const auto from = handle<Database>(rt, arg(2));
+    if (!from->db)
+      throw JSError(rt, "Source is closed");
+    auto backup =
+        exsqlite3_backup_init(db, text(1).c_str(), from->db, text(3).c_str());
+    if (!backup)
+      throw JSError(rt, exsqlite3_errmsg(db));
+    int result = exsqlite3_backup_step(backup, -1);
+    int finish = exsqlite3_backup_finish(backup);
+    if (result != SQLITE_DONE)
+      check(rt, result);
+    check(rt, finish);
+    return Value::undefined();
+  }
+  if (op == "prepare") {
+    auto st = std::make_shared<Statement>();
+    st->owner = owner;
+    check(rt, exsqlite3_prepare_v2(db, text(1).c_str(), -1, &st->stmt, nullptr),
+          db);
+    if (!st->stmt)
+      throw JSError(rt, "Empty statement");
+    return Object::createFromHostObject(rt, st);
+  }
+  if (op == "session") {
+    auto holder = std::make_shared<Session>();
+    holder->owner = owner;
+    check(rt, exsqlite3session_create(db, text(1).c_str(), &holder->session));
+    return Object::createFromHostObject(rt, holder);
+  }
+  if (op.rfind("session.", 0) == 0) {
+    auto holder = handle<Session>(rt, arg(1));
+    if (!holder->session || holder->owner != owner)
+      throw JSError(rt, "Invalid session");
+    auto session = holder->session;
+    if (op == "session.close") {
+      exsqlite3session_delete(session);
+      holder->session = nullptr;
+    } else if (op == "session.attach")
+      check(rt, exsqlite3session_attach(
+                    session, arg(2).isNull() ? nullptr : text(2).c_str()));
+    else if (op == "session.enable")
+      exsqlite3session_enable(session, arg(2).getBool());
+    else {
+      int n = 0;
+      void *data = nullptr;
+      if (op == "session.invert" || op == "session.apply") {
+        auto input = arg(2).asObject(rt).getArrayBuffer(rt);
+        if (op == "session.apply") {
+          check(rt, exsqlite3changeset_apply(
+                        db, input.size(rt), input.data(rt), nullptr,
+                        [](void *, int, exsqlite3_changeset_iter *) {
+                          return SQLITE_CHANGESET_ABORT;
+                        },
+                        nullptr));
+          return Value::undefined();
+        }
+        check(rt, exsqlite3changeset_invert(input.size(rt), input.data(rt), &n,
+                                            &data));
+      } else
+        check(rt, exsqlite3session_changeset(session, &n, &data));
+      std::unique_ptr<void, decltype(&exsqlite3_free)> guard(data,
+                                                             exsqlite3_free);
+      return bytes(rt, data, n);
+    }
+    return Value::undefined();
+  }
+  auto st = handle<Statement>(rt, arg(1));
+  if (st->owner != owner || !st->stmt)
+    throw JSError(rt, "Invalid SQLite statement");
+  auto stmt = st->stmt;
+  if (op == "columns") {
+    Array names(rt, exsqlite3_column_count(stmt));
+    for (int i = 0; i < exsqlite3_column_count(stmt); ++i)
+      names.setValueAtIndex(
+          rt, i, String::createFromUtf8(rt, exsqlite3_column_name(stmt, i)));
+    return names;
+  }
+  if (op == "finalize") {
+    int rc = exsqlite3_finalize(stmt);
+    st->stmt = nullptr;
+    check(rt, rc);
+  } else if (op == "reset") {
+    st->done = false;
+    check(rt, exsqlite3_reset(stmt));
+  } else if (op == "run") {
+    exsqlite3_reset(stmt);
+    exsqlite3_clear_bindings(stmt);
+    st->done = false;
+    bind(rt, stmt, arg(2), arg(4).getBool());
+    bind(rt, stmt, arg(3), arg(4).getBool());
+    Object result(rt);
+    auto row = next(rt, *st);
+    if (row.isNull())
+      row = Array(rt, 0);
+    result.setProperty(rt, "firstRowValues", std::move(row));
+    result.setProperty(rt, "changes", exsqlite3_changes(db));
+    result.setProperty(rt, "lastInsertRowId",
+                       static_cast<double>(exsqlite3_last_insert_rowid(db)));
+    return result;
+  } else if (op == "next")
+    return next(rt, *st);
+  else
+    throw JSError(rt, "Unsupported SQLite operation");
+  return Value::undefined();
+}
+} // namespace expo_sqlite

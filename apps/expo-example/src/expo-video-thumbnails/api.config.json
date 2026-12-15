@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "entry": "expo-video-thumbnails",
+      "key": "getThumbnailAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(sourceFilename: string, options?: VideoThumbnailsOptions | undefined) => Promise<VideoThumbnailsResult>",
+      "args": [
+        "sourceFilename",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "expo-example-image-loader-probe",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "dependencies": {
+    "expo-image-loader": "workspace:@expo-rnoh/expo-image-loader@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  }
+}

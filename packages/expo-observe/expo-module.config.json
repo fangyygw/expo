@@ -1,0 +1,25 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "ObserveModule"
+    ],
+    "appDelegateSubscribers": [
+      "ObserveAppDelegateSubscriber"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.observe.ObserveModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "ObserveModule"
+    ]
+  }
+}

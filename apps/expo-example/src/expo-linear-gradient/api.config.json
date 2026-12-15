@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "entry": "expo-linear-gradient",
+      "key": "LinearGradient",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof LinearGradient",
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-linear-gradient",
+      "key": "LinearGradient@colors",
+      "kind": "prop",
+      "group": 30,
+      "sig": "readonly [ColorValue, ColorValue, ...ColorValue[]]",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-linear-gradient",
+      "key": "LinearGradient@dither",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-linear-gradient",
+      "key": "LinearGradient@end",
+      "kind": "prop",
+      "group": 30,
+      "sig": "LinearGradientPoint | null | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-linear-gradient",
+      "key": "LinearGradient@locations",
+      "kind": "prop",
+      "group": 30,
+      "sig": "readonly [number, number, ...number[]] | null | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-linear-gradient",
+      "key": "LinearGradient@start",
+      "kind": "prop",
+      "group": 30,
+      "sig": "LinearGradientPoint | null | undefined",
+      "id": "F-30-005"
+    }
+  ]
+}

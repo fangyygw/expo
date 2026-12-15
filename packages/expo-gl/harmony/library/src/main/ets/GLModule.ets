@@ -1,0 +1,98 @@
+import { util } from '@kit.ArkTS';
+import { image } from '@kit.ImageKit';
+import { ExpoError, ExpoModule, ExpoModuleContext, ExpoViewConfig } from '@expo-rnoh/expo-modules-core';
+import { ImageLoader, SaveOptions } from '@expo-rnoh/expo-image-loader';
+
+const MAX_FRAME_BYTES: number = 64 * 1024 * 1024;
+const MAX_CHUNK_CHARS: number = 256 * 1024;
+
+class PendingFrame {
+  public width: number;
+  public height: number;
+  public data: Uint8Array;
+  public used: number = 0;
+
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+    this.data = new Uint8Array(width * height * 4);
+  }
+}
+
+export class GLModule extends ExpoModule {
+  public name: string = 'ExpoGL';
+  private frames: Map<number, PendingFrame> = new Map();
+  private allocated: number = 0;
+  private nextId: number = 1;
+  private decoder: util.Base64Helper = new util.Base64Helper();
+
+  constructor(context: ExpoModuleContext) {
+    super(context);
+    this.views['default'] = new ExpoViewConfig([], ['onSurfaceCreate']);
+    this.methods.set('beginFrame', async (args: Object[]): Promise<number> => {
+      const width = args[0] as number;
+      const height = args[1] as number;
+      if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 ||
+          this.allocated + width * height * 4 > MAX_FRAME_BYTES || this.frames.size >= 16) {
+        throw new ExpoError('ERR_GL_FRAME_SIZE', 'Invalid dimensions or too many pending snapshots');
+      }
+      const frame = new PendingFrame(width, height);
+      const id = this.nextId++;
+      this.frames.set(id, frame);
+      this.allocated += frame.data.byteLength;
+      return id;
+    });
+    this.methods.set('appendFrame', async (args: Object[]): Promise<null> => {
+      const frame = this.frame(args[0] as number);
+      const chunk = args[1] as string;
+      if (typeof chunk !== 'string' || !chunk.length || chunk.length > MAX_CHUNK_CHARS) {
+        throw new ExpoError('ERR_GL_FRAME_DATA', 'Invalid snapshot chunk');
+      }
+      const pixels = this.decoder.decodeSync(chunk);
+      if (frame.used + pixels.byteLength > frame.data.byteLength) {
+        throw new ExpoError('ERR_GL_FRAME_DATA', 'Unexpected extra pixels');
+      }
+      frame.data.set(pixels, frame.used);
+      frame.used += pixels.byteLength;
+      return null;
+    });
+    this.methods.set('discardFrame', async (args: Object[]): Promise<null> => {
+      const id = args[0] as number;
+      const frame = this.frames.get(id);
+      if (frame) {
+        this.allocated -= frame.data.byteLength;
+        this.frames.delete(id);
+      }
+      return null;
+    });
+    this.methods.set('saveFrame', async (args: Object[]) => {
+      const frame = this.frame(args[0] as number);
+      if (frame.used !== frame.data.byteLength) {
+        throw new ExpoError('ERR_GL_FRAME_DATA', 'Incomplete snapshot');
+      }
+      const pixels = await image.createPixelMap(frame.data.buffer as ArrayBuffer, {
+        size: { width: frame.width, height: frame.height },
+        srcPixelFormat: image.PixelMapFormat.RGBA_8888,
+        pixelFormat: image.PixelMapFormat.RGBA_8888
+      });
+      try {
+        return await ImageLoader.save(context, pixels, args[1] as SaveOptions);
+      } finally {
+        await pixels.release();
+      }
+    });
+  }
+
+  private frame(id: number): PendingFrame {
+    const frame = this.frames.get(id);
+    if (!frame) {
+      throw new ExpoError('ERR_GL_FRAME_NOT_FOUND', 'Snapshot was released');
+    }
+    return frame;
+  }
+
+  public override destroy(): void {
+    this.frames.clear();
+    this.allocated = 0;
+  }
+}

@@ -1,0 +1,44 @@
+/*!
+ * @expo-rnoh-copyright
+ *
+ * Copyright 2026-present, Baoshuo <i@baoshuo.ren> ( https://baoshuo.ren ).
+ * Released under MIT license. https://github.com/renbaoshuo/expo-harmony
+ */
+
+import { Stack, useLocalSearchParams } from 'expo-router';
+
+import { ScenarioList } from '../../src/validation/ScenarioUI';
+import { PublicCases } from '../../src/validation/PublicCases';
+import { additionalChecks } from '../../src/validation/checks';
+import { CaseList } from '../../src/validation/CaseUI';
+import { findModule, ModuleDemo } from '../../src/registry';
+import { LabScreen, Note } from '../../src/ui';
+
+export default function ModuleScreen() {
+  const params = useLocalSearchParams<{ module?: string | string[] }>();
+  const module = findModule(params.module);
+
+  if (!module) {
+    return (
+      <LabScreen description="当前分支暂不包含该包。" kicker="未知包" title="未找到模块">
+        <Note>请返回首页，选择一个已安装的包。</Note>
+      </LabScreen>
+    );
+  }
+
+  return (
+    <>
+      <Stack.Screen options={{ title: module.title }} />
+      <LabScreen
+        description={module.summary}
+        kicker={module.packageName}
+        testID={`module-${module.id}`}
+        title={module.title}>
+        <PublicCases moduleId={module.id} />
+        {additionalChecks[module.id] && <CaseList moduleId={module.id} />}
+        <ModuleDemo id={module.id} />
+        <ScenarioList moduleId={module.id} />
+      </LabScreen>
+    </>
+  );
+}

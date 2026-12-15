@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "entry": "expo-screen-capture",
+      "key": "allowScreenCaptureAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key?: string | undefined) => Promise<void>",
+      "args": [
+        "key"
+      ],
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "disableAppSwitcherProtectionAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "enableAppSwitcherProtectionAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(blurIntensity?: number | undefined) => Promise<void>",
+      "args": [
+        "blurIntensity"
+      ],
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "preventScreenCaptureAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key?: string | undefined) => Promise<void>",
+      "args": [
+        "key"
+      ],
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "addScreenshotListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: () => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "removeScreenshotListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "usePermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "usePreventScreenCapture",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(key?: string | undefined) => void",
+      "args": [
+        "key"
+      ],
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "useScreenshotListener",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(listener: () => void) => void",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-23-003"
+    },
+    {
+      "entry": "expo-screen-capture",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-001"
+    }
+  ]
+}

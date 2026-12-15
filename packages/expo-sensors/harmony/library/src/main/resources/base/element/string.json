@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "expo_activity_motion",
+      "value": "用于统计计步器监听期间的步数变化"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "entry": "expo-background-fetch",
+      "key": "getStatusAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<BackgroundFetchStatus | null>",
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-background-fetch",
+      "key": "registerTaskAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string, options?: BackgroundFetchOptions | undefined) => Promise<void>",
+      "args": [
+        "taskName",
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-background-fetch",
+      "key": "setMinimumIntervalAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(minimumInterval: number) => Promise<void>",
+      "args": [
+        "minimumInterval"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-background-fetch",
+      "key": "unregisterTaskAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<void>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-background-fetch",
+      "key": "BackgroundFetchResult",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof BackgroundFetchResult",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-background-fetch",
+      "key": "BackgroundFetchStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof BackgroundFetchStatus",
+      "id": "F-25-002"
+    }
+  ]
+}

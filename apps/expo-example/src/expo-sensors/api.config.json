@@ -1,0 +1,821 @@
+{
+  "cases": [
+    {
+      "entry": "expo-sensors",
+      "key": "Pedometer.getStepCountAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(start: Date, end: Date) => Promise<PedometerResult>",
+      "args": [
+        "start",
+        "end"
+      ],
+      "min": 2,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.getPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.isAvailableAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.requestPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.getPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-004"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.isAvailableAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-005"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.requestPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-006"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.getPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-007"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.isAvailableAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-008"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.requestPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-009"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#getPermissionsAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-010"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#isAvailableAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-011"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#requestPermissionsAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-012"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.getPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-013"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.isAvailableAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-014"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.requestPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-015"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.getPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-016"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.isAvailableAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-017"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.requestPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-018"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.getPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-019"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.isAvailableAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-020"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.requestPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-021"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.getPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-022"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.isAvailableAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-023"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.requestPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-024"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Pedometer.getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-025"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Pedometer.isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-026"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Pedometer.requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-027"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.addListener",
+      "kind": "static",
+      "group": 22,
+      "sig": "(listener: Listener<AccelerometerMeasurement>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.getListenerCount",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.hasListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => boolean",
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.removeAllListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-004"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.removeSubscription",
+      "kind": "static",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-005"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.addListener",
+      "kind": "static",
+      "group": 22,
+      "sig": "(listener: Listener<BarometerMeasurement>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-006"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.getListenerCount",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-007"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.hasListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => boolean",
+      "id": "F-22-008"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.removeAllListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-009"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.removeSubscription",
+      "kind": "static",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-010"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.addListener",
+      "kind": "static",
+      "group": 22,
+      "sig": "(listener: Listener<DeviceMotionMeasurement>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-011"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.getListenerCount",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-012"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.hasListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => boolean",
+      "id": "F-22-013"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.removeAllListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-014"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.removeSubscription",
+      "kind": "static",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-015"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#addListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "(listener: Listener<Measurement>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-016"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#getListenerCount",
+      "kind": "method",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-017"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#hasListeners",
+      "kind": "method",
+      "group": 22,
+      "sig": "() => boolean",
+      "id": "F-22-018"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#removeAllListeners",
+      "kind": "method",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-019"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#removeSubscription",
+      "kind": "method",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-020"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.addListener",
+      "kind": "static",
+      "group": 22,
+      "sig": "(listener: Listener<GyroscopeMeasurement>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-021"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.getListenerCount",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-022"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.hasListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => boolean",
+      "id": "F-22-023"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.removeAllListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-024"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.removeSubscription",
+      "kind": "static",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-025"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.addListener",
+      "kind": "static",
+      "group": 22,
+      "sig": "(listener: Listener<LightSensorMeasurement>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-026"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.getListenerCount",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-027"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.hasListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => boolean",
+      "id": "F-22-028"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.removeAllListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-029"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.removeSubscription",
+      "kind": "static",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-030"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.addListener",
+      "kind": "static",
+      "group": 22,
+      "sig": "(listener: Listener<MagnetometerMeasurement>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-031"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.getListenerCount",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-032"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.hasListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => boolean",
+      "id": "F-22-033"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.removeAllListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-034"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.removeSubscription",
+      "kind": "static",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-035"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.addListener",
+      "kind": "static",
+      "group": 22,
+      "sig": "(listener: Listener<MagnetometerUncalibratedMeasurement>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-036"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.getListenerCount",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-037"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.hasListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => boolean",
+      "id": "F-22-038"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.removeAllListeners",
+      "kind": "static",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-039"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.removeSubscription",
+      "kind": "static",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-040"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Pedometer.watchStepCount",
+      "kind": "call",
+      "group": 22,
+      "sig": "(callback: PedometerUpdateCallback) => EventSubscription",
+      "args": [
+        "callback"
+      ],
+      "min": 1,
+      "id": "F-22-041"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer",
+      "kind": "value",
+      "group": 25,
+      "sig": "AccelerometerSensor",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer",
+      "kind": "value",
+      "group": 25,
+      "sig": "BarometerSensor",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion",
+      "kind": "value",
+      "group": 25,
+      "sig": "DeviceMotionSensor",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotionOrientation",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof DeviceMotionOrientation",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope",
+      "kind": "value",
+      "group": 25,
+      "sig": "GyroscopeSensor",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor",
+      "kind": "value",
+      "group": 25,
+      "sig": "LightSensor",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer",
+      "kind": "value",
+      "group": 25,
+      "sig": "MagnetometerSensor",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated",
+      "kind": "value",
+      "group": 25,
+      "sig": "MagnetometerUncalibratedSensor",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Pedometer.PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof DeviceSensor",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Accelerometer.setUpdateInterval",
+      "kind": "static",
+      "group": 27,
+      "sig": "(intervalMs: number) => void",
+      "args": [
+        "intervalMs"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Barometer.setUpdateInterval",
+      "kind": "static",
+      "group": 27,
+      "sig": "(intervalMs: number) => void",
+      "args": [
+        "intervalMs"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.setUpdateInterval",
+      "kind": "static",
+      "group": 27,
+      "sig": "(intervalMs: number) => void",
+      "args": [
+        "intervalMs"
+      ],
+      "min": 1,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Gyroscope.setUpdateInterval",
+      "kind": "static",
+      "group": 27,
+      "sig": "(intervalMs: number) => void",
+      "args": [
+        "intervalMs"
+      ],
+      "min": 1,
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "LightSensor.setUpdateInterval",
+      "kind": "static",
+      "group": 27,
+      "sig": "(intervalMs: number) => void",
+      "args": [
+        "intervalMs"
+      ],
+      "min": 1,
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "Magnetometer.setUpdateInterval",
+      "kind": "static",
+      "group": 27,
+      "sig": "(intervalMs: number) => void",
+      "args": [
+        "intervalMs"
+      ],
+      "min": 1,
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "MagnetometerUncalibrated.setUpdateInterval",
+      "kind": "static",
+      "group": 27,
+      "sig": "(intervalMs: number) => void",
+      "args": [
+        "intervalMs"
+      ],
+      "min": 1,
+      "id": "F-27-007"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceSensor#setUpdateInterval",
+      "kind": "method",
+      "group": 28,
+      "sig": "(intervalMs: number) => void",
+      "args": [
+        "intervalMs"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-sensors",
+      "key": "DeviceMotion.Gravity",
+      "kind": "field",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-001"
+    }
+  ]
+}

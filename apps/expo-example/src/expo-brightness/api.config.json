@@ -1,0 +1,143 @@
+{
+  "cases": [
+    {
+      "entry": "expo-brightness",
+      "key": "getBrightnessAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "getSystemBrightnessAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "getSystemBrightnessModeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<BrightnessMode>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "isUsingSystemBrightnessAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "restoreSystemBrightnessAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "setBrightnessAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(brightnessValue: number) => Promise<void>",
+      "args": [
+        "brightnessValue"
+      ],
+      "min": 1,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "setSystemBrightnessAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(brightnessValue: number) => Promise<void>",
+      "args": [
+        "brightnessValue"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "setSystemBrightnessModeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(brightnessMode: BrightnessMode) => Promise<void>",
+      "args": [
+        "brightnessMode"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "addBrightnessListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: BrightnessEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "usePermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "BrightnessMode",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof BrightnessMode",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-brightness",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-002"
+    }
+  ]
+}

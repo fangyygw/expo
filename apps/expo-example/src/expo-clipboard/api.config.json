@@ -1,0 +1,237 @@
+{
+  "cases": [
+    {
+      "entry": "expo-clipboard",
+      "key": "getImageAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: GetImageOptions) => Promise<ClipboardImage | null>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "getStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: GetStringOptions | undefined) => Promise<string>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "getUrlAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string | null>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "hasImageAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "hasStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "hasUrlAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "setImageAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(base64Image: string) => Promise<void>",
+      "args": [
+        "base64Image"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "setStringAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(text: string, options?: SetStringOptions | undefined) => Promise<boolean>",
+      "args": [
+        "text",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "setUrlAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string) => Promise<void>",
+      "args": [
+        "url"
+      ],
+      "min": 1,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "addClipboardListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: ClipboardEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "removeClipboardListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ onPress, ...restProps }: ClipboardPasteButtonProps) => Element | null",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ContentType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContentType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "StringFormat",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof StringFormat",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "isPasteButtonAvailable",
+      "kind": "value",
+      "group": 25,
+      "sig": "boolean",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton@acceptedContentTypes",
+      "kind": "prop",
+      "group": 30,
+      "sig": "AcceptedContentType[] | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton@backgroundColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | null | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton@cornerStyle",
+      "kind": "prop",
+      "group": 30,
+      "sig": "CornerStyleType | null | undefined",
+      "options": [
+        "medium",
+        "fixed",
+        "small",
+        "dynamic",
+        "capsule",
+        "large"
+      ],
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton@displayMode",
+      "kind": "prop",
+      "group": 30,
+      "sig": "DisplayModeType | null | undefined",
+      "options": [
+        "iconAndLabel",
+        "iconOnly",
+        "labelOnly"
+      ],
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton@foregroundColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | null | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton@imageOptions",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GetImageOptions | null | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton@onPress",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(data: PasteEventPayload) => void",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-clipboard",
+      "key": "ClipboardPasteButton@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((false | \"\" | Omit<ViewStyle, \"backgroundColor\" | \"borderRadius\" | \"color\"> | RecursiveArray<Falsy | Omit<ViewStyle, \"backgroundColor\" | \"borderRadius\" | \"color\">>) & (false | \"\" | ViewStyle | R",
+      "options": [
+        ""
+      ],
+      "id": "F-30-008"
+    }
+  ]
+}

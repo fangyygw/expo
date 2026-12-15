@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "entry": "expo-network",
+      "key": "getIpAddressAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-network",
+      "key": "getNetworkStateAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<NetworkState>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-network",
+      "key": "isAirplaneModeEnabledAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-network",
+      "key": "addNetworkStateListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: NetworkState) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-network",
+      "key": "useNetworkState",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => NetworkState",
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-network",
+      "key": "NetworkStateType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof NetworkStateType",
+      "id": "F-25-001"
+    }
+  ]
+}

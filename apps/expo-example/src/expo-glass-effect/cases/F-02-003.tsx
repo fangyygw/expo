@@ -1,0 +1,117 @@
+import { GlassView } from 'expo-glass-effect';
+import { useState } from 'react';
+import { Platform, StyleSheet, Text } from 'react-native';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
+import { GlassBackdropScene, GlassSpecPanel } from '../GlassEffectCase';
+import { glassEffectCases } from '../config';
+import { assertCondition, getGlassEffectNativeModule } from '../helpers';
+
+type TintPreset = {
+  id: string;
+  label: string;
+  value: string | undefined;
+  note: string;
+};
+
+const TINT_PRESETS: readonly TintPreset[] = [
+  { id: 'none', label: '无染色', value: undefined, note: 'undefined → Color.Transparent' },
+  { id: 'hex', label: '#66CCFF', value: '#66CCFF', note: 'Hex 前缀支持（蓝色叠加）' },
+  { id: 'rgba', label: 'rgba 橙红', value: 'rgba(255, 107, 53, 0.35)', note: 'rgba() 前缀支持（半透暖橙）' },
+  { id: 'hsl', label: 'hsl 青绿', value: 'hsl(150, 70%, 50%)', note: 'hsl() 前缀支持' },
+  { id: 'hsla', label: 'hsla 紫调', value: 'hsla(275, 80%, 60%, 0.35)', note: 'hsla() 前缀支持' },
+  { id: 'named', label: '命名色（忽略）', value: 'rebeccapurple', note: '非 #/rgb/hsl 前缀，警告并回退透明' },
+  { id: 'invalid', label: '非法串（忽略）', value: 'not-a-color', note: '非法格式，警告并回退透明不崩溃' },
+];
+
+export default function GlassTintColorCase() {
+  const spec = glassEffectCases['F-02-003'];
+  const { state, run } = useCaseResult();
+  const [selected, setSelected] = useState<TintPreset>(TINT_PRESETS[1]!);
+
+  function selectTint(item: TintPreset) {
+    void run(() => {
+      if (String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError('此用例用于验证 HarmonyOS GlassView tintColor 行为。');
+      }
+      assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
+      setSelected(item);
+      return `已设置 tintColor=${item.value ?? 'undefined'}（${item.note}），请核对玻璃叠加染色与容错状态。`;
+    });
+  }
+
+  return (
+    <>
+      <GlassSpecPanel spec={spec} />
+      <Panel eyebrow="交互测试" title={spec.title}>
+        <GlassBackdropScene height={260}>
+          <GlassView
+            glassEffectStyle="regular"
+            tintColor={selected.value}
+            style={styles.glassCard}
+          >
+            <Text style={styles.eyebrow}>TINT COLOR</Text>
+            <Text style={styles.cardTitle}>{selected.label}</Text>
+            <Text style={styles.cardMeta}>{selected.value ?? 'undefined'}</Text>
+          </GlassView>
+        </GlassBackdropScene>
+
+        <ActionRow>
+          {TINT_PRESETS.map(item => (
+            <ActionButton
+              key={item.id}
+              label={item.label}
+              tone={selected.id === item.id ? 'primary' : 'secondary'}
+              onPress={() => selectTint(item)}
+            />
+          ))}
+        </ActionRow>
+
+        <DataRow label="tintColor" value={selected.value ?? 'undefined'} />
+        <DataRow label="预期原生处理" value={selected.note} />
+        <Note>
+          HarmonyOS 侧 normalizeTint 仅放行 #、rgb、rgba、hsl、hsla 前缀，其余格式输出 console.warn 并回退 Color.Transparent，避免渲染期抛错。
+        </Note>
+      </Panel>
+      <Panel eyebrow="Result">
+        <CaseResult
+          state={state}
+          expected={spec.expected}
+          manual
+          ready={state.phase === 'success'}
+        />
+      </Panel>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  glassCard: {
+    borderColor: 'rgba(255,255,255,0.4)',
+    borderRadius: 16,
+    borderWidth: 1,
+    bottom: 20,
+    gap: 6,
+    left: 16,
+    overflow: 'hidden',
+    padding: 18,
+    position: 'absolute',
+    right: 16,
+  },
+  eyebrow: {
+    color: '#FFCC00',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  cardTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  cardMeta: {
+    color: '#F3F4F6',
+    fontFamily: 'monospace',
+    fontSize: 11,
+  },
+});

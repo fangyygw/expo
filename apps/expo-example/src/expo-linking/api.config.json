@@ -1,0 +1,172 @@
+{
+  "cases": [
+    {
+      "entry": "expo-linking",
+      "key": "canOpenURL",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string) => Promise<boolean>",
+      "args": [
+        "url"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "clearInitialURL",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "collectManifestSchemes",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => string[]",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "createURL",
+      "kind": "call",
+      "group": 20,
+      "sig": "(path: string, { scheme, queryParams, isTripleSlashed }?: CreateURLOptions | undefined) => string",
+      "args": [
+        "path",
+        "__1"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "getInitialURL",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string | null>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "getLinkingURL",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => string | null",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "hasConstantsManifest",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => boolean",
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "hasCustomScheme",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => boolean",
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "openSettings",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "openURL",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string) => Promise<true>",
+      "args": [
+        "url"
+      ],
+      "min": 1,
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "parse",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string) => ParsedURL",
+      "args": [
+        "url"
+      ],
+      "min": 1,
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "parseInitialURLAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ParsedURL>",
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "resolveScheme",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: { scheme?: string | undefined; isSilent?: boolean | undefined; }) => string",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-013"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "sendIntent",
+      "kind": "call",
+      "group": 20,
+      "sig": "(action: string, extras?: SendIntentExtras[] | undefined) => Promise<void>",
+      "args": [
+        "action",
+        "extras"
+      ],
+      "min": 1,
+      "id": "F-20-014"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "addEventListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(type: \"url\", handler: URLListener) => EmitterSubscription",
+      "args": [
+        "type",
+        "handler"
+      ],
+      "min": 2,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "useLinkingURL",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => string | null",
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-linking",
+      "key": "useURL",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => string | null",
+      "deprecated": true,
+      "id": "F-23-002"
+    }
+  ]
+}

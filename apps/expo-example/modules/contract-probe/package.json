@@ -1,0 +1,6 @@
+{
+  "name": "expo-example-contract-probe",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js"
+}

@@ -1,0 +1,2018 @@
+{
+  "cases": [
+    {
+      "entry": "expo-media-library",
+      "key": "addAssetsToAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[], album: AlbumRef, copy?: boolean | undefined) => Promise<boolean>",
+      "args": [
+        "assets",
+        "album",
+        "copy"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "albumNeedsMigrationAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(album: AlbumRef) => Promise<boolean>",
+      "args": [
+        "album"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "createAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(albumName: string, asset?: AssetRef | undefined, copyAsset?: boolean | undefined, initialAssetLocalUri?: string | undefined) => Promise<Album>",
+      "args": [
+        "albumName",
+        "asset",
+        "copyAsset",
+        "initialAssetLocalUri"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "createAssetAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(localUri: string, album?: AlbumRef | undefined) => Promise<Asset>",
+      "args": [
+        "localUri",
+        "album"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "deleteAlbumsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(albums: AlbumRef | AlbumRef[], assetRemove?: boolean | undefined) => Promise<boolean>",
+      "args": [
+        "albums",
+        "assetRemove"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "deleteAssetsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[]) => Promise<boolean>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "getAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(title: string) => Promise<Album>",
+      "args": [
+        "title"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "getAlbumsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: AlbumsOptions | undefined) => Promise<Album[]>",
+      "args": [
+        "options"
+      ],
+      "deprecated": true,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "getAssetContentUriAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef) => Promise<string>",
+      "args": [
+        "asset"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "getAssetInfoAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef, options?: MediaLibraryAssetInfoQueryOptions | undefined) => Promise<AssetInfo>",
+      "args": [
+        "asset",
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "getAssetsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assetsOptions?: AssetsOptions | undefined) => Promise<PagedInfo<Asset>>",
+      "args": [
+        "assetsOptions"
+      ],
+      "deprecated": true,
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "getMomentsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Album[]>",
+      "deprecated": true,
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "migrateAlbumIfNeededAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(album: AlbumRef) => Promise<void>",
+      "args": [
+        "album"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-013"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "removeAssetsFromAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[], album: AlbumRef) => Promise<boolean>",
+      "args": [
+        "assets",
+        "album"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-014"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "saveToLibraryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(localUri: string) => Promise<void>",
+      "args": [
+        "localUri"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-015"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "setAssetFavoriteAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef, isFavorite: boolean) => Promise<boolean>",
+      "args": [
+        "asset",
+        "isFavorite"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-016"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "addAssetsToAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[], album: AlbumRef, copy?: boolean | undefined) => Promise<boolean>",
+      "args": [
+        "assets",
+        "album",
+        "copy"
+      ],
+      "min": 2,
+      "id": "F-20-017"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "albumNeedsMigrationAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(album: AlbumRef) => Promise<boolean>",
+      "args": [
+        "album"
+      ],
+      "min": 1,
+      "id": "F-20-018"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "createAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(albumName: string, asset?: AssetRef | undefined, copyAsset?: boolean | undefined, initialAssetLocalUri?: string | undefined) => Promise<Album>",
+      "args": [
+        "albumName",
+        "asset",
+        "copyAsset",
+        "initialAssetLocalUri"
+      ],
+      "min": 1,
+      "id": "F-20-019"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "createAssetAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(localUri: string, album?: AlbumRef | undefined) => Promise<Asset>",
+      "args": [
+        "localUri",
+        "album"
+      ],
+      "min": 1,
+      "id": "F-20-020"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "deleteAlbumsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(albums: AlbumRef | AlbumRef[], assetRemove?: boolean | undefined) => Promise<boolean>",
+      "args": [
+        "albums",
+        "assetRemove"
+      ],
+      "min": 1,
+      "id": "F-20-021"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "deleteAssetsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[]) => Promise<boolean>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "id": "F-20-022"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "getAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(title: string) => Promise<Album>",
+      "args": [
+        "title"
+      ],
+      "min": 1,
+      "id": "F-20-023"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "getAlbumsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "({ includeSmartAlbums }?: AlbumsOptions | undefined) => Promise<Album[]>",
+      "args": [
+        "__0"
+      ],
+      "id": "F-20-024"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "getAssetContentUriAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef) => Promise<string>",
+      "args": [
+        "asset"
+      ],
+      "min": 1,
+      "id": "F-20-025"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "getAssetInfoAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef, options?: MediaLibraryAssetInfoQueryOptions | undefined) => Promise<AssetInfo>",
+      "args": [
+        "asset",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-026"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "getAssetsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assetsOptions?: AssetsOptions | undefined) => Promise<PagedInfo<Asset>>",
+      "args": [
+        "assetsOptions"
+      ],
+      "id": "F-20-027"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "getMomentsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<any>",
+      "id": "F-20-028"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "migrateAlbumIfNeededAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(album: AlbumRef) => Promise<void>",
+      "args": [
+        "album"
+      ],
+      "min": 1,
+      "id": "F-20-029"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "removeAssetsFromAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[], album: AlbumRef) => Promise<boolean>",
+      "args": [
+        "assets",
+        "album"
+      ],
+      "min": 2,
+      "id": "F-20-030"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "saveToLibraryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(localUri: string) => Promise<void>",
+      "args": [
+        "localUri"
+      ],
+      "min": 1,
+      "id": "F-20-031"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "setAssetFavoriteAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef, isFavorite: boolean) => Promise<boolean>",
+      "args": [
+        "asset",
+        "isFavorite"
+      ],
+      "min": 2,
+      "id": "F-20-032"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "addAssetsToAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[], album: AlbumRef, copy?: boolean | undefined) => Promise<boolean>",
+      "args": [
+        "assets",
+        "album",
+        "copy"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-033"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "albumNeedsMigrationAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(album: AlbumRef) => Promise<boolean>",
+      "args": [
+        "album"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-034"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "createAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(albumName: string, asset?: AssetRef | undefined, copyAsset?: boolean | undefined, initialAssetLocalUri?: string | undefined) => Promise<Album>",
+      "args": [
+        "albumName",
+        "asset",
+        "copyAsset",
+        "initialAssetLocalUri"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-035"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "createAssetAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(localUri: string, album?: AlbumRef | undefined) => Promise<Asset>",
+      "args": [
+        "localUri",
+        "album"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-036"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "deleteAlbumsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(albums: AlbumRef | AlbumRef[], assetRemove?: boolean | undefined) => Promise<boolean>",
+      "args": [
+        "albums",
+        "assetRemove"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-037"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "deleteAssetsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[]) => Promise<boolean>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-038"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "getAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(title: string) => Promise<Album>",
+      "args": [
+        "title"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-039"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "getAlbumsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: AlbumsOptions | undefined) => Promise<Album[]>",
+      "args": [
+        "options"
+      ],
+      "deprecated": true,
+      "id": "F-20-040"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "getAssetContentUriAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef) => Promise<string>",
+      "args": [
+        "asset"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-041"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "getAssetInfoAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef, options?: MediaLibraryAssetInfoQueryOptions | undefined) => Promise<AssetInfo>",
+      "args": [
+        "asset",
+        "options"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-042"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "getAssetsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assetsOptions?: AssetsOptions | undefined) => Promise<PagedInfo<Asset>>",
+      "args": [
+        "assetsOptions"
+      ],
+      "deprecated": true,
+      "id": "F-20-043"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "getMomentsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Album[]>",
+      "deprecated": true,
+      "id": "F-20-044"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "migrateAlbumIfNeededAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(album: AlbumRef) => Promise<void>",
+      "args": [
+        "album"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-045"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "removeAssetsFromAlbumAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(assets: AssetRef | AssetRef[], album: AlbumRef) => Promise<boolean>",
+      "args": [
+        "assets",
+        "album"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-046"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "saveToLibraryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(localUri: string) => Promise<void>",
+      "args": [
+        "localUri"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-047"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "setAssetFavoriteAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(asset: AssetRef, isFavorite: boolean) => Promise<boolean>",
+      "args": [
+        "asset",
+        "isFavorite"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-048"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined, granularPermissions?: GranularPermission[] | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly",
+        "granularPermissions"
+      ],
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "deprecated": true,
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "presentPermissionsPicker",
+      "kind": "call",
+      "group": 21,
+      "sig": "(mediaTypes?: MediaTypeFilter[] | undefined) => Promise<void>",
+      "args": [
+        "mediaTypes"
+      ],
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "presentPermissionsPickerAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(mediaTypes?: MediaTypeFilter[] | undefined) => Promise<void>",
+      "args": [
+        "mediaTypes"
+      ],
+      "deprecated": true,
+      "id": "F-21-004"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined, granularPermissions?: GranularPermission[] | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly",
+        "granularPermissions"
+      ],
+      "id": "F-21-005"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined, granularPermissions?: GranularPermission[] | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly",
+        "granularPermissions"
+      ],
+      "id": "F-21-006"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-007"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "presentPermissionsPickerAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(mediaTypes?: MediaTypeFilter[] | undefined) => Promise<void>",
+      "args": [
+        "mediaTypes"
+      ],
+      "id": "F-21-008"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined, granularPermissions?: GranularPermission[] | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly",
+        "granularPermissions"
+      ],
+      "id": "F-21-009"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined, granularPermissions?: GranularPermission[] | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly",
+        "granularPermissions"
+      ],
+      "id": "F-21-010"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "deprecated": true,
+      "id": "F-21-011"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "presentPermissionsPicker",
+      "kind": "call",
+      "group": 21,
+      "sig": "(mediaTypes?: MediaTypeFilter[] | undefined) => Promise<void>",
+      "args": [
+        "mediaTypes"
+      ],
+      "id": "F-21-012"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "presentPermissionsPickerAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(mediaTypes?: MediaTypeFilter[] | undefined) => Promise<void>",
+      "args": [
+        "mediaTypes"
+      ],
+      "deprecated": true,
+      "id": "F-21-013"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined, granularPermissions?: GranularPermission[] | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly",
+        "granularPermissions"
+      ],
+      "id": "F-21-014"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "addListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: MediaLibraryAssetsChangeEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "removeAllListeners",
+      "kind": "call",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "removeSubscription",
+      "kind": "call",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "addListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: MediaLibraryAssetsChangeEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-004"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "removeAllListeners",
+      "kind": "call",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-005"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "removeSubscription",
+      "kind": "call",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "id": "F-22-006"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "addListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: MediaLibraryAssetsChangeEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-007"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "removeAllListeners",
+      "kind": "call",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-008"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "removeSubscription",
+      "kind": "call",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-009"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "usePermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<{ writeOnly?: boolean | undefined; granularPermissions?: GranularPermission[] | undefined; }> | undefined) => [PermissionResponse | null, () => Promise<Permission",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "usePermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<{ writeOnly?: boolean | undefined; granularPermissions?: GranularPermission[] | undefined; }> | undefined) => [PermissionResponse | null, () => Promise<Permission",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "usePermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<{ writeOnly?: boolean | undefined; granularPermissions?: GranularPermission[] | undefined; }> | undefined) => [PermissionResponse | null, () => Promise<Permission",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-003"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "AssetField",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AssetField",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "MediaSubtype",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MediaSubtype",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "MediaType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MediaType",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "MediaType",
+      "kind": "value",
+      "group": 25,
+      "sig": "MediaTypeObject",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "SortBy",
+      "kind": "value",
+      "group": 25,
+      "sig": "SortByObject",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "AssetField",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AssetField",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "MediaSubtype",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MediaSubtype",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "MediaType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MediaType",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Album",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Asset",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Query",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Album",
+      "id": "F-26-004"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Asset",
+      "id": "F-26-005"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Query",
+      "id": "F-26-006"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album.create",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, assetsRefs: string[] | Asset[], moveAssets?: boolean | undefined) => Promise<Album>",
+      "args": [
+        "name",
+        "assetsRefs",
+        "moveAssets"
+      ],
+      "min": 2,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album.delete",
+      "kind": "static",
+      "group": 27,
+      "sig": "(albums: Album[], deleteAssets?: boolean | undefined) => Promise<void>",
+      "args": [
+        "albums",
+        "deleteAssets"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album.get",
+      "kind": "static",
+      "group": 27,
+      "sig": "(title: string) => Promise<Album | null>",
+      "args": [
+        "title"
+      ],
+      "min": 1,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album.getAll",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Album[]>",
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset.create",
+      "kind": "static",
+      "group": 27,
+      "sig": "(filePath: string, album?: Album | undefined) => Promise<Asset>",
+      "args": [
+        "filePath",
+        "album"
+      ],
+      "min": 1,
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset.delete",
+      "kind": "static",
+      "group": 27,
+      "sig": "(assets: Asset[]) => Promise<void>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album.create",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, assetsRefs: string[] | Asset[], moveAssets?: boolean | undefined) => Promise<Album>",
+      "args": [
+        "name",
+        "assetsRefs",
+        "moveAssets"
+      ],
+      "min": 2,
+      "id": "F-27-007"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album.delete",
+      "kind": "static",
+      "group": 27,
+      "sig": "(albums: Album[], deleteAssets?: boolean | undefined) => Promise<void>",
+      "args": [
+        "albums",
+        "deleteAssets"
+      ],
+      "min": 1,
+      "id": "F-27-008"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album.get",
+      "kind": "static",
+      "group": 27,
+      "sig": "(title: string) => Promise<Album | null>",
+      "args": [
+        "title"
+      ],
+      "min": 1,
+      "id": "F-27-009"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album.getAll",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Album[]>",
+      "id": "F-27-010"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset.create",
+      "kind": "static",
+      "group": 27,
+      "sig": "(filePath: string, album?: Album | undefined) => Promise<Asset>",
+      "args": [
+        "filePath",
+        "album"
+      ],
+      "min": 1,
+      "id": "F-27-011"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset.delete",
+      "kind": "static",
+      "group": 27,
+      "sig": "(assets: Asset[]) => Promise<void>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "id": "F-27-012"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album#add",
+      "kind": "method",
+      "group": 28,
+      "sig": "(assets: Asset | Asset[]) => Promise<void>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album#getAssets",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Asset[]>",
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album#getTitle",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album#removeAssets",
+      "kind": "method",
+      "group": 28,
+      "sig": "(assets: Asset[]) => Promise<void>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getAlbums",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Album[]>",
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getCreationTime",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number | null>",
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getDuration",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number | null>",
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getExif",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<{ [key: string]: any; }>",
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getFavorite",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<boolean>",
+      "id": "F-28-011"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getFilename",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-012"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getHeight",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number>",
+      "id": "F-28-013"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getInfo",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<AssetInfo>",
+      "id": "F-28-014"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getIsInCloud",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<boolean>",
+      "id": "F-28-015"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getLivePhotoVideoUri",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-016"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getLocation",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Location | null>",
+      "id": "F-28-017"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getMediaSubtypes",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<MediaSubtype[]>",
+      "id": "F-28-018"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getMediaType",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<MediaType>",
+      "id": "F-28-019"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getModificationTime",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number | null>",
+      "id": "F-28-020"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getOrientation",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number | null>",
+      "id": "F-28-021"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getShape",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Shape | null>",
+      "id": "F-28-022"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getUri",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-023"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#getWidth",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number>",
+      "id": "F-28-024"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#setFavorite",
+      "kind": "method",
+      "group": 28,
+      "sig": "(isFavorite: boolean) => Promise<void>",
+      "args": [
+        "isFavorite"
+      ],
+      "min": 1,
+      "id": "F-28-025"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#album",
+      "kind": "method",
+      "group": 28,
+      "sig": "(album: Album) => Query",
+      "args": [
+        "album"
+      ],
+      "min": 1,
+      "id": "F-28-026"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#eq",
+      "kind": "method",
+      "group": 28,
+      "sig": "<T extends AssetField>(field: T, value: AssetFieldValueMap[T]) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-027"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#exe",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Asset[]>",
+      "id": "F-28-028"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#exeForMetadata",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<AssetMetadata[]>",
+      "id": "F-28-029"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#gt",
+      "kind": "method",
+      "group": 28,
+      "sig": "(field: AssetField, value: number) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-030"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#gte",
+      "kind": "method",
+      "group": 28,
+      "sig": "(field: AssetField, value: number) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-031"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#limit",
+      "kind": "method",
+      "group": 28,
+      "sig": "(limit: number) => Query",
+      "args": [
+        "limit"
+      ],
+      "min": 1,
+      "id": "F-28-032"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#lt",
+      "kind": "method",
+      "group": 28,
+      "sig": "(field: AssetField, value: number) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-033"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#lte",
+      "kind": "method",
+      "group": 28,
+      "sig": "(field: AssetField, value: number) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-034"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#offset",
+      "kind": "method",
+      "group": 28,
+      "sig": "(offset: number) => Query",
+      "args": [
+        "offset"
+      ],
+      "min": 1,
+      "id": "F-28-035"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#orderBy",
+      "kind": "method",
+      "group": 28,
+      "sig": "(sortDescriptors: AssetField | SortDescriptor) => Query",
+      "args": [
+        "sortDescriptors"
+      ],
+      "min": 1,
+      "id": "F-28-036"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Query#within",
+      "kind": "method",
+      "group": 28,
+      "sig": "<T extends AssetField>(field: T, value: AssetFieldValueMap[T][]) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-037"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album#add",
+      "kind": "method",
+      "group": 28,
+      "sig": "(assets: Asset | Asset[]) => Promise<void>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "id": "F-28-038"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-039"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album#getAssets",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Asset[]>",
+      "id": "F-28-040"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album#getTitle",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-041"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album#removeAssets",
+      "kind": "method",
+      "group": 28,
+      "sig": "(assets: Asset[]) => Promise<void>",
+      "args": [
+        "assets"
+      ],
+      "min": 1,
+      "id": "F-28-042"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-043"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getAlbums",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Album[]>",
+      "id": "F-28-044"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getCreationTime",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number | null>",
+      "id": "F-28-045"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getDuration",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number | null>",
+      "id": "F-28-046"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getExif",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<{ [key: string]: any; }>",
+      "id": "F-28-047"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getFavorite",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<boolean>",
+      "id": "F-28-048"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getFilename",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-049"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getHeight",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number>",
+      "id": "F-28-050"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getInfo",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<AssetInfo>",
+      "id": "F-28-051"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getIsInCloud",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<boolean>",
+      "id": "F-28-052"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getLivePhotoVideoUri",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-053"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getLocation",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Location | null>",
+      "id": "F-28-054"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getMediaSubtypes",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<MediaSubtype[]>",
+      "id": "F-28-055"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getMediaType",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<MediaType>",
+      "id": "F-28-056"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getModificationTime",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number | null>",
+      "id": "F-28-057"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getOrientation",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number | null>",
+      "id": "F-28-058"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getShape",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Shape | null>",
+      "id": "F-28-059"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getUri",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-060"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#getWidth",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number>",
+      "id": "F-28-061"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#setFavorite",
+      "kind": "method",
+      "group": 28,
+      "sig": "(isFavorite: boolean) => Promise<void>",
+      "args": [
+        "isFavorite"
+      ],
+      "min": 1,
+      "id": "F-28-062"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#album",
+      "kind": "method",
+      "group": 28,
+      "sig": "(album: Album) => Query",
+      "args": [
+        "album"
+      ],
+      "min": 1,
+      "id": "F-28-063"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#eq",
+      "kind": "method",
+      "group": 28,
+      "sig": "<T extends AssetField>(field: T, value: AssetFieldValueMap[T]) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-064"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#exe",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Asset[]>",
+      "id": "F-28-065"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#exeForMetadata",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<AssetMetadata[]>",
+      "id": "F-28-066"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#gt",
+      "kind": "method",
+      "group": 28,
+      "sig": "(field: AssetField, value: number) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-067"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#gte",
+      "kind": "method",
+      "group": 28,
+      "sig": "(field: AssetField, value: number) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-068"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#limit",
+      "kind": "method",
+      "group": 28,
+      "sig": "(limit: number) => Query",
+      "args": [
+        "limit"
+      ],
+      "min": 1,
+      "id": "F-28-069"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#lt",
+      "kind": "method",
+      "group": 28,
+      "sig": "(field: AssetField, value: number) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-070"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#lte",
+      "kind": "method",
+      "group": 28,
+      "sig": "(field: AssetField, value: number) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-071"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#offset",
+      "kind": "method",
+      "group": 28,
+      "sig": "(offset: number) => Query",
+      "args": [
+        "offset"
+      ],
+      "min": 1,
+      "id": "F-28-072"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#orderBy",
+      "kind": "method",
+      "group": 28,
+      "sig": "(sortDescriptors: AssetField | SortDescriptor) => Query",
+      "args": [
+        "sortDescriptors"
+      ],
+      "min": 1,
+      "id": "F-28-073"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Query#within",
+      "kind": "method",
+      "group": 28,
+      "sig": "<T extends AssetField>(field: T, value: AssetFieldValueMap[T][]) => Query",
+      "args": [
+        "field",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-074"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Album#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-media-library",
+      "key": "Asset#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "MediaType.audio",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"audio\"",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "MediaType.photo",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"photo\"",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "MediaType.unknown",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"unknown\"",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "MediaType.video",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"video\"",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "SortBy.creationTime",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"creationTime\"",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "SortBy.default",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"default\"",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "SortBy.duration",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"duration\"",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "SortBy.height",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"height\"",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "SortBy.mediaType",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"mediaType\"",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "SortBy.modificationTime",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"modificationTime\"",
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-media-library/legacy",
+      "key": "SortBy.width",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"width\"",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Album#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-media-library/next",
+      "key": "Asset#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-015"
+    }
+  ]
+}

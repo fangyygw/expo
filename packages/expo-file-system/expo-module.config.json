@@ -1,0 +1,33 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "FileSystemModule",
+      "FileSystemLegacyModule"
+    ],
+    "appDelegateSubscribers": [
+      "FileSystemBackgroundSessionHandler"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.filesystem.FileSystemModule",
+      "expo.modules.filesystem.legacy.FileSystemLegacyModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "FileSystemModule"
+    ],
+    "sources": [
+      "FileWatcher"
+    ],
+    "permissions": [
+      "ohos.permission.INTERNET"
+    ]
+  }
+}

@@ -1,0 +1,3547 @@
+{
+  "cases": [
+    {
+      "entry": "expo-contacts",
+      "key": "addContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contact: Contact, containerId?: string | undefined) => Promise<string>",
+      "args": [
+        "contact",
+        "containerId"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "addExistingContactToGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, groupId: string) => Promise<any>",
+      "args": [
+        "contactId",
+        "groupId"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "addExistingGroupToContainerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string, containerId: string) => Promise<any>",
+      "args": [
+        "groupId",
+        "containerId"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "createGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(name?: string | undefined, containerId?: string | undefined) => Promise<string>",
+      "args": [
+        "name",
+        "containerId"
+      ],
+      "deprecated": true,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "getContactByIdAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, fields?: FieldType[] | undefined) => Promise<ExistingContact | undefined>",
+      "args": [
+        "id",
+        "fields"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "getContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<ContactResponse>",
+      "args": [
+        "contactQuery"
+      ],
+      "deprecated": true,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "getContainersAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(containerQuery: ContainerQuery) => Promise<Container[]>",
+      "args": [
+        "containerQuery"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "getDefaultContainerIdAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string>",
+      "deprecated": true,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "getGroupsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupQuery: GroupQuery) => Promise<Group[]>",
+      "args": [
+        "groupQuery"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "getPagedContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<ContactResponse>",
+      "args": [
+        "contactQuery"
+      ],
+      "deprecated": true,
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "hasContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "deprecated": true,
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "presentAccessPickerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string[]>",
+      "deprecated": true,
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "presentContactPickerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ExistingContact | null>",
+      "deprecated": true,
+      "id": "F-20-013"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "presentFormAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId?: string | null | undefined, contact?: Contact | null | undefined, formOptions?: FormOptions | undefined) => Promise<any>",
+      "args": [
+        "contactId",
+        "contact",
+        "formOptions"
+      ],
+      "deprecated": true,
+      "id": "F-20-014"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "removeContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string) => Promise<any>",
+      "args": [
+        "contactId"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-015"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "removeContactFromGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, groupId: string) => Promise<any>",
+      "args": [
+        "contactId",
+        "groupId"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-016"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "removeGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string) => Promise<any>",
+      "args": [
+        "groupId"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-017"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "shareContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, message: string, shareOptions?: ShareOptions | undefined) => Promise<any>",
+      "args": [
+        "contactId",
+        "message",
+        "shareOptions"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-018"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "updateContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contact: { id: string; } & Partial<ExistingContact>) => Promise<string>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-019"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "updateGroupNameAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupName: string, groupId: string) => Promise<any>",
+      "args": [
+        "groupName",
+        "groupId"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-020"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "writeContactToFileAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<string | undefined>",
+      "args": [
+        "contactQuery"
+      ],
+      "deprecated": true,
+      "id": "F-20-021"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "addContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contact: Contact, containerId?: string | undefined) => Promise<string>",
+      "args": [
+        "contact",
+        "containerId"
+      ],
+      "min": 1,
+      "id": "F-20-022"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "addExistingContactToGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, groupId: string) => Promise<any>",
+      "args": [
+        "contactId",
+        "groupId"
+      ],
+      "min": 2,
+      "id": "F-20-023"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "addExistingGroupToContainerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string, containerId: string) => Promise<any>",
+      "args": [
+        "groupId",
+        "containerId"
+      ],
+      "min": 2,
+      "id": "F-20-024"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "createGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(name?: string | undefined, containerId?: string | undefined) => Promise<string>",
+      "args": [
+        "name",
+        "containerId"
+      ],
+      "id": "F-20-025"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "getContactByIdAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, fields?: FieldType[] | undefined) => Promise<ExistingContact | undefined>",
+      "args": [
+        "id",
+        "fields"
+      ],
+      "min": 1,
+      "id": "F-20-026"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "getContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<ContactResponse>",
+      "args": [
+        "contactQuery"
+      ],
+      "id": "F-20-027"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "getContainersAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(containerQuery: ContainerQuery) => Promise<Container[]>",
+      "args": [
+        "containerQuery"
+      ],
+      "min": 1,
+      "id": "F-20-028"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "getDefaultContainerIdAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string>",
+      "id": "F-20-029"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "getGroupsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupQuery: GroupQuery) => Promise<Group[]>",
+      "args": [
+        "groupQuery"
+      ],
+      "min": 1,
+      "id": "F-20-030"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "getPagedContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<ContactResponse>",
+      "args": [
+        "contactQuery"
+      ],
+      "id": "F-20-031"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "hasContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-032"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "presentAccessPickerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string[]>",
+      "id": "F-20-033"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "presentContactPickerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ExistingContact | null>",
+      "id": "F-20-034"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "presentFormAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId?: string | null | undefined, contact?: Contact | null | undefined, formOptions?: FormOptions | undefined) => Promise<any>",
+      "args": [
+        "contactId",
+        "contact",
+        "formOptions"
+      ],
+      "id": "F-20-035"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "removeContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string) => Promise<any>",
+      "args": [
+        "contactId"
+      ],
+      "min": 1,
+      "id": "F-20-036"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "removeContactFromGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, groupId: string) => Promise<any>",
+      "args": [
+        "contactId",
+        "groupId"
+      ],
+      "min": 2,
+      "id": "F-20-037"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "removeGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string) => Promise<any>",
+      "args": [
+        "groupId"
+      ],
+      "min": 1,
+      "id": "F-20-038"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "shareContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, message: string, shareOptions?: ShareOptions | undefined) => Promise<any>",
+      "args": [
+        "contactId",
+        "message",
+        "shareOptions"
+      ],
+      "min": 2,
+      "id": "F-20-039"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "updateContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contact: { id: string; } & Partial<ExistingContact>) => Promise<string>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-20-040"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "updateGroupNameAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupName: string, groupId: string) => Promise<any>",
+      "args": [
+        "groupName",
+        "groupId"
+      ],
+      "min": 2,
+      "id": "F-20-041"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "writeContactToFileAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<string | undefined>",
+      "args": [
+        "contactQuery"
+      ],
+      "id": "F-20-042"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "addContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contact: Contact, containerId?: string | undefined) => Promise<string>",
+      "args": [
+        "contact",
+        "containerId"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-043"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "addExistingContactToGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, groupId: string) => Promise<any>",
+      "args": [
+        "contactId",
+        "groupId"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-044"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "addExistingGroupToContainerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string, containerId: string) => Promise<any>",
+      "args": [
+        "groupId",
+        "containerId"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-045"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "createGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(name?: string | undefined, containerId?: string | undefined) => Promise<string>",
+      "args": [
+        "name",
+        "containerId"
+      ],
+      "deprecated": true,
+      "id": "F-20-046"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "getContactByIdAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, fields?: FieldType[] | undefined) => Promise<ExistingContact | undefined>",
+      "args": [
+        "id",
+        "fields"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-047"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "getContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<ContactResponse>",
+      "args": [
+        "contactQuery"
+      ],
+      "deprecated": true,
+      "id": "F-20-048"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "getContainersAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(containerQuery: ContainerQuery) => Promise<Container[]>",
+      "args": [
+        "containerQuery"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-049"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "getDefaultContainerIdAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string>",
+      "deprecated": true,
+      "id": "F-20-050"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "getGroupsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupQuery: GroupQuery) => Promise<Group[]>",
+      "args": [
+        "groupQuery"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-051"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "getPagedContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<ContactResponse>",
+      "args": [
+        "contactQuery"
+      ],
+      "deprecated": true,
+      "id": "F-20-052"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "hasContactsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "deprecated": true,
+      "id": "F-20-053"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "presentAccessPickerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string[]>",
+      "deprecated": true,
+      "id": "F-20-054"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "presentContactPickerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ExistingContact | null>",
+      "deprecated": true,
+      "id": "F-20-055"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "presentFormAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId?: string | null | undefined, contact?: Contact | null | undefined, formOptions?: FormOptions | undefined) => Promise<any>",
+      "args": [
+        "contactId",
+        "contact",
+        "formOptions"
+      ],
+      "deprecated": true,
+      "id": "F-20-056"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "removeContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string) => Promise<any>",
+      "args": [
+        "contactId"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-057"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "removeContactFromGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, groupId: string) => Promise<any>",
+      "args": [
+        "contactId",
+        "groupId"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-058"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "removeGroupAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupId: string) => Promise<any>",
+      "args": [
+        "groupId"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-059"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "shareContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactId: string, message: string, shareOptions?: ShareOptions | undefined) => Promise<any>",
+      "args": [
+        "contactId",
+        "message",
+        "shareOptions"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-060"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "updateContactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contact: { id: string; } & Partial<ExistingContact>) => Promise<string>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-061"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "updateGroupNameAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(groupName: string, groupId: string) => Promise<any>",
+      "args": [
+        "groupName",
+        "groupId"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-062"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "writeContactToFileAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contactQuery?: ContactQuery | undefined) => Promise<string | undefined>",
+      "args": [
+        "contactQuery"
+      ],
+      "deprecated": true,
+      "id": "F-20-063"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton.isAvailable",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => boolean",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<ContactsPermissionResponse>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "deprecated": true,
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<ContactsPermissionResponse>",
+      "id": "F-21-004"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton.isAvailable",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => boolean",
+      "id": "F-21-005"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<ContactsPermissionResponse>",
+      "id": "F-21-006"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-007"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<ContactsPermissionResponse>",
+      "id": "F-21-008"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton.isAvailable",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => boolean",
+      "id": "F-21-009"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<ContactsPermissionResponse>",
+      "id": "F-21-010"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "deprecated": true,
+      "id": "F-21-011"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<ContactsPermissionResponse>",
+      "id": "F-21-012"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "addContactsChangeListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: () => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "removeAllContactsChangeListeners",
+      "kind": "call",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "addContactsChangeListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: () => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "addContactsChangeListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: () => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-004"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "removeAllContactsChangeListeners",
+      "kind": "call",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-005"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof ContactAccessButton",
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof ContactAccessButton",
+      "id": "F-24-002"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof ContactAccessButton",
+      "id": "F-24-003"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "CalendarFormats",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarFormats",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactField",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContactField",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContactTypes",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactsSortOrder",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContactsSortOrder",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContainerTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContainerTypes",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Fields",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Fields",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "NonGregorianCalendar",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof NonGregorianCalendar",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "SortTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SortTypes",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "CalendarFormats",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarFormats",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContactTypes",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContainerTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContainerTypes",
+      "id": "F-25-012"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "Fields",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Fields",
+      "id": "F-25-013"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-014"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "SortTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SortTypes",
+      "id": "F-25-015"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "onContactsChangeEventName",
+      "kind": "value",
+      "group": 25,
+      "sig": "\"onContactsChange\"",
+      "id": "F-25-016"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "CalendarFormats",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarFormats",
+      "id": "F-25-017"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactField",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContactField",
+      "id": "F-25-018"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContactTypes",
+      "id": "F-25-019"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactsSortOrder",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContactsSortOrder",
+      "id": "F-25-020"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContainerTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ContainerTypes",
+      "id": "F-25-021"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Fields",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Fields",
+      "id": "F-25-022"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "NonGregorianCalendar",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof NonGregorianCalendar",
+      "id": "F-25-023"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-024"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "SortTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SortTypes",
+      "id": "F-25-025"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Contact",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Container",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Container",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Group",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Contact",
+      "id": "F-26-004"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Container",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Container",
+      "id": "F-26-005"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Group",
+      "id": "F-26-006"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact.create",
+      "kind": "static",
+      "group": 27,
+      "sig": "(contact: CreateContactRecord) => Promise<Contact>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact.getAll",
+      "kind": "static",
+      "group": 27,
+      "sig": "(options?: ContactQueryOptions | undefined) => Promise<Contact[]>",
+      "args": [
+        "options"
+      ],
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact.getAllDetails",
+      "kind": "static",
+      "group": 27,
+      "sig": "<T extends readonly ContactField[]>(fields: T, options?: ContactQueryOptions | undefined) => Promise<PartialContactDetails<T>[]>",
+      "args": [
+        "fields",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact.getCount",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<number>",
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact.hasAny",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<boolean>",
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact.presentAccessPicker",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Contact[]>",
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact.presentCreateForm",
+      "kind": "static",
+      "group": 27,
+      "sig": "(contact?: CreateContactRecord | undefined, options?: CreateFormOptions | undefined) => Promise<boolean>",
+      "args": [
+        "contact",
+        "options"
+      ],
+      "id": "F-27-007"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact.presentPicker",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Contact | null>",
+      "id": "F-27-008"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Container.getAll",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Container[]>",
+      "id": "F-27-009"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Container.getDefault",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Container | null>",
+      "id": "F-27-010"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group.create",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, containerId?: string | undefined) => Promise<Group>",
+      "args": [
+        "name",
+        "containerId"
+      ],
+      "min": 1,
+      "id": "F-27-011"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group.getAll",
+      "kind": "static",
+      "group": 27,
+      "sig": "(containerId?: string | undefined) => Promise<Group[]>",
+      "args": [
+        "containerId"
+      ],
+      "id": "F-27-012"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact.create",
+      "kind": "static",
+      "group": 27,
+      "sig": "(contact: CreateContactRecord) => Promise<Contact>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-27-013"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact.getAll",
+      "kind": "static",
+      "group": 27,
+      "sig": "(options?: ContactQueryOptions | undefined) => Promise<Contact[]>",
+      "args": [
+        "options"
+      ],
+      "id": "F-27-014"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact.getAllDetails",
+      "kind": "static",
+      "group": 27,
+      "sig": "<T extends readonly ContactField[]>(fields: T, options?: ContactQueryOptions | undefined) => Promise<PartialContactDetails<T>[]>",
+      "args": [
+        "fields",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-27-015"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact.getCount",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<number>",
+      "id": "F-27-016"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact.hasAny",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<boolean>",
+      "id": "F-27-017"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact.presentAccessPicker",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Contact[]>",
+      "id": "F-27-018"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact.presentCreateForm",
+      "kind": "static",
+      "group": 27,
+      "sig": "(contact?: CreateContactRecord | undefined, options?: CreateFormOptions | undefined) => Promise<boolean>",
+      "args": [
+        "contact",
+        "options"
+      ],
+      "id": "F-27-019"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact.presentPicker",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Contact | null>",
+      "id": "F-27-020"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Container.getAll",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Container[]>",
+      "id": "F-27-021"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Container.getDefault",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<Container | null>",
+      "id": "F-27-022"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group.create",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, containerId?: string | undefined) => Promise<Group>",
+      "args": [
+        "name",
+        "containerId"
+      ],
+      "min": 1,
+      "id": "F-27-023"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group.getAll",
+      "kind": "static",
+      "group": 27,
+      "sig": "(containerId?: string | undefined) => Promise<Group[]>",
+      "args": [
+        "containerId"
+      ],
+      "id": "F-27-024"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(address: NewAddress) => Promise<string>",
+      "args": [
+        "address"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addDate",
+      "kind": "method",
+      "group": 28,
+      "sig": "(date: NewDate) => Promise<string>",
+      "args": [
+        "date"
+      ],
+      "min": 1,
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addEmail",
+      "kind": "method",
+      "group": 28,
+      "sig": "(email: NewEmail) => Promise<string>",
+      "args": [
+        "email"
+      ],
+      "min": 1,
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addExtraName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(extraName: NewExtraName) => Promise<string>",
+      "args": [
+        "extraName"
+      ],
+      "min": 1,
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addImAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(imAddress: NewImAddress) => Promise<string>",
+      "args": [
+        "imAddress"
+      ],
+      "min": 1,
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addPhone",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phone: NewPhone) => Promise<string>",
+      "args": [
+        "phone"
+      ],
+      "min": 1,
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addRelation",
+      "kind": "method",
+      "group": 28,
+      "sig": "(relation: NewRelation) => Promise<string>",
+      "args": [
+        "relation"
+      ],
+      "min": 1,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addSocialProfile",
+      "kind": "method",
+      "group": 28,
+      "sig": "(socialProfile: NewSocialProfile) => Promise<string>",
+      "args": [
+        "socialProfile"
+      ],
+      "min": 1,
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#addUrlAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(urlAddress: NewUrlAddress) => Promise<string>",
+      "args": [
+        "urlAddress"
+      ],
+      "min": 1,
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deleteAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(address: ExistingAddress) => Promise<void>",
+      "args": [
+        "address"
+      ],
+      "min": 1,
+      "id": "F-28-011"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deleteDate",
+      "kind": "method",
+      "group": 28,
+      "sig": "(date: ExistingDate) => Promise<void>",
+      "args": [
+        "date"
+      ],
+      "min": 1,
+      "id": "F-28-012"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deleteEmail",
+      "kind": "method",
+      "group": 28,
+      "sig": "(email: ExistingEmail) => Promise<void>",
+      "args": [
+        "email"
+      ],
+      "min": 1,
+      "id": "F-28-013"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deleteExtraName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(extraName: string | ExistingExtraName) => Promise<void>",
+      "args": [
+        "extraName"
+      ],
+      "min": 1,
+      "id": "F-28-014"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deleteImAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(imAddress: ExistingImAddress) => Promise<void>",
+      "args": [
+        "imAddress"
+      ],
+      "min": 1,
+      "id": "F-28-015"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deletePhone",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phone: ExistingPhone) => Promise<void>",
+      "args": [
+        "phone"
+      ],
+      "min": 1,
+      "id": "F-28-016"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deleteRelation",
+      "kind": "method",
+      "group": 28,
+      "sig": "(relation: string | ExistingRelation) => Promise<void>",
+      "args": [
+        "relation"
+      ],
+      "min": 1,
+      "id": "F-28-017"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deleteSocialProfile",
+      "kind": "method",
+      "group": 28,
+      "sig": "(socialProfile: ExistingSocialProfile) => Promise<void>",
+      "args": [
+        "socialProfile"
+      ],
+      "min": 1,
+      "id": "F-28-018"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#deleteUrlAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(urlAddress: ExistingUrlAddress) => Promise<void>",
+      "args": [
+        "urlAddress"
+      ],
+      "min": 1,
+      "id": "F-28-019"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#editWithForm",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: FormOptions | undefined) => Promise<boolean>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-020"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getAddresses",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingAddress[]>",
+      "id": "F-28-021"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getBirthday",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ContactDate | null>",
+      "id": "F-28-022"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getCompany",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-023"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getDates",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingDate[]>",
+      "id": "F-28-024"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getDepartment",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-025"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getDetails",
+      "kind": "method",
+      "group": 28,
+      "sig": "<T extends readonly ContactField[]>(fields?: T | undefined) => Promise<PartialContactDetails<T>>",
+      "args": [
+        "fields"
+      ],
+      "id": "F-28-026"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getEmails",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingEmail[]>",
+      "id": "F-28-027"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getExtraNames",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingExtraName[]>",
+      "id": "F-28-028"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getFamilyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-029"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getFullName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-030"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getGivenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-031"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getImAddresses",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingImAddress[]>",
+      "id": "F-28-032"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getImage",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-033"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getIsFavourite",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<boolean>",
+      "id": "F-28-034"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getJobTitle",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-035"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getMaidenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-036"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getMiddleName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-037"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getNickname",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-038"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getNonGregorianBirthday",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<NonGregorianBirthday | null>",
+      "id": "F-28-039"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getNote",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-040"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getPhones",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingPhone[]>",
+      "id": "F-28-041"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getPhoneticCompanyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-042"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getPhoneticFamilyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-043"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getPhoneticGivenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-044"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getPhoneticMiddleName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-045"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getPrefix",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-046"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getRelations",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingRelation[]>",
+      "id": "F-28-047"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getSocialProfiles",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingSocialProfile[]>",
+      "id": "F-28-048"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getSuffix",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-049"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getThumbnail",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-050"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#getUrlAddresses",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingUrlAddress[]>",
+      "id": "F-28-051"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#patch",
+      "kind": "method",
+      "group": 28,
+      "sig": "(contact: ContactPatch) => Promise<void>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-28-052"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setBirthday",
+      "kind": "method",
+      "group": 28,
+      "sig": "(birthday: ContactDate | null) => Promise<boolean>",
+      "args": [
+        "birthday"
+      ],
+      "min": 1,
+      "id": "F-28-053"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setCompany",
+      "kind": "method",
+      "group": 28,
+      "sig": "(company: string | null) => Promise<boolean>",
+      "args": [
+        "company"
+      ],
+      "min": 1,
+      "id": "F-28-054"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setDepartment",
+      "kind": "method",
+      "group": 28,
+      "sig": "(department: string | null) => Promise<boolean>",
+      "args": [
+        "department"
+      ],
+      "min": 1,
+      "id": "F-28-055"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setFamilyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(familyName: string | null) => Promise<boolean>",
+      "args": [
+        "familyName"
+      ],
+      "min": 1,
+      "id": "F-28-056"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setGivenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(givenName: string | null) => Promise<boolean>",
+      "args": [
+        "givenName"
+      ],
+      "min": 1,
+      "id": "F-28-057"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setImage",
+      "kind": "method",
+      "group": 28,
+      "sig": "(imageUri: string | null) => Promise<boolean>",
+      "args": [
+        "imageUri"
+      ],
+      "min": 1,
+      "id": "F-28-058"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setIsFavourite",
+      "kind": "method",
+      "group": 28,
+      "sig": "(isFavourite: boolean) => Promise<boolean>",
+      "args": [
+        "isFavourite"
+      ],
+      "min": 1,
+      "id": "F-28-059"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setJobTitle",
+      "kind": "method",
+      "group": 28,
+      "sig": "(jobTitle: string | null) => Promise<boolean>",
+      "args": [
+        "jobTitle"
+      ],
+      "min": 1,
+      "id": "F-28-060"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setMaidenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(maidenName: string | null) => Promise<boolean>",
+      "args": [
+        "maidenName"
+      ],
+      "min": 1,
+      "id": "F-28-061"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setMiddleName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(middleName: string | null) => Promise<boolean>",
+      "args": [
+        "middleName"
+      ],
+      "min": 1,
+      "id": "F-28-062"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setNickname",
+      "kind": "method",
+      "group": 28,
+      "sig": "(nickname: string | null) => Promise<boolean>",
+      "args": [
+        "nickname"
+      ],
+      "min": 1,
+      "id": "F-28-063"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setNonGregorianBirthday",
+      "kind": "method",
+      "group": 28,
+      "sig": "(nonGregorianBirthday: NonGregorianBirthday | null) => Promise<boolean>",
+      "args": [
+        "nonGregorianBirthday"
+      ],
+      "min": 1,
+      "id": "F-28-064"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setNote",
+      "kind": "method",
+      "group": 28,
+      "sig": "(note: string | null) => Promise<boolean>",
+      "args": [
+        "note"
+      ],
+      "min": 1,
+      "id": "F-28-065"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setPhoneticCompanyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phoneticCompanyName: string | null) => Promise<boolean>",
+      "args": [
+        "phoneticCompanyName"
+      ],
+      "min": 1,
+      "id": "F-28-066"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setPhoneticFamilyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phoneticFamilyName: string | null) => Promise<boolean>",
+      "args": [
+        "phoneticFamilyName"
+      ],
+      "min": 1,
+      "id": "F-28-067"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setPhoneticGivenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phoneticGivenName: string | null) => Promise<boolean>",
+      "args": [
+        "phoneticGivenName"
+      ],
+      "min": 1,
+      "id": "F-28-068"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setPhoneticMiddleName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phoneticMiddleName: string | null) => Promise<boolean>",
+      "args": [
+        "phoneticMiddleName"
+      ],
+      "min": 1,
+      "id": "F-28-069"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setPrefix",
+      "kind": "method",
+      "group": 28,
+      "sig": "(prefix: string | null) => Promise<boolean>",
+      "args": [
+        "prefix"
+      ],
+      "min": 1,
+      "id": "F-28-070"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#setSuffix",
+      "kind": "method",
+      "group": 28,
+      "sig": "(suffix: string | null) => Promise<boolean>",
+      "args": [
+        "suffix"
+      ],
+      "min": 1,
+      "id": "F-28-071"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(contact: CreateContactRecord) => Promise<void>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-28-072"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updateAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedAddress: ExistingAddress) => Promise<void>",
+      "args": [
+        "updatedAddress"
+      ],
+      "min": 1,
+      "id": "F-28-073"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updateDate",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedDate: ExistingDate) => Promise<void>",
+      "args": [
+        "updatedDate"
+      ],
+      "min": 1,
+      "id": "F-28-074"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updateEmail",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedEmail: ExistingEmail) => Promise<void>",
+      "args": [
+        "updatedEmail"
+      ],
+      "min": 1,
+      "id": "F-28-075"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updateExtraName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedExtraName: ExistingExtraName) => Promise<void>",
+      "args": [
+        "updatedExtraName"
+      ],
+      "min": 1,
+      "id": "F-28-076"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updateImAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedImAddress: ExistingImAddress) => Promise<void>",
+      "args": [
+        "updatedImAddress"
+      ],
+      "min": 1,
+      "id": "F-28-077"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updatePhone",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedPhone: ExistingPhone) => Promise<void>",
+      "args": [
+        "updatedPhone"
+      ],
+      "min": 1,
+      "id": "F-28-078"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updateRelation",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedRelation: ExistingRelation) => Promise<void>",
+      "args": [
+        "updatedRelation"
+      ],
+      "min": 1,
+      "id": "F-28-079"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updateSocialProfile",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedSocialProfile: ExistingSocialProfile) => Promise<void>",
+      "args": [
+        "updatedSocialProfile"
+      ],
+      "min": 1,
+      "id": "F-28-080"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#updateUrlAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedUrlAddress: ExistingUrlAddress) => Promise<void>",
+      "args": [
+        "updatedUrlAddress"
+      ],
+      "min": 1,
+      "id": "F-28-081"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Container#getContacts",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Contact[]>",
+      "id": "F-28-082"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Container#getGroups",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Group[]>",
+      "id": "F-28-083"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Container#getName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-084"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Container#getType",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ContainerType | null>",
+      "id": "F-28-085"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group#addContact",
+      "kind": "method",
+      "group": 28,
+      "sig": "(contact: Contact) => Promise<void>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-28-086"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-087"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group#getContacts",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: ContactQueryOptions | undefined) => Promise<Contact[]>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-088"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group#getName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-089"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group#removeContact",
+      "kind": "method",
+      "group": 28,
+      "sig": "(contact: Contact) => Promise<void>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-28-090"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group#setName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(name: string) => Promise<void>",
+      "args": [
+        "name"
+      ],
+      "min": 1,
+      "id": "F-28-091"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(address: NewAddress) => Promise<string>",
+      "args": [
+        "address"
+      ],
+      "min": 1,
+      "id": "F-28-092"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addDate",
+      "kind": "method",
+      "group": 28,
+      "sig": "(date: NewDate) => Promise<string>",
+      "args": [
+        "date"
+      ],
+      "min": 1,
+      "id": "F-28-093"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addEmail",
+      "kind": "method",
+      "group": 28,
+      "sig": "(email: NewEmail) => Promise<string>",
+      "args": [
+        "email"
+      ],
+      "min": 1,
+      "id": "F-28-094"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addExtraName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(extraName: NewExtraName) => Promise<string>",
+      "args": [
+        "extraName"
+      ],
+      "min": 1,
+      "id": "F-28-095"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addImAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(imAddress: NewImAddress) => Promise<string>",
+      "args": [
+        "imAddress"
+      ],
+      "min": 1,
+      "id": "F-28-096"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addPhone",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phone: NewPhone) => Promise<string>",
+      "args": [
+        "phone"
+      ],
+      "min": 1,
+      "id": "F-28-097"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addRelation",
+      "kind": "method",
+      "group": 28,
+      "sig": "(relation: NewRelation) => Promise<string>",
+      "args": [
+        "relation"
+      ],
+      "min": 1,
+      "id": "F-28-098"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addSocialProfile",
+      "kind": "method",
+      "group": 28,
+      "sig": "(socialProfile: NewSocialProfile) => Promise<string>",
+      "args": [
+        "socialProfile"
+      ],
+      "min": 1,
+      "id": "F-28-099"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#addUrlAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(urlAddress: NewUrlAddress) => Promise<string>",
+      "args": [
+        "urlAddress"
+      ],
+      "min": 1,
+      "id": "F-28-100"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-101"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deleteAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(address: ExistingAddress) => Promise<void>",
+      "args": [
+        "address"
+      ],
+      "min": 1,
+      "id": "F-28-102"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deleteDate",
+      "kind": "method",
+      "group": 28,
+      "sig": "(date: ExistingDate) => Promise<void>",
+      "args": [
+        "date"
+      ],
+      "min": 1,
+      "id": "F-28-103"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deleteEmail",
+      "kind": "method",
+      "group": 28,
+      "sig": "(email: ExistingEmail) => Promise<void>",
+      "args": [
+        "email"
+      ],
+      "min": 1,
+      "id": "F-28-104"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deleteExtraName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(extraName: string | ExistingExtraName) => Promise<void>",
+      "args": [
+        "extraName"
+      ],
+      "min": 1,
+      "id": "F-28-105"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deleteImAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(imAddress: ExistingImAddress) => Promise<void>",
+      "args": [
+        "imAddress"
+      ],
+      "min": 1,
+      "id": "F-28-106"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deletePhone",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phone: ExistingPhone) => Promise<void>",
+      "args": [
+        "phone"
+      ],
+      "min": 1,
+      "id": "F-28-107"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deleteRelation",
+      "kind": "method",
+      "group": 28,
+      "sig": "(relation: string | ExistingRelation) => Promise<void>",
+      "args": [
+        "relation"
+      ],
+      "min": 1,
+      "id": "F-28-108"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deleteSocialProfile",
+      "kind": "method",
+      "group": 28,
+      "sig": "(socialProfile: ExistingSocialProfile) => Promise<void>",
+      "args": [
+        "socialProfile"
+      ],
+      "min": 1,
+      "id": "F-28-109"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#deleteUrlAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(urlAddress: ExistingUrlAddress) => Promise<void>",
+      "args": [
+        "urlAddress"
+      ],
+      "min": 1,
+      "id": "F-28-110"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#editWithForm",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: FormOptions | undefined) => Promise<boolean>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-111"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getAddresses",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingAddress[]>",
+      "id": "F-28-112"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getBirthday",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ContactDate | null>",
+      "id": "F-28-113"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getCompany",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-114"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getDates",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingDate[]>",
+      "id": "F-28-115"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getDepartment",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-116"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getDetails",
+      "kind": "method",
+      "group": 28,
+      "sig": "<T extends readonly ContactField[]>(fields?: T | undefined) => Promise<PartialContactDetails<T>>",
+      "args": [
+        "fields"
+      ],
+      "id": "F-28-117"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getEmails",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingEmail[]>",
+      "id": "F-28-118"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getExtraNames",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingExtraName[]>",
+      "id": "F-28-119"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getFamilyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-120"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getFullName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-121"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getGivenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-122"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getImAddresses",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingImAddress[]>",
+      "id": "F-28-123"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getImage",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-124"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getIsFavourite",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<boolean>",
+      "id": "F-28-125"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getJobTitle",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-126"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getMaidenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-127"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getMiddleName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-128"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getNickname",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-129"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getNonGregorianBirthday",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<NonGregorianBirthday | null>",
+      "id": "F-28-130"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getNote",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-131"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getPhones",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingPhone[]>",
+      "id": "F-28-132"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getPhoneticCompanyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-133"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getPhoneticFamilyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-134"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getPhoneticGivenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-135"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getPhoneticMiddleName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-136"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getPrefix",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-137"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getRelations",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingRelation[]>",
+      "id": "F-28-138"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getSocialProfiles",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingSocialProfile[]>",
+      "id": "F-28-139"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getSuffix",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-140"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getThumbnail",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-141"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#getUrlAddresses",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExistingUrlAddress[]>",
+      "id": "F-28-142"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#patch",
+      "kind": "method",
+      "group": 28,
+      "sig": "(contact: ContactPatch) => Promise<void>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-28-143"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setBirthday",
+      "kind": "method",
+      "group": 28,
+      "sig": "(birthday: ContactDate | null) => Promise<boolean>",
+      "args": [
+        "birthday"
+      ],
+      "min": 1,
+      "id": "F-28-144"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setCompany",
+      "kind": "method",
+      "group": 28,
+      "sig": "(company: string | null) => Promise<boolean>",
+      "args": [
+        "company"
+      ],
+      "min": 1,
+      "id": "F-28-145"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setDepartment",
+      "kind": "method",
+      "group": 28,
+      "sig": "(department: string | null) => Promise<boolean>",
+      "args": [
+        "department"
+      ],
+      "min": 1,
+      "id": "F-28-146"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setFamilyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(familyName: string | null) => Promise<boolean>",
+      "args": [
+        "familyName"
+      ],
+      "min": 1,
+      "id": "F-28-147"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setGivenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(givenName: string | null) => Promise<boolean>",
+      "args": [
+        "givenName"
+      ],
+      "min": 1,
+      "id": "F-28-148"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setImage",
+      "kind": "method",
+      "group": 28,
+      "sig": "(imageUri: string | null) => Promise<boolean>",
+      "args": [
+        "imageUri"
+      ],
+      "min": 1,
+      "id": "F-28-149"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setIsFavourite",
+      "kind": "method",
+      "group": 28,
+      "sig": "(isFavourite: boolean) => Promise<boolean>",
+      "args": [
+        "isFavourite"
+      ],
+      "min": 1,
+      "id": "F-28-150"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setJobTitle",
+      "kind": "method",
+      "group": 28,
+      "sig": "(jobTitle: string | null) => Promise<boolean>",
+      "args": [
+        "jobTitle"
+      ],
+      "min": 1,
+      "id": "F-28-151"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setMaidenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(maidenName: string | null) => Promise<boolean>",
+      "args": [
+        "maidenName"
+      ],
+      "min": 1,
+      "id": "F-28-152"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setMiddleName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(middleName: string | null) => Promise<boolean>",
+      "args": [
+        "middleName"
+      ],
+      "min": 1,
+      "id": "F-28-153"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setNickname",
+      "kind": "method",
+      "group": 28,
+      "sig": "(nickname: string | null) => Promise<boolean>",
+      "args": [
+        "nickname"
+      ],
+      "min": 1,
+      "id": "F-28-154"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setNonGregorianBirthday",
+      "kind": "method",
+      "group": 28,
+      "sig": "(nonGregorianBirthday: NonGregorianBirthday | null) => Promise<boolean>",
+      "args": [
+        "nonGregorianBirthday"
+      ],
+      "min": 1,
+      "id": "F-28-155"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setNote",
+      "kind": "method",
+      "group": 28,
+      "sig": "(note: string | null) => Promise<boolean>",
+      "args": [
+        "note"
+      ],
+      "min": 1,
+      "id": "F-28-156"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setPhoneticCompanyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phoneticCompanyName: string | null) => Promise<boolean>",
+      "args": [
+        "phoneticCompanyName"
+      ],
+      "min": 1,
+      "id": "F-28-157"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setPhoneticFamilyName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phoneticFamilyName: string | null) => Promise<boolean>",
+      "args": [
+        "phoneticFamilyName"
+      ],
+      "min": 1,
+      "id": "F-28-158"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setPhoneticGivenName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phoneticGivenName: string | null) => Promise<boolean>",
+      "args": [
+        "phoneticGivenName"
+      ],
+      "min": 1,
+      "id": "F-28-159"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setPhoneticMiddleName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(phoneticMiddleName: string | null) => Promise<boolean>",
+      "args": [
+        "phoneticMiddleName"
+      ],
+      "min": 1,
+      "id": "F-28-160"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setPrefix",
+      "kind": "method",
+      "group": 28,
+      "sig": "(prefix: string | null) => Promise<boolean>",
+      "args": [
+        "prefix"
+      ],
+      "min": 1,
+      "id": "F-28-161"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#setSuffix",
+      "kind": "method",
+      "group": 28,
+      "sig": "(suffix: string | null) => Promise<boolean>",
+      "args": [
+        "suffix"
+      ],
+      "min": 1,
+      "id": "F-28-162"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(contact: CreateContactRecord) => Promise<void>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-28-163"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updateAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedAddress: ExistingAddress) => Promise<void>",
+      "args": [
+        "updatedAddress"
+      ],
+      "min": 1,
+      "id": "F-28-164"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updateDate",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedDate: ExistingDate) => Promise<void>",
+      "args": [
+        "updatedDate"
+      ],
+      "min": 1,
+      "id": "F-28-165"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updateEmail",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedEmail: ExistingEmail) => Promise<void>",
+      "args": [
+        "updatedEmail"
+      ],
+      "min": 1,
+      "id": "F-28-166"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updateExtraName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedExtraName: ExistingExtraName) => Promise<void>",
+      "args": [
+        "updatedExtraName"
+      ],
+      "min": 1,
+      "id": "F-28-167"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updateImAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedImAddress: ExistingImAddress) => Promise<void>",
+      "args": [
+        "updatedImAddress"
+      ],
+      "min": 1,
+      "id": "F-28-168"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updatePhone",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedPhone: ExistingPhone) => Promise<void>",
+      "args": [
+        "updatedPhone"
+      ],
+      "min": 1,
+      "id": "F-28-169"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updateRelation",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedRelation: ExistingRelation) => Promise<void>",
+      "args": [
+        "updatedRelation"
+      ],
+      "min": 1,
+      "id": "F-28-170"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updateSocialProfile",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedSocialProfile: ExistingSocialProfile) => Promise<void>",
+      "args": [
+        "updatedSocialProfile"
+      ],
+      "min": 1,
+      "id": "F-28-171"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#updateUrlAddress",
+      "kind": "method",
+      "group": 28,
+      "sig": "(updatedUrlAddress: ExistingUrlAddress) => Promise<void>",
+      "args": [
+        "updatedUrlAddress"
+      ],
+      "min": 1,
+      "id": "F-28-172"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Container#getContacts",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Contact[]>",
+      "id": "F-28-173"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Container#getGroups",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Group[]>",
+      "id": "F-28-174"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Container#getName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-175"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Container#getType",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ContainerType | null>",
+      "id": "F-28-176"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group#addContact",
+      "kind": "method",
+      "group": 28,
+      "sig": "(contact: Contact) => Promise<void>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-28-177"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-178"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group#getContacts",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: ContactQueryOptions | undefined) => Promise<Contact[]>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-179"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group#getName",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-180"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group#removeContact",
+      "kind": "method",
+      "group": 28,
+      "sig": "(contact: Contact) => Promise<void>",
+      "args": [
+        "contact"
+      ],
+      "min": 1,
+      "id": "F-28-181"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group#setName",
+      "kind": "method",
+      "group": 28,
+      "sig": "(name: string) => Promise<void>",
+      "args": [
+        "name"
+      ],
+      "min": 1,
+      "id": "F-28-182"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Contact#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Container#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "Group#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Contact#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Container#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "Group#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton@backgroundColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton@caption",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"default\" | \"email\" | \"phone\" | undefined",
+      "options": [
+        "default",
+        "email",
+        "phone"
+      ],
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton@ignoredEmails",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string[] | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton@ignoredPhoneNumbers",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string[] | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton@query",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton@textColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-contacts",
+      "key": "ContactAccessButton@tintColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton@backgroundColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-008"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton@caption",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"default\" | \"email\" | \"phone\" | undefined",
+      "options": [
+        "default",
+        "email",
+        "phone"
+      ],
+      "id": "F-30-009"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton@ignoredEmails",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string[] | undefined",
+      "id": "F-30-010"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton@ignoredPhoneNumbers",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string[] | undefined",
+      "id": "F-30-011"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton@query",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-012"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton@textColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-013"
+    },
+    {
+      "entry": "expo-contacts/legacy",
+      "key": "ContactAccessButton@tintColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-014"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton@backgroundColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-015"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton@caption",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"default\" | \"email\" | \"phone\" | undefined",
+      "options": [
+        "default",
+        "email",
+        "phone"
+      ],
+      "id": "F-30-016"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton@ignoredEmails",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string[] | undefined",
+      "id": "F-30-017"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton@ignoredPhoneNumbers",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string[] | undefined",
+      "id": "F-30-018"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton@query",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-019"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton@textColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-020"
+    },
+    {
+      "entry": "expo-contacts/next",
+      "key": "ContactAccessButton@tintColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-021"
+    }
+  ]
+}

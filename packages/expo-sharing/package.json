@@ -1,0 +1,64 @@
+{
+  "name": "@expo-rnoh/expo-sharing",
+  "version": "57.0.27-oh.1",
+  "description": "HarmonyOS port of expo-sharing",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "build:plugin": "expo-module build plugin",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-sharing",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-sharing --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-sharing"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-sharing",
+    "android",
+    "ios",
+    "web",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-sharing"
+  },
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/sharing/",
+  "dependencies": {
+    "@expo/plist": "workspace:^0.8.2",
+    "@expo/config-plugins": "workspace:^57.0.13",
+    "@expo/config-types": "workspace:@expo-rnoh/expo__config-types@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "~19.2.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-sharing"
+  }
+}

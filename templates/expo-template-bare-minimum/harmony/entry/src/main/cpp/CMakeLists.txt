@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.16)
+project(expo_harmony)
+set(CMAKE_CXX_STANDARD 20)
+# An empty RNOH_APP_DIR adds RNOH/Assert.h to the system header search path on macOS.
+set(RNOH_APP_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+set(OH_MODULES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../oh_modules")
+set(RNOH "${OH_MODULES_DIR}/@rnoh/react-native-openharmony/src/main/cpp")
+add_subdirectory("${RNOH}" rnoh)
+add_library(rnoh_app SHARED PackageProvider.cpp "${RNOH}/RNOHAppNapiBridge.cpp")
+target_include_directories(rnoh_app PRIVATE "${RNOH}" "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(rnoh_app PUBLIC rnoh)
+include(Extras.cmake)
+target_compile_definitions(rnoh_app PRIVATE HERMES_V1_ENABLED)
+
+if(EXPO_WITH_SQLITE)
+add_library(expo_sqlite_engine STATIC sqlite3.c)
+target_compile_definitions(expo_sqlite_engine PUBLIC SQLITE_ENABLE_SESSION SQLITE_ENABLE_PREUPDATE_HOOK SQLITE_ENABLE_FTS5 SQLITE_ENABLE_RTREE SQLITE_OMIT_LOAD_EXTENSION)
+target_sources(rnoh_app PRIVATE ExpoSQLite.cpp)
+target_compile_definitions(rnoh_app PRIVATE EXPO_SQLITE)
+target_link_libraries(rnoh_app PRIVATE expo_sqlite_engine)
+
+endif()
+
+if(EXPO_WITH_GL)
+target_compile_definitions(rnoh_app PRIVATE EXPO_GL)
+file(GLOB EXPO_GL_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/gl/*.cpp")
+target_sources(rnoh_app PRIVATE ${EXPO_GL_SOURCES} ExpoGL.cpp)
+target_include_directories(rnoh_app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/gl")
+set_source_files_properties(${EXPO_GL_SOURCES} PROPERTIES COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/gl/pch.h")
+target_link_libraries(rnoh_app PRIVATE EGL GLESv3 native_window)
+
+endif()

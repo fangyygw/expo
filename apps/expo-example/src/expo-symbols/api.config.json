@@ -1,0 +1,159 @@
+{
+  "cases": [
+    {
+      "entry": "expo-symbols",
+      "key": "unstable_getMaterialSymbolSourceAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(symbol: \"function\" | \"opacity\" | \"elevation\" | \"filter\" | \"height\" | \"margin\" | \"padding\" | \"start\" | \"transform\" | \"style\" | \"accessible\" | \"light\" | \"title\" | \"notes\" | \"mode\" | \"search\" | \"re",
+      "args": [
+        "symbol",
+        "size",
+        "color"
+      ],
+      "min": 3,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: SymbolViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@animationSpec",
+      "kind": "prop",
+      "group": 30,
+      "sig": "AnimationSpec | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@colors",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | ColorValue[] | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@fallback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ReactNode",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@name",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SFSymbols7_0 | HarmonySymbolName",
+      "options": [
+        "number",
+        "function",
+        "display",
+        "left",
+        "right",
+        "location",
+        "video",
+        "repeat",
+        "bold",
+        "link"
+      ],
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@resizeMode",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ContentMode | undefined",
+      "options": [
+        "bottom",
+        "left",
+        "right",
+        "top",
+        "center",
+        "scaleToFill",
+        "scaleAspectFit",
+        "scaleAspectFill",
+        "redraw",
+        "topLeft"
+      ],
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@scale",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SymbolScale | undefined",
+      "options": [
+        "default",
+        "medium",
+        "small",
+        "large",
+        "unspecified"
+      ],
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@size",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@tintColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-008"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@type",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SymbolType | undefined",
+      "options": [
+        "palette",
+        "monochrome",
+        "hierarchical",
+        "multicolor"
+      ],
+      "id": "F-30-009"
+    },
+    {
+      "entry": "expo-symbols",
+      "key": "SymbolView@weight",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SymbolWeight | { ios: SymbolWeight; android: AndroidSymbolWeight; } | undefined",
+      "options": [
+        "medium",
+        "light",
+        "regular",
+        "bold",
+        "thin",
+        "semibold",
+        "heavy",
+        "black",
+        "unspecified",
+        "ultraLight"
+      ],
+      "id": "F-30-010"
+    }
+  ]
+}

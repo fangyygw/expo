@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "SymbolModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "SymbolModule"
+    ],
+    "views": {
+      "SymbolModule": "SymbolSurface"
+    },
+    "sources": [
+      "SymbolSurface"
+    ]
+  }
+}

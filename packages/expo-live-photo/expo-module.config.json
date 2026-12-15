@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "LivePhotoModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "LivePhotoModule"
+    ],
+    "views": {
+      "ExpoLivePhoto": "LivePhotoSurface"
+    },
+    "sources": [
+      "LivePhotoSurface"
+    ]
+  }
+}

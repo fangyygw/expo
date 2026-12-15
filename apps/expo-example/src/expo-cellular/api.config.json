@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "entry": "expo-cellular",
+      "key": "allowsVoipAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean | null>",
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "getCarrierNameAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string | null>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "getCellularGenerationAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<CellularGeneration>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "getIsoCountryCodeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string | null>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "getMobileCountryCodeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string | null>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "getMobileNetworkCodeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string | null>",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "usePermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-cellular",
+      "key": "CellularGeneration",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CellularGeneration",
+      "id": "F-25-001"
+    }
+  ]
+}

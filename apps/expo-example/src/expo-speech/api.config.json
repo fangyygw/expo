@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "entry": "expo-speech",
+      "key": "isSpeakingAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-speech",
+      "key": "pause",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-speech",
+      "key": "resume",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-speech",
+      "key": "speak",
+      "kind": "call",
+      "group": 20,
+      "sig": "(text: string, options?: SpeechOptions | undefined) => void",
+      "args": [
+        "text",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-speech",
+      "key": "stop",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-speech",
+      "key": "getAvailableVoicesAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<Voice[]>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-speech",
+      "key": "VoiceQuality",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof VoiceQuality",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-speech",
+      "key": "maxSpeechInputLength",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "id": "F-25-002"
+    }
+  ]
+}

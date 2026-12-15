@@ -1,0 +1,216 @@
+{
+  "cases": [
+    {
+      "entry": "expo-device",
+      "key": "getDeviceTypeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<DeviceType>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-device",
+      "key": "getMaxMemoryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-device",
+      "key": "getPlatformFeaturesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string[]>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-device",
+      "key": "getUptimeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-device",
+      "key": "hasPlatformFeatureAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(feature: string) => Promise<boolean>",
+      "args": [
+        "feature"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-device",
+      "key": "isRootedExperimentalAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-device",
+      "key": "isSideLoadingEnabledAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-device",
+      "key": "DeviceType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof DeviceType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-device",
+      "key": "brand",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-device",
+      "key": "designName",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-device",
+      "key": "deviceName",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-device",
+      "key": "deviceType",
+      "kind": "value",
+      "group": 25,
+      "sig": "DeviceType | null",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-device",
+      "key": "deviceYearClass",
+      "kind": "value",
+      "group": 25,
+      "sig": "number | null",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-device",
+      "key": "isDevice",
+      "kind": "value",
+      "group": 25,
+      "sig": "boolean",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-device",
+      "key": "manufacturer",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-device",
+      "key": "modelId",
+      "kind": "value",
+      "group": 25,
+      "sig": "any",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-device",
+      "key": "modelName",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "expo-device",
+      "key": "osBuildFingerprint",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "expo-device",
+      "key": "osBuildId",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-012"
+    },
+    {
+      "entry": "expo-device",
+      "key": "osInternalBuildId",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-013"
+    },
+    {
+      "entry": "expo-device",
+      "key": "osName",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-014"
+    },
+    {
+      "entry": "expo-device",
+      "key": "osVersion",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-015"
+    },
+    {
+      "entry": "expo-device",
+      "key": "platformApiLevel",
+      "kind": "value",
+      "group": 25,
+      "sig": "number | null",
+      "id": "F-25-016"
+    },
+    {
+      "entry": "expo-device",
+      "key": "productName",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-017"
+    },
+    {
+      "entry": "expo-device",
+      "key": "supportedCpuArchitectures",
+      "kind": "value",
+      "group": 25,
+      "sig": "string[] | null",
+      "id": "F-25-018"
+    },
+    {
+      "entry": "expo-device",
+      "key": "totalMemory",
+      "kind": "value",
+      "group": 25,
+      "sig": "number | null",
+      "id": "F-25-019"
+    }
+  ]
+}

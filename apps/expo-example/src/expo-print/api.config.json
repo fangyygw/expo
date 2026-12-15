@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "entry": "expo-print",
+      "key": "printAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: PrintOptions) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-print",
+      "key": "printToFileAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: FilePrintOptions | undefined) => Promise<FilePrintResult>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-print",
+      "key": "selectPrinterAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Printer>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-print",
+      "key": "Orientation",
+      "kind": "value",
+      "group": 25,
+      "sig": "OrientationType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-print",
+      "key": "Orientation.landscape",
+      "kind": "field",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-print",
+      "key": "Orientation.portrait",
+      "kind": "field",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-002"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "ExpoSMSModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.sms.SMSModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "SMSModule"
+    ]
+  }
+}

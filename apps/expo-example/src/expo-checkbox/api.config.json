@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "entry": "expo-checkbox",
+      "key": "Checkbox",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ color, disabled, onChange, onValueChange, style, value, ...other }: CheckboxProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-checkbox",
+      "key": "Checkbox@color",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-checkbox",
+      "key": "Checkbox@disabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-checkbox",
+      "key": "Checkbox@onChange",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: NativeSyntheticEvent<CheckboxEvent> | SyntheticEvent<HTMLInputElement, CheckboxEvent>) => void) | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-checkbox",
+      "key": "Checkbox@onValueChange",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((value: boolean) => void) | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-checkbox",
+      "key": "Checkbox@value",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-005"
+    }
+  ]
+}

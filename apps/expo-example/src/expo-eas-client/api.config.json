@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "entry": "expo-eas-client",
+      "key": "clientID",
+      "kind": "value",
+      "group": 25,
+      "sig": "any",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-eas-client",
+      "key": "deterministicUniformValue",
+      "kind": "value",
+      "group": 25,
+      "sig": "number",
+      "id": "F-25-002"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "LocalAuthenticationModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.localauthentication.LocalAuthenticationModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "LocalAuthenticationModule"
+    ],
+    "permissions": [
+      "ohos.permission.ACCESS_BIOMETRIC"
+    ]
+  }
+}

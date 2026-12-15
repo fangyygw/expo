@@ -1,0 +1,46 @@
+{
+  "name": "native-tests",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web"
+  },
+  "dependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-background-task": "workspace:@expo-rnoh/expo-background-task@*",
+    "expo-clipboard": "workspace:@expo-rnoh/expo-clipboard@*",
+    "expo-dev-client": "workspace:@expo-rnoh/expo-dev-client@*",
+    "expo-router": "workspace:@expo-rnoh/expo-router@*",
+    "expo-image": "workspace:@expo-rnoh/expo-image@*",
+    "expo-media-library": "workspace:@expo-rnoh/expo-media-library@*",
+    "expo-notifications": "workspace:@expo-rnoh/expo-notifications@*",
+    "expo-observe": "workspace:@expo-rnoh/expo-observe@*",
+    "expo-splash-screen": "workspace:@expo-rnoh/expo-splash-screen@*",
+    "expo-updates": "workspace:@expo-rnoh/expo-updates@*",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.12.9"
+  },
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "expo-ads-facebook",
+        "expo-ads-admob",
+        "expo-apple-authentication",
+        "expo-module-template"
+      ],
+      "ios": {
+        "flags": {
+          "inhibit_warnings": false
+        }
+      }
+    }
+  },
+  "private": true
+}

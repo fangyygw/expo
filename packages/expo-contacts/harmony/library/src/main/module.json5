@@ -1,0 +1,11 @@
+{
+  "module": {
+    "name": "expo_contacts",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "tablet",
+      "2in1"
+    ]
+  }
+}

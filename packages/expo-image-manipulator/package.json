@@ -1,0 +1,54 @@
+{
+  "name": "@expo-rnoh/expo-image-manipulator",
+  "version": "57.0.23-oh.1",
+  "description": "HarmonyOS port of expo-image-manipulator",
+  "main": "src/index.ts",
+  "types": "build/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-image-manipulator",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-image-manipulator --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-image-manipulator"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-image-manipulator",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-image-manipulator"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/imagemanipulator/",
+  "dependencies": {
+    "expo-image-loader": "workspace:@expo-rnoh/expo-image-loader@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-image-manipulator"
+  }
+}

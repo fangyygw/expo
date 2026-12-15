@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "TrackingTransparencyModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.trackingtransparency.TrackingTransparencyModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "TrackingTransparencyModule"
+    ]
+  }
+}

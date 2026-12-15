@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "entry": "expo-system-ui",
+      "key": "getBackgroundColorAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ColorValue | null>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-system-ui",
+      "key": "setBackgroundColorAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(color: ColorValue | null) => Promise<void>",
+      "args": [
+        "color"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    }
+  ]
+}

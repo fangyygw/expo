@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "entry": "expo-local-authentication",
+      "key": "authenticateAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: LocalAuthenticationOptions | undefined) => Promise<LocalAuthenticationResult>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-local-authentication",
+      "key": "getEnrolledLevelAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<SecurityLevel>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-local-authentication",
+      "key": "hasHardwareAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-local-authentication",
+      "key": "isEnrolledAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-local-authentication",
+      "key": "supportedAuthenticationTypesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<AuthenticationType[]>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-local-authentication",
+      "key": "AuthenticationType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AuthenticationType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-local-authentication",
+      "key": "SecurityLevel",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SecurityLevel",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-local-authentication",
+      "key": "cancelAuthenticate",
+      "kind": "call",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-001"
+    }
+  ]
+}

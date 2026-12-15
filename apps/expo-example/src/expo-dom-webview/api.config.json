@@ -1,0 +1,550 @@
+{
+  "cases": [
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView",
+      "kind": "component",
+      "group": 24,
+      "sig": "ForwardRefExoticComponent<DomWebViewProps & RefAttributes<DomWebViewRef>>",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView",
+      "kind": "component",
+      "group": 24,
+      "sig": "ForwardRefExoticComponent<DomWebViewProps & RefAttributes<DomWebViewRef>>",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-002"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@allowFileAccess",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@allowFileAccessFromFileURLs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@allowsAirPlayForMediaPlayback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@allowsFullscreenVideo",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@allowsInlineMediaPlayback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@allowsPictureInPictureMediaPlayback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@automaticallyAdjustContentInsets",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@automaticallyAdjustsScrollIndicatorInsets",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-008"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@bounces",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-009"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@containerStyle",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-010"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@contentInset",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ContentInsetProp | undefined",
+      "id": "F-30-011"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@contentInsetAdjustmentBehavior",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"automatic\" | \"scrollableAxes\" | \"never\" | \"always\" | undefined",
+      "options": [
+        "automatic",
+        "scrollableAxes",
+        "never",
+        "always"
+      ],
+      "id": "F-30-012"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@decelerationRate",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | \"normal\" | \"fast\" | undefined",
+      "options": [
+        "normal",
+        "fast"
+      ],
+      "id": "F-30-013"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@directionalLockEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-014"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@hideKeyboardAccessoryView",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-015"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@injectedJavaScript",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-016"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@injectedJavaScriptBeforeContentLoaded",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-017"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@injectedJavaScriptObject",
+      "kind": "prop",
+      "group": 30,
+      "sig": "object | undefined",
+      "id": "F-30-018"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@mediaPlaybackRequiresUserAction",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-019"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@nestedScrollEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-020"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@onContentProcessDidTerminate",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { nativeEvent: { url: string; title: string; }; }) => void) | undefined",
+      "id": "F-30-021"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@onMessage",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { nativeEvent: MessageEventData; }) => void) | undefined",
+      "id": "F-30-022"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@onRenderProcessGone",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { nativeEvent: { url: string; title: string; didCrash: boolean; }; }) => void) | undefined",
+      "id": "F-30-023"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@originWhitelist",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string[] | undefined",
+      "id": "F-30-024"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@pagingEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-025"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@scrollEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-026"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@showsHorizontalScrollIndicator",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-027"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@showsVerticalScrollIndicator",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-028"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@source",
+      "kind": "prop",
+      "group": 30,
+      "sig": "DomWebViewSource",
+      "id": "F-30-029"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@useExpoModulesBridge",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-030"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "DomWebView@webviewDebuggingEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-031"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@allowFileAccess",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-032"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@allowFileAccessFromFileURLs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-033"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@allowsAirPlayForMediaPlayback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-034"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@allowsFullscreenVideo",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-035"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@allowsInlineMediaPlayback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-036"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@allowsPictureInPictureMediaPlayback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-037"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@automaticallyAdjustContentInsets",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-038"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@automaticallyAdjustsScrollIndicatorInsets",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-039"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@bounces",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-040"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@containerStyle",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-041"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@contentInset",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ContentInsetProp | undefined",
+      "id": "F-30-042"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@contentInsetAdjustmentBehavior",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"automatic\" | \"scrollableAxes\" | \"never\" | \"always\" | undefined",
+      "options": [
+        "automatic",
+        "scrollableAxes",
+        "never",
+        "always"
+      ],
+      "id": "F-30-043"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@decelerationRate",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | \"normal\" | \"fast\" | undefined",
+      "options": [
+        "normal",
+        "fast"
+      ],
+      "id": "F-30-044"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@directionalLockEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-045"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@hideKeyboardAccessoryView",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-046"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@injectedJavaScript",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-047"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@injectedJavaScriptBeforeContentLoaded",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-048"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@injectedJavaScriptObject",
+      "kind": "prop",
+      "group": 30,
+      "sig": "object | undefined",
+      "id": "F-30-049"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@mediaPlaybackRequiresUserAction",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-050"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@nestedScrollEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-051"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@onContentProcessDidTerminate",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { nativeEvent: { url: string; title: string; }; }) => void) | undefined",
+      "id": "F-30-052"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@onMessage",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { nativeEvent: MessageEventData; }) => void) | undefined",
+      "id": "F-30-053"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@onRenderProcessGone",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { nativeEvent: { url: string; title: string; didCrash: boolean; }; }) => void) | undefined",
+      "id": "F-30-054"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@originWhitelist",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string[] | undefined",
+      "id": "F-30-055"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@pagingEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-056"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@scrollEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-057"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@showsHorizontalScrollIndicator",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-058"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@showsVerticalScrollIndicator",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-059"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@source",
+      "kind": "prop",
+      "group": 30,
+      "sig": "DomWebViewSource",
+      "id": "F-30-060"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@useExpoModulesBridge",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-061"
+    },
+    {
+      "entry": "@expo/dom-webview",
+      "key": "WebView@webviewDebuggingEnabled",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-062"
+    }
+  ]
+}

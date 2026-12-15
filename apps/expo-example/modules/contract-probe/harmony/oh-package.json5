@@ -1,0 +1,18 @@
+{
+  "name": "expo-example-contract-probe",
+  "modelVersion": "5.0.0",
+  "version": "1.0.0",
+  "dependencies": {
+    "@expo-rnoh/expo-example-contract-probe": "./library"
+  },
+  "overrides": {
+    "@rnoh/react-native-openharmony": "./.deps/rnoh.har",
+    "@expo-rnoh/expo-modules-core": "./.deps/expo-modules-core.har",
+    "@expo-rnoh/expo-json-utils": "./.deps/expo-json-utils.har",
+    "@expo-rnoh/expo-structured-headers": "./.deps/expo-structured-headers.har",
+    "@expo-rnoh/expo-manifests": "./.deps/expo-manifests.har",
+    "@expo-rnoh/expo-updates-interface": "./.deps/expo-updates-interface.har",
+    "@expo-rnoh/unimodules-app-loader": "./.deps/unimodules-app-loader.har",
+    "@expo-rnoh/expo-dev-menu-interface": "./.deps/expo-dev-menu-interface.har"
+  }
+}

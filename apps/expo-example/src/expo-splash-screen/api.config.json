@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "entry": "expo-splash-screen",
+      "key": "hide",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-splash-screen",
+      "key": "hideAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-splash-screen",
+      "key": "preventAutoHideAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-splash-screen",
+      "key": "setOptions",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: SplashScreenOptions) => void",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    }
+  ]
+}

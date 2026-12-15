@@ -1,0 +1,62 @@
+{
+  "name": "@expo-rnoh/expo-auth-session",
+  "version": "57.0.17-oh.1",
+  "description": "Expo module for browser-based authentication",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-auth-session",
+    "auth",
+    "oauth",
+    "authentication",
+    "auth-session"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-auth-session"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/auth-session",
+  "dependencies": {
+    "expo-application": "workspace:@expo-rnoh/expo-application@*",
+    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
+    "expo-crypto": "workspace:@expo-rnoh/expo-crypto@*",
+    "expo-linking": "workspace:@expo-rnoh/expo-linking@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*",
+    "expo-web-browser": "workspace:@expo-rnoh/expo-web-browser@*",
+    "invariant": "^2.2.4"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.0",
+    "@types/invariant": "^2.2.33",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "harmony": {
+    "alias": "expo-auth-session"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

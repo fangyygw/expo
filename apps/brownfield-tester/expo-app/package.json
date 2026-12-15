@@ -1,0 +1,45 @@
+{
+  "name": "expo-app",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-navigation/bottom-tabs": "^7.15.5",
+    "@react-navigation/elements": "^2.9.10",
+    "@react-navigation/native": "^7.1.33",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-brownfield": "workspace:@expo-rnoh/expo-brownfield@*",
+    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
+    "expo-device": "workspace:@expo-rnoh/expo-device@*",
+    "expo-dev-menu": "workspace:@expo-rnoh/expo-dev-menu@*",
+    "expo-font": "workspace:@expo-rnoh/expo-font@*",
+    "expo-glass-effect": "workspace:@expo-rnoh/expo-glass-effect@*",
+    "expo-image": "workspace:@expo-rnoh/expo-image@*",
+    "expo-linking": "workspace:@expo-rnoh/expo-linking@*",
+    "expo-router": "workspace:@expo-rnoh/expo-router@*",
+    "expo-splash-screen": "workspace:@expo-rnoh/expo-splash-screen@*",
+    "expo-status-bar": "workspace:@expo-rnoh/expo-status-bar@*",
+    "expo-symbols": "workspace:@expo-rnoh/expo-symbols@*",
+    "expo-system-ui": "workspace:@expo-rnoh/expo-system-ui@*",
+    "expo-web-browser": "workspace:@expo-rnoh/expo-web-browser@*",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-gesture-handler": "~2.32.0",
+    "react-native-worklets": "0.10.1",
+    "react-native-reanimated": "4.5.1",
+    "react-native-safe-area-context": "~5.6.2",
+    "react-native-screens": "~4.26.0",
+    "react-native-web": "~0.21.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "typescript": "~5.9.2"
+  }
+}

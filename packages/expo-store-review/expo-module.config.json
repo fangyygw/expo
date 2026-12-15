@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "StoreReviewModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.storereview.StoreReviewModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "StoreReviewModule"
+    ]
+  }
+}

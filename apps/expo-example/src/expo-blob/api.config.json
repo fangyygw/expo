@@ -1,0 +1,97 @@
+{
+  "cases": [
+    {
+      "entry": "expo-blob",
+      "key": "Blob",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Blob",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#arrayBuffer",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ArrayBuffer>",
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#bytes",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Uint8Array<ArrayBufferLike>>",
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#slice",
+      "kind": "method",
+      "group": 28,
+      "sig": "(start?: number | undefined, end?: number | undefined, contentType?: string | undefined) => Blob",
+      "args": [
+        "start",
+        "end",
+        "contentType"
+      ],
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#stream",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => ReadableStream<any>",
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#text",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string>",
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#toString",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => string",
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#size",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#type",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob.length",
+      "kind": "field",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-blob",
+      "key": "Blob#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    }
+  ]
+}

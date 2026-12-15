@@ -1,0 +1,65 @@
+{
+  "name": "@expo-rnoh/uri-scheme",
+  "version": "2.2.1-oh.1",
+  "description": "Manage and test URI schemes on HarmonyOS, Android and iOS",
+  "main": "build/index.js",
+  "keywords": [
+    "expo",
+    "ios",
+    "uri-scheme",
+    "android",
+    "harmonyos",
+    "expo-rnoh"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/uri-scheme"
+  },
+  "author": "Expo <support@expo.dev>",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "homepage": "https://github.com/expo/expo/tree/main/packages/uri-scheme#readme",
+  "bin": {
+    "uri-scheme": "cli.js"
+  },
+  "files": [
+    "build",
+    "cli.js"
+  ],
+  "scripts": {
+    "build": "ncc build ./src/index.ts -o build/",
+    "build:prod": "ncc build ./src/index.ts -o build/ --minify --no-cache --no-source-map-register",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "typecheck": "expo-module typecheck",
+    "watch": "pnpm run build --watch",
+    "prepublishOnly": "pnpm run clean",
+    "prepack": "npm run build:prod",
+    "test:harmony": "node --test scripts/*.test.cjs"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.29.2",
+    "@expo/config-plugins": "workspace:*",
+    "@expo/plist": "workspace:*",
+    "@expo/spawn-async": "^1.8.0",
+    "@types/prompts": "^2.0.6",
+    "@vercel/ncc": "^0.38.3",
+    "chalk": "^4.0.0",
+    "commander": "^12.1.0",
+    "expo-module-scripts": "workspace:*",
+    "glob": "^14.0.3",
+    "json5": "2.2.3",
+    "prompts": "^2.3.2",
+    "update-check": "^1.5.4"
+  },
+  "harmony": {
+    "alias": "uri-scheme"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "SecureStoreModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.securestore.SecureStoreModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "SecureStoreModule"
+    ],
+    "permissions": [
+      "ohos.permission.ACCESS_BIOMETRIC"
+    ]
+  }
+}

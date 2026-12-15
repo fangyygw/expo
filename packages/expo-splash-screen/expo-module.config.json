@@ -1,0 +1,25 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "SplashScreenModule"
+    ],
+    "appDelegateSubscribers": [
+      "SplashScreenAppDelegateSubscriber"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.splashscreen.SplashScreenModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "SplashScreenModule"
+    ]
+  }
+}

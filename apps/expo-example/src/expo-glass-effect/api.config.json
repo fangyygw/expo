@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "entry": "expo-glass-effect",
+      "key": "isGlassEffectAPIAvailable",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => boolean",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-glass-effect",
+      "key": "isLiquidGlassAvailable",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => boolean",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-glass-effect",
+      "key": "GlassContainer",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: GlassContainerProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-glass-effect",
+      "key": "GlassView",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: GlassViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-002"
+    },
+    {
+      "entry": "expo-glass-effect",
+      "key": "GlassContainer@spacing",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-glass-effect",
+      "key": "GlassView@colorScheme",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GlassColorScheme | undefined",
+      "options": [
+        "light",
+        "dark",
+        "auto"
+      ],
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-glass-effect",
+      "key": "GlassView@glassEffectStyle",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GlassStyle | GlassEffectStyleConfig | undefined",
+      "options": [
+        "none",
+        "regular",
+        "clear"
+      ],
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-glass-effect",
+      "key": "GlassView@isInteractive",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-glass-effect",
+      "key": "GlassView@tintColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-005"
+    }
+  ]
+}

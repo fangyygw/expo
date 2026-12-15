@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "entry": "expo-intent-launcher",
+      "key": "getApplicationIconAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(packageName: string) => Promise<string>",
+      "args": [
+        "packageName"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-intent-launcher",
+      "key": "openApplication",
+      "kind": "call",
+      "group": 20,
+      "sig": "(packageName: string) => void",
+      "args": [
+        "packageName"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-intent-launcher",
+      "key": "startActivityAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(activityAction: string, params?: IntentLauncherParams | undefined) => Promise<IntentLauncherResult>",
+      "args": [
+        "activityAction",
+        "params"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-intent-launcher",
+      "key": "ActivityAction",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ActivityAction",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-intent-launcher",
+      "key": "ResultCode",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ResultCode",
+      "id": "F-25-002"
+    }
+  ]
+}

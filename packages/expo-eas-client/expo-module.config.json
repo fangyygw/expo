@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "EASClientModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.easclient.EASClientModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "EASClientModule"
+    ]
+  }
+}

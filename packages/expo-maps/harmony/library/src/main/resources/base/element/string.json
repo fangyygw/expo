@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "expo_approximately_location",
+      "value": "在应用内提供附近位置"
+    },
+    {
+      "name": "expo_location",
+      "value": "仅在用户启用定位后提供准确位置"
+    }
+  ]
+}

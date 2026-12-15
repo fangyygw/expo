@@ -1,0 +1,68 @@
+{
+  "name": "@expo-rnoh/expo-camera",
+  "version": "57.0.6-oh.1",
+  "description": "HarmonyOS port of expo-camera",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-camera",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-camera --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-camera"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "camera",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-camera"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/camera/",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "dependencies": {
+    "barcode-detector": "^3.0.0",
+    "expo-image-manipulator": "workspace:@expo-rnoh/expo-image-manipulator@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.0",
+    "@types/node": "^22.14.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-web": "*"
+  },
+  "peerDependenciesMeta": {
+    "react-native-web": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-camera"
+  }
+}

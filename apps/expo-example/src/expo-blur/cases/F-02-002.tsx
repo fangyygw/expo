@@ -1,0 +1,122 @@
+import { BlurView } from 'expo-blur';
+import { useState } from 'react';
+import { Platform, StyleSheet, Text } from 'react-native';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
+import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
+import { blurCases } from '../config';
+import { assertCondition, getBlurNativeModule } from '../helpers';
+
+type BoundaryCase = {
+  id: string;
+  label: string;
+  value: number;
+  expectedBehavior: string;
+};
+
+const BOUNDARY_CASES: readonly BoundaryCase[] = [
+  { id: 'base', label: '基线 60', value: 60, expectedBehavior: '正常 60 模糊（作为对照基线）' },
+  { id: 'neg', label: '-20（钳制 0）', value: -20, expectedBehavior: '钳制为 0（BlurStyle.NONE 无模糊）' },
+  { id: 'over', label: '150（钳制 100）', value: 150, expectedBehavior: '钳制为 100（最强模糊）' },
+  { id: 'nan', label: 'NaN（忽略）', value: Number.NaN, expectedBehavior: '非有限值被原生忽略，保留上一有效值' },
+  { id: 'inf', label: 'Infinity（忽略）', value: Number.POSITIVE_INFINITY, expectedBehavior: '非有限值被原生忽略，保留上一有效值' },
+  { id: 'ninf', label: '-Infinity（忽略）', value: Number.NEGATIVE_INFINITY, expectedBehavior: '非有限值被原生忽略，保留上一有效值' },
+];
+
+export default function BlurIntensityBoundaryCase() {
+  const spec = blurCases['F-02-002'];
+  const { state, run } = useCaseResult();
+  const [selected, setSelected] = useState<BoundaryCase>(BOUNDARY_CASES[0]!);
+  const [lastValid, setLastValid] = useState<number>(60);
+
+  function applyBoundary(item: BoundaryCase) {
+    void run(() => {
+      if (String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError('此用例用于验证 HarmonyOS 毛玻璃强度边界逻辑。');
+      }
+      assertCondition(getBlurNativeModule() !== null, '未检测到 ExpoBlur 原生模块。');
+      setSelected(item);
+      if (Number.isFinite(item.value)) {
+        const clamped = Math.min(100, Math.max(0, item.value));
+        setLastValid(clamped);
+        return `已传入 intensity=${String(item.value)}，原生钳制为 ${clamped}（${item.expectedBehavior}）。`;
+      }
+      return `已传入非有限值 intensity=${String(item.value)}，原生层忽略更新并维持此前有效强度 ${lastValid}。`;
+    });
+  }
+
+  return (
+    <>
+      <BlurSpecPanel spec={spec} />
+      <Panel eyebrow="交互测试" title={spec.title}>
+        <BlurBackdropScene height={260}>
+          <BlurView
+            intensity={selected.value}
+            tint="default"
+            style={styles.blurCard}
+          >
+            <Text style={styles.cardLabel}>INTENSITY BOUNDARY</Text>
+            <Text style={styles.cardTitle}>传入值：{String(selected.value)}</Text>
+            <Text style={styles.cardMeta}>预期生效强度：{lastValid}</Text>
+          </BlurView>
+        </BlurBackdropScene>
+
+        <ActionRow>
+          {BOUNDARY_CASES.map(item => (
+            <ActionButton
+              key={item.id}
+              label={item.label}
+              tone={selected.id === item.id ? 'primary' : 'secondary'}
+              onPress={() => applyBoundary(item)}
+            />
+          ))}
+        </ActionRow>
+
+        <DataRow label="传入 intensity" value={String(selected.value)} />
+        <DataRow label="预期原生生效值" value={String(lastValid)} />
+        <Note>
+          先点「基线 60」建立明显模糊，再分别点「-20」「150」核对钳制，以及点「NaN / Infinity / -Infinity」核对忽略后仍保持 60 模糊。
+        </Note>
+      </Panel>
+      <Panel eyebrow="Result">
+        <CaseResult
+          state={state}
+          expected={spec.expected}
+          manual
+          ready={state.phase === 'success'}
+        />
+      </Panel>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  blurCard: {
+    borderColor: 'rgba(255,255,255,0.4)',
+    borderRadius: 16,
+    borderWidth: 1,
+    bottom: 20,
+    gap: 6,
+    left: 16,
+    overflow: 'hidden',
+    padding: 18,
+    position: 'absolute',
+    right: 16,
+  },
+  cardLabel: {
+    color: '#FFCC00',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  cardTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  cardMeta: {
+    color: '#F3F4F6',
+    fontFamily: 'monospace',
+    fontSize: 12,
+  },
+});

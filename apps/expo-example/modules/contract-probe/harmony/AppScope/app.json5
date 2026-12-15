@@ -1,0 +1,8 @@
+{
+  "app": {
+    "bundleName": "dev.expo.contractprobe",
+    "vendor": "expo",
+    "versionName": "1.0.0",
+    "versionCode": 1
+  }
+}

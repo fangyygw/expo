@@ -1,0 +1,12 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "harmony": {
+    "modules": [
+      "DevClientModule"
+    ]
+  }
+}

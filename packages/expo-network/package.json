@@ -1,0 +1,54 @@
+{
+  "name": "@expo-rnoh/expo-network",
+  "version": "57.0.3-oh.1",
+  "description": "HarmonyOS port of expo-network",
+  "main": "build/Network.js",
+  "types": "build/Network.d.ts",
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-network",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-network --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-network"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-network",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-network"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/network/",
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-network"
+  }
+}

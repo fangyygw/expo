@@ -1,0 +1,397 @@
+{
+  "cases": [
+    {
+      "entry": "expo-location",
+      "key": "enableNetworkProviderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-location",
+      "key": "geocodeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(address: string) => Promise<LocationGeocodedLocation[]>",
+      "args": [
+        "address"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-location",
+      "key": "getCurrentPositionAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: LocationOptions | undefined) => Promise<LocationObject>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-location",
+      "key": "getHeadingAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<LocationHeadingObject>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-location",
+      "key": "getLastKnownPositionAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: LocationLastKnownOptions | undefined) => Promise<LocationObject | null>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-location",
+      "key": "getMotionActivityAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<MotionActivityObject>",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-location",
+      "key": "getProviderStatusAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<LocationProviderStatus>",
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-location",
+      "key": "hasServicesEnabledAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-location",
+      "key": "hasStartedGeofencingAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<boolean>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-location",
+      "key": "hasStartedLocationUpdatesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<boolean>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-location",
+      "key": "installWebGeolocationPolyfill",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-location",
+      "key": "reverseGeocodeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(location: Pick<LocationGeocodedLocation, \"latitude\" | \"longitude\">) => Promise<LocationGeocodedAddress[]>",
+      "args": [
+        "location"
+      ],
+      "min": 1,
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-location",
+      "key": "startGeofencingAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string, regions?: LocationRegion[] | undefined) => Promise<void>",
+      "args": [
+        "taskName",
+        "regions"
+      ],
+      "min": 1,
+      "id": "F-20-013"
+    },
+    {
+      "entry": "expo-location",
+      "key": "startLocationUpdatesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string, options?: LocationTaskOptions | undefined) => Promise<void>",
+      "args": [
+        "taskName",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-014"
+    },
+    {
+      "entry": "expo-location",
+      "key": "stopGeofencingAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<void>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-015"
+    },
+    {
+      "entry": "expo-location",
+      "key": "stopLocationUpdatesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<void>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-016"
+    },
+    {
+      "entry": "expo-location",
+      "key": "getBackgroundPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-location",
+      "key": "getForegroundPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<LocationPermissionResponse>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-location",
+      "key": "getMotionActivityPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-location",
+      "key": "isBackgroundLocationAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-004"
+    },
+    {
+      "entry": "expo-location",
+      "key": "requestBackgroundPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-005"
+    },
+    {
+      "entry": "expo-location",
+      "key": "requestForegroundPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<LocationPermissionResponse>",
+      "id": "F-21-006"
+    },
+    {
+      "entry": "expo-location",
+      "key": "requestMotionActivityPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-007"
+    },
+    {
+      "entry": "expo-location",
+      "key": "watchHeadingAsync",
+      "kind": "call",
+      "group": 22,
+      "sig": "(callback: LocationHeadingCallback, errorHandler?: LocationErrorCallback | undefined) => Promise<LocationSubscription>",
+      "args": [
+        "callback",
+        "errorHandler"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-location",
+      "key": "watchMotionActivityAsync",
+      "kind": "call",
+      "group": 22,
+      "sig": "(callback: MotionActivityCallback, errorHandler?: LocationErrorCallback | undefined) => Promise<LocationSubscription>",
+      "args": [
+        "callback",
+        "errorHandler"
+      ],
+      "min": 1,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-location",
+      "key": "watchPositionAsync",
+      "kind": "call",
+      "group": 22,
+      "sig": "(options: LocationOptions, callback: LocationCallback, errorHandler?: LocationErrorCallback | undefined) => Promise<LocationSubscription>",
+      "args": [
+        "options",
+        "callback",
+        "errorHandler"
+      ],
+      "min": 2,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-location",
+      "key": "useBackgroundPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-location",
+      "key": "useForegroundPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [LocationPermissionResponse | null, () => Promise<LocationPermissionResponse>, () => Promise<LocationPermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-location",
+      "key": "useMotionActivityPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-003"
+    },
+    {
+      "entry": "expo-location",
+      "key": "Accuracy",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof LocationAccuracy",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-location",
+      "key": "ActivityType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof LocationActivityType",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-location",
+      "key": "EventEmitter",
+      "kind": "value",
+      "group": 25,
+      "sig": "any",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-location",
+      "key": "GeofencingEventType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof LocationGeofencingEventType",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-location",
+      "key": "GeofencingRegionState",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof LocationGeofencingRegionState",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-location",
+      "key": "LocationAccuracy",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof LocationAccuracy",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-location",
+      "key": "LocationActivityType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof LocationActivityType",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-location",
+      "key": "LocationGeofencingEventType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof LocationGeofencingEventType",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-location",
+      "key": "LocationGeofencingRegionState",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof LocationGeofencingRegionState",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-location",
+      "key": "MotionActivityConfidence",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MotionActivityConfidence",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "expo-location",
+      "key": "MotionActivityType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MotionActivityType",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "expo-location",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-012"
+    }
+  ]
+}

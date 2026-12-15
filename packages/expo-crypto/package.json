@@ -1,0 +1,61 @@
+{
+  "name": "@expo-rnoh/expo-crypto",
+  "version": "57.0.4-oh.1",
+  "description": "HarmonyOS port of expo-crypto",
+  "main": "build/Crypto.js",
+  "types": "build/Crypto.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-crypto",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-crypto --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-crypto"
+  },
+  "keywords": [
+    "react-native",
+    "react-native-web",
+    "expo",
+    "crypto",
+    "ios",
+    "android",
+    "web",
+    "native",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-crypto"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/crypto/",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-crypto"
+  }
+}

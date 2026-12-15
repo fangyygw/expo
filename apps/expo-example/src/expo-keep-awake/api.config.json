@@ -1,0 +1,87 @@
+{
+  "cases": [
+    {
+      "entry": "expo-keep-awake",
+      "key": "activateKeepAwake",
+      "kind": "call",
+      "group": 20,
+      "sig": "(tag?: string | undefined) => Promise<void>",
+      "args": [
+        "tag"
+      ],
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-keep-awake",
+      "key": "activateKeepAwakeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(tag?: string | undefined) => Promise<void>",
+      "args": [
+        "tag"
+      ],
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-keep-awake",
+      "key": "deactivateKeepAwake",
+      "kind": "call",
+      "group": 20,
+      "sig": "(tag?: string | undefined) => Promise<void>",
+      "args": [
+        "tag"
+      ],
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-keep-awake",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-keep-awake",
+      "key": "addListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(tagOrListener: string | KeepAwakeListener, listener?: KeepAwakeListener | undefined) => EventSubscription",
+      "args": [
+        "tagOrListener",
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-keep-awake",
+      "key": "useKeepAwake",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(tag?: string | undefined, options?: KeepAwakeOptions | undefined) => void",
+      "args": [
+        "tag",
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-keep-awake",
+      "key": "ExpoKeepAwakeTag",
+      "kind": "value",
+      "group": 25,
+      "sig": "\"ExpoKeepAwakeDefaultTag\"",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-keep-awake",
+      "key": "KeepAwakeEventState",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof KeepAwakeEventState",
+      "id": "F-25-002"
+    }
+  ]
+}

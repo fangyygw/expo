@@ -1,0 +1,247 @@
+import { cryptoFramework } from '@kit.CryptoArchitectureKit';
+import { uniformTypeDescriptor as utd } from '@kit.ArkData';
+import { startWatcher } from './FileWatcher';
+import { util } from '@kit.ArkTS';
+import { fileIo as fs, fileUri, statfs } from '@kit.CoreFileKit';
+import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+
+class PathInfo {
+  public uri: string;
+  public exists: boolean;
+  public isDirectory: boolean | null = null;
+  public size: number = 0;
+  public modificationTime: number | null = null;
+  public creationTime: number | null = null;
+
+  constructor(path: string) {
+    this.uri = fileUri.getUriFromPath(path);
+    this.exists = fs.accessSync(path);
+    if (this.exists) {
+      const stat = fs.statSync(path);
+      this.isDirectory = stat.isDirectory();
+      this.size = stat.size;
+      this.modificationTime = stat.mtime * 1000;
+      this.creationTime = stat.ctime * 1000;
+    }
+  }
+}
+
+interface CreateOptions {
+  intermediates?: boolean;
+  overwrite?: boolean;
+  idempotent?: boolean;
+}
+
+export class FileSystemModule extends ExpoModule {
+  public name: string = 'FileSystem';
+  private roots: string[] = [];
+
+  constructor(context: ExpoModuleContext) {
+    super(context);
+    this.roots = [context.ability.filesDir, context.ability.cacheDir];
+    this.constants['documentDirectory'] = fileUri.getUriFromPath(context.ability.filesDir);
+    this.constants['cacheDirectory'] = fileUri.getUriFromPath(context.ability.cacheDir);
+    this.syncMethods.set('startWatching', (args: Object[]) => startWatcher(context, this.resolve(args[0]), args[1] as string));
+    this.syncMethods.set('stopWatching', (args: Object[]) => {
+      context.resources.release(args[0] as number);
+      return null;
+    });
+    this.syncMethods.set('mime', (args: Object[]) => {
+      const path = this.resolve(args[0]);
+      const dot = path.lastIndexOf('.');
+      if (dot <= path.lastIndexOf('/')) return '';
+      const type = utd.getUniformDataTypeByFilenameExtension(path.substring(dot).toLowerCase());
+      return utd.getTypeDescriptor(type)?.mimeTypes[0] ?? '';
+    });
+    this.syncMethods.set('md5', (args: Object[]) => {
+      const path = this.resolve(args[0]);
+      if (!fs.accessSync(path)) return null;
+      const md = cryptoFramework.createMd('MD5');
+      const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
+      try {
+        const chunk = new ArrayBuffer(65536);
+        let n = fs.readSync(file.fd, chunk);
+        while (n > 0) {
+          md.updateSync({data: new Uint8Array(chunk, 0, n)});
+          n = fs.readSync(file.fd, chunk);
+        }
+        let digest = '';
+        md.digestSync().data.forEach((byte: number) => {
+          digest += byte.toString(16).padStart(2, '0');
+        });
+        return digest;
+      } finally {
+        fs.closeSync(file);
+      }
+    });
+    this.syncMethods.set('totalSpace', () => statfs.getTotalSizeSync(context.ability.filesDir));
+    this.syncMethods.set('freeSpace', () => statfs.getFreeSizeSync(context.ability.filesDir));
+    this.syncMethods.set('info', (args: Object[]) => new PathInfo(this.resolve(args[0])));
+    this.syncMethods.set('create', (args: Object[]) => this.create(args));
+    this.syncMethods.set('list', (args: Object[]) => {
+      const path = this.resolve(args[0]);
+      return fs.listFileSync(path).map((name: string) => new PathInfo(this.resolve(path + '/' + name)));
+    });
+    this.syncMethods.set('delete', (args: Object[]) => {
+      const path = this.resolve(args[0], true);
+      const directory = fs.statSync(path).isDirectory();
+      if (directory !== args[1]) {
+        throw new ExpoError('ERR_FILE_TYPE', 'Mismatched file or directory');
+      }
+      if (directory) {
+        fs.rmdirSync(path);
+      } else {
+        fs.unlinkSync(path);
+      }
+      return null;
+    });
+    this.syncMethods.set('read', (args: Object[]) => this.read(this.resolve(args[0]), args[1] as string));
+    this.syncMethods.set('readRange', (args: Object[]) => {
+      const path = this.resolve(args[0]);
+      const offset = args[1] as number;
+      const length = args[2] as number;
+      const size = Math.min(fs.statSync(path).size - offset, length);
+      if (size <= 0) {
+        return new Array<number>();
+      }
+      const buffer = new ArrayBuffer(size);
+      const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
+      try {
+        const count = fs.readSync(file.fd, buffer, { offset: offset });
+        return Array.from(new Uint8Array(buffer, 0, count));
+      } finally {
+        fs.closeSync(file);
+      }
+    });
+    this.syncMethods.set('writeRange', (args: Object[]) => {
+      const path = this.resolve(args[0], true);
+      const offset = Math.min(args[1] as number, fs.statSync(path).size);
+      const bytes = new Uint8Array(args[2] as number[]);
+      const file = fs.openSync(path, fs.OpenMode.WRITE_ONLY);
+      try {
+        const written = fs.writeSync(file.fd, bytes.buffer as ArrayBuffer, { offset: offset });
+        if (written !== bytes.byteLength) {
+          throw new ExpoError('ERR_FILE_WRITE', 'Incomplete file write');
+        }
+        return offset + written;
+      } finally {
+        fs.closeSync(file);
+      }
+    });
+    this.syncMethods.set('write', (args: Object[]) => this.write(args));
+    this.syncMethods.set('relocate', (args: Object[]) => {
+      const origin = this.resolve(args[0], true);
+      const destination = this.resolve(args[1], true);
+      if (fs.accessSync(destination) && args[3] !== true) {
+        throw new ExpoError('ERR_FILE_EXISTS', 'Destination exists');
+      }
+      if (args[2] === true) {
+        fs.renameSync(origin, destination);
+      } else {
+        fs.copyFileSync(origin, destination);
+      }
+      return fileUri.getUriFromPath(destination);
+    });
+  }
+
+  // Accept only app-owned files. Do not follow symlinks or mutate a root directory.
+  private resolve(input: Object, child: boolean = false): string {
+    if (typeof input !== 'string') {
+      throw new ExpoError('ERR_FILE_URI', 'A file URI is required');
+    }
+    const path = (input.startsWith('file://') ? new fileUri.FileUri(input).path : input).replace(/\/+$/, '');
+    const root = this.roots.find((base: string) => path === base || path.startsWith(base + '/'));
+    if (!root || (child && root === path)) {
+      throw new ExpoError('ERR_FILE_URI', 'Expected a cache or documents path');
+    }
+    if (path === root) {
+      return path;
+    }
+    let current = root;
+    for (const segment of path.substring(root.length + 1).split('/')) {
+      if (!segment || segment === '..' || segment === '.' || segment.includes('\u0000')) {
+        throw new ExpoError('ERR_FILE_URI', 'Invalid path segment');
+      }
+      current += '/' + segment;
+      if (fs.accessSync(current) && fs.lstatSync(current).isSymbolicLink()) {
+        throw new ExpoError('ERR_FILE_URI', 'Symbolic links are not supported');
+      }
+    }
+    return path;
+  }
+
+  private create(args: Object[]): null {
+    const path = this.resolve(args[0], true);
+    const directory = args[1] === true;
+    const options = args[2] as CreateOptions;
+    if (fs.accessSync(path)) {
+      if (fs.statSync(path).isDirectory() !== directory) {
+        throw new ExpoError('ERR_FILE_TYPE', 'Mismatched file or directory');
+      }
+      if (directory && options.idempotent) {
+        return null;
+      }
+      if (!options.overwrite) {
+        throw new ExpoError('ERR_FILE_EXISTS', 'Path exists');
+      }
+      if (directory) {
+        fs.rmdirSync(path);
+      }
+    }
+    if (directory) {
+      fs.mkdirSync(path, options.intermediates === true);
+    } else {
+      const parent = path.substring(0, path.lastIndexOf('/'));
+      if (options.intermediates && !fs.accessSync(parent)) {
+        fs.mkdirSync(parent, true);
+      }
+      const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+      fs.closeSync(file);
+    }
+    return null;
+  }
+
+  private read(path: string, encoding: string): Object {
+    if (encoding === 'utf8') {
+      return fs.readTextSync(path);
+    }
+    const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
+    try {
+      const size = fs.statSync(file.fd).size;
+      const buffer = new ArrayBuffer(size);
+      const count = size > 0 ? fs.readSync(file.fd, buffer) : 0;
+      if (count !== size) {
+        throw new ExpoError('ERR_FILE_READ', 'Incomplete file read');
+      }
+      const bytes = new Uint8Array(buffer);
+      if (encoding === 'base64') {
+        return new util.Base64Helper().encodeToStringSync(bytes);
+      }
+      return Array.from(bytes);
+    } finally {
+      fs.closeSync(file);
+    }
+  }
+
+  private write(args: Object[]): null {
+    const path = this.resolve(args[0], true);
+    let data: Uint8Array;
+    if (args[2] === 'bytes') {
+      data = new Uint8Array(args[1] as number[]);
+    } else if (args[2] === 'base64') {
+      data = new util.Base64Helper().decodeSync(args[1] as string);
+    } else {
+      data = new util.TextEncoder().encodeInto(args[1] as string);
+    }
+    const mode = args[3] === true ? fs.OpenMode.APPEND : fs.OpenMode.TRUNC;
+    const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | mode);
+    try {
+      if (data.length > 0 && fs.writeSync(file.fd, data.slice().buffer as ArrayBuffer) !== data.length) {
+        throw new ExpoError('ERR_FILE_WRITE', 'Incomplete file write');
+      }
+    } finally {
+      fs.closeSync(file);
+    }
+    return null;
+  }
+}

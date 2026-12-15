@@ -1,0 +1,13 @@
+{
+  "name": "@expo-rnoh-internal/expo-dev-launcher",
+  "modelVersion": "5.0.0",
+  "version": "57.0.23-oh.1",
+  "dependencies": {
+    "@expo-rnoh/expo-dev-launcher": "./library"
+  },
+  "overrides": {
+    "@expo-rnoh/expo-modules-core": "./.deps/expo-modules-core.har",
+    "@expo-rnoh/expo-dev-menu-interface": "./.deps/expo-dev-menu-interface.har",
+    "@rnoh/react-native-openharmony": "./.deps/rnoh.har"
+  }
+}

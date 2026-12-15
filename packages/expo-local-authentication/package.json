@@ -1,0 +1,63 @@
+{
+  "name": "@expo-rnoh/expo-local-authentication",
+  "version": "57.0.3-oh.1",
+  "description": "HarmonyOS port of expo-local-authentication",
+  "main": "build/LocalAuthentication.js",
+  "types": "build/LocalAuthentication.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-local-authentication",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-local-authentication --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-local-authentication"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "authentication",
+    "auth",
+    "touchID",
+    "faceID",
+    "fingerprint",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-local-authentication"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/local-authentication/",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "dependencies": {
+    "invariant": "^2.2.4",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/invariant": "^2.2.33",
+    "@types/node": "^22.14.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-local-authentication"
+  }
+}

@@ -1,0 +1,1691 @@
+{
+  "cases": [
+    {
+      "entry": "@expo/html-elements",
+      "key": "A",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ href, target, download, rel, ...props }: LinkProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-002"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-003"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BlockQuote",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, cite, ...props }: BlockQuoteProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-004"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: TextProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-005"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-006"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-007"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-008"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "HR",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: ViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-009"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-010"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "LI",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: PropsWithChildren<LIProps>) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-011"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-012"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-013"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Pre",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: PreProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-014"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ children, cite, style, ...props }: QuoteProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-015"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-016"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, ...props }: TextProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-017"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TBody",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: ViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-018"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: TableTextProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-019"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TFoot",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: ViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-020"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: TableTextProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-021"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "THead",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: ViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-022"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TR",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: ViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-023"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Table",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: ViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-024"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ dateTime, ...props }: TimeProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-025"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Article",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Aside",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Div",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Footer",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "H1",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<TextProps>",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "H2",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<TextProps>",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "H3",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<TextProps>",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "H4",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<TextProps>",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "H5",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<TextProps>",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "H6",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<TextProps>",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Header",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Main",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-012"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Nav",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-013"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Section",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-014"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Span",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<TextProps>",
+      "id": "F-25-015"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "UL",
+      "kind": "value",
+      "group": 25,
+      "sig": "ComponentType<ViewProps>",
+      "id": "F-25-016"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@download",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | boolean | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@rel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-008"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-009"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "A@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-010"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-011"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-012"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-013"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-014"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-015"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-016"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-017"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "B@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-018"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-019"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-020"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-021"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-022"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-023"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-024"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-025"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BR@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-026"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BlockQuote@cite",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-027"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "BlockQuote@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-028"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-029"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-030"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-031"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-032"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-033"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-034"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-035"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Caption@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-036"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-037"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-038"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-039"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-040"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-041"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-042"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-043"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Code@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-044"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-045"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-046"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-047"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-048"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-049"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-050"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-051"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Del@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-052"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-053"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-054"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-055"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-056"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-057"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-058"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-059"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "EM@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-060"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "HR@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-061"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-062"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-063"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-064"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-065"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-066"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-067"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-068"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "I@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-069"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "LI@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "false | \"\" | TextStyle | RecursiveArray<Falsy | TextStyle> | ViewStyle | RecursiveArray<Falsy | ViewStyle> | null | undefined",
+      "options": [
+        ""
+      ],
+      "id": "F-30-070"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "LI@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-071"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-072"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-073"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-074"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-075"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-076"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-077"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-078"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Mark@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-079"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-080"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-081"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-082"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-083"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-084"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-085"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-086"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "P@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-087"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Pre@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "false | \"\" | TextStyle | RecursiveArray<Falsy | TextStyle> | ViewStyle | RecursiveArray<Falsy | ViewStyle> | null | undefined",
+      "options": [
+        ""
+      ],
+      "id": "F-30-088"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Pre@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-089"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-090"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-091"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@cite",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-092"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-093"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-094"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-095"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-096"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-097"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Q@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-098"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-099"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-100"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-101"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-102"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-103"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-104"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-105"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "S@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-106"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-107"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-108"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-109"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-110"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-111"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-112"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-113"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Strong@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-114"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TBody@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-115"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-116"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-117"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@colSpan",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | number | undefined",
+      "id": "F-30-118"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-119"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-120"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-121"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@rowSpan",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | number | undefined",
+      "id": "F-30-122"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-123"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-124"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TD@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-125"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TFoot@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-126"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-127"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-128"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@colSpan",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | number | undefined",
+      "id": "F-30-129"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-130"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-131"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-132"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@rowSpan",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | number | undefined",
+      "id": "F-30-133"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-134"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-135"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TH@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-136"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "THead@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-137"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "TR@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-138"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Table@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-139"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@accessibilityLevel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-140"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@aria-level",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-141"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@dateTime",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-142"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@href",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-143"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@hrefAttrs",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ target?: string | undefined; rel?: string | undefined; download?: string | boolean | undefined; } | undefined",
+      "id": "F-30-144"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@lang",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-145"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<TextStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-146"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@tabIndex",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-147"
+    },
+    {
+      "entry": "@expo/html-elements",
+      "key": "Time@target",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-148"
+    }
+  ]
+}

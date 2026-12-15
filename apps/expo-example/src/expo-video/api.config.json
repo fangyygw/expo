@@ -1,0 +1,910 @@
+{
+  "cases": [
+    {
+      "entry": "expo-video",
+      "key": "clearVideoCacheAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "createVideoPlayer",
+      "kind": "call",
+      "group": 20,
+      "sig": "(source: VideoSource, playerBuilderOptions?: PlayerBuilderOptions | undefined) => VideoPlayer",
+      "args": [
+        "source",
+        "playerBuilderOptions"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-video",
+      "key": "getCurrentVideoCacheSize",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => number",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-video",
+      "key": "setVideoCacheSizeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(sizeBytes: number) => Promise<void>",
+      "args": [
+        "sizeBytes"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-video",
+      "key": "isPictureInPictureSupported",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => boolean",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#audioTrackChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: AudioTrackChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#availableAudioTracksChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: AvailableAudioTracksChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#availableSubtitleTracksChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: AvailableSubtitleTracksChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#isExternalPlaybackActiveChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: IsExternalPlaybackActiveChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-004"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#mutedChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: MutedChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-005"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#playToEnd",
+      "kind": "event",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-006"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#playbackRateChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: PlaybackRateChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-007"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#playingChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: PlayingChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-008"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#sourceChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: SourceChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-009"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#sourceLoad",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: SourceLoadEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-010"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#statusChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: StatusChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-011"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#subtitleTrackChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: SubtitleTrackChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-012"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#timeUpdate",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: TimeUpdateEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-013"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#videoTrackChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: VideoTrackChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-014"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#volumeChange",
+      "kind": "event",
+      "group": 22,
+      "sig": "(payload: VolumeChangeEventPayload) => void",
+      "args": [
+        "payload"
+      ],
+      "min": 1,
+      "id": "F-22-015"
+    },
+    {
+      "entry": "expo-video",
+      "key": "useVideoPlayer",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(source: VideoSource, setup?: ((player: VideoPlayer) => void) | undefined, playerBuilderOptions?: PlayerBuilderOptions | undefined) => VideoPlayer",
+      "args": [
+        "source",
+        "setup",
+        "playerBuilderOptions"
+      ],
+      "min": 1,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoAirPlayButton",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: VideoAirPlayButtonProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof VideoView",
+      "id": "F-24-002"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof VideoPlayer",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoThumbnail",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof VideoThumbnail",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#generateThumbnailsAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(times: number | number[], options?: VideoThumbnailOptions | undefined) => Promise<VideoThumbnail[]>",
+      "args": [
+        "times",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#pause",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#play",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#replace",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: VideoSource, disableWarning?: boolean | undefined) => void",
+      "args": [
+        "source",
+        "disableWarning"
+      ],
+      "min": 1,
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#replaceAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: VideoSource) => Promise<void>",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#replay",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#seekBy",
+      "kind": "method",
+      "group": 28,
+      "sig": "(seconds: number) => void",
+      "args": [
+        "seconds"
+      ],
+      "min": 1,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView#enterFullscreen",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView#exitFullscreen",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView#startPictureInPicture",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView#stopPictureInPicture",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-011"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#allowsExternalPlayback",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#audioMixingMode",
+      "kind": "property",
+      "group": 29,
+      "sig": "AudioMixingMode",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#audioTrack",
+      "kind": "property",
+      "group": 29,
+      "sig": "AudioTrack | null",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#availableAudioTracks",
+      "kind": "property",
+      "group": 29,
+      "sig": "AudioTrack[]",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#availableSubtitleTracks",
+      "kind": "property",
+      "group": 29,
+      "sig": "SubtitleTrack[]",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#availableVideoTracks",
+      "kind": "property",
+      "group": 29,
+      "sig": "VideoTrack[]",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#bufferOptions",
+      "kind": "property",
+      "group": 29,
+      "sig": "BufferOptions",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#bufferedPosition",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#currentLiveTimestamp",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#currentOffsetFromLive",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#currentTime",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#duration",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#isExternalPlaybackActive",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#isLive",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#keepScreenOnWhilePlaying",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-015"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#loop",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-016"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#muted",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-017"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#playbackRate",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-018"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#playing",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-019"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#preservesPitch",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-020"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#scrubbingModeOptions",
+      "kind": "property",
+      "group": 29,
+      "sig": "ScrubbingModeOptions",
+      "id": "F-29-021"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#seekTolerance",
+      "kind": "property",
+      "group": 29,
+      "sig": "SeekTolerance",
+      "id": "F-29-022"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#showNowPlayingNotification",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-023"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#status",
+      "kind": "property",
+      "group": 29,
+      "sig": "VideoPlayerStatus",
+      "id": "F-29-024"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#staysActiveInBackground",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-025"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#subtitleTrack",
+      "kind": "property",
+      "group": 29,
+      "sig": "SubtitleTrack | null",
+      "id": "F-29-026"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#targetOffsetFromLive",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-027"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#timeUpdateEventInterval",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-028"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#videoTrack",
+      "kind": "property",
+      "group": 29,
+      "sig": "VideoTrack | null",
+      "id": "F-29-029"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#volume",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-030"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoThumbnail#actualTime",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-031"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoThumbnail#height",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-032"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoThumbnail#nativeRefType",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-033"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoThumbnail#requestedTime",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-034"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoThumbnail#width",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-035"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView#nativeRef",
+      "kind": "property",
+      "group": 29,
+      "sig": "RefObject<any>",
+      "id": "F-29-036"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoAirPlayButton@activeTint",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoAirPlayButton@onBeginPresentingRoutes",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoAirPlayButton@onEndPresentingRoutes",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoAirPlayButton@prioritizeVideoDevices",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoAirPlayButton@tint",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@allowsPictureInPicture",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@allowsVideoFrameAnalysis",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@buttonOptions",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ButtonOptions | undefined",
+      "id": "F-30-008"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@contentFit",
+      "kind": "prop",
+      "group": 30,
+      "sig": "VideoContentFit | undefined",
+      "options": [
+        "fill",
+        "contain",
+        "cover"
+      ],
+      "id": "F-30-009"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@contentPosition",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ dx?: number | undefined; dy?: number | undefined; } | undefined",
+      "id": "F-30-010"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@crossOrigin",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"anonymous\" | \"use-credentials\" | undefined",
+      "options": [
+        "anonymous",
+        "use-credentials"
+      ],
+      "id": "F-30-011"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@fullscreenOptions",
+      "kind": "prop",
+      "group": 30,
+      "sig": "FullscreenOptions | undefined",
+      "id": "F-30-012"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@nativeControls",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-013"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@onFirstFrameRender",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-014"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@onFullscreenEnter",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-015"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@onFullscreenExit",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-016"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@onPictureInPictureStart",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-017"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@onPictureInPictureStop",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-018"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@player",
+      "kind": "prop",
+      "group": 30,
+      "sig": "VideoPlayer | null | undefined",
+      "id": "F-30-019"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@playsInline",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-020"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@requiresLinearPlayback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-021"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@showsTimecodes",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-022"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@startsPictureInPictureAutomatically",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-023"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@surfaceType",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SurfaceType | undefined",
+      "options": [
+        "textureView",
+        "surfaceView"
+      ],
+      "id": "F-30-024"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@useAudioNodePlayback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-025"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoView@useExoShutter",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-026"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoPlayer#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    },
+    {
+      "entry": "expo-video",
+      "key": "VideoThumbnail#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-002"
+    }
+  ]
+}

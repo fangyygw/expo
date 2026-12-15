@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "expo-example",
+    "slug": "expo-example",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/app-icon.png",
+    "scheme": "expoexample",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "jsEngine": "hermes",
+    "experiments": {
+      "outOfTreePlatforms": true
+    },
+    "platforms": [
+      "ios",
+      "android",
+      "harmony"
+    ],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/AntDesign.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F2F2F7",
+          "image": "./assets/app-icon.png",
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-system-ui"
+    ],
+    "harmony": {
+      "bundleName": "cn.baoshuo.expoexample",
+      "label": "expo-example",
+      "widgets": ["example-counter"],
+      "icon": "./assets/app-icon.svg",
+      "versionCode": 1,
+      "compatibleSdkVersion": "6.0.1(21)",
+      "targetSdkVersion": "6.1.1(24)",
+      "backgroundColor": "#F2F2F7",
+      "userInterfaceStyle": "light"
+    },
+    "ios": {
+      "bundleIdentifier": "cn.baoshuo.expoharmony.example",
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true
+      }
+    },
+    "android": {
+      "package": "cn.baoshuo.expoharmony.example"
+    }
+  }
+}

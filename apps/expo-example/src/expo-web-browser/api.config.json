@@ -1,0 +1,117 @@
+{
+  "cases": [
+    {
+      "entry": "expo-web-browser",
+      "key": "coolDownAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(browserPackage?: string | undefined) => Promise<ServiceActionResult>",
+      "args": [
+        "browserPackage"
+      ],
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "dismissAuthSession",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "dismissBrowser",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<{ type: WebBrowserResultType.DISMISS; }>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "getCustomTabsSupportingBrowsersAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<WebBrowserCustomTabsResults>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "mayInitWithUrlAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, browserPackage?: string | undefined) => Promise<ServiceActionResult>",
+      "args": [
+        "url",
+        "browserPackage"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "maybeCompleteAuthSession",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: WebBrowserCompleteAuthSessionOptions | undefined) => WebBrowserCompleteAuthSessionResult",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "openAuthSessionAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, redirectUrl?: string | null | undefined, options?: AuthSessionOpenOptions | undefined) => Promise<WebBrowserAuthSessionResult>",
+      "args": [
+        "url",
+        "redirectUrl",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "openBrowserAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, browserParams?: WebBrowserOpenOptions | undefined) => Promise<WebBrowserResult>",
+      "args": [
+        "url",
+        "browserParams"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "warmUpAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(browserPackage?: string | undefined) => Promise<ServiceActionResult>",
+      "args": [
+        "browserPackage"
+      ],
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "WebBrowserPresentationStyle",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof WebBrowserPresentationStyle",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-web-browser",
+      "key": "WebBrowserResultType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof WebBrowserResultType",
+      "id": "F-25-002"
+    }
+  ]
+}

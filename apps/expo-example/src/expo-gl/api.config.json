@@ -1,0 +1,159 @@
+{
+  "cases": [
+    {
+      "entry": "expo-gl",
+      "key": "getWorkletContext",
+      "kind": "call",
+      "group": 20,
+      "sig": "(contextId: number) => ExpoWebGLRenderingContext | undefined",
+      "args": [
+        "contextId"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof GLView",
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLLoggingOption",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof GLLoggingOption",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView.createContextAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<ExpoWebGLRenderingContext>",
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView.getWorkletContext",
+      "kind": "static",
+      "group": 27,
+      "sig": "(contextId: number) => ExpoWebGLRenderingContext | undefined",
+      "args": [
+        "contextId"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView.takeSnapshotAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(exgl?: number | ExpoWebGLRenderingContext | undefined, options?: SnapshotOptions | undefined) => Promise<GLSnapshot>",
+      "args": [
+        "exgl",
+        "options"
+      ],
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView#createCameraTextureAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(cameraRefOrHandle: ComponentOrHandle) => Promise<WebGLTexture>",
+      "args": [
+        "cameraRefOrHandle"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView#takeSnapshotAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: SnapshotOptions | undefined) => Promise<GLSnapshot>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView#exglCtxId",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | undefined",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView#nativeRef",
+      "kind": "property",
+      "group": 29,
+      "sig": "ComponentOrHandle",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView.NativeView",
+      "kind": "field",
+      "group": 29,
+      "sig": "any",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView@enableExperimentalWorkletSupport",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView@msaaSamples",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView@onContextCreate",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(gl: ExpoWebGLRenderingContext) => void",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView#destroyObjectAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "(glObject: WebGLObject) => Promise<boolean>",
+      "args": [
+        "glObject"
+      ],
+      "min": 1,
+      "id": "F-31-001"
+    },
+    {
+      "entry": "expo-gl",
+      "key": "GLView.destroyContextAsync",
+      "kind": "static",
+      "group": 31,
+      "sig": "(exgl?: number | ExpoWebGLRenderingContext | undefined) => Promise<boolean>",
+      "args": [
+        "exgl"
+      ],
+      "id": "F-31-002"
+    }
+  ]
+}

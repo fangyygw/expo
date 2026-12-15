@@ -1,0 +1,210 @@
+{
+  "cases": [
+    {
+      "entry": "expo-image-manipulator",
+      "key": "manipulateAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(uri: string, actions?: Action[] | undefined, saveOptions?: SaveOptions | undefined) => Promise<ImageResult>",
+      "args": [
+        "uri",
+        "actions",
+        "saveOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "useImageManipulator",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(source: string | SharedRef<\"image\", Record<never, never>>) => ImageManipulatorContext",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "FlipType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof FlipType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulator",
+      "kind": "value",
+      "group": 25,
+      "sig": "ImageManipulator",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "SaveFormat",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SaveFormat",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ImageManipulatorContext",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageRef",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ImageRef",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulator.manipulate",
+      "kind": "static",
+      "group": 27,
+      "sig": "(source: string | SharedRef<\"image\", Record<never, never>>) => ImageManipulatorContext",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext#crop",
+      "kind": "method",
+      "group": 28,
+      "sig": "(rect: { originX: number; originY: number; width: number; height: number; }) => ImageManipulatorContext",
+      "args": [
+        "rect"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext#extent",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options: { backgroundColor?: string | null | undefined; originX?: number | undefined; originY?: number | undefined; width: number; height: number; }) => ImageManipulatorContext",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext#flip",
+      "kind": "method",
+      "group": 28,
+      "sig": "(flipType: \"vertical\" | \"horizontal\") => ImageManipulatorContext",
+      "args": [
+        "flipType"
+      ],
+      "min": 1,
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext#renderAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ImageRef>",
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext#reset",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => ImageManipulatorContext",
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext#resize",
+      "kind": "method",
+      "group": 28,
+      "sig": "(size: { width?: number | null | undefined; height?: number | null | undefined; }) => ImageManipulatorContext",
+      "args": [
+        "size"
+      ],
+      "min": 1,
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext#rotate",
+      "kind": "method",
+      "group": 28,
+      "sig": "(degrees: number) => ImageManipulatorContext",
+      "args": [
+        "degrees"
+      ],
+      "min": 1,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageRef#saveAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: SaveOptions | undefined) => Promise<ImageResult>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageRef#height",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageRef#nativeRefType",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageRef#width",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageManipulatorContext#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    },
+    {
+      "entry": "expo-image-manipulator",
+      "key": "ImageRef#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-002"
+    }
+  ]
+}

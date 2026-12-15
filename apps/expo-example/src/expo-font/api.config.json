@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "entry": "expo-font",
+      "key": "getLoadedFonts",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => string[]",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-font",
+      "key": "isLoaded",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fontFamily: string) => boolean",
+      "args": [
+        "fontFamily"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-font",
+      "key": "isLoading",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fontFamily: string) => boolean",
+      "args": [
+        "fontFamily"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-font",
+      "key": "loadAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fontFamilyOrFontMap: string | Record<string, FontSource>, source?: FontSource | undefined) => Promise<void>",
+      "args": [
+        "fontFamilyOrFontMap",
+        "source"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-font",
+      "key": "renderToImageAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(glyphs: string, options?: RenderToImageOptions | undefined) => Promise<RenderToImageResult>",
+      "args": [
+        "glyphs",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-font",
+      "key": "useFonts",
+      "kind": "hook",
+      "group": 23,
+      "sig": "UseFontHook",
+      "args": [
+        "map"
+      ],
+      "min": 1,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-font",
+      "key": "FontDisplay",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof FontDisplay",
+      "id": "F-25-001"
+    }
+  ]
+}

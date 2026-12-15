@@ -1,0 +1,24 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "ExpoFetchModule"
+    ],
+    "podspecPath": "Expo.podspec"
+  },
+  "android": {
+    "modules": [
+      "expo.modules.fetch.ExpoFetchModule"
+    ]
+  },
+  "harmony": {
+    "modules": [],
+    "sources": [
+      "ExpoRoot"
+    ]
+  }
+}

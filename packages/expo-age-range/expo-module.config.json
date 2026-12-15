@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "AgeRangeModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.agerange.AgeRangeModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "AgeRangeModule"
+    ]
+  }
+}

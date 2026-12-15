@@ -1,0 +1,870 @@
+{
+  "cases": [
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.getViewConfig",
+      "kind": "call",
+      "group": 20,
+      "sig": "(moduleName: string, viewName?: string | undefined) => ViewConfig | null",
+      "args": [
+        "moduleName",
+        "viewName"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.installOnUIRuntime",
+      "kind": "call",
+      "group": 20,
+      "sig": "(uiRuntimeHolder: object) => void",
+      "args": [
+        "uiRuntimeHolder"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.reloadAppAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(reason: string) => Promise<void>",
+      "args": [
+        "reason"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.uuidv4",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => string",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.uuidv5",
+      "kind": "call",
+      "group": 20,
+      "sig": "(name: string, namespace: string) => string",
+      "args": [
+        "name",
+        "namespace"
+      ],
+      "min": 2,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "createSnapshotFriendlyRef",
+      "kind": "call",
+      "group": 20,
+      "sig": "<T>() => RefObject<T | null>",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "installOnUIRuntime",
+      "kind": "call",
+      "group": 20,
+      "sig": "(uiRuntimeHolder: object) => void",
+      "args": [
+        "uiRuntimeHolder"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "registerWebModule",
+      "kind": "call",
+      "group": 20,
+      "sig": "<EventsMap extends Record<never, never>, ModuleType extends typeof NativeModule<EventsMap>>(moduleImplementation: ModuleType, moduleName: string) => ModuleType",
+      "args": [
+        "moduleImplementation",
+        "moduleName"
+      ],
+      "min": 2,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "reloadAppAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(reason?: string | undefined) => Promise<void>",
+      "args": [
+        "reason"
+      ],
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "requireNativeModule",
+      "kind": "call",
+      "group": 20,
+      "sig": "<ModuleType = any>(moduleName: string) => ModuleType",
+      "args": [
+        "moduleName"
+      ],
+      "min": 1,
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "requireNativeViewManager",
+      "kind": "call",
+      "group": 20,
+      "sig": "<P = any>(moduleName: string, viewName?: string | undefined) => ComponentType<P>",
+      "args": [
+        "moduleName",
+        "viewName"
+      ],
+      "min": 1,
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "requireOptionalNativeModule",
+      "kind": "call",
+      "group": 20,
+      "sig": "<ModuleType = any>(moduleName: string) => ModuleType | null",
+      "args": [
+        "moduleName"
+      ],
+      "min": 1,
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "createPermissionHook",
+      "kind": "call",
+      "group": 21,
+      "sig": "<Permission extends PermissionResponse, Options extends object>(methods: PermissionHookMethods<Permission, Options>) => (options?: PermissionHookOptions<Options> | undefined) => [Permission | nul",
+      "args": [
+        "methods"
+      ],
+      "min": 1,
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.EventEmitter#addListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, listener: TEventsMap[EventName]) => EventSubscription",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.EventEmitter#removeAllListeners",
+      "kind": "method",
+      "group": 22,
+      "sig": "(eventName: keyof TEventsMap) => void",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.EventEmitter#removeListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, listener: TEventsMap[EventName]) => void",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.NativeModule#addListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, listener: TEventsMap[EventName]) => EventSubscription",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-004"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.NativeModule#removeAllListeners",
+      "kind": "method",
+      "group": 22,
+      "sig": "(eventName: keyof TEventsMap) => void",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-22-005"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.NativeModule#removeListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, listener: TEventsMap[EventName]) => void",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-006"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject#addListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, listener: TEventsMap[EventName]) => EventSubscription",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-007"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject#removeAllListeners",
+      "kind": "method",
+      "group": 22,
+      "sig": "(eventName: keyof TEventsMap) => void",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-22-008"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject#removeListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, listener: TEventsMap[EventName]) => void",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-009"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#addListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, listener: TEventsMap[EventName]) => EventSubscription",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-010"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#removeAllListeners",
+      "kind": "method",
+      "group": 22,
+      "sig": "(eventName: keyof TEventsMap) => void",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-22-011"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#removeListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, listener: TEventsMap[EventName]) => void",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-012"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "LegacyEventEmitter#addListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "<T>(eventName: string, listener: (event: T) => void) => EventSubscription",
+      "args": [
+        "eventName",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-22-013"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "LegacyEventEmitter#removeAllListeners",
+      "kind": "method",
+      "group": 22,
+      "sig": "(eventName: string) => void",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-22-014"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "LegacyEventEmitter#removeSubscription",
+      "kind": "method",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "id": "F-22-015"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "useReleasingSharedObject",
+      "kind": "hook",
+      "group": 23,
+      "sig": "<TSharedObject extends SharedObject>(factory: () => TSharedObject, dependencies: DependencyList) => TSharedObject",
+      "args": [
+        "factory",
+        "dependencies"
+      ],
+      "min": 2,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "useReleasingSharedObjectWithLifecycle",
+      "kind": "hook",
+      "group": 23,
+      "sig": "<TSharedObject extends SharedObject>(lifecycle: ReleasingSharedObjectLifecycle<TSharedObject>, dependencies: DependencyList) => TSharedObject",
+      "args": [
+        "lifecycle",
+        "dependencies"
+      ],
+      "min": 2,
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "EventEmitter",
+      "kind": "value",
+      "group": 25,
+      "sig": "typeof EventEmitter",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.cacheDir",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | undefined",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.documentsDir",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | undefined",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.expoModulesCoreVersion",
+      "kind": "value",
+      "group": 25,
+      "sig": "{ version: string; major: number; minor: number; patch: number; } | undefined",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.modules",
+      "kind": "value",
+      "group": 25,
+      "sig": "Record<string, any>",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.router",
+      "kind": "value",
+      "group": 25,
+      "sig": "{ readonly navigationEvents: { enable: () => void; saveCurrentPathname: () => void; }; readonly currentPathname: string | undefined; readonly currentParams: Record<string, string> | undefined; }",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "NativeModule",
+      "kind": "value",
+      "group": 25,
+      "sig": "typeof NativeModule",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "NativeModulesProxy",
+      "kind": "value",
+      "group": 25,
+      "sig": "Record<string, ProxyNativeModule>",
+      "deprecated": true,
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "Platform",
+      "kind": "value",
+      "group": 25,
+      "sig": "{ OS: string; select: PlatformSelect; isDOMAvailable: boolean; canUseEventListeners: boolean; canUseViewport: boolean; isAsyncDebugging: boolean; }",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "SharedObject",
+      "kind": "value",
+      "group": 25,
+      "sig": "typeof SharedObject",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "SharedRef",
+      "kind": "value",
+      "group": 25,
+      "sig": "typeof SharedRef",
+      "id": "F-25-012"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "uuid",
+      "kind": "value",
+      "group": 25,
+      "sig": "UUID",
+      "id": "F-25-013"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "CodedError",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof CodedError",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.EventEmitter",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof EventEmitter",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.NativeModule",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof NativeModule",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof SharedObject",
+      "id": "F-26-004"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof SharedRef",
+      "id": "F-26-005"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "LegacyEventEmitter",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof LegacyEventEmitter",
+      "deprecated": true,
+      "id": "F-26-006"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "UnavailabilityError",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof UnavailabilityError",
+      "id": "F-26-007"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "Platform.select",
+      "kind": "static",
+      "group": 27,
+      "sig": "PlatformSelect",
+      "args": [
+        "specifics"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "uuid.v4",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => string",
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "uuid.v5",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, namespace: string | number[]) => string",
+      "args": [
+        "name",
+        "namespace"
+      ],
+      "min": 2,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.EventEmitter#emit",
+      "kind": "method",
+      "group": 28,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, ...args: Parameters<TEventsMap[EventName]>) => void",
+      "args": [
+        "eventName",
+        "args"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.EventEmitter#listenerCount",
+      "kind": "method",
+      "group": 28,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName) => number",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.NativeModule#emit",
+      "kind": "method",
+      "group": 28,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, ...args: Parameters<TEventsMap[EventName]>) => void",
+      "args": [
+        "eventName",
+        "args"
+      ],
+      "min": 1,
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.NativeModule#listenerCount",
+      "kind": "method",
+      "group": 28,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName) => number",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject#emit",
+      "kind": "method",
+      "group": 28,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, ...args: Parameters<TEventsMap[EventName]>) => void",
+      "args": [
+        "eventName",
+        "args"
+      ],
+      "min": 1,
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject#listenerCount",
+      "kind": "method",
+      "group": 28,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName) => number",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#emit",
+      "kind": "method",
+      "group": 28,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName, ...args: Parameters<TEventsMap[EventName]>) => void",
+      "args": [
+        "eventName",
+        "args"
+      ],
+      "min": 1,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#listenerCount",
+      "kind": "method",
+      "group": 28,
+      "sig": "<EventName extends keyof TEventsMap>(eventName: EventName) => number",
+      "args": [
+        "eventName"
+      ],
+      "min": 1,
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "LegacyEventEmitter#emit",
+      "kind": "method",
+      "group": 28,
+      "sig": "(eventName: string, ...params: any[]) => void",
+      "args": [
+        "eventName",
+        "params"
+      ],
+      "min": 1,
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "CodedError#code",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "CodedError#info",
+      "kind": "property",
+      "group": 29,
+      "sig": "any",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.EventEmitter#startObserving",
+      "kind": "property",
+      "group": 29,
+      "sig": "(<EventName extends keyof TEventsMap>(eventName: EventName) => void) | undefined",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.EventEmitter#stopObserving",
+      "kind": "property",
+      "group": 29,
+      "sig": "(<EventName extends keyof TEventsMap>(eventName: EventName) => void) | undefined",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.NativeModule#startObserving",
+      "kind": "property",
+      "group": 29,
+      "sig": "(<EventName extends keyof TEventsMap>(eventName: EventName) => void) | undefined",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.NativeModule#stopObserving",
+      "kind": "property",
+      "group": 29,
+      "sig": "(<EventName extends keyof TEventsMap>(eventName: EventName) => void) | undefined",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject#startObserving",
+      "kind": "property",
+      "group": 29,
+      "sig": "(<EventName extends keyof TEventsMap>(eventName: EventName) => void) | undefined",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject#stopObserving",
+      "kind": "property",
+      "group": 29,
+      "sig": "(<EventName extends keyof TEventsMap>(eventName: EventName) => void) | undefined",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#nativeRefType",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#startObserving",
+      "kind": "property",
+      "group": 29,
+      "sig": "(<EventName extends keyof TEventsMap>(eventName: EventName) => void) | undefined",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#stopObserving",
+      "kind": "property",
+      "group": 29,
+      "sig": "(<EventName extends keyof TEventsMap>(eventName: EventName) => void) | undefined",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.router.currentParams",
+      "kind": "field",
+      "group": 29,
+      "sig": "Record<string, string> | undefined",
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.router.currentPathname",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.router.navigationEvents",
+      "kind": "field",
+      "group": 29,
+      "sig": "{ enable: () => void; saveCurrentPathname: () => void; }",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "Platform.OS",
+      "kind": "field",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-015"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "Platform.canUseEventListeners",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-016"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "Platform.canUseViewport",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-017"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "Platform.isAsyncDebugging",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-018"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "Platform.isDOMAvailable",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-019"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "UnavailabilityError#code",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-020"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "UnavailabilityError#info",
+      "kind": "property",
+      "group": 29,
+      "sig": "any",
+      "id": "F-29-021"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "uuid.namespace",
+      "kind": "field",
+      "group": 29,
+      "sig": "typeof Uuidv5Namespace",
+      "id": "F-29-022"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedObject#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    },
+    {
+      "entry": "expo-modules-core",
+      "key": "ExpoGlobal.SharedRef#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-002"
+    }
+  ]
+}

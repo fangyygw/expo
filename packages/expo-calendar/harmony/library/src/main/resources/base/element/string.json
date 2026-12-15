@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "expo_read_calendar",
+      "value": "在用户选择日历时查看本应用创建的日程"
+    },
+    {
+      "name": "expo_write_calendar",
+      "value": "按用户操作创建或更新日程"
+    }
+  ]
+}

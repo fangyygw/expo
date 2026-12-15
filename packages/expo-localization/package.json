@@ -1,0 +1,68 @@
+{
+  "name": "@expo-rnoh/expo-localization",
+  "version": "57.0.2-oh.1",
+  "description": "HarmonyOS port of expo-localization",
+  "main": "build/Localization.js",
+  "types": "build/Localization.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-localization",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-localization --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-localization"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "localization",
+    "locales",
+    "l10n",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-localization"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "contributors": [
+    "Evan Bacon <bacon@expo.io> (https://github.com/evanbacon)"
+  ],
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/localization/",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "dependencies": {
+    "rtl-detect": "^1.0.2",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/i18n-js": "^3.8.2",
+    "@types/node": "^22.14.0",
+    "@types/react": "~19.2.0",
+    "@types/rtl-detect": "^1.0.3",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*",
+    "i18n-js": "^3.9.2"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-localization"
+  }
+}

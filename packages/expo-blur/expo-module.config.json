@@ -1,0 +1,28 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "BlurViewModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.blur.BlurModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "BlurModule"
+    ],
+    "sources": [
+      "BlurSurface"
+    ],
+    "views": {
+      "ExpoBlur_ExpoBlurView": "BlurSurface"
+    }
+  }
+}

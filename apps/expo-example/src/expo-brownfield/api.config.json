@@ -1,0 +1,142 @@
+{
+  "cases": [
+    {
+      "entry": "expo-brownfield",
+      "key": "deleteSharedState",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key: string) => void",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "getSharedStateValue",
+      "kind": "call",
+      "group": 20,
+      "sig": "<T = any>(key: string) => T | undefined",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "popToNative",
+      "kind": "call",
+      "group": 20,
+      "sig": "(animated?: boolean | undefined) => void",
+      "args": [
+        "animated"
+      ],
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "sendMessage",
+      "kind": "call",
+      "group": 20,
+      "sig": "(message: Record<string, any>) => void",
+      "args": [
+        "message"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "setNativeBackEnabled",
+      "kind": "call",
+      "group": 20,
+      "sig": "(enabled: boolean) => void",
+      "args": [
+        "enabled"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "setSharedStateValue",
+      "kind": "call",
+      "group": 20,
+      "sig": "<T = any>(key: string, value: T) => void",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "addMessageListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: Listener<MessageEvent>) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "addSharedStateListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "<T = any>(key: string, callback: (event: SharedStateChangeEvent<T> | undefined) => void) => EventSubscription",
+      "args": [
+        "key",
+        "callback"
+      ],
+      "min": 2,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "getMessageListenerCount",
+      "kind": "call",
+      "group": 22,
+      "sig": "() => number",
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "removeAllMessageListeners",
+      "kind": "call",
+      "group": 22,
+      "sig": "() => void",
+      "id": "F-22-004"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "removeMessageListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: Listener<MessageEvent>) => void",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-005"
+    },
+    {
+      "entry": "expo-brownfield",
+      "key": "useSharedState",
+      "kind": "hook",
+      "group": 23,
+      "sig": "<T = any>(key: string, initialValue?: T | undefined) => [T | undefined, (value: T | ((prev: T | undefined) => T)) => void]",
+      "args": [
+        "key",
+        "initialValue"
+      ],
+      "min": 1,
+      "id": "F-23-001"
+    }
+  ]
+}

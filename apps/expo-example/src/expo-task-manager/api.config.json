@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "entry": "expo-task-manager",
+      "key": "defineTask",
+      "kind": "call",
+      "group": 20,
+      "sig": "<T = unknown>(taskName: string, taskExecutor: TaskManagerTaskExecutor<T>) => void",
+      "args": [
+        "taskName",
+        "taskExecutor"
+      ],
+      "min": 2,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-task-manager",
+      "key": "getRegisteredTasksAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<TaskManagerTask[]>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-task-manager",
+      "key": "getTaskOptionsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "<TaskOptions>(taskName: string) => Promise<TaskOptions>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-task-manager",
+      "key": "isTaskDefined",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => boolean",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-task-manager",
+      "key": "isTaskRegisteredAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<boolean>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-task-manager",
+      "key": "unregisterAllTasksAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-task-manager",
+      "key": "unregisterTaskAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(taskName: string) => Promise<void>",
+      "args": [
+        "taskName"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-task-manager",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    }
+  ]
+}

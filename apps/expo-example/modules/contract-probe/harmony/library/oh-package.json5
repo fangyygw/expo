@@ -1,0 +1,14 @@
+{
+  "name": "@expo-rnoh/expo-example-contract-probe",
+  "version": "1.0.0",
+  "main": "Index.ets",
+  "dependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.1",
+    "@expo-rnoh/expo-json-utils": "57.0.2-oh.1",
+    "@expo-rnoh/expo-structured-headers": "57.0.1-oh.1",
+    "@expo-rnoh/expo-manifests": "57.0.2-oh.1",
+    "@expo-rnoh/expo-updates-interface": "57.0.2-oh.1",
+    "@expo-rnoh/unimodules-app-loader": "57.0.2-oh.1",
+    "@expo-rnoh/expo-dev-menu-interface": "57.0.0-oh.1"
+  }
+}

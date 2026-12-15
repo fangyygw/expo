@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "WidgetsModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.widgets.WidgetsModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "WidgetsModule"
+    ]
+  }
+}

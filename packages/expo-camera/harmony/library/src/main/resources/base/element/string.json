@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "expo_camera",
+      "value": "仅在用户选择拍摄时使用相机"
+    },
+    {
+      "name": "expo_microphone",
+      "value": "仅在用户选择录音或录制视频时使用麦克风"
+    }
+  ]
+}

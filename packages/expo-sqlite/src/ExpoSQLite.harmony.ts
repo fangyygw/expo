@@ -1,0 +1,263 @@
+import { EventEmitter, requireNativeModule } from 'expo';
+import { TurboModuleRegistry, type TurboModule } from 'react-native';
+import type {
+  SQLiteBindBlobParams,
+  SQLiteBindPrimitiveParams,
+  SQLiteColumnValues,
+  SQLiteRunResult,
+} from './NativeStatement';
+import type { DatabaseChangeEvent } from './SQLiteDatabase';
+
+interface Binding extends TurboModule {
+  sqlite<T>(method: string, args: unknown[]): T;
+}
+const native = TurboModuleRegistry.getEnforcing<Binding>('ExpoModulesCore');
+const paths = requireNativeModule<{
+  defaultDatabaseDirectory: string;
+  resolvePath(path: string): string;
+  ensureDatabasePathExistsAsync(path: string): Promise<void>;
+  ensureDatabasePathExistsSync(path: string): void;
+  deleteDatabaseSync(path: string): void;
+  deleteDatabaseAsync(path: string): Promise<void>;
+  importAssetDatabaseAsync(path: string, source: string, overwrite: boolean): Promise<void>;
+}>('ExpoSQLite');
+const events = new EventEmitter<{ onDatabaseChange: (change: DatabaseChangeEvent) => void }>();
+type Handle = object;
+type Options = { useNewConnection?: boolean; enableChangeListener?: boolean; libSQLUrl?: string };
+type PoolEntry = { handle: Handle; refs: number };
+const pool = new Map<string, PoolEntry>();
+const buffer = (value: Uint8Array | ArrayBuffer) =>
+  value instanceof ArrayBuffer ? value : value.slice().buffer;
+function call<T = void>(operation: string, ...args: unknown[]): T {
+  return native.sqlite<T>(operation, args);
+}
+class NativeDatabase {
+  private entry?: PoolEntry;
+  private key?: string;
+  constructor(
+    readonly path: string,
+    readonly options: Options = {},
+    private data?: Uint8Array
+  ) {}
+  get handle() {
+    if (!this.entry) throw new Error('Database is closed');
+    return this.entry.handle;
+  }
+  initSync() {
+    if (this.entry) return;
+    if (this.options.libSQLUrl) throw new Error('libSQL is unavailable on HarmonyOS');
+    const path = paths.resolvePath(this.path);
+    const watch = !!this.options.enableChangeListener;
+    if (!this.options.useNewConnection && !this.data && path !== ':memory:') {
+      this.key = JSON.stringify([path, watch]);
+      this.entry = pool.get(this.key);
+    }
+    if (!this.entry) {
+      this.entry = {
+        handle: call<Handle>('open', path, this.data ? buffer(this.data) : null, watch),
+        refs: 0,
+      };
+      this.data = undefined;
+      if (this.key) pool.set(this.key, this.entry);
+    }
+    this.entry.refs++;
+  }
+  async initAsync() {
+    this.initSync();
+  }
+  closeSync() {
+    const handle = this.handle;
+    if (--this.entry!.refs === 0) {
+      if (this.key) pool.delete(this.key);
+      call('close', handle);
+    }
+    this.entry = undefined;
+  }
+  async closeAsync() {
+    this.closeSync();
+  }
+  changes() {
+    if (!this.options.enableChangeListener) return;
+    const changes = call<DatabaseChangeEvent[]>('changes', this.handle);
+    for (const change of changes)
+      events.emit('onDatabaseChange', { ...change, databaseFilePath: this.path });
+  }
+  execSync(sql: string) {
+    try {
+      call('exec', this.handle, sql);
+    } finally {
+      this.changes();
+    }
+  }
+  async execAsync(sql: string) {
+    this.execSync(sql);
+  }
+  isInTransactionSync() {
+    return call<boolean>('transaction', this.handle);
+  }
+  async isInTransactionAsync() {
+    return this.isInTransactionSync();
+  }
+  serializeSync(name: string) {
+    return new Uint8Array(call<ArrayBuffer>('serialize', this.handle, name));
+  }
+  async serializeAsync(name: string) {
+    return this.serializeSync(name);
+  }
+  prepareSync(stmt: NativeStatement, sql: string) {
+    stmt.handle = call<Handle>('prepare', this.handle, sql);
+    stmt.database = this;
+    return stmt;
+  }
+  async prepareAsync(stmt: NativeStatement, sql: string) {
+    return this.prepareSync(stmt, sql);
+  }
+  createSessionSync(session: NativeSession, name: string) {
+    session.handle = call<Handle>('session', this.handle, name);
+    return session;
+  }
+  async createSessionAsync(session: NativeSession, name: string) {
+    return this.createSessionSync(session, name);
+  }
+  loadExtensionSync() {
+    throw new Error('Native SQLite extensions are disabled');
+  }
+  async loadExtensionAsync() {
+    this.loadExtensionSync();
+  }
+}
+
+class NativeStatement {
+  handle?: Handle;
+  database?: NativeDatabase;
+  runSync(
+    db: NativeDatabase,
+    values: SQLiteBindPrimitiveParams,
+    blobs: SQLiteBindBlobParams,
+    array: boolean
+  ) {
+    const buffers = Object.fromEntries(
+      Object.entries(blobs).map(([key, value]) => [key, buffer(value)])
+    );
+    try {
+      return call<SQLiteRunResult & { firstRowValues: SQLiteColumnValues }>(
+        'run',
+        db.handle,
+        this.handle,
+        values,
+        buffers,
+        array
+      );
+    } finally {
+      db.changes();
+    }
+  }
+  async runAsync(...args: Parameters<NativeStatement['runSync']>) {
+    return this.runSync(...args);
+  }
+  stepSync(db: NativeDatabase) {
+    return call<SQLiteColumnValues | null>('next', db.handle, this.handle);
+  }
+  async stepAsync(db: NativeDatabase) {
+    return this.stepSync(db);
+  }
+  getAllSync(db: NativeDatabase) {
+    const rows: SQLiteColumnValues[] = [];
+    let row;
+    while ((row = this.stepSync(db)) !== null) rows.push(row);
+    return rows;
+  }
+  async getAllAsync(db: NativeDatabase) {
+    return this.getAllSync(db);
+  }
+  getColumnNamesSync() {
+    return call<string[]>('columns', this.database!.handle, this.handle);
+  }
+  async getColumnNamesAsync() {
+    return this.getColumnNamesSync();
+  }
+  resetSync(db: NativeDatabase) {
+    call('reset', db.handle, this.handle);
+  }
+  async resetAsync(db: NativeDatabase) {
+    this.resetSync(db);
+  }
+  finalizeSync(db: NativeDatabase) {
+    call('finalize', db.handle, this.handle);
+    this.handle = undefined;
+  }
+  async finalizeAsync(db: NativeDatabase) {
+    this.finalizeSync(db);
+  }
+}
+
+class NativeSession {
+  handle?: Handle;
+  attachSync(db: NativeDatabase, table: string | null) {
+    call('session.attach', db.handle, this.handle, table);
+  }
+  async attachAsync(db: NativeDatabase, table: string | null) {
+    this.attachSync(db, table);
+  }
+  enableSync(db: NativeDatabase, enabled: boolean) {
+    call('session.enable', db.handle, this.handle, enabled);
+  }
+  async enableAsync(db: NativeDatabase, enabled: boolean) {
+    this.enableSync(db, enabled);
+  }
+  closeSync(db: NativeDatabase) {
+    call('session.close', db.handle, this.handle);
+    this.handle = undefined;
+  }
+  async closeAsync(db: NativeDatabase) {
+    this.closeSync(db);
+  }
+  createChangesetSync(db: NativeDatabase) {
+    return call<ArrayBuffer>('session.changeset', db.handle, this.handle);
+  }
+  async createChangesetAsync(db: NativeDatabase) {
+    return this.createChangesetSync(db);
+  }
+  createInvertedChangesetSync(db: NativeDatabase) {
+    return this.invertChangesetSync(db, this.createChangesetSync(db));
+  }
+  async createInvertedChangesetAsync(db: NativeDatabase) {
+    return this.createInvertedChangesetSync(db);
+  }
+  applyChangesetSync(db: NativeDatabase, changes: Uint8Array | ArrayBuffer) {
+    call('session.apply', db.handle, this.handle, buffer(changes));
+    db.changes();
+  }
+  async applyChangesetAsync(db: NativeDatabase, changes: Uint8Array | ArrayBuffer) {
+    this.applyChangesetSync(db, changes);
+  }
+  invertChangesetSync(db: NativeDatabase, changes: Uint8Array | ArrayBuffer) {
+    return call<ArrayBuffer>('session.invert', db.handle, this.handle, buffer(changes));
+  }
+  async invertChangesetAsync(db: NativeDatabase, changes: Uint8Array | ArrayBuffer) {
+    return this.invertChangesetSync(db, changes);
+  }
+}
+function backupDatabaseSync(to: NativeDatabase, name: string, from: NativeDatabase, src: string) {
+  call('backup', to.handle, name, from.handle, src);
+}
+export default {
+  NativeDatabase,
+  NativeStatement,
+  NativeSession,
+  defaultDatabaseDirectory: paths.defaultDatabaseDirectory,
+  bundledExtensions: {},
+  ensureDatabasePathExistsAsync: paths.ensureDatabasePathExistsAsync,
+  ensureDatabasePathExistsSync: paths.ensureDatabasePathExistsSync,
+  importAssetDatabaseAsync: paths.importAssetDatabaseAsync,
+  deleteDatabaseAsync: paths.deleteDatabaseAsync,
+  deleteDatabaseSync: paths.deleteDatabaseSync,
+  addListener: (
+    name: 'onDatabaseChange',
+    listener: (event: DatabaseChangeEvent) => void
+  ): { remove(): void } => events.addListener(name, listener),
+  backupDatabaseSync,
+  async backupDatabaseAsync(...args: Parameters<typeof backupDatabaseSync>) {
+    backupDatabaseSync(...args);
+  },
+};

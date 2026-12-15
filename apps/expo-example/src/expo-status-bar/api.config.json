@@ -1,0 +1,113 @@
+{
+  "cases": [
+    {
+      "entry": "expo-status-bar",
+      "key": "setStatusBarHidden",
+      "kind": "call",
+      "group": 20,
+      "sig": "(hidden: boolean, animation?: StatusBarAnimation | undefined) => void",
+      "args": [
+        "hidden",
+        "animation"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-status-bar",
+      "key": "setStatusBarStyle",
+      "kind": "call",
+      "group": 20,
+      "sig": "(style: StatusBarStyle, animated?: boolean | undefined) => void",
+      "args": [
+        "style",
+        "animated"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-status-bar",
+      "key": "StatusBar",
+      "kind": "component",
+      "group": 24,
+      "sig": "typeof StatusBar",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-status-bar",
+      "key": "StatusBar.setHidden",
+      "kind": "static",
+      "group": 27,
+      "sig": "(hidden: boolean, animation?: StatusBarAnimation | undefined) => void",
+      "args": [
+        "hidden",
+        "animation"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-status-bar",
+      "key": "StatusBar.setStyle",
+      "kind": "static",
+      "group": 27,
+      "sig": "(style: StatusBarStyle, animated?: boolean | undefined) => void",
+      "args": [
+        "style",
+        "animated"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-status-bar",
+      "key": "StatusBar@animated",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-status-bar",
+      "key": "StatusBar@hidden",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-status-bar",
+      "key": "StatusBar@hideTransitionAnimation",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StatusBarAnimation | undefined",
+      "options": [
+        "none",
+        "fade",
+        "slide"
+      ],
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-status-bar",
+      "key": "StatusBar@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StatusBarStyle | undefined",
+      "options": [
+        "light",
+        "dark",
+        "auto",
+        "inverted"
+      ],
+      "id": "F-30-004"
+    }
+  ]
+}

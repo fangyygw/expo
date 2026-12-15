@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "entry": "expo-mail-composer",
+      "key": "composeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: MailComposerOptions) => Promise<MailComposerResult>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-mail-composer",
+      "key": "getClients",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => MailClient[]",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-mail-composer",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-mail-composer",
+      "key": "MailComposerStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MailComposerStatus",
+      "id": "F-25-001"
+    }
+  ]
+}

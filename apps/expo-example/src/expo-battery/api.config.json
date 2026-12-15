@@ -1,0 +1,128 @@
+{
+  "cases": [
+    {
+      "entry": "expo-battery",
+      "key": "getBatteryLevelAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<number>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "getBatteryStateAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<BatteryState>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "getPowerStateAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<PowerState>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "isBatteryOptimizationEnabledAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "isLowPowerModeEnabledAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "addBatteryLevelListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: BatteryLevelEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "addBatteryStateListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: BatteryStateEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "addLowPowerModeListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: PowerModeEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "useBatteryLevel",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => number",
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "useBatteryState",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => BatteryState",
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "useLowPowerMode",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => boolean",
+      "id": "F-23-003"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "usePowerState",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => PowerState",
+      "id": "F-23-004"
+    },
+    {
+      "entry": "expo-battery",
+      "key": "BatteryState",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof BatteryState",
+      "id": "F-25-001"
+    }
+  ]
+}

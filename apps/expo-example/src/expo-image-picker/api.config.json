@@ -1,0 +1,151 @@
+{
+  "cases": [
+    {
+      "entry": "expo-image-picker",
+      "key": "getPendingResultAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ImagePickerResult | ImagePickerErrorResult | null>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "launchCameraAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: ImagePickerOptions | undefined) => Promise<ImagePickerResult>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "launchImageLibraryAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: ImagePickerOptions | undefined) => Promise<ImagePickerResult>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "getCameraPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "getMediaLibraryPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined) => Promise<MediaLibraryPermissionResponse>",
+      "args": [
+        "writeOnly"
+      ],
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "requestCameraPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "requestMediaLibraryPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined) => Promise<MediaLibraryPermissionResponse>",
+      "args": [
+        "writeOnly"
+      ],
+      "id": "F-21-004"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "useCameraPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "useMediaLibraryPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<{ writeOnly?: boolean | undefined; }> | undefined) => [MediaLibraryPermissionResponse | null, () => Promise<MediaLibraryPermissionResponse>, () => Promise<MediaLi",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "CameraType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CameraType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "MediaTypeOptions",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MediaTypeOptions",
+      "deprecated": true,
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "UIImagePickerControllerQualityType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UIImagePickerControllerQualityType",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "UIImagePickerPreferredAssetRepresentationMode",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UIImagePickerPreferredAssetRepresentationMode",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "UIImagePickerPresentationStyle",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UIImagePickerPresentationStyle",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-image-picker",
+      "key": "VideoExportPreset",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof VideoExportPreset",
+      "id": "F-25-007"
+    }
+  ]
+}

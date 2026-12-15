@@ -1,0 +1,33 @@
+{
+  "name": "expo-ui",
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "coreFeatures": [
+    "swiftui",
+    "compose"
+  ],
+  "apple": {
+    "modules": [
+      "ExpoUIModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.ui.ExpoUIModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "ExpoUIModule"
+    ],
+    "sources": [
+      "ControlSurface"
+    ],
+    "views": {
+      "ExpoUI_Control": "ControlSurface"
+    }
+  }
+}

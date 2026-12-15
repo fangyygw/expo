@@ -1,0 +1,16 @@
+{
+  "platforms": [
+    "android",
+    "harmony"
+  ],
+  "android": {
+    "modules": [
+      "expo.modules.navigationbar.NavigationBarModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "NavigationBarModule"
+    ]
+  }
+}

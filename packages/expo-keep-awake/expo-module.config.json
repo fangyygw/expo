@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "KeepAwakeModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.keepawake.KeepAwakeModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "KeepAwakeModule"
+    ]
+  }
+}

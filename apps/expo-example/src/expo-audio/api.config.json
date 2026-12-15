@@ -1,0 +1,1003 @@
+{
+  "cases": [
+    {
+      "entry": "expo-audio",
+      "key": "clearAllPreloadedSources",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "clearPreloadedSource",
+      "kind": "call",
+      "group": 20,
+      "sig": "(source: AudioSource) => Promise<void>",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "createAudioPlayer",
+      "kind": "call",
+      "group": 20,
+      "sig": "(source?: AudioSource | undefined, options?: AudioPlayerOptions | undefined) => AudioPlayer",
+      "args": [
+        "source",
+        "options"
+      ],
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "createAudioPlaylist",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: AudioPlaylistOptions | undefined) => AudioPlaylist",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "getPreloadedSources",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string[]>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "preload",
+      "kind": "call",
+      "group": 20,
+      "sig": "(source: AudioSource, options?: PreloadOptions | undefined) => Promise<void>",
+      "args": [
+        "source",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "setAudioModeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(mode: Partial<AudioMode>) => Promise<void>",
+      "args": [
+        "mode"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "setIsAudioActiveAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(active: boolean) => Promise<void>",
+      "args": [
+        "active"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#getAvailableInputs",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => RecordingInput[]",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "getRecordingPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "requestNotificationPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "requestRecordingPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#audioSampleUpdate",
+      "kind": "event",
+      "group": 22,
+      "sig": "(data: AudioSample) => void",
+      "args": [
+        "data"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#playbackStatusUpdate",
+      "kind": "event",
+      "group": 22,
+      "sig": "(status: AudioStatus) => void",
+      "args": [
+        "status"
+      ],
+      "min": 1,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#playlistStatusUpdate",
+      "kind": "event",
+      "group": 22,
+      "sig": "(status: AudioPlaylistStatus) => void",
+      "args": [
+        "status"
+      ],
+      "min": 1,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#trackChanged",
+      "kind": "event",
+      "group": 22,
+      "sig": "(data: { previousIndex: number; currentIndex: number; }) => void",
+      "args": [
+        "data"
+      ],
+      "min": 1,
+      "id": "F-22-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#recordingStatusUpdate",
+      "kind": "event",
+      "group": 22,
+      "sig": "(status: RecordingStatus) => void",
+      "args": [
+        "status"
+      ],
+      "min": 1,
+      "id": "F-22-005"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#audioStreamBuffer",
+      "kind": "event",
+      "group": 22,
+      "sig": "(buffer: AudioStreamBuffer) => void",
+      "args": [
+        "buffer"
+      ],
+      "min": 1,
+      "id": "F-22-006"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#audioStreamStatus",
+      "kind": "event",
+      "group": 22,
+      "sig": "(status: AudioStreamStatus) => void",
+      "args": [
+        "status"
+      ],
+      "min": 1,
+      "id": "F-22-007"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "useAudioPlayer",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(source?: AudioSource | undefined, options?: AudioPlayerOptions | undefined) => AudioPlayer",
+      "args": [
+        "source",
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "useAudioPlayerStatus",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(player: AudioPlayer) => AudioStatus",
+      "args": [
+        "player"
+      ],
+      "min": 1,
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "useAudioPlaylist",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: AudioPlaylistOptions | undefined) => AudioPlaylist",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "useAudioPlaylistStatus",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(playlist: AudioPlaylist) => AudioPlaylistStatus",
+      "args": [
+        "playlist"
+      ],
+      "min": 1,
+      "id": "F-23-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "useAudioRecorder",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options: RecordingOptions, statusListener?: ((status: RecordingStatus) => void) | undefined) => AudioRecorder",
+      "args": [
+        "options",
+        "statusListener"
+      ],
+      "min": 1,
+      "id": "F-23-005"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "useAudioRecorderState",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(recorder: AudioRecorder, interval?: number | undefined) => RecorderState",
+      "args": [
+        "recorder",
+        "interval"
+      ],
+      "min": 1,
+      "id": "F-23-006"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "useAudioSampleListener",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(player: AudioPlayer, listener: (data: AudioSample) => void) => void",
+      "args": [
+        "player",
+        "listener"
+      ],
+      "min": 2,
+      "id": "F-23-007"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "useAudioStream",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: AudioStreamOptions | undefined) => AudioStreamResult",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-008"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioQuality",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AudioQuality",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "IOSOutputFormat",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof IOSOutputFormat",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "RecordingPresets",
+      "kind": "value",
+      "group": 25,
+      "sig": "{ readonly HIGH_QUALITY: RecordingOptions; readonly LOW_QUALITY: RecordingOptions; }",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AudioPlayer",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AudioPlaylist",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AudioRecorder",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof AudioStream",
+      "id": "F-26-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#clearLockScreenControls",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#pause",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#play",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#remove",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#replace",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: AudioSource) => void",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#seekTo",
+      "kind": "method",
+      "group": 28,
+      "sig": "(seconds: number, toleranceMillisBefore?: number | undefined, toleranceMillisAfter?: number | undefined) => Promise<void>",
+      "args": [
+        "seconds",
+        "toleranceMillisBefore",
+        "toleranceMillisAfter"
+      ],
+      "min": 1,
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#setActiveForLockScreen",
+      "kind": "method",
+      "group": 28,
+      "sig": "(active: boolean, metadata?: AudioMetadata | undefined, options?: AudioLockScreenOptions | undefined) => void",
+      "args": [
+        "active",
+        "metadata",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#setPlaybackRate",
+      "kind": "method",
+      "group": 28,
+      "sig": "(rate: number, pitchCorrectionQuality?: PitchCorrectionQuality | undefined) => void",
+      "args": [
+        "rate",
+        "pitchCorrectionQuality"
+      ],
+      "min": 1,
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#updateLockScreenMetadata",
+      "kind": "method",
+      "group": 28,
+      "sig": "(metadata: AudioMetadata) => void",
+      "args": [
+        "metadata"
+      ],
+      "min": 1,
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#add",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: AudioSource) => void",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#clear",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-011"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#insert",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: AudioSource, index: number) => void",
+      "args": [
+        "source",
+        "index"
+      ],
+      "min": 2,
+      "id": "F-28-012"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#next",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-013"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#pause",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-014"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#play",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-015"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#previous",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-016"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#remove",
+      "kind": "method",
+      "group": 28,
+      "sig": "(index: number) => void",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-28-017"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#seekTo",
+      "kind": "method",
+      "group": 28,
+      "sig": "(seconds: number) => Promise<void>",
+      "args": [
+        "seconds"
+      ],
+      "min": 1,
+      "id": "F-28-018"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#skipTo",
+      "kind": "method",
+      "group": 28,
+      "sig": "(index: number) => void",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-28-019"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#getCurrentInput",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<RecordingInput>",
+      "id": "F-28-020"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#getStatus",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => RecorderState",
+      "id": "F-28-021"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#pause",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-022"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#prepareToRecordAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: Partial<RecordingOptions> | undefined) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-023"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#record",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: RecordingStartOptions | undefined) => void",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-024"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#recordForDuration",
+      "kind": "method",
+      "group": 28,
+      "sig": "(seconds: number) => void",
+      "args": [
+        "seconds"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-28-025"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#setInput",
+      "kind": "method",
+      "group": 28,
+      "sig": "(inputUid: string) => void",
+      "args": [
+        "inputUid"
+      ],
+      "min": 1,
+      "id": "F-28-026"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#startRecordingAtTime",
+      "kind": "method",
+      "group": 28,
+      "sig": "(seconds: number) => void",
+      "args": [
+        "seconds"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-28-027"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#stop",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-028"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#start",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-029"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#stop",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-030"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#currentTime",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#duration",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#isAudioSamplingSupported",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#isBuffering",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#isLoaded",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#loop",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#muted",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#paused",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#playbackRate",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#playing",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#shouldCorrectPitch",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#volume",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#currentIndex",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#currentTime",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-015"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#duration",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-016"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-017"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#isBuffering",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-018"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#isLoaded",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-019"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#loop",
+      "kind": "property",
+      "group": 29,
+      "sig": "AudioPlaylistLoopMode",
+      "id": "F-29-020"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#muted",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-021"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#playbackRate",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-022"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#playing",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-023"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#sources",
+      "kind": "property",
+      "group": 29,
+      "sig": "AudioSourceInfo[]",
+      "id": "F-29-024"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#trackCount",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-025"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#volume",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-026"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#currentTime",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-027"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-028"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#isRecording",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-029"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#uri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-030"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#channels",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-031"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-032"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#isStreaming",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-033"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#sampleRate",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-034"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "RecordingPresets.HIGH_QUALITY",
+      "kind": "field",
+      "group": 29,
+      "sig": "RecordingOptions",
+      "id": "F-29-035"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "RecordingPresets.LOW_QUALITY",
+      "kind": "field",
+      "group": 29,
+      "sig": "RecordingOptions",
+      "id": "F-29-036"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlayer#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#destroy",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-002"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioPlaylist#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-003"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioRecorder#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-004"
+    },
+    {
+      "entry": "expo-audio",
+      "key": "AudioStream#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-005"
+    }
+  ]
+}

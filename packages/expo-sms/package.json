@@ -1,0 +1,56 @@
+{
+  "name": "@expo-rnoh/expo-sms",
+  "version": "57.0.2-oh.1",
+  "description": "HarmonyOS port of expo-sms",
+  "main": "build/SMS.js",
+  "types": "build/SMS.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-sms",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-sms --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-sms"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "sms",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-sms"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/sms/",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-sms"
+  }
+}

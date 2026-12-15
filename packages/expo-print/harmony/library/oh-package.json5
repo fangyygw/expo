@@ -1,0 +1,9 @@
+{
+  "name": "@expo-rnoh/expo-print",
+  "version": "57.0.2-oh.1",
+  "main": "Index.ets",
+  "license": "MIT",
+  "dependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.1"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "@expo-rnoh/expo-eas-client",
+  "version": "57.0.5-oh.1",
+  "description": "HarmonyOS port of expo-eas-client",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-eas-client",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-eas-client --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-eas-client"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "eas-client",
+    "EASClient",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/eas-client"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://github.com/expo/expo/tree/main/packages/expo-eas-client",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "devDependencies": {
+    "expo-module-scripts": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-eas-client"
+  },
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  }
+}

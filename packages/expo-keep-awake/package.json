@@ -1,0 +1,67 @@
+{
+  "name": "@expo-rnoh/expo-keep-awake",
+  "version": "57.0.2-oh.1",
+  "description": "HarmonyOS port of expo-keep-awake",
+  "main": "src/index.ts",
+  "types": "build/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-keep-awake",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-keep-awake --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-keep-awake"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "awake",
+    "keep-awake",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-keep-awake"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/keep-awake/",
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^13.3.0",
+    "@types/react": "~19.2.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*"
+  },
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-keep-awake"
+  }
+}

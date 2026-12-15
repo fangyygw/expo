@@ -1,0 +1,1042 @@
+{
+  "cases": [
+    {
+      "entry": "expo-image",
+      "key": "useImage",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(source: string | number | ImageSource, options?: ImageLoadOptions | undefined, dependencies?: DependencyList | undefined) => ImageRef | null",
+      "args": [
+        "source",
+        "options",
+        "dependencies"
+      ],
+      "min": 1,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof Image",
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ style, imageStyle, children, ...props }: ImageBackgroundProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-002"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageRef",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ImageRef",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.clearDiskCache",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<boolean>",
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.clearMemoryCache",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<boolean>",
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.configureCache",
+      "kind": "static",
+      "group": 27,
+      "sig": "(config: ImageCacheConfig) => void",
+      "args": [
+        "config"
+      ],
+      "min": 1,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.generateBlurhashAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(source: string | ImageRef, numberOfComponents: [number, number] | { width: number; height: number; }) => Promise<string | null>",
+      "args": [
+        "source",
+        "numberOfComponents"
+      ],
+      "min": 2,
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.generateThumbhashAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(source: string | ImageRef) => Promise<string>",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.getCachePathAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(cacheKey: string) => Promise<string | null>",
+      "args": [
+        "cacheKey"
+      ],
+      "min": 1,
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.loadAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(source: string | number | ImageSource, options?: ImageLoadOptions | undefined) => Promise<ImageRef>",
+      "args": [
+        "source",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-27-007"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.prefetch",
+      "kind": "static",
+      "group": 27,
+      "sig": "{ (urls: string | string[], cachePolicy?: \"disk\" | \"memory\" | \"memory-disk\" | undefined): Promise<boolean>; (urls: string | string[], options?: ImagePrefetchOptions | undefined): Promise<boolean>",
+      "args": [
+        "urls",
+        "cachePolicy"
+      ],
+      "min": 1,
+      "id": "F-27-008"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.readFromCacheAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(cacheKey: string) => Promise<ImageRef | null>",
+      "args": [
+        "cacheKey"
+      ],
+      "min": 1,
+      "id": "F-27-009"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image.writeToCacheAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(source: string | ImageRef, cacheKey: string) => Promise<void>",
+      "args": [
+        "source",
+        "cacheKey"
+      ],
+      "min": 2,
+      "id": "F-27-010"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image#getAnimatableRef",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => View | Image | null",
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image#lockResourceAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image#reloadAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image#startAnimating",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image#stopAnimating",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image#unlockResourceAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image#containerViewRef",
+      "kind": "property",
+      "group": 29,
+      "sig": "RefObject<View | null>",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image#nativeViewRef",
+      "kind": "property",
+      "group": 29,
+      "sig": "RefObject<ExpoImage | null>",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageRef#height",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageRef#isAnimated",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageRef#mediaType",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageRef#nativeRefType",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageRef#scale",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageRef#width",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@accessibilityLabel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@accessible",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@allowDownscaling",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@alt",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@autoplay",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@blurRadius",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@cachePolicy",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"none\" | \"disk\" | \"memory\" | \"memory-disk\" | null | undefined",
+      "options": [
+        "none",
+        "disk",
+        "memory",
+        "memory-disk"
+      ],
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@contentFit",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageContentFit | undefined",
+      "options": [
+        "none",
+        "fill",
+        "contain",
+        "cover",
+        "scale-down"
+      ],
+      "id": "F-30-008"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@contentPosition",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageContentPosition | undefined",
+      "options": [
+        "bottom",
+        "left",
+        "right",
+        "top",
+        "center",
+        "top center",
+        "top right",
+        "top left",
+        "right center",
+        "right top"
+      ],
+      "id": "F-30-009"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@decodeFormat",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageDecodeFormat | undefined",
+      "options": [
+        "argb",
+        "rgb"
+      ],
+      "id": "F-30-010"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@defaultSource",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageSource | null | undefined",
+      "id": "F-30-011"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@draggable",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-012"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@enableLiveTextInteraction",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-013"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@enforceEarlyResizing",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-014"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@fadeDuration",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-015"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@focusable",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-016"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@loading",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"lazy\" | \"eager\" | undefined",
+      "options": [
+        "lazy",
+        "eager"
+      ],
+      "id": "F-30-017"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@loadingIndicatorSource",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageSource | null | undefined",
+      "id": "F-30-018"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@onDisplay",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-019"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@onError",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: ImageErrorEventData) => void) | undefined",
+      "id": "F-30-020"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@onLoad",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: ImageLoadEventData) => void) | undefined",
+      "id": "F-30-021"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@onLoadEnd",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-022"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@onLoadStart",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-023"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@onProgress",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: ImageProgressEventData) => void) | undefined",
+      "id": "F-30-024"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@placeholder",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | number | string[] | SharedRef<\"image\", Record<never, never>> | ImageSource | ImageSource[] | null | undefined",
+      "id": "F-30-025"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@placeholderContentFit",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageContentFit | undefined",
+      "options": [
+        "none",
+        "fill",
+        "contain",
+        "cover",
+        "scale-down"
+      ],
+      "id": "F-30-026"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@preferHighDynamicRange",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-027"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@priority",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"low\" | \"high\" | \"normal\" | null | undefined",
+      "options": [
+        "low",
+        "high",
+        "normal"
+      ],
+      "id": "F-30-028"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@recyclingKey",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | null | undefined",
+      "id": "F-30-029"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@resizeMode",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"repeat\" | \"center\" | \"stretch\" | \"contain\" | \"cover\" | undefined",
+      "options": [
+        "repeat",
+        "center",
+        "stretch",
+        "contain",
+        "cover"
+      ],
+      "id": "F-30-030"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@responsivePolicy",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"static\" | \"live\" | \"initial\" | undefined",
+      "options": [
+        "static",
+        "live",
+        "initial"
+      ],
+      "id": "F-30-031"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@sfEffect",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SFSymbolEffect | null | undefined",
+      "options": [
+        "rotate",
+        "scale",
+        "bounce",
+        "bounce/up",
+        "bounce/down",
+        "pulse",
+        "variable-color",
+        "variable-color/iterative",
+        "variable-color/cumulative",
+        "scale/up"
+      ],
+      "id": "F-30-032"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@source",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | string[] | SharedRef<\"image\", Record<never, never>> | ImageSource | \"sf:document\" | \"sf:left\" | \"sf:right\" | \"sf:figure\" | \"sf:tree\" | \"sf:display\" | \"sf:scroll\" | \"sf:note\" | \"sf:key\" |",
+      "options": [
+        "sf:document",
+        "sf:left",
+        "sf:right",
+        "sf:figure",
+        "sf:tree",
+        "sf:display",
+        "sf:scroll",
+        "sf:note",
+        "sf:key",
+        "sf:radio"
+      ],
+      "id": "F-30-033"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@tintColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | null | undefined",
+      "id": "F-30-034"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@transition",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | ImageTransition | null | undefined",
+      "id": "F-30-035"
+    },
+    {
+      "entry": "expo-image",
+      "key": "Image@useAppleWebpCodec",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-036"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@accessibilityLabel",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-037"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@accessible",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-038"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@allowDownscaling",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-039"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@alt",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-040"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@autoplay",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-041"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@blurRadius",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-042"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@cachePolicy",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"none\" | \"disk\" | \"memory\" | \"memory-disk\" | null | undefined",
+      "options": [
+        "none",
+        "disk",
+        "memory",
+        "memory-disk"
+      ],
+      "id": "F-30-043"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@contentFit",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageContentFit | undefined",
+      "options": [
+        "none",
+        "fill",
+        "contain",
+        "cover",
+        "scale-down"
+      ],
+      "id": "F-30-044"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@contentPosition",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageContentPosition | undefined",
+      "options": [
+        "bottom",
+        "left",
+        "right",
+        "top",
+        "center",
+        "top center",
+        "top right",
+        "top left",
+        "right center",
+        "right top"
+      ],
+      "id": "F-30-045"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@decodeFormat",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageDecodeFormat | undefined",
+      "options": [
+        "argb",
+        "rgb"
+      ],
+      "id": "F-30-046"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@defaultSource",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageSource | null | undefined",
+      "id": "F-30-047"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@draggable",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-048"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@enableLiveTextInteraction",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-049"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@enforceEarlyResizing",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-050"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@fadeDuration",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-051"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@focusable",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-052"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@imageStyle",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ImageStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-053"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@loading",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"lazy\" | \"eager\" | undefined",
+      "options": [
+        "lazy",
+        "eager"
+      ],
+      "id": "F-30-054"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@loadingIndicatorSource",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageSource | null | undefined",
+      "id": "F-30-055"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@onDisplay",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-056"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@onError",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: ImageErrorEventData) => void) | undefined",
+      "id": "F-30-057"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@onLoad",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: ImageLoadEventData) => void) | undefined",
+      "id": "F-30-058"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@onLoadEnd",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-059"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@onLoadStart",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-060"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@onProgress",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: ImageProgressEventData) => void) | undefined",
+      "id": "F-30-061"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@placeholder",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | number | string[] | SharedRef<\"image\", Record<never, never>> | ImageSource | ImageSource[] | null | undefined",
+      "id": "F-30-062"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@placeholderContentFit",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ImageContentFit | undefined",
+      "options": [
+        "none",
+        "fill",
+        "contain",
+        "cover",
+        "scale-down"
+      ],
+      "id": "F-30-063"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@preferHighDynamicRange",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-064"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@priority",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"low\" | \"high\" | \"normal\" | null | undefined",
+      "options": [
+        "low",
+        "high",
+        "normal"
+      ],
+      "id": "F-30-065"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@recyclingKey",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | null | undefined",
+      "id": "F-30-066"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@resizeMode",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"repeat\" | \"center\" | \"stretch\" | \"contain\" | \"cover\" | undefined",
+      "options": [
+        "repeat",
+        "center",
+        "stretch",
+        "contain",
+        "cover"
+      ],
+      "id": "F-30-067"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@responsivePolicy",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"static\" | \"live\" | \"initial\" | undefined",
+      "options": [
+        "static",
+        "live",
+        "initial"
+      ],
+      "id": "F-30-068"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@sfEffect",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SFSymbolEffect | null | undefined",
+      "options": [
+        "rotate",
+        "scale",
+        "bounce",
+        "bounce/up",
+        "bounce/down",
+        "pulse",
+        "variable-color",
+        "variable-color/iterative",
+        "variable-color/cumulative",
+        "scale/up"
+      ],
+      "id": "F-30-069"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@source",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | string[] | SharedRef<\"image\", Record<never, never>> | ImageSource | \"sf:document\" | \"sf:left\" | \"sf:right\" | \"sf:figure\" | \"sf:tree\" | \"sf:display\" | \"sf:scroll\" | \"sf:note\" | \"sf:key\" |",
+      "options": [
+        "sf:document",
+        "sf:left",
+        "sf:right",
+        "sf:figure",
+        "sf:tree",
+        "sf:display",
+        "sf:scroll",
+        "sf:note",
+        "sf:key",
+        "sf:radio"
+      ],
+      "id": "F-30-070"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-071"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@tintColor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | null | undefined",
+      "id": "F-30-072"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@transition",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | ImageTransition | null | undefined",
+      "id": "F-30-073"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageBackground@useAppleWebpCodec",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-074"
+    },
+    {
+      "entry": "expo-image",
+      "key": "ImageRef#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    }
+  ]
+}

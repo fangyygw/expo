@@ -1,0 +1,11 @@
+{
+  "module": {
+    "name": "unimodules_app_loader",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "tablet",
+      "2in1"
+    ]
+  }
+}

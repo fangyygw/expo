@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "IntegrityModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.integrity.IntegrityModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "AppIntegrityModule"
+    ]
+  }
+}

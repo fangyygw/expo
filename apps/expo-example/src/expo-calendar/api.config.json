@@ -1,0 +1,3406 @@
+{
+  "cases": [
+    {
+      "entry": "expo-calendar",
+      "key": "createAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(eventId: string, details: Attendee) => Promise<string>",
+      "args": [
+        "eventId",
+        "details"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "createCalendar",
+      "kind": "call",
+      "group": 20,
+      "sig": "(details?: Partial<Calendar> | undefined) => Promise<ExpoCalendar>",
+      "args": [
+        "details"
+      ],
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "createCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(details?: Partial<Calendar> | undefined) => Promise<string>",
+      "args": [
+        "details"
+      ],
+      "deprecated": true,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "createEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarId: string, details?: Partial<Event> | undefined) => Promise<string>",
+      "args": [
+        "calendarId",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "createEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(eventData?: Omit<Partial<Event>, \"id\"> | undefined, presentationOptions?: PresentationOptions | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "eventData",
+        "presentationOptions"
+      ],
+      "deprecated": true,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "createReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarId: string, details?: Reminder | undefined) => Promise<string>",
+      "args": [
+        "calendarId",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "deleteAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "deleteCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "deleteEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<void>",
+      "args": [
+        "id",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "deleteReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-010"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "editEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(params: CalendarDialogParams, presentationOptions?: PresentationOptions | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "params",
+        "presentationOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-011"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getAttendeesForEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<Attendee[]>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-012"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getCalendars",
+      "kind": "call",
+      "group": 20,
+      "sig": "(entityType?: EntityTypes | undefined) => Promise<ExpoCalendar[]>",
+      "args": [
+        "entityType"
+      ],
+      "id": "F-20-013"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getCalendarsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(entityType?: string | undefined) => Promise<Calendar[]>",
+      "args": [
+        "entityType"
+      ],
+      "deprecated": true,
+      "id": "F-20-014"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getDefaultCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Calendar>",
+      "deprecated": true,
+      "id": "F-20-015"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getDefaultCalendarSync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => ExpoCalendar",
+      "id": "F-20-016"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<Event>",
+      "args": [
+        "id",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-017"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getEventsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarIds: string[], startDate: string | Date, endDate: string | Date) => Promise<Event[]>",
+      "args": [
+        "calendarIds",
+        "startDate",
+        "endDate"
+      ],
+      "min": 3,
+      "deprecated": true,
+      "id": "F-20-018"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<Reminder>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-019"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getRemindersAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarIds: string[], status: ReminderStatus, startDate?: string | Date | undefined, endDate?: string | Date | undefined) => Promise<Reminder[]>",
+      "args": [
+        "calendarIds",
+        "status",
+        "startDate",
+        "endDate"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-020"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getSourceAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<Source>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-021"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getSourcesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Source[]>",
+      "deprecated": true,
+      "id": "F-20-022"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getSourcesSync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Source[]",
+      "id": "F-20-023"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "listEvents",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendars: (string | ExpoCalendar)[], startDate: Date, endDate: Date) => Promise<ExpoCalendarEvent[]>",
+      "args": [
+        "calendars",
+        "startDate",
+        "endDate"
+      ],
+      "min": 3,
+      "id": "F-20-024"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "openEventInCalendar",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => void",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-025"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "openEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(params: CalendarDialogParams, presentationOptions?: OpenEventPresentationOptions | undefined) => Promise<OpenEventDialogResult>",
+      "args": [
+        "params",
+        "presentationOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-026"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "presentPicker",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ExpoCalendar | null>",
+      "id": "F-20-027"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "updateAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Partial<Attendee> | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-028"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "updateCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Partial<Calendar> | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-029"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "updateEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Partial<Event> | undefined, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-030"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "updateReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Reminder | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-031"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "createAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(eventId: string, details?: Partial<Attendee> | undefined) => Promise<string>",
+      "args": [
+        "eventId",
+        "details"
+      ],
+      "min": 1,
+      "id": "F-20-032"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "createCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(details?: Partial<Calendar> | undefined) => Promise<string>",
+      "args": [
+        "details"
+      ],
+      "id": "F-20-033"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "createEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarId: string, eventData?: Omit<Partial<Event>, \"id\" | \"organizer\"> | undefined) => Promise<string>",
+      "args": [
+        "calendarId",
+        "eventData"
+      ],
+      "min": 1,
+      "id": "F-20-034"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "createEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(eventData?: Omit<Partial<Event>, \"id\"> | undefined, presentationOptions?: PresentationOptions | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "eventData",
+        "presentationOptions"
+      ],
+      "id": "F-20-035"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "createReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarId: string | null, reminder?: Reminder | undefined) => Promise<string>",
+      "args": [
+        "calendarId",
+        "reminder"
+      ],
+      "min": 1,
+      "id": "F-20-036"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "deleteAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "id": "F-20-037"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "deleteCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "id": "F-20-038"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "deleteEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<void>",
+      "args": [
+        "id",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "id": "F-20-039"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "deleteReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "id": "F-20-040"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "editEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(params: CalendarDialogParams, presentationOptions?: PresentationOptions | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "params",
+        "presentationOptions"
+      ],
+      "min": 1,
+      "id": "F-20-041"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getAttendeesForEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<Attendee[]>",
+      "args": [
+        "id",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "id": "F-20-042"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getCalendarsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(entityType?: string | undefined) => Promise<Calendar[]>",
+      "args": [
+        "entityType"
+      ],
+      "id": "F-20-043"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getDefaultCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Calendar>",
+      "id": "F-20-044"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<Event>",
+      "args": [
+        "id",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "id": "F-20-045"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getEventsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarIds: string[], startDate: Date, endDate: Date) => Promise<Event[]>",
+      "args": [
+        "calendarIds",
+        "startDate",
+        "endDate"
+      ],
+      "min": 3,
+      "id": "F-20-046"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<Reminder>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "id": "F-20-047"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getRemindersAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarIds: (string | null)[], status: ReminderStatus | null, startDate: Date | null, endDate: Date | null) => Promise<Reminder[]>",
+      "args": [
+        "calendarIds",
+        "status",
+        "startDate",
+        "endDate"
+      ],
+      "min": 4,
+      "id": "F-20-048"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getSourceAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<Source>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "id": "F-20-049"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getSourcesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Source[]>",
+      "id": "F-20-050"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "openEventInCalendar",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => void",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "id": "F-20-051"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "openEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(params: CalendarDialogParams, presentationOptions?: OpenEventPresentationOptions | undefined) => Promise<OpenEventDialogResult>",
+      "args": [
+        "params",
+        "presentationOptions"
+      ],
+      "min": 1,
+      "id": "F-20-052"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "updateAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Partial<Attendee> | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "id": "F-20-053"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "updateCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Partial<Calendar> | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "id": "F-20-054"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "updateEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Omit<Partial<Event>, \"id\"> | undefined, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "id": "F-20-055"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "updateReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Reminder | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "id": "F-20-056"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "createAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(eventId: string, details: Attendee) => Promise<string>",
+      "args": [
+        "eventId",
+        "details"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-057"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "createCalendar",
+      "kind": "call",
+      "group": 20,
+      "sig": "(details?: Partial<Calendar> | undefined) => Promise<ExpoCalendar>",
+      "args": [
+        "details"
+      ],
+      "id": "F-20-058"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "createCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(details?: Partial<Calendar> | undefined) => Promise<string>",
+      "args": [
+        "details"
+      ],
+      "deprecated": true,
+      "id": "F-20-059"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "createEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarId: string, details?: Partial<Event> | undefined) => Promise<string>",
+      "args": [
+        "calendarId",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-060"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "createEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(eventData?: Omit<Partial<Event>, \"id\"> | undefined, presentationOptions?: PresentationOptions | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "eventData",
+        "presentationOptions"
+      ],
+      "deprecated": true,
+      "id": "F-20-061"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "createReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarId: string, details?: Reminder | undefined) => Promise<string>",
+      "args": [
+        "calendarId",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-062"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "deleteAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-063"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "deleteCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-064"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "deleteEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<void>",
+      "args": [
+        "id",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-065"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "deleteReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<void>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-066"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "editEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(params: CalendarDialogParams, presentationOptions?: PresentationOptions | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "params",
+        "presentationOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-067"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getAttendeesForEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<Attendee[]>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-068"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getCalendars",
+      "kind": "call",
+      "group": 20,
+      "sig": "(entityType?: EntityTypes | undefined) => Promise<ExpoCalendar[]>",
+      "args": [
+        "entityType"
+      ],
+      "id": "F-20-069"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getCalendarsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(entityType?: string | undefined) => Promise<Calendar[]>",
+      "args": [
+        "entityType"
+      ],
+      "deprecated": true,
+      "id": "F-20-070"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getDefaultCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Calendar>",
+      "deprecated": true,
+      "id": "F-20-071"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getDefaultCalendarSync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => ExpoCalendar",
+      "id": "F-20-072"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<Event>",
+      "args": [
+        "id",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-073"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getEventsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarIds: string[], startDate: string | Date, endDate: string | Date) => Promise<Event[]>",
+      "args": [
+        "calendarIds",
+        "startDate",
+        "endDate"
+      ],
+      "min": 3,
+      "deprecated": true,
+      "id": "F-20-074"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<Reminder>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-075"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getRemindersAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendarIds: string[], status: ReminderStatus, startDate?: string | Date | undefined, endDate?: string | Date | undefined) => Promise<Reminder[]>",
+      "args": [
+        "calendarIds",
+        "status",
+        "startDate",
+        "endDate"
+      ],
+      "min": 2,
+      "deprecated": true,
+      "id": "F-20-076"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getSourceAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => Promise<Source>",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-077"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getSourcesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Source[]>",
+      "deprecated": true,
+      "id": "F-20-078"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getSourcesSync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Source[]",
+      "id": "F-20-079"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "listEvents",
+      "kind": "call",
+      "group": 20,
+      "sig": "(calendars: (string | ExpoCalendar)[], startDate: Date, endDate: Date) => Promise<ExpoCalendarEvent[]>",
+      "args": [
+        "calendars",
+        "startDate",
+        "endDate"
+      ],
+      "min": 3,
+      "id": "F-20-080"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "openEventInCalendar",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string) => void",
+      "args": [
+        "id"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-081"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "openEventInCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(params: CalendarDialogParams, presentationOptions?: OpenEventPresentationOptions | undefined) => Promise<OpenEventDialogResult>",
+      "args": [
+        "params",
+        "presentationOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-082"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "presentPicker",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<ExpoCalendar | null>",
+      "id": "F-20-083"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "updateAttendeeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Partial<Attendee> | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-084"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "updateCalendarAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Partial<Calendar> | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-085"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "updateEventAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Partial<Event> | undefined, recurringEventOptions?: RecurringEventOptions | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details",
+        "recurringEventOptions"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-086"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "updateReminderAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(id: string, details?: Reminder | undefined) => Promise<string>",
+      "args": [
+        "id",
+        "details"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-087"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getCalendarPermissions",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly"
+      ],
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getCalendarPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getRemindersPermissions",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "getRemindersPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-004"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "deprecated": true,
+      "id": "F-21-005"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "requestCalendarPermissions",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly"
+      ],
+      "id": "F-21-006"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "requestCalendarPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-007"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-008"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "requestRemindersPermissions",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-009"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "requestRemindersPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-010"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getCalendarPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-011"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "getRemindersPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-012"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-013"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "requestCalendarPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-014"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-015"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "requestRemindersPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-016"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getCalendarPermissions",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly"
+      ],
+      "id": "F-21-017"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getCalendarPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-018"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getRemindersPermissions",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-019"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "getRemindersPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-020"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "deprecated": true,
+      "id": "F-21-021"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "requestCalendarPermissions",
+      "kind": "call",
+      "group": 21,
+      "sig": "(writeOnly?: boolean | undefined) => Promise<PermissionResponse>",
+      "args": [
+        "writeOnly"
+      ],
+      "id": "F-21-022"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "requestCalendarPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-023"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-024"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "requestRemindersPermissions",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-025"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "requestRemindersPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "deprecated": true,
+      "id": "F-21-026"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "useCalendarPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<{ writeOnly?: boolean | undefined; }> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "useRemindersPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "useCalendarPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-003"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "useRemindersPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-004"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "useCalendarPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<{ writeOnly?: boolean | undefined; }> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-005"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "useRemindersPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-006"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "AlarmMethod",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AlarmMethod",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "AttendeeRole",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeRole",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "AttendeeStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeStatus",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "AttendeeType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeType",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "Availability",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Availability",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "CalendarAccessLevel",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarAccessLevel",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "CalendarDialogResultActions",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarDialogResultActions",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "CalendarType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarType",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "DayOfTheWeek",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof DayOfTheWeek",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "EntityTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EntityTypes",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "EventAccessLevel",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EventAccessLevel",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "EventStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EventStatus",
+      "id": "F-25-012"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "Frequency",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Frequency",
+      "id": "F-25-013"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "MonthOfTheYear",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MonthOfTheYear",
+      "id": "F-25-014"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ReminderStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ReminderStatus",
+      "id": "F-25-015"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "SourceType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SourceType",
+      "id": "F-25-016"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "AlarmMethod",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AlarmMethod",
+      "id": "F-25-017"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "AttendeeRole",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeRole",
+      "id": "F-25-018"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "AttendeeStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeStatus",
+      "id": "F-25-019"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "AttendeeType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeType",
+      "id": "F-25-020"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "Availability",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Availability",
+      "id": "F-25-021"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "CalendarAccessLevel",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarAccessLevel",
+      "id": "F-25-022"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "CalendarDialogResultActions",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarDialogResultActions",
+      "id": "F-25-023"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "CalendarType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarType",
+      "id": "F-25-024"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "DayOfTheWeek",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof DayOfTheWeek",
+      "id": "F-25-025"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "EntityTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EntityTypes",
+      "id": "F-25-026"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "EventAccessLevel",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EventAccessLevel",
+      "id": "F-25-027"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "EventStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EventStatus",
+      "id": "F-25-028"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "Frequency",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Frequency",
+      "id": "F-25-029"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "MonthOfTheYear",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MonthOfTheYear",
+      "id": "F-25-030"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "ReminderStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ReminderStatus",
+      "id": "F-25-032"
+    },
+    {
+      "entry": "expo-calendar/legacy",
+      "key": "SourceType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SourceType",
+      "id": "F-25-033"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "AlarmMethod",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AlarmMethod",
+      "id": "F-25-034"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "AttendeeRole",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeRole",
+      "id": "F-25-035"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "AttendeeStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeStatus",
+      "id": "F-25-036"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "AttendeeType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AttendeeType",
+      "id": "F-25-037"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "Availability",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Availability",
+      "id": "F-25-038"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "CalendarAccessLevel",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarAccessLevel",
+      "id": "F-25-039"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "CalendarDialogResultActions",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarDialogResultActions",
+      "id": "F-25-040"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "CalendarType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof CalendarType",
+      "id": "F-25-041"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "DayOfTheWeek",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof DayOfTheWeek",
+      "id": "F-25-042"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "EntityTypes",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EntityTypes",
+      "id": "F-25-043"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "EventAccessLevel",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EventAccessLevel",
+      "id": "F-25-044"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "EventStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof EventStatus",
+      "id": "F-25-045"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "Frequency",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Frequency",
+      "id": "F-25-046"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "MonthOfTheYear",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof MonthOfTheYear",
+      "id": "F-25-047"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ReminderStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ReminderStatus",
+      "id": "F-25-048"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "SourceType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SourceType",
+      "id": "F-25-049"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ExpoCalendar",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ExpoCalendarAttendee",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ExpoCalendarEvent",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ExpoCalendarReminder",
+      "id": "F-26-004"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ExpoCalendar",
+      "id": "F-26-005"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ExpoCalendarAttendee",
+      "id": "F-26-006"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ExpoCalendarEvent",
+      "id": "F-26-007"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ExpoCalendarReminder",
+      "id": "F-26-008"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar.get",
+      "kind": "static",
+      "group": 27,
+      "sig": "(calendarId: string) => Promise<ExpoCalendar>",
+      "args": [
+        "calendarId"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent.get",
+      "kind": "static",
+      "group": 27,
+      "sig": "(eventId: string) => Promise<ExpoCalendarEvent>",
+      "args": [
+        "eventId"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder.get",
+      "kind": "static",
+      "group": 27,
+      "sig": "(reminderId: string) => Promise<ExpoCalendarReminder>",
+      "args": [
+        "reminderId"
+      ],
+      "min": 1,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar.get",
+      "kind": "static",
+      "group": 27,
+      "sig": "(calendarId: string) => Promise<ExpoCalendar>",
+      "args": [
+        "calendarId"
+      ],
+      "min": 1,
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent.get",
+      "kind": "static",
+      "group": 27,
+      "sig": "(eventId: string) => Promise<ExpoCalendarEvent>",
+      "args": [
+        "eventId"
+      ],
+      "min": 1,
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder.get",
+      "kind": "static",
+      "group": 27,
+      "sig": "(reminderId: string) => Promise<ExpoCalendarReminder>",
+      "args": [
+        "reminderId"
+      ],
+      "min": 1,
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#addEventWithForm",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: AddEventWithFormOptions | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#createEvent",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<Omit<Event, \"creationDate\" | \"lastModifiedDate\" | \"originalStartDate\" | \"isDetached\" | \"status\" | \"organizer\">>) => Promise<ExpoCalendarEvent>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#createReminder",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<Reminder>) => Promise<ExpoCalendarReminder>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#listEvents",
+      "kind": "method",
+      "group": 28,
+      "sig": "(startDate: Date, endDate: Date) => Promise<ExpoCalendarEvent[]>",
+      "args": [
+        "startDate",
+        "endDate"
+      ],
+      "min": 2,
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#listReminders",
+      "kind": "method",
+      "group": 28,
+      "sig": "(startDate?: Date | null | undefined, endDate?: Date | null | undefined, status?: ReminderStatus | null | undefined) => Promise<ExpoCalendarReminder[]>",
+      "args": [
+        "startDate",
+        "endDate",
+        "status"
+      ],
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<ModifiableCalendarProperties>) => Promise<void>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<ExpoCalendarAttendee>) => Promise<void>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#createAttendee",
+      "kind": "method",
+      "group": 28,
+      "sig": "(attendee: Attendee) => Promise<ExpoCalendarAttendee>",
+      "args": [
+        "attendee"
+      ],
+      "min": 1,
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-011"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#editInCalendar",
+      "kind": "method",
+      "group": 28,
+      "sig": "(params?: CalendarDialogParamsNext | null | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "params"
+      ],
+      "id": "F-28-012"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#getAttendees",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExpoCalendarAttendee[]>",
+      "id": "F-28-013"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#getOccurrenceSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(recurringEventOptions?: RecurringEventOptions | undefined) => ExpoCalendarEvent",
+      "args": [
+        "recurringEventOptions"
+      ],
+      "id": "F-28-014"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#openInCalendar",
+      "kind": "method",
+      "group": 28,
+      "sig": "(params?: CalendarDialogOpenParamsNext | null | undefined) => Promise<OpenEventDialogResult>",
+      "args": [
+        "params"
+      ],
+      "id": "F-28-015"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<ModifiableEventProperties>) => Promise<void>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-016"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-017"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<ModifiableReminderProperties>) => Promise<void>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-018"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#addEventWithForm",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: AddEventWithFormOptions | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-019"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#createEvent",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<Omit<Event, \"creationDate\" | \"lastModifiedDate\" | \"originalStartDate\" | \"isDetached\" | \"status\" | \"organizer\">>) => Promise<ExpoCalendarEvent>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-020"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#createReminder",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<Reminder>) => Promise<ExpoCalendarReminder>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-021"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-022"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#listEvents",
+      "kind": "method",
+      "group": 28,
+      "sig": "(startDate: Date, endDate: Date) => Promise<ExpoCalendarEvent[]>",
+      "args": [
+        "startDate",
+        "endDate"
+      ],
+      "min": 2,
+      "id": "F-28-023"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#listReminders",
+      "kind": "method",
+      "group": 28,
+      "sig": "(startDate?: Date | null | undefined, endDate?: Date | null | undefined, status?: ReminderStatus | null | undefined) => Promise<ExpoCalendarReminder[]>",
+      "args": [
+        "startDate",
+        "endDate",
+        "status"
+      ],
+      "id": "F-28-024"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<ModifiableCalendarProperties>) => Promise<void>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-025"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-026"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<ExpoCalendarAttendee>) => Promise<void>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-027"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#createAttendee",
+      "kind": "method",
+      "group": 28,
+      "sig": "(attendee: Attendee) => Promise<ExpoCalendarAttendee>",
+      "args": [
+        "attendee"
+      ],
+      "min": 1,
+      "id": "F-28-028"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-029"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#editInCalendar",
+      "kind": "method",
+      "group": 28,
+      "sig": "(params?: CalendarDialogParamsNext | null | undefined) => Promise<DialogEventResult>",
+      "args": [
+        "params"
+      ],
+      "id": "F-28-030"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#getAttendees",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<ExpoCalendarAttendee[]>",
+      "id": "F-28-031"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#getOccurrenceSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(recurringEventOptions?: RecurringEventOptions | undefined) => ExpoCalendarEvent",
+      "args": [
+        "recurringEventOptions"
+      ],
+      "id": "F-28-032"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#openInCalendar",
+      "kind": "method",
+      "group": 28,
+      "sig": "(params?: CalendarDialogOpenParamsNext | null | undefined) => Promise<OpenEventDialogResult>",
+      "args": [
+        "params"
+      ],
+      "id": "F-28-033"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<ModifiableEventProperties>) => Promise<void>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-034"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#delete",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-035"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(details: Partial<ModifiableReminderProperties>) => Promise<void>",
+      "args": [
+        "details"
+      ],
+      "min": 1,
+      "id": "F-28-036"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#accessLevel",
+      "kind": "property",
+      "group": 29,
+      "sig": "CalendarAccessLevel | undefined",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#allowedAttendeeTypes",
+      "kind": "property",
+      "group": 29,
+      "sig": "AttendeeType[] | undefined",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#allowedAvailabilities",
+      "kind": "property",
+      "group": 29,
+      "sig": "Availability[]",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#allowedReminders",
+      "kind": "property",
+      "group": 29,
+      "sig": "AlarmMethod[] | undefined",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#allowsModifications",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#color",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#entityType",
+      "kind": "property",
+      "group": 29,
+      "sig": "EntityTypes | undefined",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#isPrimary",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#isSynced",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#isVisible",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#name",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null | undefined",
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#ownerAccount",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#source",
+      "kind": "property",
+      "group": 29,
+      "sig": "Source",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#sourceId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-015"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#timeZone",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-016"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#title",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-017"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendar#type",
+      "kind": "property",
+      "group": 29,
+      "sig": "CalendarType | undefined",
+      "id": "F-29-018"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#email",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-019"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-020"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#isCurrentUser",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-021"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#name",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-022"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#role",
+      "kind": "property",
+      "group": 29,
+      "sig": "AttendeeRole",
+      "id": "F-29-023"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#status",
+      "kind": "property",
+      "group": 29,
+      "sig": "AttendeeStatus",
+      "id": "F-29-024"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#type",
+      "kind": "property",
+      "group": 29,
+      "sig": "AttendeeType",
+      "id": "F-29-025"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarAttendee#url",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-026"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#accessLevel",
+      "kind": "property",
+      "group": 29,
+      "sig": "EventAccessLevel | undefined",
+      "id": "F-29-027"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#alarms",
+      "kind": "property",
+      "group": 29,
+      "sig": "Alarm[]",
+      "id": "F-29-028"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#allDay",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-029"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#availability",
+      "kind": "property",
+      "group": 29,
+      "sig": "Availability",
+      "id": "F-29-030"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#calendarId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-031"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#creationDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-032"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#endDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date",
+      "id": "F-29-033"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#endTimeZone",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-034"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#guestsCanInviteOthers",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-035"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#guestsCanModify",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-036"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#guestsCanSeeGuests",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-037"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-038"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#instanceId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-039"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#isDetached",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-040"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#lastModifiedDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-041"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#location",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-042"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#notes",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-043"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#organizer",
+      "kind": "property",
+      "group": 29,
+      "sig": "Organizer | undefined",
+      "id": "F-29-044"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#organizerEmail",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-045"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#originalId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-046"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#originalStartDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-047"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#recurrenceRule",
+      "kind": "property",
+      "group": 29,
+      "sig": "RecurrenceRule | null",
+      "id": "F-29-048"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#startDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date",
+      "id": "F-29-049"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#status",
+      "kind": "property",
+      "group": 29,
+      "sig": "EventStatus",
+      "id": "F-29-050"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#timeZone",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-051"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#title",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-052"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarEvent#url",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-053"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#alarms",
+      "kind": "property",
+      "group": 29,
+      "sig": "Alarm[] | undefined",
+      "id": "F-29-054"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#allDay",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-055"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#calendarId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-056"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#completed",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-057"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#completionDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-058"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#creationDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-059"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#dueDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-060"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-061"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#lastModifiedDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-062"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#location",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-063"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#notes",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-064"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#recurrenceRule",
+      "kind": "property",
+      "group": 29,
+      "sig": "RecurrenceRule | null | undefined",
+      "id": "F-29-065"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#startDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-066"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#timeZone",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-067"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#title",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-068"
+    },
+    {
+      "entry": "expo-calendar",
+      "key": "ExpoCalendarReminder#url",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-069"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#accessLevel",
+      "kind": "property",
+      "group": 29,
+      "sig": "CalendarAccessLevel | undefined",
+      "id": "F-29-070"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#allowedAttendeeTypes",
+      "kind": "property",
+      "group": 29,
+      "sig": "AttendeeType[] | undefined",
+      "id": "F-29-071"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#allowedAvailabilities",
+      "kind": "property",
+      "group": 29,
+      "sig": "Availability[]",
+      "id": "F-29-072"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#allowedReminders",
+      "kind": "property",
+      "group": 29,
+      "sig": "AlarmMethod[] | undefined",
+      "id": "F-29-073"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#allowsModifications",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-074"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#color",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-075"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#entityType",
+      "kind": "property",
+      "group": 29,
+      "sig": "EntityTypes | undefined",
+      "id": "F-29-076"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-077"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#isPrimary",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-078"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#isSynced",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-079"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#isVisible",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-080"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#name",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null | undefined",
+      "id": "F-29-081"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#ownerAccount",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-082"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#source",
+      "kind": "property",
+      "group": 29,
+      "sig": "Source",
+      "id": "F-29-083"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#sourceId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-084"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#timeZone",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-085"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#title",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-086"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendar#type",
+      "kind": "property",
+      "group": 29,
+      "sig": "CalendarType | undefined",
+      "id": "F-29-087"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#email",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-088"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-089"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#isCurrentUser",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-090"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#name",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-091"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#role",
+      "kind": "property",
+      "group": 29,
+      "sig": "AttendeeRole",
+      "id": "F-29-092"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#status",
+      "kind": "property",
+      "group": 29,
+      "sig": "AttendeeStatus",
+      "id": "F-29-093"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#type",
+      "kind": "property",
+      "group": 29,
+      "sig": "AttendeeType",
+      "id": "F-29-094"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarAttendee#url",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-095"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#accessLevel",
+      "kind": "property",
+      "group": 29,
+      "sig": "EventAccessLevel | undefined",
+      "id": "F-29-096"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#alarms",
+      "kind": "property",
+      "group": 29,
+      "sig": "Alarm[]",
+      "id": "F-29-097"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#allDay",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-098"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#availability",
+      "kind": "property",
+      "group": 29,
+      "sig": "Availability",
+      "id": "F-29-099"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#calendarId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-100"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#creationDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-101"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#endDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date",
+      "id": "F-29-102"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#endTimeZone",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-103"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#guestsCanInviteOthers",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-104"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#guestsCanModify",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-105"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#guestsCanSeeGuests",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-106"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-107"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#instanceId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-108"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#isDetached",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-109"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#lastModifiedDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-110"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#location",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-111"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#notes",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-112"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#organizer",
+      "kind": "property",
+      "group": 29,
+      "sig": "Organizer | undefined",
+      "id": "F-29-113"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#organizerEmail",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-114"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#originalId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-115"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#originalStartDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-116"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#recurrenceRule",
+      "kind": "property",
+      "group": 29,
+      "sig": "RecurrenceRule | null",
+      "id": "F-29-117"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#startDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date",
+      "id": "F-29-118"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#status",
+      "kind": "property",
+      "group": 29,
+      "sig": "EventStatus",
+      "id": "F-29-119"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#timeZone",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-120"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#title",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-121"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarEvent#url",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-122"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#alarms",
+      "kind": "property",
+      "group": 29,
+      "sig": "Alarm[] | undefined",
+      "id": "F-29-123"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#allDay",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-124"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#calendarId",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-125"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#completed",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-126"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#completionDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-127"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#creationDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-128"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#dueDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-129"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#id",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-130"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#lastModifiedDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-131"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#location",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-132"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#notes",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-133"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#recurrenceRule",
+      "kind": "property",
+      "group": 29,
+      "sig": "RecurrenceRule | null | undefined",
+      "id": "F-29-134"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#startDate",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | Date | undefined",
+      "id": "F-29-135"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#timeZone",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-136"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#title",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-137"
+    },
+    {
+      "entry": "expo-calendar/next",
+      "key": "ExpoCalendarReminder#url",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-138"
+    }
+  ]
+}

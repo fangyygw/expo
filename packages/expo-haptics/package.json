@@ -1,0 +1,54 @@
+{
+  "name": "@expo-rnoh/expo-haptics",
+  "version": "57.0.3-oh.1",
+  "description": "HarmonyOS port of expo-haptics",
+  "main": "src/Haptics.ts",
+  "types": "build/Haptics.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-haptics",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-haptics --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-haptics"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-haptics",
+    "haptics",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-haptics"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/haptics/",
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-haptics"
+  }
+}

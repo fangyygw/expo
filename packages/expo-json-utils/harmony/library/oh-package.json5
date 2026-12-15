@@ -1,0 +1,7 @@
+{
+  "name": "@expo-rnoh/expo-json-utils",
+  "version": "57.0.2-oh.1",
+  "license": "MIT",
+  "main": "Index.ets",
+  "dependencies": {}
+}

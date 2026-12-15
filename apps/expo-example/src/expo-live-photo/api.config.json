@@ -1,0 +1,108 @@
+{
+  "cases": [
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView.isAvailable",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => boolean",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView",
+      "kind": "component",
+      "group": 24,
+      "sig": "(({ ref, ...props }: LivePhotoViewProps & { ref?: Ref<LivePhotoViewType> | undefined; }) => Element | null) & LivePhotoViewStatics",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@contentFit",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ContentFit | undefined",
+      "options": [
+        "contain",
+        "cover"
+      ],
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@isMuted",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@onLoadComplete",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@onLoadError",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((error: LivePhotoLoadError) => void) | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@onLoadStart",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@onPlaybackStart",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@onPlaybackStop",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@onPreviewPhotoLoad",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-008"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@source",
+      "kind": "prop",
+      "group": 30,
+      "sig": "LivePhotoAsset | null | undefined",
+      "id": "F-30-009"
+    },
+    {
+      "entry": "expo-live-photo",
+      "key": "LivePhotoView@useDefaultGestureRecognizer",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-010"
+    }
+  ]
+}

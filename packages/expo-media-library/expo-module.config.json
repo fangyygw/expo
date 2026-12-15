@@ -1,0 +1,26 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "podspecPath": "ios/ExpoMediaLibrary.podspec",
+    "modules": [
+      "MediaLibraryModule",
+      "MediaLibraryNextModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.medialibrary.MediaLibraryModule",
+      "expo.modules.medialibrary.next.MediaLibraryNextModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "MediaLibraryModule",
+      "MediaLibraryNextModule"
+    ]
+  }
+}

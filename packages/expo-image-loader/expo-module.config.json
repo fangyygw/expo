@@ -1,0 +1,20 @@
+{
+  "platforms": [
+    "android",
+    "harmony"
+  ],
+  "android": {
+    "services": [
+      "expo.modules.imageloader.ImageLoaderService"
+    ]
+  },
+  "harmony": {
+    "modules": [],
+    "sources": [
+      "ImageLoader"
+    ],
+    "permissions": [
+      "ohos.permission.INTERNET"
+    ]
+  }
+}

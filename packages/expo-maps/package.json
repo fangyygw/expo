@@ -1,0 +1,53 @@
+{
+  "name": "@expo-rnoh/expo-maps",
+  "version": "57.0.4-oh.1",
+  "description": "HarmonyOS port of expo-maps",
+  "main": "src/index.ts",
+  "types": "build/index.d.ts",
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-maps",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-maps --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-maps"
+  },
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/maps/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-ui"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "UI components",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "~19.2.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-maps"
+  }
+}

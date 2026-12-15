@@ -1,0 +1,7 @@
+{
+  "paths": {
+    "app.json5": "AppScope/app.json5",
+    "string.json": "AppScope/resources/base/element/string.json",
+    "color.json": "AppScope/resources/base/element/color.json"
+  }
+}

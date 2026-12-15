@@ -1,0 +1,538 @@
+{
+  "cases": [
+    {
+      "entry": "expo-observe/integrations/react-navigation",
+      "key": "initReactNavigationIntegration",
+      "kind": "call",
+      "group": 20,
+      "sig": "(config?: boolean | ObserveNavigationIntegrationConfig | undefined) => void",
+      "args": [
+        "config"
+      ],
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-observe/integrations/react-navigation",
+      "key": "isReactNavigationInitialized",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => boolean",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "useObserve",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => { markInteractive: (attributes?: MetricAttributes | undefined) => void; }",
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-observe/integrations/react-navigation",
+      "key": "useObserveForReactNavigation",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => ((attributes?: MetricAttributes | undefined) => void) | null",
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveErrorBoundary",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof AppMetricsErrorBoundary",
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveInteractiveMarker",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: ObserveInteractiveMarkerProps) => null",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-002"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveRoot",
+      "kind": "component",
+      "group": 24,
+      "sig": "typeof ObserveRoot",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-003"
+    },
+    {
+      "entry": "expo-observe/integrations/react-navigation",
+      "key": "ObserveNavigationContainer",
+      "kind": "component",
+      "group": 24,
+      "sig": "ForwardRefExoticComponent<Omit<Record<string, unknown> & { ref?: unknown; }, \"ref\"> & RefAttributes<NavigationContainerRefLike>>",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-004"
+    },
+    {
+      "entry": "expo-observe/integrations/react-navigation",
+      "key": "ObserveNavigationProvider",
+      "kind": "component",
+      "group": 24,
+      "sig": "({ navigationRef, children, }: ObserveNavigationProviderProps) => Element",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-24-005"
+    },
+    {
+      "entry": "expo-observe/integrations/react-navigation",
+      "key": "ObserveReactNavigationIntegrationContext",
+      "kind": "component",
+      "group": 24,
+      "sig": "Context<ReactNavigationIntegrationContextValue | null>",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-006"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "AppMetrics",
+      "kind": "value",
+      "group": 25,
+      "sig": "ExpoAppMetricsModuleType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe",
+      "kind": "value",
+      "group": 25,
+      "sig": "ObserveModule",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default",
+      "kind": "value",
+      "group": 25,
+      "sig": "ObserveModule",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-observe/integrations/react-navigation",
+      "key": "isReactNavigationInstalled",
+      "kind": "value",
+      "group": 25,
+      "sig": "boolean",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof ObserveModule",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "AppMetrics.clearStoredEntries",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<void>",
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "AppMetrics.logEvent",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, options?: LogEventOptions | undefined) => void",
+      "args": [
+        "name",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "AppMetrics.markFirstRender",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => void",
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "AppMetrics.markInteractive",
+      "kind": "static",
+      "group": 27,
+      "sig": "(attributes?: MetricAttributes | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "AppMetrics.setGlobalAttributes",
+      "kind": "static",
+      "group": 27,
+      "sig": "(attributes?: Record<string, LogAttributeValue> | null | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.configure",
+      "kind": "static",
+      "group": 27,
+      "sig": "(config: ObserveConfig) => void",
+      "args": [
+        "config"
+      ],
+      "min": 1,
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.dispatchEvents",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<void>",
+      "id": "F-27-007"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.getIntegrations",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => ObserveIntegrationsConfig",
+      "id": "F-27-008"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.logEvent",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, options?: LogEventOptions | undefined) => void",
+      "args": [
+        "name",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-27-009"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.markFirstRender",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => void",
+      "id": "F-27-010"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.markInteractive",
+      "kind": "static",
+      "group": 27,
+      "sig": "(attributes?: MetricAttributes | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-27-011"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.registerIntegration",
+      "kind": "static",
+      "group": 27,
+      "sig": "<K extends keyof ObserveIntegrationsConfig>(name: K, callback: (config: ObserveIntegrationsConfig[K]) => void) => void",
+      "args": [
+        "name",
+        "callback"
+      ],
+      "min": 2,
+      "id": "F-27-012"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.reportError",
+      "kind": "static",
+      "group": 27,
+      "sig": "(error: unknown) => void",
+      "args": [
+        "error"
+      ],
+      "min": 1,
+      "id": "F-27-013"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "Observe.setGlobalAttributes",
+      "kind": "static",
+      "group": 27,
+      "sig": "(attributes?: ObserveAttributes | null | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-27-014"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveRoot.wrap",
+      "kind": "static",
+      "group": 27,
+      "sig": "<P extends Record<string, unknown>>(Component: ComponentType<P>) => ComponentType<P>",
+      "args": [
+        "Component"
+      ],
+      "min": 1,
+      "id": "F-27-015"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.configure",
+      "kind": "static",
+      "group": 27,
+      "sig": "(config: ObserveConfig) => void",
+      "args": [
+        "config"
+      ],
+      "min": 1,
+      "id": "F-27-016"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.dispatchEvents",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<void>",
+      "id": "F-27-017"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.getIntegrations",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => ObserveIntegrationsConfig",
+      "id": "F-27-018"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.logEvent",
+      "kind": "static",
+      "group": 27,
+      "sig": "(name: string, options?: LogEventOptions | undefined) => void",
+      "args": [
+        "name",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-27-019"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.markFirstRender",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => void",
+      "id": "F-27-020"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.markInteractive",
+      "kind": "static",
+      "group": 27,
+      "sig": "(attributes?: MetricAttributes | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-27-021"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.registerIntegration",
+      "kind": "static",
+      "group": 27,
+      "sig": "<K extends keyof ObserveIntegrationsConfig>(name: K, callback: (config: ObserveIntegrationsConfig[K]) => void) => void",
+      "args": [
+        "name",
+        "callback"
+      ],
+      "min": 2,
+      "id": "F-27-022"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.reportError",
+      "kind": "static",
+      "group": 27,
+      "sig": "(error: unknown) => void",
+      "args": [
+        "error"
+      ],
+      "min": 1,
+      "id": "F-27-023"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "default.setGlobalAttributes",
+      "kind": "static",
+      "group": 27,
+      "sig": "(attributes?: ObserveAttributes | null | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-27-024"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#configure",
+      "kind": "method",
+      "group": 28,
+      "sig": "(config: ObserveConfig) => void",
+      "args": [
+        "config"
+      ],
+      "min": 1,
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#dispatchEvents",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#getIntegrations",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => ObserveIntegrationsConfig",
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#logEvent",
+      "kind": "method",
+      "group": 28,
+      "sig": "(name: string, options?: LogEventOptions | undefined) => void",
+      "args": [
+        "name",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#markFirstRender",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#markInteractive",
+      "kind": "method",
+      "group": 28,
+      "sig": "(attributes?: MetricAttributes | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#registerIntegration",
+      "kind": "method",
+      "group": 28,
+      "sig": "<K extends keyof ObserveIntegrationsConfig>(name: K, callback: (config: ObserveIntegrationsConfig[K]) => void) => void",
+      "args": [
+        "name",
+        "callback"
+      ],
+      "min": 2,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#reportError",
+      "kind": "method",
+      "group": 28,
+      "sig": "(error: unknown) => void",
+      "args": [
+        "error"
+      ],
+      "min": 1,
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveModule#setGlobalAttributes",
+      "kind": "method",
+      "group": 28,
+      "sig": "(attributes?: ObserveAttributes | null | undefined) => void",
+      "args": [
+        "attributes"
+      ],
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "AppMetrics.NetworkRequestObserver",
+      "kind": "field",
+      "group": 29,
+      "sig": "typeof NetworkRequestObserver",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveErrorBoundary@fallback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ReactElement<unknown, string | JSXElementConstructor<any>> | ((props: AppMetricsErrorBoundaryFallbackProps) => ReactNode) | null",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveInteractiveMarker@params",
+      "kind": "prop",
+      "group": 30,
+      "sig": "Record<string, unknown> | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-observe",
+      "key": "ObserveRoot@errorBoundaryFallback",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ReactElement<unknown, string | JSXElementConstructor<any>> | ((props: AppMetricsErrorBoundaryFallbackProps) => ReactNode) | null | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-observe/integrations/react-navigation",
+      "key": "ObserveNavigationProvider@navigationRef",
+      "kind": "prop",
+      "group": 30,
+      "sig": "NavigationContainerRefLike",
+      "id": "F-30-004"
+    }
+  ]
+}

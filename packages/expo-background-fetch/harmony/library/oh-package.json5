@@ -1,0 +1,10 @@
+{
+  "name": "@expo-rnoh/expo-background-fetch",
+  "version": "57.0.24-oh.1",
+  "main": "Index.ets",
+  "license": "MIT",
+  "dependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.1",
+    "@expo-rnoh/expo-task-manager": "57.0.24-oh.1"
+  }
+}

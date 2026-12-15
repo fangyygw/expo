@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "SharingModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.sharing.SharingModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "SharingModule"
+    ]
+  }
+}

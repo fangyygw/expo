@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "entry": "expo-age-range",
+      "key": "getRequiredRegulatoryFeaturesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<AgeRangeRegulatoryFeature[] | null>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-age-range",
+      "key": "requestAgeRangeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: AgeRangeRequest) => Promise<AgeRangeResponse>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-age-range",
+      "key": "requestAgeSignalsAccessAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<AgeSignalsStatus | null>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-age-range",
+      "key": "setFakeAgeSignals",
+      "kind": "call",
+      "group": 20,
+      "sig": "(fake: FakeAgeSignals | null) => void",
+      "args": [
+        "fake"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-age-range",
+      "key": "showSignificantUpdateAcknowledgmentAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(updateDescription: string) => Promise<void>",
+      "args": [
+        "updateDescription"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-age-range",
+      "key": "isEligibleForAgeFeaturesAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean | null>",
+      "id": "F-21-001"
+    }
+  ]
+}

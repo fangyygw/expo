@@ -1,0 +1,25 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "appDelegateSubscribers": [
+      "BackgroundTaskAppDelegateSubscriber"
+    ],
+    "modules": [
+      "BackgroundTaskModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.backgroundtask.BackgroundTaskModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "BackgroundTaskModule"
+    ]
+  }
+}

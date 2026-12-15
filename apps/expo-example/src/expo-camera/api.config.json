@@ -1,0 +1,648 @@
+{
+  "cases": [
+    {
+      "entry": "expo-camera",
+      "key": "scanFromURLAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(url: string, barcodeTypes?: BarcodeType[] | undefined) => Promise<BarcodeScanningResult[]>",
+      "args": [
+        "url",
+        "barcodeTypes"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "Camera.getCameraPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "Camera.getMicrophonePermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "Camera.requestCameraPermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "Camera.requestMicrophonePermissionsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-004"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#getAvailableVideoCodecsAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<VideoCodec[]>",
+      "id": "F-21-005"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#getCameraPermissionsAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-006"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#getMicrophonePermissionsAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-007"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#isAvailableAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-008"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#requestCameraPermissionsAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-009"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#requestMicrophonePermissionsAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-010"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#getAvailableLensesAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<string[]>",
+      "id": "F-21-011"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#getAvailablePictureSizesAsync",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => Promise<string[]>",
+      "id": "F-21-012"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#getSupportedFeatures",
+      "kind": "method",
+      "group": 21,
+      "sig": "() => { isModernBarcodeScannerAvailable: boolean; toggleRecordingAsyncAvailable: boolean; }",
+      "id": "F-21-013"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView.getAvailableVideoCodecsAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<VideoCodec[]>",
+      "id": "F-21-014"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView.isAvailableAsync",
+      "kind": "static",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-015"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView.onModernBarcodeScanned",
+      "kind": "static",
+      "group": 22,
+      "sig": "(listener: (event: ScanningResult) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "useCameraPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "useMicrophonePermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-002"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof CameraView",
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "Camera",
+      "kind": "value",
+      "group": 25,
+      "sig": "{ getCameraPermissionsAsync: () => Promise<PermissionResponse>; requestCameraPermissionsAsync: () => Promise<PermissionResponse>; getMicrophonePermissionsAsync: () => Promise<PermissionResponse>;",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof CameraNativeModule",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "PictureRef",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof PictureRef",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "Camera.scanFromURLAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(url: string, barcodeTypes?: BarcodeType[] | undefined) => Promise<BarcodeScanningResult[]>",
+      "args": [
+        "url",
+        "barcodeTypes"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView.dismissScanner",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<void>",
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView.launchScanner",
+      "kind": "static",
+      "group": 27,
+      "sig": "(options?: ScanningOptions | undefined) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#dismissScanner",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#launchScanner",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: ScanningOptions | undefined) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#scanFromURLAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(url: string, barcodeTypes?: BarcodeType[] | undefined) => Promise<BarcodeScanningResult[]>",
+      "args": [
+        "url",
+        "barcodeTypes"
+      ],
+      "min": 1,
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#pausePreview",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#recordAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: CameraRecordingOptions | undefined) => Promise<{ uri: string; } | undefined>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#resumePreview",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#stopRecording",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#takePictureAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ (optionsWithRef: CameraPictureOptions & { pictureRef: true; }): Promise<PictureRef>; (options?: CameraPictureOptions | undefined): Promise<CameraCapturedPicture>; }",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView#toggleRecordingAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void | undefined>",
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "PictureRef#savePictureAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(options?: SavePictureOptions | undefined) => Promise<PhotoResult>",
+      "args": [
+        "options"
+      ],
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#FlashMode",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<number | typeof iterator | \"toString\" | \"charAt\" | \"charCodeAt\" | \"concat\" | \"indexOf\" | \"lastIndexOf\" | \"localeCompare\" | \"match\" | \"replace\" | \"search\" | \"slice\" | \"split\" | \"substring\" ",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#Type",
+      "kind": "property",
+      "group": 29,
+      "sig": "Record<number | typeof iterator | \"toString\" | \"charAt\" | \"charCodeAt\" | \"concat\" | \"indexOf\" | \"lastIndexOf\" | \"localeCompare\" | \"match\" | \"replace\" | \"search\" | \"slice\" | \"split\" | \"substring\" ",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#isModernBarcodeScannerAvailable",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraNativeModule#toggleRecordingAsyncAvailable",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView.ConversionTables",
+      "kind": "field",
+      "group": 29,
+      "sig": "{ [prop: string]: unknown; type: Record<number | typeof iterator | \"toString\" | \"charAt\" | \"charCodeAt\" | \"concat\" | \"indexOf\" | \"lastIndexOf\" | \"localeCompare\" | \"match\" | \"replace\" | \"search\" |",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView.isModernBarcodeScannerAvailable",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "PictureRef#height",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "PictureRef#nativeRefType",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "PictureRef#width",
+      "kind": "property",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@active",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@animateShutter",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@autofocus",
+      "kind": "prop",
+      "group": 30,
+      "sig": "FocusMode | undefined",
+      "options": [
+        "off",
+        "on"
+      ],
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@barcodeScannerSettings",
+      "kind": "prop",
+      "group": 30,
+      "sig": "BarcodeSettings | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@enableTorch",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@facing",
+      "kind": "prop",
+      "group": 30,
+      "sig": "CameraType | undefined",
+      "options": [
+        "front",
+        "back"
+      ],
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@flash",
+      "kind": "prop",
+      "group": 30,
+      "sig": "FlashMode | undefined",
+      "options": [
+        "off",
+        "on",
+        "auto",
+        "screen"
+      ],
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@mirror",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-008"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@mode",
+      "kind": "prop",
+      "group": 30,
+      "sig": "CameraMode | undefined",
+      "options": [
+        "picture",
+        "video"
+      ],
+      "id": "F-30-009"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@mute",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-010"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@onAvailableLensesChanged",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: AvailableLenses) => void) | undefined",
+      "id": "F-30-011"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@onBarcodeScanned",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((scanningResult: BarcodeScanningResult) => void) | undefined",
+      "id": "F-30-012"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@onCameraReady",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-013"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@onMountError",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: CameraMountError) => void) | undefined",
+      "id": "F-30-014"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@onResponsiveOrientationChanged",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: ResponsiveOrientationChanged) => void) | undefined",
+      "id": "F-30-015"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@pictureSize",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-016"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@poster",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-017"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@ratio",
+      "kind": "prop",
+      "group": 30,
+      "sig": "CameraRatio | undefined",
+      "options": [
+        "4:3",
+        "16:9",
+        "1:1"
+      ],
+      "id": "F-30-018"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@responsiveOrientationWhenOrientationLocked",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-019"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@selectedLens",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-020"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@videoBitrate",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-021"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@videoQuality",
+      "kind": "prop",
+      "group": 30,
+      "sig": "VideoQuality | undefined",
+      "options": [
+        "2160p",
+        "1080p",
+        "720p",
+        "480p",
+        "4:3"
+      ],
+      "id": "F-30-022"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@videoStabilizationMode",
+      "kind": "prop",
+      "group": 30,
+      "sig": "VideoStabilization | undefined",
+      "options": [
+        "off",
+        "auto",
+        "standard",
+        "cinematic"
+      ],
+      "id": "F-30-023"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "CameraView@zoom",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-024"
+    },
+    {
+      "entry": "expo-camera",
+      "key": "PictureRef#release",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    }
+  ]
+}

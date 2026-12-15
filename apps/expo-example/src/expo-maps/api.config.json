@@ -1,0 +1,354 @@
+{
+  "cases": [
+    {
+      "entry": "expo-maps",
+      "key": "getPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "requestPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "useLocationPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View",
+      "kind": "component",
+      "group": 24,
+      "sig": "ForwardRefExoticComponent<Omit<MapProps, \"ref\"> & RefAttributes<MapView>>",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapColorScheme",
+      "kind": "value",
+      "group": 25,
+      "sig": "{ readonly LIGHT: \"LIGHT\"; readonly DARK: \"DARK\"; readonly FOLLOW_SYSTEM: \"FOLLOW_SYSTEM\"; }",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapType",
+      "kind": "value",
+      "group": 25,
+      "sig": "{ readonly STANDARD: \"STANDARD\"; readonly NONE: \"NONE\"; readonly SATELLITE: \"SATELLITE\"; readonly TERRAIN: \"TERRAIN\"; readonly HYBRID: \"HYBRID\"; }",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapColorScheme.DARK",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"DARK\"",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapColorScheme.FOLLOW_SYSTEM",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"FOLLOW_SYSTEM\"",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapColorScheme.LIGHT",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"LIGHT\"",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapType.HYBRID",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"HYBRID\"",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapType.NONE",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"NONE\"",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapType.SATELLITE",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"SATELLITE\"",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapType.STANDARD",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"STANDARD\"",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.MapType.TERRAIN",
+      "kind": "field",
+      "group": 29,
+      "sig": "\"TERRAIN\"",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@camera",
+      "kind": "prop",
+      "group": 30,
+      "sig": "Camera | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@cameraPosition",
+      "kind": "prop",
+      "group": 30,
+      "sig": "CameraPosition | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@circles",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GoogleMapsCircle[] | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@colorScheme",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"LIGHT\" | \"DARK\" | \"FOLLOW_SYSTEM\" | undefined",
+      "options": [
+        "LIGHT",
+        "DARK",
+        "FOLLOW_SYSTEM"
+      ],
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@contentPadding",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GoogleMapsContentPadding | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@initialCamera",
+      "kind": "prop",
+      "group": 30,
+      "sig": "Camera | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@mapOptions",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GoogleMapsMapOptions | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@mapType",
+      "kind": "prop",
+      "group": 30,
+      "sig": "\"STANDARD\" | \"NONE\" | \"SATELLITE\" | \"TERRAIN\" | \"HYBRID\" | undefined",
+      "options": [
+        "STANDARD",
+        "NONE",
+        "SATELLITE",
+        "TERRAIN",
+        "HYBRID"
+      ],
+      "id": "F-30-008"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@markers",
+      "kind": "prop",
+      "group": 30,
+      "sig": "Marker[] | undefined",
+      "id": "F-30-009"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onCameraIdle",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: CameraMoveEvent) => void) | undefined",
+      "id": "F-30-010"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onCameraMove",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: CameraMoveEvent) => void) | undefined",
+      "id": "F-30-011"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onCircleClick",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: GoogleMapsCircle) => void) | undefined",
+      "id": "F-30-012"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onMapClick",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { coordinates: Coordinates; }) => void) | undefined",
+      "id": "F-30-013"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onMapError",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((error: { message: string; }) => void) | undefined",
+      "id": "F-30-014"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onMapLoaded",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-015"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onMapLongClick",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { coordinates: Coordinates; }) => void) | undefined",
+      "id": "F-30-016"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onMapReady",
+      "kind": "prop",
+      "group": 30,
+      "sig": "(() => void) | undefined",
+      "id": "F-30-017"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onMarkerClick",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((marker: Marker) => void) | undefined",
+      "id": "F-30-018"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onPOIClick",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: { name: string; coordinates: Coordinates; }) => void) | undefined",
+      "id": "F-30-019"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onPolygonClick",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: GoogleMapsPolygon) => void) | undefined",
+      "id": "F-30-020"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@onPolylineClick",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((event: GoogleMapsPolyline) => void) | undefined",
+      "id": "F-30-021"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@polygons",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GoogleMapsPolygon[] | undefined",
+      "id": "F-30-022"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@polylines",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GoogleMapsPolyline[] | undefined",
+      "id": "F-30-023"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@properties",
+      "kind": "prop",
+      "group": 30,
+      "sig": "Record<string, unknown> | undefined",
+      "id": "F-30-024"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "StyleProp<ViewStyle>",
+      "options": [
+        ""
+      ],
+      "id": "F-30-025"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@uiSettings",
+      "kind": "prop",
+      "group": 30,
+      "sig": "Record<string, unknown> | undefined",
+      "id": "F-30-026"
+    },
+    {
+      "entry": "expo-maps",
+      "key": "HarmonyMaps.View@userLocation",
+      "kind": "prop",
+      "group": 30,
+      "sig": "GoogleMapsUserLocation | undefined",
+      "id": "F-30-027"
+    }
+  ]
+}

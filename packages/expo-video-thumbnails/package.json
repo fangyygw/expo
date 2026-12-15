@@ -1,0 +1,57 @@
+{
+  "name": "@expo-rnoh/expo-video-thumbnails",
+  "version": "57.0.2-oh.1",
+  "description": "HarmonyOS port of expo-video-thumbnails",
+  "main": "build/VideoThumbnails.js",
+  "types": "build/VideoThumbnails.d.ts",
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-video-thumbnails",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-video-thumbnails --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-video-thumbnails"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-video-thumbnails",
+    "thumbnail",
+    "android",
+    "ios",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-video-thumbnails"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/video-thumbnails/",
+  "dependencies": {
+    "expo-image-loader": "workspace:@expo-rnoh/expo-image-loader@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*",
+    "expo-video": "workspace:@expo-rnoh/expo-video@*"
+  },
+  "devDependencies": {
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-video-thumbnails"
+  }
+}

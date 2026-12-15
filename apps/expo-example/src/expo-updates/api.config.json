@@ -1,0 +1,375 @@
+{
+  "cases": [
+    {
+      "entry": "expo-updates",
+      "key": "checkForUpdateAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<UpdateCheckResult>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "clearLogEntriesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "fetchUpdateAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<UpdateFetchResult>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "getExtraParamsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Record<string, string>>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "readLogEntriesAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(maxAge?: number | undefined) => Promise<UpdatesLogEntry[]>",
+      "args": [
+        "maxAge"
+      ],
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "reloadAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options?: { reloadScreenOptions?: ReloadScreenOptions | undefined; } | undefined) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "setExtraParamAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(key: string, value: string | null | undefined) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "setUpdateRequestHeadersOverride",
+      "kind": "call",
+      "group": 20,
+      "sig": "(requestHeaders: Record<string, string> | null) => void",
+      "args": [
+        "requestHeaders"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "setUpdateURLAndRequestHeadersOverride",
+      "kind": "call",
+      "group": 20,
+      "sig": "(configOverride: { updateUrl: string; requestHeaders: Record<string, string>; } | null) => void",
+      "args": [
+        "configOverride"
+      ],
+      "min": 1,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "useUpdates",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => UseUpdatesReturnType",
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "UpdateCheckResultNotAvailableReason",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UpdateCheckResultNotAvailableReason",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "UpdateInfoType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UpdateInfoType",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "UpdatesCheckAutomaticallyValue",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UpdatesCheckAutomaticallyValue",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "UpdatesLogEntryCode",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UpdatesLogEntryCode",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "UpdatesLogEntryLevel",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UpdatesLogEntryLevel",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "channel",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-006"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "checkAutomatically",
+      "kind": "value",
+      "group": 25,
+      "sig": "UpdatesCheckAutomaticallyValue | null",
+      "id": "F-25-007"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "createdAt",
+      "kind": "value",
+      "group": 25,
+      "sig": "Date | null",
+      "id": "F-25-008"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "emergencyLaunchReason",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-009"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "isEmbeddedLaunch",
+      "kind": "value",
+      "group": 25,
+      "sig": "boolean",
+      "id": "F-25-010"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "isEmergencyLaunch",
+      "kind": "value",
+      "group": 25,
+      "sig": "boolean",
+      "id": "F-25-011"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "isEnabled",
+      "kind": "value",
+      "group": 25,
+      "sig": "boolean",
+      "id": "F-25-012"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext",
+      "kind": "value",
+      "group": 25,
+      "sig": "UpdatesNativeStateMachineContext",
+      "id": "F-25-013"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "launchDuration",
+      "kind": "value",
+      "group": 25,
+      "sig": "number | null",
+      "id": "F-25-014"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "manifest",
+      "kind": "value",
+      "group": 25,
+      "sig": "Partial<Manifest>",
+      "id": "F-25-015"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "runtimeVersion",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-016"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "updateId",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-017"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.checkError",
+      "kind": "field",
+      "group": 29,
+      "sig": "Error | undefined",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.downloadError",
+      "kind": "field",
+      "group": 29,
+      "sig": "Error | undefined",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.downloadProgress",
+      "kind": "field",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.downloadedManifest",
+      "kind": "field",
+      "group": 29,
+      "sig": "Manifest | undefined",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.isChecking",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.isDownloading",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.isRestarting",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.isStartupProcedureRunning",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.isUpdateAvailable",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.isUpdatePending",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.lastCheckForUpdateTime",
+      "kind": "field",
+      "group": 29,
+      "sig": "Date | undefined",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.latestManifest",
+      "kind": "field",
+      "group": 29,
+      "sig": "Manifest | undefined",
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.restartCount",
+      "kind": "field",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.rollback",
+      "kind": "field",
+      "group": 29,
+      "sig": "UpdatesNativeStateRollback | undefined",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "latestContext.sequenceNumber",
+      "kind": "field",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-015"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "manifest.assets",
+      "kind": "field",
+      "group": 29,
+      "sig": "any[] | ManifestAsset[] | undefined",
+      "id": "F-29-016"
+    },
+    {
+      "entry": "expo-updates",
+      "key": "manifest.id",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-017"
+    }
+  ]
+}

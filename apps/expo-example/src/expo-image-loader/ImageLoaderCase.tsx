@@ -1,0 +1,114 @@
+import { useState } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { imageLoaderProbe } from '../../modules/image-loader-probe';
+import { CaseConditionError, CaseResult, useCaseResult } from '../registry';
+import { ActionButton, Panel, palette } from '../ui';
+import type { ImageLoaderCaseSpec } from './config';
+
+type ProbeResult = {
+  message: string;
+  preview?: string;
+};
+
+function parseProbeResult(raw: string): ProbeResult {
+  try {
+    const parsed = JSON.parse(raw) as Partial<ProbeResult>;
+    if (typeof parsed.message === 'string') {
+      return {
+        message: parsed.message,
+        preview: typeof parsed.preview === 'string' ? parsed.preview : undefined,
+      };
+    }
+  } catch {
+    // Plain text fallback
+  }
+  return { message: raw };
+}
+
+export function ImageLoaderCase({ spec }: { spec: ImageLoaderCaseSpec }) {
+  const { state, run } = useCaseResult();
+  const [previewUri, setPreviewUri] = useState<string>();
+
+  return (
+    <>
+      <Panel eyebrow="用例说明">
+        <View style={styles.specBlock}>
+          <Text style={styles.specHeading}>前置条件</Text>
+          <Text style={styles.specText}>
+            {spec.precondition ?? '已安装包含 ImageLoader 原生探针的 HarmonyOS HAP。'}
+          </Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.specHeading}>测试步骤</Text>
+          <Text style={styles.specText}>{spec.steps}</Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.specHeading}>预期结果</Text>
+          <Text style={styles.specText}>{spec.expected}</Text>
+        </View>
+      </Panel>
+      <Panel eyebrow="交互测试" title={spec.title}>
+        <ActionButton
+          label="运行用例"
+          disabled={state.phase === 'running'}
+          onPress={() => {
+            setPreviewUri(undefined);
+            void run(async () => {
+              if (!imageLoaderProbe) {
+                throw new CaseConditionError('原生探针未注册，请重新构建并安装 HarmonyOS HAP。');
+              }
+              const parsed = parseProbeResult(await imageLoaderProbe.runCase(spec.id));
+              setPreviewUri(parsed.preview);
+              return parsed.message;
+            });
+          }}
+        />
+        {state.phase === 'success' && previewUri
+          ? (
+              <View style={styles.previewBox}>
+                <Image
+                  accessibilityLabel="原生解码预览"
+                  resizeMode="contain"
+                  source={{ uri: previewUri }}
+                  style={styles.previewImage}
+                />
+              </View>
+            )
+          : null}
+      </Panel>
+      <Panel eyebrow="Result">
+        <CaseResult state={state} expected={spec.expected} />
+      </Panel>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  specBlock: {
+    gap: 4,
+  },
+  specHeading: {
+    color: '#111827',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  specText: {
+    color: '#4B5563',
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  previewBox: {
+    alignItems: 'center',
+    backgroundColor: palette.surfaceRaised,
+    borderColor: palette.line,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    height: 120,
+    justifyContent: 'center',
+    padding: 10,
+  },
+  previewImage: {
+    height: '100%',
+    width: '100%',
+  },
+});

@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "entry": "expo-blur",
+      "key": "BlurTargetView",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: BlurTargetViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-blur",
+      "key": "BlurView",
+      "kind": "class",
+      "group": 24,
+      "sig": "typeof BlurView",
+      "id": "F-24-002"
+    },
+    {
+      "entry": "expo-blur",
+      "key": "BlurView#blurViewRef",
+      "kind": "property",
+      "group": 29,
+      "sig": "RefObject<ComponentType<any> | null> | undefined",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-blur",
+      "key": "BlurView@blurMethod",
+      "kind": "prop",
+      "group": 30,
+      "sig": "BlurMethod | undefined",
+      "options": [
+        "none",
+        "dimezisBlurView",
+        "dimezisBlurViewSdk31Plus"
+      ],
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-blur",
+      "key": "BlurView@blurReductionFactor",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-blur",
+      "key": "BlurView@blurTarget",
+      "kind": "prop",
+      "group": 30,
+      "sig": "RefObject<View | null> | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-blur",
+      "key": "BlurView@intensity",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-blur",
+      "key": "BlurView@tint",
+      "kind": "prop",
+      "group": 30,
+      "sig": "BlurTint | undefined",
+      "options": [
+        "default",
+        "light",
+        "dark",
+        "extraLight",
+        "regular",
+        "prominent",
+        "systemUltraThinMaterial",
+        "systemThinMaterial",
+        "systemMaterial",
+        "systemThickMaterial"
+      ],
+      "id": "F-30-005"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "entry": "expo-store-review",
+      "key": "hasAction",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<boolean>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-store-review",
+      "key": "requestReview",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-store-review",
+      "key": "storeUrl",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => string | null",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-store-review",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    }
+  ]
+}

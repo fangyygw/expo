@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "entry": "expo-haptics",
+      "key": "impactAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(style?: ImpactFeedbackStyle | undefined) => Promise<void>",
+      "args": [
+        "style"
+      ],
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-haptics",
+      "key": "notificationAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(type?: NotificationFeedbackType | undefined) => Promise<void>",
+      "args": [
+        "type"
+      ],
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-haptics",
+      "key": "performAndroidHapticsAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(type: AndroidHaptics) => Promise<void>",
+      "args": [
+        "type"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-haptics",
+      "key": "selectionAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-haptics",
+      "key": "AndroidHaptics",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AndroidHaptics",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-haptics",
+      "key": "ImpactFeedbackStyle",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ImpactFeedbackStyle",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-haptics",
+      "key": "NotificationFeedbackType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof NotificationFeedbackType",
+      "id": "F-25-003"
+    }
+  ]
+}

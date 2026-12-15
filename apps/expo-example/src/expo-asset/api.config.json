@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "entry": "expo-asset",
+      "key": "useAssets",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(moduleIds: number | number[]) => [Asset[] | undefined, Error | undefined]",
+      "args": [
+        "moduleIds"
+      ],
+      "min": 1,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Asset",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset.fromMetadata",
+      "kind": "static",
+      "group": 27,
+      "sig": "(meta: AssetMetadata) => Asset",
+      "args": [
+        "meta"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset.fromModule",
+      "kind": "static",
+      "group": 27,
+      "sig": "(virtualAssetModule: string | number | { uri: string; width: number; height: number; }) => Asset",
+      "args": [
+        "virtualAssetModule"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset.fromURI",
+      "kind": "static",
+      "group": 27,
+      "sig": "(uri: string) => Asset",
+      "args": [
+        "uri"
+      ],
+      "min": 1,
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset.loadAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(moduleId: string | number | string[] | number[]) => Promise<Asset[]>",
+      "args": [
+        "moduleId"
+      ],
+      "min": 1,
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#downloadAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Asset>",
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#downloaded",
+      "kind": "property",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#hash",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#height",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#localUri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#name",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#type",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#uri",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-asset",
+      "key": "Asset#width",
+      "kind": "property",
+      "group": 29,
+      "sig": "number | null",
+      "id": "F-29-008"
+    }
+  ]
+}

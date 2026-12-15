@@ -1,0 +1,146 @@
+{
+  "cases": [
+    {
+      "entry": "expo-screen-orientation",
+      "key": "getOrientationAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Orientation>",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "getOrientationLockAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<OrientationLock>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "getPlatformOrientationLockAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<PlatformOrientationInfo>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "lockAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(orientationLock: OrientationLock) => Promise<void>",
+      "args": [
+        "orientationLock"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "lockPlatformAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(options: PlatformOrientationInfo) => Promise<void>",
+      "args": [
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "supportsOrientationLockAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(orientationLock: OrientationLock) => Promise<boolean>",
+      "args": [
+        "orientationLock"
+      ],
+      "min": 1,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "unlockAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<void>",
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "addOrientationChangeListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: OrientationChangeListener) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "removeOrientationChangeListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(subscription: EventSubscription) => void",
+      "args": [
+        "subscription"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "removeOrientationChangeListeners",
+      "kind": "call",
+      "group": 22,
+      "sig": "() => void",
+      "deprecated": true,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "Orientation",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof Orientation",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "OrientationLock",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof OrientationLock",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "SizeClassIOS",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof SizeClassIOS",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "WebOrientation",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof WebOrientation",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-screen-orientation",
+      "key": "WebOrientationLock",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof WebOrientationLock",
+      "id": "F-25-005"
+    }
+  ]
+}

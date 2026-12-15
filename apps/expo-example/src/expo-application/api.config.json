@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "entry": "expo-application",
+      "key": "getAndroidId",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => string",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-application",
+      "key": "getInstallReferrerAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string>",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-application",
+      "key": "getInstallationTimeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Date>",
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-application",
+      "key": "getIosIdForVendorAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<string | null>",
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-application",
+      "key": "getIosPushNotificationServiceEnvironmentAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<PushNotificationServiceEnvironment>",
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-application",
+      "key": "getLastUpdateTimeAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<Date>",
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-application",
+      "key": "ApplicationReleaseType",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ApplicationReleaseType",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-application",
+      "key": "applicationId",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-application",
+      "key": "applicationName",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-application",
+      "key": "nativeApplicationVersion",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-application",
+      "key": "nativeBuildVersion",
+      "kind": "value",
+      "group": 25,
+      "sig": "string | null",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-application",
+      "key": "getIosApplicationReleaseTypeAsync",
+      "kind": "call",
+      "group": 31,
+      "sig": "() => Promise<ApplicationReleaseType>",
+      "id": "F-31-001"
+    }
+  ]
+}

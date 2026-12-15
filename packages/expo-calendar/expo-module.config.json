@@ -1,0 +1,29 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "CalendarModule",
+      "CalendarNextModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.calendar.CalendarModule",
+      "expo.modules.calendar.next.CalendarNextModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "CalendarModule",
+      "CalendarNextModule"
+    ],
+    "permissions": [
+      "ohos.permission.READ_CALENDAR",
+      "ohos.permission.WRITE_CALENDAR"
+    ]
+  }
+}

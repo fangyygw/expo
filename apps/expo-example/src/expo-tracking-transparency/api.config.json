@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "entry": "expo-tracking-transparency",
+      "key": "getAdvertisingId",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => string | null",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-tracking-transparency",
+      "key": "getTrackingPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-001"
+    },
+    {
+      "entry": "expo-tracking-transparency",
+      "key": "isAvailable",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => boolean",
+      "id": "F-21-002"
+    },
+    {
+      "entry": "expo-tracking-transparency",
+      "key": "requestTrackingPermissionsAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<PermissionResponse>",
+      "id": "F-21-003"
+    },
+    {
+      "entry": "expo-tracking-transparency",
+      "key": "useTrackingPermissions",
+      "kind": "hook",
+      "group": 23,
+      "sig": "(options?: PermissionHookOptions<object> | undefined) => [PermissionResponse | null, () => Promise<PermissionResponse>, () => Promise<PermissionResponse>]",
+      "args": [
+        "options"
+      ],
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-tracking-transparency",
+      "key": "PermissionStatus",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof PermissionStatus",
+      "id": "F-25-001"
+    }
+  ]
+}

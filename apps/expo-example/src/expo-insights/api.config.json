@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "entry": "expo-insights",
+      "key": "default",
+      "kind": "value",
+      "group": 25,
+      "sig": "{}",
+      "id": "F-25-001"
+    }
+  ]
+}

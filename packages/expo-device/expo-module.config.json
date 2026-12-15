@@ -1,0 +1,23 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "web",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "DeviceModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.device.DeviceModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "DeviceModule"
+    ]
+  }
+}

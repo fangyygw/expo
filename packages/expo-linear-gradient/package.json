@@ -1,0 +1,64 @@
+{
+  "name": "@expo-rnoh/expo-linear-gradient",
+  "version": "57.0.2-oh.1",
+  "description": "HarmonyOS port of expo-linear-gradient",
+  "main": "build/LinearGradient.js",
+  "types": "build/LinearGradient.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "test:rsc": "jest --config jest-rsc.config.js",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-linear-gradient",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-linear-gradient --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-linear-gradient"
+  },
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "gradient",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-linear-gradient"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/linear-gradient/",
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/react-native": "^13.3.0",
+    "@types/react": "~19.2.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-linear-gradient"
+  },
+  "dependencies": {
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  }
+}

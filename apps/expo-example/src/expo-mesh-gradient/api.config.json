@@ -1,0 +1,80 @@
+{
+  "cases": [
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView",
+      "kind": "component",
+      "group": 24,
+      "sig": "(props: MeshGradientViewProps) => Element",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView@colors",
+      "kind": "prop",
+      "group": 30,
+      "sig": "ColorValue[] | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView@columns",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView@ignoresSafeArea",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView@mask",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView@points",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number[][] | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView@resolution",
+      "kind": "prop",
+      "group": 30,
+      "sig": "{ x?: number | undefined; y?: number | undefined; } | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView@rows",
+      "kind": "prop",
+      "group": 30,
+      "sig": "number | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-mesh-gradient",
+      "key": "MeshGradientView@smoothsColors",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-008"
+    }
+  ]
+}

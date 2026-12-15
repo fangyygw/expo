@@ -1,0 +1,25 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "HapticsModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.haptics.HapticsModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "HapticsModule"
+    ],
+    "permissions": [
+      "ohos.permission.VIBRATE"
+    ]
+  }
+}

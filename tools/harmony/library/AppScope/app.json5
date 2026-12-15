@@ -1,0 +1,8 @@
+{
+  "app": {
+    "bundleName": "dev.expo.modules.compile",
+    "vendor": "expo",
+    "versionCode": 1,
+    "versionName": "1.0.0"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "name": "@expo-rnoh/expo-sqlite",
+  "version": "57.0.6-oh.1",
+  "description": "HarmonyOS port of expo-sqlite",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "sideEffects": [
+    "./localStorage/install.js"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "default": "./build/index.js",
+      "types": "./build/index.d.ts"
+    },
+    "./kv-store": {
+      "default": "./kv-store.js",
+      "types": "./kv-store.d.ts"
+    },
+    "./localStorage/install": {
+      "default": "./localStorage/install.js"
+    },
+    "./app.plugin.js": "./app.plugin.js",
+    "./plugin": "./plugin/build/index.js"
+  },
+  "scripts": {
+    "build": "expo-module build",
+    "bundle:webui": "pushd dev-plugin-webui && bun run build && popd && rm -rf dev-plugin-dist && mv dev-plugin-webui/dist dev-plugin-dist",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-sqlite",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-sqlite --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-sqlite"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "sqlite",
+    "sql",
+    "storage",
+    "async-storage",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-sqlite"
+  },
+  "bugs": {
+    "url": "https://github.com/expo/expo/issues"
+  },
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/sqlite/",
+  "jest": {
+    "preset": "expo-module-scripts"
+  },
+  "dependencies": {
+    "await-lock": "^2.2.2",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^13.3.0",
+    "@types/better-sqlite3": "^7.6.6",
+    "@types/node": "^22.14.0",
+    "@types/react": "~19.2.0",
+    "better-sqlite3": "^11.6.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*",
+    "react-error-boundary": "^4.0.11"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-sqlite"
+  }
+}

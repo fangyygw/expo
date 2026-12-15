@@ -1,0 +1,57 @@
+{
+  "name": "@expo-rnoh/expo-video",
+  "title": "Expo Video",
+  "version": "57.0.5-oh.1",
+  "description": "HarmonyOS port of expo-video",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test",
+    "prepublishOnly": "expo-module prepublishOnly",
+    "expo-module": "expo-module",
+    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-video",
+    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-video --clean-only",
+    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-video"
+  },
+  "homepage": "https://docs.expo.dev/versions/latest/sdk/video/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/expo/expo.git",
+    "directory": "packages/expo-video"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "video",
+    "player",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "author": "650 Industries, Inc.",
+  "license": "MIT",
+  "dependencies": {
+    "expo-image-loader": "workspace:@expo-rnoh/expo-image-loader@*",
+    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "~19.2.0",
+    "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-module-scripts": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "harmony": {
+    "alias": "expo-video"
+  }
+}

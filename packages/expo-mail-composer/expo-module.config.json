@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "MailComposerModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.mailcomposer.MailComposerModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "MailComposerModule"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "LinearGradientModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.lineargradient.LinearGradientModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "LinearGradientModule"
+    ],
+    "sources": [
+      "LinearGradientSurface"
+    ],
+    "views": {
+      "ExpoLinearGradient": "LinearGradientSurface"
+    }
+  }
+}

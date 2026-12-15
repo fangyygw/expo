@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "entry": "expo-sms",
+      "key": "sendSMSAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(addresses: string | string[], message: string, options?: SMSOptions | undefined) => Promise<SMSResponse>",
+      "args": [
+        "addresses",
+        "message",
+        "options"
+      ],
+      "min": 2,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-sms",
+      "key": "isAvailableAsync",
+      "kind": "call",
+      "group": 21,
+      "sig": "() => Promise<boolean>",
+      "id": "F-21-001"
+    }
+  ]
+}

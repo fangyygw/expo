@@ -1,0 +1,119 @@
+{
+  "cases": [
+    {
+      "entry": "expo-navigation-bar",
+      "key": "getVisibilityAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => Promise<NavigationBarVisibility>",
+      "deprecated": true,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "setStyle",
+      "kind": "call",
+      "group": 20,
+      "sig": "(style: NavigationBarStyle) => void",
+      "args": [
+        "style"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "setVisibilityAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(visibility: NavigationBarVisibility) => Promise<void>",
+      "args": [
+        "visibility"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "addVisibilityListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: NavigationBarVisibilityEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "deprecated": true,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "useVisibility",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => NavigationBarVisibility | null",
+      "deprecated": true,
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "NavigationBar",
+      "kind": "component",
+      "group": 24,
+      "sig": "typeof NavigationBar",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "NavigationBar.setHidden",
+      "kind": "static",
+      "group": 27,
+      "sig": "(hidden: boolean) => void",
+      "args": [
+        "hidden"
+      ],
+      "min": 1,
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "NavigationBar.setStyle",
+      "kind": "static",
+      "group": 27,
+      "sig": "(style: NavigationBarStyle) => void",
+      "args": [
+        "style"
+      ],
+      "min": 1,
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "NavigationBar@hidden",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-navigation-bar",
+      "key": "NavigationBar@style",
+      "kind": "prop",
+      "group": 30,
+      "sig": "NavigationBarStyle | undefined",
+      "options": [
+        "light",
+        "dark",
+        "auto",
+        "inverted"
+      ],
+      "id": "F-30-002"
+    }
+  ]
+}

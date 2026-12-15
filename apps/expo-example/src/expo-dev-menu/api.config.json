@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "entry": "expo-dev-menu",
+      "key": "hideMenu",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-dev-menu",
+      "key": "openMenu",
+      "kind": "call",
+      "group": 20,
+      "sig": "() => void",
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-dev-menu",
+      "key": "registerDevMenuItems",
+      "kind": "call",
+      "group": 20,
+      "sig": "(items: ExpoDevMenuItem[]) => Promise<void>",
+      "args": [
+        "items"
+      ],
+      "min": 1,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-dev-menu",
+      "key": "closeMenu",
+      "kind": "call",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-001"
+    }
+  ]
+}

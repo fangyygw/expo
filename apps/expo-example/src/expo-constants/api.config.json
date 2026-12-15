@@ -1,0 +1,214 @@
+{
+  "cases": [
+    {
+      "entry": "expo-constants",
+      "key": "AppOwnership",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof AppOwnership",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "ExecutionEnvironment",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof ExecutionEnvironment",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "UserInterfaceIdiom",
+      "kind": "enum",
+      "group": 25,
+      "sig": "typeof UserInterfaceIdiom",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default",
+      "kind": "value",
+      "group": 25,
+      "sig": "Constants",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.getWebViewUserAgentAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<string | null>",
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.appOwnership",
+      "kind": "field",
+      "group": 29,
+      "sig": "AppOwnership | null",
+      "deprecated": true,
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.debugMode",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.deviceName",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.deviceYearClass",
+      "kind": "field",
+      "group": 29,
+      "sig": "number | null",
+      "deprecated": true,
+      "id": "F-29-004"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.easConfig",
+      "kind": "field",
+      "group": 29,
+      "sig": "EASConfig | null",
+      "id": "F-29-005"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.executionEnvironment",
+      "kind": "field",
+      "group": 29,
+      "sig": "ExecutionEnvironment",
+      "id": "F-29-006"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.experienceUrl",
+      "kind": "field",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-007"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.expoConfig",
+      "kind": "field",
+      "group": 29,
+      "sig": "(ExpoConfig & { hostUri?: string | undefined; }) | null",
+      "id": "F-29-008"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.expoGoConfig",
+      "kind": "field",
+      "group": 29,
+      "sig": "ExpoGoConfig | null",
+      "id": "F-29-009"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.expoRuntimeVersion",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-010"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.expoVersion",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | null",
+      "id": "F-29-011"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.intentUri",
+      "kind": "field",
+      "group": 29,
+      "sig": "string | undefined",
+      "id": "F-29-012"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.isDetached",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean | undefined",
+      "id": "F-29-013"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.isHeadless",
+      "kind": "field",
+      "group": 29,
+      "sig": "boolean",
+      "id": "F-29-014"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.linkingUri",
+      "kind": "field",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-015"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.manifest2",
+      "kind": "field",
+      "group": 29,
+      "sig": "ExpoUpdatesManifest | null",
+      "id": "F-29-016"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.platform",
+      "kind": "field",
+      "group": 29,
+      "sig": "PlatformManifest | undefined",
+      "id": "F-29-017"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.sessionId",
+      "kind": "field",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-018"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.statusBarHeight",
+      "kind": "field",
+      "group": 29,
+      "sig": "number",
+      "id": "F-29-019"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.systemFonts",
+      "kind": "field",
+      "group": 29,
+      "sig": "string[]",
+      "id": "F-29-020"
+    },
+    {
+      "entry": "expo-constants",
+      "key": "default.systemVersion",
+      "kind": "field",
+      "group": 29,
+      "sig": "number | undefined",
+      "id": "F-29-021"
+    }
+  ]
+}

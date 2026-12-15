@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "ImageManipulatorModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.imagemanipulator.ImageManipulatorModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "ImageManipulatorModule"
+    ]
+  }
+}

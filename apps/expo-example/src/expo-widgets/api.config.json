@@ -1,0 +1,202 @@
+{
+  "cases": [
+    {
+      "entry": "expo-widgets",
+      "key": "createLiveActivity",
+      "kind": "call",
+      "group": 20,
+      "sig": "<T extends object = object>(name: string, liveActivity: LiveActivityComponent<T>) => LiveActivityFactory<T>",
+      "args": [
+        "name",
+        "liveActivity"
+      ],
+      "min": 2,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "createWidget",
+      "kind": "call",
+      "group": 20,
+      "sig": "<PropsType extends object = object, ConfigurationType extends object | undefined = undefined>(name: string, widget: (props: PropsType, context: WidgetEnvironment<ConfigurationType>) => Element) =",
+      "args": [
+        "name",
+        "widget"
+      ],
+      "min": 2,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivity#addPushTokenListener",
+      "kind": "method",
+      "group": 22,
+      "sig": "(listener: (event: PushTokenEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "addPushToStartTokenListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: PushToStartTokenEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-002"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "addUserInteractionListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: UserInteractionEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-003"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "widgetsDirectory",
+      "kind": "value",
+      "group": 25,
+      "sig": "string",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivity",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof LiveActivity",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivityFactory",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof LiveActivityFactory",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "Widget",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof Widget",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivity#end",
+      "kind": "method",
+      "group": 28,
+      "sig": "(dismissalPolicy?: LiveActivityDismissalPolicy | undefined, props?: T | undefined, contentDate?: Date | undefined) => Promise<void>",
+      "args": [
+        "dismissalPolicy",
+        "props",
+        "contentDate"
+      ],
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivity#getId",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => string",
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivity#getPushToken",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string | null>",
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivity#update",
+      "kind": "method",
+      "group": 28,
+      "sig": "(props: T, staleDate?: Date | undefined) => Promise<void>",
+      "args": [
+        "props",
+        "staleDate"
+      ],
+      "min": 1,
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivityFactory#getInstances",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => LiveActivity<T>[]",
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "LiveActivityFactory#start",
+      "kind": "method",
+      "group": 28,
+      "sig": "(props: T, url?: string | undefined, staleDate?: Date | undefined) => LiveActivity<T>",
+      "args": [
+        "props",
+        "url",
+        "staleDate"
+      ],
+      "min": 1,
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "Widget#getTimeline",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<WidgetTimelineEntry<PropsType>[]>",
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "Widget#reload",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => void",
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "Widget#updateSnapshot",
+      "kind": "method",
+      "group": 28,
+      "sig": "(props: PropsType) => void",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-widgets",
+      "key": "Widget#updateTimeline",
+      "kind": "method",
+      "group": 28,
+      "sig": "(entries: WidgetTimelineEntry<PropsType>[]) => void",
+      "args": [
+        "entries"
+      ],
+      "min": 1,
+      "id": "F-28-010"
+    }
+  ]
+}

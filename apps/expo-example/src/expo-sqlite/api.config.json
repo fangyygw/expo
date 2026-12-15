@@ -1,0 +1,2028 @@
+{
+  "cases": [
+    {
+      "entry": "expo-sqlite",
+      "key": "backupDatabaseAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "({ sourceDatabase, sourceDatabaseName, destDatabase, destDatabaseName, }: { sourceDatabase: SQLiteDatabase; sourceDatabaseName?: string | undefined; destDatabase: SQLiteDatabase; destDatabaseName",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-20-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "backupDatabaseSync",
+      "kind": "call",
+      "group": 20,
+      "sig": "({ sourceDatabase, sourceDatabaseName, destDatabase, destDatabaseName, }: { sourceDatabase: SQLiteDatabase; sourceDatabaseName?: string | undefined; destDatabase: SQLiteDatabase; destDatabaseName",
+      "args": [
+        "__0"
+      ],
+      "min": 1,
+      "id": "F-20-002"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "deepEqual",
+      "kind": "call",
+      "group": 20,
+      "sig": "(a: { [key: string]: any; } | undefined, b: { [key: string]: any; } | undefined) => boolean",
+      "args": [
+        "a",
+        "b"
+      ],
+      "min": 2,
+      "id": "F-20-003"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "deleteDatabaseAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(databaseName: string, directory?: string | undefined) => Promise<void>",
+      "args": [
+        "databaseName",
+        "directory"
+      ],
+      "min": 1,
+      "id": "F-20-004"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "deleteDatabaseSync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(databaseName: string, directory?: string | undefined) => void",
+      "args": [
+        "databaseName",
+        "directory"
+      ],
+      "min": 1,
+      "id": "F-20-005"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "deserializeDatabaseAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(serializedData: Uint8Array<ArrayBufferLike>, options?: SQLiteOpenOptions | undefined) => Promise<SQLiteDatabase>",
+      "args": [
+        "serializedData",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-006"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "deserializeDatabaseSync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(serializedData: Uint8Array<ArrayBufferLike>, options?: SQLiteOpenOptions | undefined) => SQLiteDatabase",
+      "args": [
+        "serializedData",
+        "options"
+      ],
+      "min": 1,
+      "id": "F-20-007"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "openDatabaseAsync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(databaseName: string, options?: SQLiteOpenOptions | undefined, directory?: string | undefined) => Promise<SQLiteDatabase>",
+      "args": [
+        "databaseName",
+        "options",
+        "directory"
+      ],
+      "min": 1,
+      "id": "F-20-008"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "openDatabaseSync",
+      "kind": "call",
+      "group": 20,
+      "sig": "(databaseName: string, options?: SQLiteOpenOptions | undefined, directory?: string | undefined) => SQLiteDatabase",
+      "args": [
+        "databaseName",
+        "options",
+        "directory"
+      ],
+      "min": 1,
+      "id": "F-20-009"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "addDatabaseChangeListener",
+      "kind": "call",
+      "group": 22,
+      "sig": "(listener: (event: DatabaseChangeEvent) => void) => EventSubscription",
+      "args": [
+        "listener"
+      ],
+      "min": 1,
+      "id": "F-22-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "useSQLiteContext",
+      "kind": "hook",
+      "group": 23,
+      "sig": "() => SQLiteDatabase",
+      "id": "F-23-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteProvider",
+      "kind": "component",
+      "group": 24,
+      "sig": "MemoExoticComponent<({ children, onError, useSuspense, ...props }: SQLiteProviderProps) => Element>",
+      "args": [
+        "props"
+      ],
+      "min": 1,
+      "id": "F-24-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "bundledExtensions",
+      "kind": "value",
+      "group": 25,
+      "sig": "Record<string, { libPath: string; entryPoint: string; } | undefined>",
+      "id": "F-25-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "defaultDatabaseDirectory",
+      "kind": "value",
+      "group": 25,
+      "sig": "any",
+      "id": "F-25-002"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage",
+      "kind": "value",
+      "group": 25,
+      "sig": "SQLiteStorage",
+      "id": "F-25-003"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage",
+      "kind": "value",
+      "group": 25,
+      "sig": "SQLiteStorage",
+      "id": "F-25-004"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default",
+      "kind": "value",
+      "group": 25,
+      "sig": "SQLiteStorage",
+      "id": "F-25-005"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof SQLiteDatabase",
+      "id": "F-26-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof SQLiteSession",
+      "id": "F-26-002"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteStatement",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof SQLiteStatement",
+      "id": "F-26-003"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof SQLiteTaggedQuery",
+      "id": "F-26-004"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage",
+      "kind": "class",
+      "group": 26,
+      "sig": "typeof SQLiteStorage",
+      "id": "F-26-005"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.clear",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<void>",
+      "id": "F-27-001"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.clearAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<boolean>",
+      "id": "F-27-002"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.clearSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => boolean",
+      "id": "F-27-003"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getAllKeys",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<string[]>",
+      "id": "F-27-004"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getAllKeysAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<string[]>",
+      "id": "F-27-005"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getAllKeysSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => string[]",
+      "id": "F-27-006"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<string | null>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-007"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<string | null>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-008"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => string | null",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-009"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getKeyByIndexAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(index: number) => Promise<string | null>",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-27-010"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getKeyByIndexSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(index: number) => string | null",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-27-011"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getLengthAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<number>",
+      "id": "F-27-012"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.getLengthSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => number",
+      "id": "F-27-013"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.mergeItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-014"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.multiGet",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keys: string[]) => Promise<[string, string | null][]>",
+      "args": [
+        "keys"
+      ],
+      "min": 1,
+      "id": "F-27-015"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.multiMerge",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keyValuePairs: [string, string][]) => Promise<void>",
+      "args": [
+        "keyValuePairs"
+      ],
+      "min": 1,
+      "id": "F-27-016"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.multiRemove",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keys: string[]) => Promise<void>",
+      "args": [
+        "keys"
+      ],
+      "min": 1,
+      "id": "F-27-017"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.multiSet",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keyValuePairs: [string, string][]) => Promise<void>",
+      "args": [
+        "keyValuePairs"
+      ],
+      "min": 1,
+      "id": "F-27-018"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.removeItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<void>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-019"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.removeItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<boolean>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-020"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.removeItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => boolean",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-021"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.setItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-022"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.setItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-023"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.setItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => void",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-024"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.clear",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<void>",
+      "id": "F-27-025"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.clearAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<boolean>",
+      "id": "F-27-026"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.clearSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => boolean",
+      "id": "F-27-027"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getAllKeys",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<string[]>",
+      "id": "F-27-028"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getAllKeysAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<string[]>",
+      "id": "F-27-029"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getAllKeysSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => string[]",
+      "id": "F-27-030"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<string | null>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-031"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<string | null>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-032"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => string | null",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-033"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getKeyByIndexAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(index: number) => Promise<string | null>",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-27-034"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getKeyByIndexSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(index: number) => string | null",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-27-035"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getLengthAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<number>",
+      "id": "F-27-036"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.getLengthSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => number",
+      "id": "F-27-037"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.mergeItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-038"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.multiGet",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keys: string[]) => Promise<[string, string | null][]>",
+      "args": [
+        "keys"
+      ],
+      "min": 1,
+      "id": "F-27-039"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.multiMerge",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keyValuePairs: [string, string][]) => Promise<void>",
+      "args": [
+        "keyValuePairs"
+      ],
+      "min": 1,
+      "id": "F-27-040"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.multiRemove",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keys: string[]) => Promise<void>",
+      "args": [
+        "keys"
+      ],
+      "min": 1,
+      "id": "F-27-041"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.multiSet",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keyValuePairs: [string, string][]) => Promise<void>",
+      "args": [
+        "keyValuePairs"
+      ],
+      "min": 1,
+      "id": "F-27-042"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.removeItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<void>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-043"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.removeItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<boolean>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-044"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.removeItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => boolean",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-045"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.setItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-046"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.setItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-047"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.setItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => void",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-048"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.clear",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<void>",
+      "id": "F-27-049"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.clearAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<boolean>",
+      "id": "F-27-050"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.clearSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => boolean",
+      "id": "F-27-051"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getAllKeys",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<string[]>",
+      "id": "F-27-052"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getAllKeysAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<string[]>",
+      "id": "F-27-053"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getAllKeysSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => string[]",
+      "id": "F-27-054"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<string | null>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-055"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<string | null>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-056"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => string | null",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-057"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getKeyByIndexAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(index: number) => Promise<string | null>",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-27-058"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getKeyByIndexSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(index: number) => string | null",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-27-059"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getLengthAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => Promise<number>",
+      "id": "F-27-060"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.getLengthSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "() => number",
+      "id": "F-27-061"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.mergeItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-062"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.multiGet",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keys: string[]) => Promise<[string, string | null][]>",
+      "args": [
+        "keys"
+      ],
+      "min": 1,
+      "id": "F-27-063"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.multiMerge",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keyValuePairs: [string, string][]) => Promise<void>",
+      "args": [
+        "keyValuePairs"
+      ],
+      "min": 1,
+      "id": "F-27-064"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.multiRemove",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keys: string[]) => Promise<void>",
+      "args": [
+        "keys"
+      ],
+      "min": 1,
+      "id": "F-27-065"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.multiSet",
+      "kind": "static",
+      "group": 27,
+      "sig": "(keyValuePairs: [string, string][]) => Promise<void>",
+      "args": [
+        "keyValuePairs"
+      ],
+      "min": 1,
+      "id": "F-27-066"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.removeItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<void>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-067"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.removeItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => Promise<boolean>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-068"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.removeItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string) => boolean",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-27-069"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.setItem",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-070"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.setItemAsync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-071"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.setItemSync",
+      "kind": "static",
+      "group": 27,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => void",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-27-072"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#createSessionAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(dbName?: string | undefined) => Promise<SQLiteSession>",
+      "args": [
+        "dbName"
+      ],
+      "id": "F-28-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#createSessionSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(dbName?: string | undefined) => SQLiteSession",
+      "args": [
+        "dbName"
+      ],
+      "id": "F-28-002"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#execAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: string) => Promise<void>",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-28-003"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#execSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: string) => void",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-28-004"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#getAllAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ <T>(source: string, params: SQLiteBindParams): Promise<T[]>; <T>(source: string, ...params: SQLiteVariadicBindParams): Promise<T[]>; }",
+      "args": [
+        "source",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-005"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#getAllSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ <T>(source: string, params: SQLiteBindParams): T[]; <T>(source: string, ...params: SQLiteVariadicBindParams): T[]; }",
+      "args": [
+        "source",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-006"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#getEachAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ <T>(source: string, params: SQLiteBindParams): AsyncIterableIterator<T>; <T>(source: string, ...params: SQLiteVariadicBindParams): AsyncIterableIterator<T>; }",
+      "args": [
+        "source",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-007"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#getEachSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ <T>(source: string, params: SQLiteBindParams): IterableIterator<T>; <T>(source: string, ...params: SQLiteVariadicBindParams): IterableIterator<T>; }",
+      "args": [
+        "source",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-008"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#getFirstAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ <T>(source: string, params: SQLiteBindParams): Promise<T | null>; <T>(source: string, ...params: SQLiteVariadicBindParams): Promise<T | null>; }",
+      "args": [
+        "source",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-009"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#getFirstSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ <T>(source: string, params: SQLiteBindParams): T | null; <T>(source: string, ...params: SQLiteVariadicBindParams): T | null; }",
+      "args": [
+        "source",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-010"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#isInTransactionAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<boolean>",
+      "id": "F-28-011"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#isInTransactionSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => boolean",
+      "id": "F-28-012"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#loadExtensionAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(libPath: string, entryPoint?: string | undefined) => Promise<void>",
+      "args": [
+        "libPath",
+        "entryPoint"
+      ],
+      "min": 1,
+      "id": "F-28-013"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#loadExtensionSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(libPath: string, entryPoint?: string | undefined) => void",
+      "args": [
+        "libPath",
+        "entryPoint"
+      ],
+      "min": 1,
+      "id": "F-28-014"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#prepareAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: string) => Promise<SQLiteStatement>",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-28-015"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#prepareSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(source: string) => SQLiteStatement",
+      "args": [
+        "source"
+      ],
+      "min": 1,
+      "id": "F-28-016"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#runAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ (source: string, params: SQLiteBindParams): Promise<SQLiteRunResult>; (source: string, ...params: SQLiteVariadicBindParams): Promise<SQLiteRunResult>; }",
+      "args": [
+        "source",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-017"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#runSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ (source: string, params: SQLiteBindParams): SQLiteRunResult; (source: string, ...params: SQLiteVariadicBindParams): SQLiteRunResult; }",
+      "args": [
+        "source",
+        "params"
+      ],
+      "min": 2,
+      "id": "F-28-018"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#serializeAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(databaseName?: string | undefined) => Promise<Uint8Array<ArrayBufferLike>>",
+      "args": [
+        "databaseName"
+      ],
+      "id": "F-28-019"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#serializeSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(databaseName?: string | undefined) => Uint8Array<ArrayBufferLike>",
+      "args": [
+        "databaseName"
+      ],
+      "id": "F-28-020"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#sql",
+      "kind": "method",
+      "group": 28,
+      "sig": "<T = unknown>(strings: TemplateStringsArray, ...values: unknown[]) => SQLiteTaggedQuery<T>",
+      "args": [
+        "strings",
+        "values"
+      ],
+      "min": 1,
+      "id": "F-28-021"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#syncLibSQL",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-022"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#withExclusiveTransactionAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(task: (txn: Transaction) => Promise<void>) => Promise<void>",
+      "args": [
+        "task"
+      ],
+      "min": 1,
+      "id": "F-28-023"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#withTransactionAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(task: () => Promise<void>) => Promise<void>",
+      "args": [
+        "task"
+      ],
+      "min": 1,
+      "id": "F-28-024"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#withTransactionSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(task: () => void) => void",
+      "args": [
+        "task"
+      ],
+      "min": 1,
+      "id": "F-28-025"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#applyChangesetAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(changeset: Changeset) => Promise<void>",
+      "args": [
+        "changeset"
+      ],
+      "min": 1,
+      "id": "F-28-026"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#applyChangesetSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(changeset: Changeset) => void",
+      "args": [
+        "changeset"
+      ],
+      "min": 1,
+      "id": "F-28-027"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#attachAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(table: string | null) => Promise<void>",
+      "args": [
+        "table"
+      ],
+      "min": 1,
+      "id": "F-28-028"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#attachSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(table: string | null) => void",
+      "args": [
+        "table"
+      ],
+      "min": 1,
+      "id": "F-28-029"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#createChangesetAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Changeset>",
+      "id": "F-28-030"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#createChangesetSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Changeset",
+      "id": "F-28-031"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#createInvertedChangesetAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<Changeset>",
+      "id": "F-28-032"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#createInvertedChangesetSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Changeset",
+      "id": "F-28-033"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#enableAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(enabled: boolean) => Promise<void>",
+      "args": [
+        "enabled"
+      ],
+      "min": 1,
+      "id": "F-28-034"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#enableSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(enabled: boolean) => void",
+      "args": [
+        "enabled"
+      ],
+      "min": 1,
+      "id": "F-28-035"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#invertChangesetAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(changeset: Changeset) => Promise<Changeset>",
+      "args": [
+        "changeset"
+      ],
+      "min": 1,
+      "id": "F-28-036"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#invertChangesetSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(changeset: Changeset) => Changeset",
+      "args": [
+        "changeset"
+      ],
+      "min": 1,
+      "id": "F-28-037"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteStatement#executeAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ <T>(params: SQLiteBindParams): Promise<SQLiteExecuteAsyncResult<T>>; <T>(...params: SQLiteVariadicBindParams): Promise<SQLiteExecuteAsyncResult<T>>; }",
+      "args": [
+        "params"
+      ],
+      "min": 1,
+      "id": "F-28-038"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteStatement#executeSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "{ <T>(params: SQLiteBindParams): SQLiteExecuteSyncResult<T>; <T>(...params: SQLiteVariadicBindParams): SQLiteExecuteSyncResult<T>; }",
+      "args": [
+        "params"
+      ],
+      "min": 1,
+      "id": "F-28-039"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteStatement#getColumnNamesAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string[]>",
+      "id": "F-28-040"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteStatement#getColumnNamesSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => string[]",
+      "id": "F-28-041"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery#allSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => SQLiteTaggedQueryResult<T>",
+      "id": "F-28-042"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery#each",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => AsyncIterableIterator<T>",
+      "id": "F-28-043"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery#eachSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => IterableIterator<T>",
+      "id": "F-28-044"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery#first",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<T | null>",
+      "id": "F-28-045"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery#firstSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => T | null",
+      "id": "F-28-046"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery#then",
+      "kind": "method",
+      "group": 28,
+      "sig": "<TResult1 = SQLiteTaggedQueryResult<T>, TResult2 = never>(onfulfilled?: ((value: SQLiteTaggedQueryResult<T>) => TResult1 | PromiseLike<TResult1>) | null | undefined, onrejected?: ((reason: any) =",
+      "args": [
+        "onfulfilled",
+        "onrejected"
+      ],
+      "id": "F-28-047"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery#values",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<any[][]>",
+      "id": "F-28-048"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteTaggedQuery#valuesSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => any[][]",
+      "id": "F-28-049"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#clear",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<void>",
+      "id": "F-28-050"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#clearAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<boolean>",
+      "id": "F-28-051"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#clearSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => boolean",
+      "id": "F-28-052"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getAllKeys",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string[]>",
+      "id": "F-28-053"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getAllKeysAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<string[]>",
+      "id": "F-28-054"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getAllKeysSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => string[]",
+      "id": "F-28-055"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getItem",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string) => Promise<string | null>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-28-056"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getItemAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string) => Promise<string | null>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-28-057"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getItemSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string) => string | null",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-28-058"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getKeyByIndexAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(index: number) => Promise<string | null>",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-28-059"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getKeyByIndexSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(index: number) => string | null",
+      "args": [
+        "index"
+      ],
+      "min": 1,
+      "id": "F-28-060"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getLengthAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => Promise<number>",
+      "id": "F-28-061"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#getLengthSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "() => number",
+      "id": "F-28-062"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#mergeItem",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string, value: string) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-063"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#multiGet",
+      "kind": "method",
+      "group": 28,
+      "sig": "(keys: string[]) => Promise<[string, string | null][]>",
+      "args": [
+        "keys"
+      ],
+      "min": 1,
+      "id": "F-28-064"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#multiMerge",
+      "kind": "method",
+      "group": 28,
+      "sig": "(keyValuePairs: [string, string][]) => Promise<void>",
+      "args": [
+        "keyValuePairs"
+      ],
+      "min": 1,
+      "id": "F-28-065"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#multiRemove",
+      "kind": "method",
+      "group": 28,
+      "sig": "(keys: string[]) => Promise<void>",
+      "args": [
+        "keys"
+      ],
+      "min": 1,
+      "id": "F-28-066"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#multiSet",
+      "kind": "method",
+      "group": 28,
+      "sig": "(keyValuePairs: [string, string][]) => Promise<void>",
+      "args": [
+        "keyValuePairs"
+      ],
+      "min": 1,
+      "id": "F-28-067"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#removeItem",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string) => Promise<void>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-28-068"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#removeItemAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string) => Promise<boolean>",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-28-069"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#removeItemSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string) => boolean",
+      "args": [
+        "key"
+      ],
+      "min": 1,
+      "id": "F-28-070"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#setItem",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-071"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#setItemAsync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => Promise<void>",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-072"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#setItemSync",
+      "kind": "method",
+      "group": 28,
+      "sig": "(key: string, value: string | SQLiteStorageSetItemUpdateFunction) => void",
+      "args": [
+        "key",
+        "value"
+      ],
+      "min": 2,
+      "id": "F-28-073"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#databasePath",
+      "kind": "property",
+      "group": 29,
+      "sig": "string",
+      "id": "F-29-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#nativeDatabase",
+      "kind": "property",
+      "group": 29,
+      "sig": "NativeDatabase",
+      "id": "F-29-002"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#options",
+      "kind": "property",
+      "group": 29,
+      "sig": "SQLiteOpenOptions",
+      "id": "F-29-003"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteProvider@assetSource",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SQLiteProviderAssetSource | undefined",
+      "id": "F-30-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteProvider@databaseName",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string",
+      "id": "F-30-002"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteProvider@directory",
+      "kind": "prop",
+      "group": 30,
+      "sig": "string | undefined",
+      "id": "F-30-003"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteProvider@onError",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((error: Error) => void) | undefined",
+      "id": "F-30-004"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteProvider@onInit",
+      "kind": "prop",
+      "group": 30,
+      "sig": "((db: SQLiteDatabase) => Promise<void>) | undefined",
+      "id": "F-30-005"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteProvider@options",
+      "kind": "prop",
+      "group": 30,
+      "sig": "SQLiteOpenOptions | undefined",
+      "id": "F-30-006"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteProvider@useSuspense",
+      "kind": "prop",
+      "group": 30,
+      "sig": "boolean | undefined",
+      "id": "F-30-007"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#closeAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-001"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteDatabase#closeSync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-002"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#closeAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-003"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteSession#closeSync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-004"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteStatement#finalizeAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-005"
+    },
+    {
+      "entry": "expo-sqlite",
+      "key": "SQLiteStatement#finalizeSync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-006"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.close",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-007"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.closeAsync",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-008"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "AsyncStorage.closeSync",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-009"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#close",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-010"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#closeAsync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-011"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "SQLiteStorage#closeSync",
+      "kind": "method",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-012"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.close",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-013"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.closeAsync",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-014"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "Storage.closeSync",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-015"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.close",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-016"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.closeAsync",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => Promise<void>",
+      "id": "F-31-017"
+    },
+    {
+      "entry": "expo-sqlite/kv-store",
+      "key": "default.closeSync",
+      "kind": "static",
+      "group": 31,
+      "sig": "() => void",
+      "id": "F-31-018"
+    }
+  ]
+}

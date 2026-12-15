@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android",
+    "harmony"
+  ],
+  "apple": {
+    "modules": [
+      "VideoThumbnailsModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.videothumbnails.VideoThumbnailsModule"
+    ]
+  },
+  "harmony": {
+    "modules": [
+      "VideoThumbnailsModule"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "string": [
+    {
+      "name": "expo_microphone",
+      "value": "仅在用户选择录音或录制视频时使用麦克风"
+    }
+  ]
+}
