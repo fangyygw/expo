@@ -6,6 +6,7 @@ import path from 'path';
 import { EXPO_DIR, PACKAGES_DIR } from '../Constants';
 import { runExpoCliAsync, runCreateExpoAppAsync } from '../ExpoCLI';
 import { GitDirectory } from '../Git';
+import { packToTarballAsync } from '../Npm';
 
 export type GenerateBareAppOptions = {
   name?: string;
@@ -257,19 +258,17 @@ async function runExpoPrebuild({
   console.log('Applying config plugins');
   if (useLocalTemplate) {
     const pathToBareTemplate = path.resolve(EXPO_DIR, 'templates', 'expo-template-bare-minimum');
-    const templateVersion = require(path.join(pathToBareTemplate, 'package.json')).version;
-    await spawnAsync('pnpm', ['pack', '--pack-destination', projectDir], {
-      cwd: pathToBareTemplate,
-      stdio: 'ignore',
-    });
-    const tarFilePath = path.resolve(
-      projectDir,
-      `expo-template-bare-minimum-${templateVersion}.tgz`
-    );
-    await runExpoCliAsync('prebuild', ['--no-install', '--template', tarFilePath], {
-      cwd: projectDir,
-    });
-    return await fs.rm(tarFilePath);
+    // Scoped template archives include the scope in the filename.
+    const { filePath } = await packToTarballAsync(pathToBareTemplate);
+    try {
+      await runExpoCliAsync('prebuild', ['--no-install', '--template', filePath], {
+        cwd: projectDir,
+      });
+    } finally {
+      await fs.rm(filePath);
+      await fs.rmdir(path.dirname(filePath));
+    }
+    return;
   }
   return await runExpoCliAsync('prebuild', ['--no-install'], { cwd: projectDir });
 }

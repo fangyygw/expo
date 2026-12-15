@@ -6,6 +6,7 @@ import semver from 'semver';
 
 import { checkPackageAccess } from './checkPackageAccess';
 import { selectPackagesToPublish } from './selectPackagesToPublish';
+import { EXPO_DIR } from '../../Constants';
 import Git from '../../Git';
 import logger from '../../Logger';
 import * as Npm from '../../Npm';
@@ -53,19 +54,24 @@ export const publishPackages = new Task<TaskArgs>(
         await JsonFile.setAsync(packageJsonPath, 'gitHead', gitHead);
       }
 
-      // Publish the package directly from its directory. pnpm publish handles
-      // pack-and-publish atomically and resolves `workspace:` specs at pack
-      // time. We deliberately don't pass a pre-packed tarball: when the
-      // directory contains multiple .tgz files (e.g. the embedded
-      // template.tgz inside packages/expo/), pnpm picks the wrong one
-      // (pnpm/pnpm#7950 and variants), causing publishes to be misdirected.
-      try {
-        await withOtpRetry(() =>
-          Npm.publishPackageAsync(pkg.path, {
+      // Publish a directory, not a tarball, so pnpm resolves workspace specs.
+      // A Harmony template needs its platform-specific app and dependency set.
+      const publish = (directory: string) =>
+        withOtpRetry(() =>
+          Npm.publishPackageAsync(directory, {
             tagName: options.tag,
             dryRun: options.dry,
           })
         );
+      try {
+        if (pkg.isTemplate() && pkg.packageName.startsWith('@expo-rnoh/')) {
+          const { withTemplateForPublish } = require(
+            path.join(EXPO_DIR, 'tools/harmony/templates.cjs')
+          );
+          await withTemplateForPublish(pkg.packageName, releaseVersion, publish);
+        } else {
+          await publish(pkg.path);
+        }
         // Assign SDK tag when package is a template
         if (pkg.isTemplate() && !options.canary) {
           const sdkTag = `sdk-${semver.major(releaseVersion)}`;

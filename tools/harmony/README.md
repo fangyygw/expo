@@ -8,6 +8,8 @@
 
 ## 模板维护
 
+五个模板的发布包名和版本直接取自各自的 `package.json`，例如 `@expo-rnoh/expo-template-default@57.0.36-oh.1`。`harmony.alias` 保留原模板目录名。鸿蒙发布请使用 `tools/harmony/pack.cjs` 生成的归档或仓库发布命令。直接在模板源码目录执行 `npm pack` 会打入 Android 和 iOS 兼容文件，请勿直接发布该目录。
+
 应用源码位于 `templates/expo-template-*/harmony-app/`，原生工程位于 `templates/expo-template-bare-minimum/harmony/`。共用依赖和应用文件来自 `template-files/harmony-app/`，原生配置来自 `template-files/harmony/` 与 `template-files/harmony-paths.json`。请勿编辑 `packages/create-expo/build/` 下的构建产物。
 
 在应用目录运行 `pnpm exec expo prebuild -p harmony` 生成 `harmony/`。已有 JS 依赖时，`--no-install` 可以只生成原生文件。只声明鸿蒙平台时可省略 `-p harmony`。混合项目默认继续生成原来的 iOS 和 Android 工程。新模板的仓库外验收见 [create-expo](CREATE_EXPO.md)。

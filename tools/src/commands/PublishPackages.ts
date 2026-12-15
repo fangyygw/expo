@@ -9,7 +9,7 @@ import logger from '../Logger';
 import { getListOfPackagesAsync } from '../Packages';
 import { TaskRunner, Task, TasksRunnerBackup } from '../TasksRunner';
 import { PackagesGraph } from '../packages-graph';
-import { BACKUP_PATH, BACKUP_EXPIRATION_TIME } from '../publish-packages/constants';
+import { BACKUP_PATH, BACKUP_EXPIRATION_TIME, isBareTemplate } from '../publish-packages/constants';
 import { pickBackupableOptions, shouldUseBackupAsync } from '../publish-packages/helpers';
 import { assignTagForSdkRelease } from '../publish-packages/tasks/assignTagForSdkRelease';
 import { checkPackagesIntegrity } from '../publish-packages/tasks/checkPackagesIntegrity';
@@ -153,7 +153,7 @@ async function main(packageNames: string[], options: CommandOptions): Promise<vo
   if (options.templatesOnly) {
     options.deps = false;
     // Bare-minimum requires publishing the expo package as well, which is incompatible with templates-only
-    if (options.packageNames.includes('expo-template-bare-minimum')) {
+    if (options.packageNames.some(isBareTemplate)) {
       throw new Error(
         'The expo-template-bare-minimum cannot be published with --templates-only. Publish it together with the expo package (omit --templates-only), or remove it from the selection.'
       );

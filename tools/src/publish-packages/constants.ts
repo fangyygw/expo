@@ -3,6 +3,11 @@ import path from 'path';
 import { ReleaseType } from './types';
 import { EXPOTOOLS_DIR } from '../Constants';
 
+// Both the upstream alias and the Harmony package refer to the bare template.
+export function isBareTemplate(name: string): boolean {
+  return name === 'expo-template-bare-minimum' || name === '@expo-rnoh/expo-template-bare-minimum';
+}
+
 /**
  * File name of the backup file.
  */

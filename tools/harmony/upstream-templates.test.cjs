@@ -51,7 +51,7 @@ for (const [variant, required] of Object.entries(templates)) {
     // npm 11 uses an array. npm 12 keys its JSON result by package name.
     const packed = Object.values(JSON.parse(stdout));
     assert.equal(packed.length, 1);
-    assert.equal(packed[0].name, name);
+    assert.equal(packed[0].name, pkg.name);
     assert.equal(packed[0].version, pkg.version);
     const files = new Set(packed[0].files.map((file) => file.path.replaceAll('\\', '/')));
     for (const file of files) {
@@ -106,8 +106,11 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
       const snapshot = path.join(output, 'apps', id);
       const stage = path.join(temp, 'packages', id);
       const manifest = prepareTemplatePackage(stage, id, '@expo-rnoh');
-      assert.equal(manifest.name, '@expo-rnoh/' + upstream.name);
-      assert.equal(manifest.version, upstream.version + '-oh.1');
+      assert.equal(upstream.name, '@expo-rnoh/expo-template-' + id);
+      assert.equal(manifest.name, upstream.name);
+      assert.equal(manifest.harmony.alias, upstream.harmony.alias);
+      assert.match(upstream.version, /^57\.\d+\.\d+-oh\.[1-9]\d*$/);
+      assert.equal(manifest.version, upstream.version);
       assert.equal(manifest.main, upstream.main);
       assert.equal(manifest.scripts['prebuild:harmony'], 'expo prebuild --platform harmony');
       assert.deepEqual(readJson(path.join(snapshot, 'template.json')), manifest);
@@ -124,4 +127,26 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test('the publication task stages only the requested Harmony app and checks its release version', async () => {
+  const { withTemplateForPublish } = require('./templates.cjs');
+  const pkg = readJson(path.join(root, 'templates/expo-template-bare-minimum/package.json'));
+  let staged;
+  await withTemplateForPublish(pkg.name, pkg.version, async (dir) => {
+    staged = dir;
+    const metadata = readJson(path.join(dir, 'package.json'));
+    assert.equal(metadata.name, pkg.name);
+    assert.equal(metadata.version, pkg.version);
+    assert.ok(metadata.dependencies.expo.startsWith('npm:@expo-rnoh/expo@'));
+    assert.ok(fs.existsSync(path.join(dir, 'harmony/entry/src/main/module.json5')));
+    for (const name of ['ios', 'android', 'harmony-app']) {
+      assert.ok(!fs.existsSync(path.join(dir, name)));
+    }
+  });
+  assert.ok(!fs.existsSync(staged));
+  await assert.rejects(
+    withTemplateForPublish(pkg.name, '57.0.36-oh.99', assert.fail),
+    /identity differs/
+  );
 });

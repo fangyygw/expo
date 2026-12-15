@@ -12,7 +12,7 @@ import logger from '../../Logger';
 import { Task } from '../../TasksRunner';
 import { runWithSpinner } from '../../Utils';
 import { PackagesGraphNode } from '../../packages-graph';
-import { NON_CASCADING_PACKAGES } from '../constants';
+import { NON_CASCADING_PACKAGES, isBareTemplate } from '../constants';
 import {
   getSuggestedVersions,
   isParcelUnpublished,
@@ -43,9 +43,7 @@ export const selectPackagesToPublish = new Task<TaskArgs>(
 
     // A set of parcels to prompt for.
     const parcelsToSelect = new Set<Parcel>(
-      options.templatesOnly
-        ? parcels.filter((p) => p.pkg.packageName !== 'expo-template-bare-minimum')
-        : parcels
+      options.templatesOnly ? parcels.filter((p) => !isBareTemplate(p.pkg.packageName)) : parcels
     );
 
     // A set of parcels selected to publish which will be passed to the next task.
@@ -174,12 +172,10 @@ export const selectPackagesToPublish = new Task<TaskArgs>(
     // Enforce publishing expo-template-bare-minimum if expo is selected.
     const expoParcel = [...parcelsToPublish].find((parcel) => parcel.pkg.packageName === 'expo');
     const isBareTemplateSelected =
-      [...parcelsToPublish].find(
-        (node) => node.pkg.packageName === 'expo-template-bare-minimum'
-      ) !== undefined;
+      [...parcelsToPublish].find((node) => isBareTemplate(node.pkg.packageName)) !== undefined;
     if (!options.templatesOnly && expoParcel && !isBareTemplateSelected) {
-      const bareTemplateNode = [...dependentNodes].find(
-        (node) => node.pkg.packageName === 'expo-template-bare-minimum'
+      const bareTemplateNode = [...dependentNodes].find((node) =>
+        isBareTemplate(node.pkg.packageName)
       )!;
       const templateParcel = await createParcelAsync(bareTemplateNode);
 
@@ -195,7 +191,7 @@ export const selectPackagesToPublish = new Task<TaskArgs>(
 
       parcelsToPublish.add(templateParcel);
       logger.log(
-        `📦 ${green('expo-template-bare-minimum')} is required to be published with ${green(
+        `📦 ${green(templateParcel.pkg.packageName)} is required to be published with ${green(
           'expo'
         )} package, will be published as ${cyan.bold(releaseVersion)}.`
       );
