@@ -2,7 +2,7 @@
 
 创建支持 Android、iOS、HarmonyOS 的 Expo SDK 57 应用。默认使用 TypeScript 和 Expo Router。应用沿用 `expo`、`expo-router` 等导入名，依赖指向鸿蒙发行包。
 
-发布后直接用 `create-expo-oh` 创建工程。默认读取内置的 `@expo-rnoh/expo-template-default`，使用 `-t tabs` 可切换到 `@expo-rnoh/expo-template-tabs`。鸿蒙真机运行需要配置签名并连接设备。
+发布后直接用 `create-expo-oh` 创建工程。默认读取内置的 `@expo-rnoh/expo-template-default`，使用 `-t tabs` 可切换到 `@expo-rnoh/expo-template-tabs`。鸿蒙运行优先使用真机，未连接时自动启动已配置的 DevEco 模拟器。
 
 ```sh
 npx create-expo-oh my-app
@@ -10,9 +10,7 @@ cd my-app
 npx expo install expo-video @expo/ui
 npx expo install --check
 npx expo-doctor
-npx expo start
-# 开另一个终端，在项目目录运行
-npx expo run:harmony
+pnpm run harmony
 ```
 
 在已安装依赖的应用中，执行 `npx create-expo-module-oh --local my-sensor` 会生成 `modules/my-sensor`。项目代码使用 `import { VideoView } from 'expo-video'`。注册表模式将依赖保存为 npm 别名，例如 `"expo-video": "npm:@expo-rnoh/expo-video@57.0.5-oh.1"`。本地 SDK 模式使用对应归档的相对路径。
@@ -74,8 +72,10 @@ node packages/create-expo/bin/create-expo.js ../my-app --sdk-dir .expo/harmony-r
 - `pnpm exec expo prebuild -p harmony` 生成模块注册、JS 资源和 OHPM 依赖。可在 DevEco Studio 打开应用的 `harmony/`。三端应用执行 `pnpm exec expo prebuild` 会依次准备 Android、iOS 和鸿蒙工程。
 - `--no-install` 复用已安装的 JS 依赖，跳过 JS 打包与 OHPM 安装。`--clean` 将已托管的旧工程备份到 `.expo/harmony-backup-*/harmony/`，生成失败时恢复。未托管的现有工程不会被接管。
 - `pnpm run build:harmony` 构建未签名调试包，输出在 `harmony/entry/build/default/outputs/default/`。
-- `pnpm run harmony` 使用项目签名构建，在单台已连接的设备上原位安装并启动。使用 `signing/signing-config.json5` 或设置 `EXPO_HARMONY_SIGNING_CONFIG_FILE`。签名文件由应用自行提供，不包含在模板里。
-- `pnpm start` 启动 Metro。需要开发服务器连接时，创建项目时加上 `--dev-client`。
+- `pnpm run harmony` 优先使用真机。没有连接真机时复用或启动 DevEco 中的 ARM64 模拟器，免签安装。通过 `pnpm run harmony --device` 手动选择设备或模拟器。
+- `pnpm start` 启动 Metro。运行命令默认已启动 Metro。
+
+首次真机调试可以在提示中选择华为自动签名并登录开发者账号，调试配置保存在 `.expo/harmony-signing/<bundleName>/` 下。已使用 DevEco Studio 的项目会自动读取 `harmony/build-profile.json5` 中的签名。手动配置可用项目的 `signing/signing-config.json5`，CI 可设置 `EXPO_HARMONY_SIGNING_CONFIG_FILE`。请勿将签名材料或含密钥的工程配置提交到版本库。
 
 `harmony/.expo-rnoh-generated` 表示该目录由工具管理。重新准备或构建会更新自动生成的文件。把业务逻辑、配置和自定义模块保留在托管工程之外。没有标识文件的现有项目仍使用 `.expo/harmony-host`。
 

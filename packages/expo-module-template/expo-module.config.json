@@ -6,5 +6,11 @@
 <% if (project.platforms.includes('android')) { %>,
   "android": {
     "modules": ["<%- project.package %>.<%- project.moduleName %>"]
+  }<% } -%>
+<% if (project.platforms.includes('harmony')) { %>,
+  "harmony": {
+    "modules": ["<%- project.moduleName %>"]<% if (project.features.includes('View')) { %>,
+    "sources": ["<%- project.viewName %>"],
+    "views": { "<%- project.name %>": "<%- project.viewName %>" }<% } %>
   }<% } %>
 }

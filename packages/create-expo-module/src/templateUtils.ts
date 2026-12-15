@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { usesCompose, usesExpoUI, usesSwiftUI } from './features';
+import { configureHarmony } from './harmony';
 import type { Platform } from './prompts';
 import {
   buildAppSnippets,
@@ -30,6 +31,15 @@ export const IGNORES_PATHS = [
   '.npmignore',
   '.gitignore',
   'snippets',
+  'starter',
+  'template.json',
+  'oh_modules',
+  '.hvigor',
+  '.deps',
+  '.cxx',
+  'library.har',
+  'oh-package-lock.json5',
+  'BuildProfile.ets',
 ];
 
 // Files and top-level directories that only belong in standalone npm modules.
@@ -44,7 +54,6 @@ export const LOCAL_EXCLUDED_FILES = new Set([
   'eslint.config.cjs',
   'tsconfig.json',
   'README.md',
-  path.join('src', 'index.ts'),
 ]);
 export const LOCAL_EXCLUDED_DIRS = new Set(['example', 'internal']);
 
@@ -55,6 +64,7 @@ export const LOCAL_EXCLUDED_DIRS = new Set(['example', 'internal']);
 export const TEMPLATE_DIR_TO_PLATFORM: Record<string, Platform> = {
   ios: 'apple',
   android: 'android',
+  harmony: 'harmony',
 };
 
 export function getGeneratedWebStubSentinel(moduleName: string): string {
@@ -99,6 +109,7 @@ export async function getFilesAsync(root: string, dir: string | null = null): Pr
 
     const fullPath = path.join(baseDir, file);
     const stat = await fs.promises.lstat(fullPath);
+    if (stat.isSymbolicLink()) continue;
     if (stat.isDirectory()) {
       files.push(...(await getFilesAsync(root, relativePath)));
     } else {
@@ -275,9 +286,7 @@ export async function buildAugmentedData(
   const webModuleSnippets = await buildWebModuleSnippets(snippetsDir, features, data);
 
   // Build combined module import line for App.tsx
-  const needsDefaultImport = features.some((f) =>
-    (['Constant', 'Function', 'AsyncFunction', 'Event'] as string[]).includes(f)
-  );
+
   const moduleNamedImports: string[] = [];
   if (features.includes('View')) moduleNamedImports.push(data.project.viewName);
   if (features.includes('SwiftUIView')) moduleNamedImports.push(data.project.swiftUIViewName);
@@ -293,13 +302,9 @@ export async function buildAugmentedData(
   if (features.includes('SharedObject'))
     moduleNamedImports.push(`use${data.project.sharedObjectName}`);
 
-  let appModuleCombinedImport = '';
-  if (needsDefaultImport || moduleNamedImports.length > 0) {
-    const parts: string[] = [];
-    if (needsDefaultImport) parts.push(data.project.name);
-    if (moduleNamedImports.length > 0) parts.push(`{ ${moduleNamedImports.join(', ')} }`);
-    appModuleCombinedImport = `import ${parts.join(', ')} from '${data.project.slug}';\n`;
-  }
+  const parts = [data.project.name];
+  if (moduleNamedImports.length > 0) parts.push(`{ ${moduleNamedImports.join(', ')} }`);
+  const appModuleCombinedImport = `import ${parts.join(', ')} from '${data.project.slug}';\n`;
 
   const [appReactImportSnippets, appExternalImportSnippets, appHookSnippets, appJSXSnippets] =
     await Promise.all([
@@ -359,13 +364,22 @@ export async function copyTemplateFiles(
       }
     }
 
-    const renderedRelativePath = ejs.render(file.replace(/^\$/, ''), augmentedData, {
+    // The host supplies the Hvigor project for a local module. Only copy the HAR target.
+    let destination = file;
+    if (moduleType === 'local' && topLevelDir === 'harmony') {
+      const [, target, ...rest] = file.split(path.sep);
+      if (target !== 'library') continue;
+      destination = path.join('harmony', ...rest);
+    }
+    const renderedRelativePath = ejs.render(destination.replace(/^\$/, ''), augmentedData, {
       openDelimiter: '{',
       closeDelimiter: '}',
       escape: (value: string) => value.replace(/\./g, path.sep),
     });
     const fromPath = path.join(templatePath, file);
-    const toPath = path.join(targetPath, renderedRelativePath);
+    const toPath = path.resolve(targetPath, renderedRelativePath);
+    if (!toPath.startsWith(path.resolve(targetPath) + path.sep))
+      throw new Error('Invalid template path ' + file);
     const template = await fs.promises.readFile(fromPath, 'utf8');
     const renderedContent = ejs.render(template, augmentedData);
 
@@ -373,6 +387,9 @@ export async function copyTemplateFiles(
       await fs.promises.mkdir(path.dirname(toPath), { recursive: true });
     }
     await fs.promises.writeFile(toPath, renderedContent, 'utf8');
+  }
+  if (platforms.includes('harmony')) {
+    configureHarmony(targetPath, augmentedData);
   }
 }
 

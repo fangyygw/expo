@@ -9,6 +9,8 @@ export const checkEnvironmentTask = new Task<TaskArgs>(
   {
     name: 'checkEnvironmentTask',
     required: true,
+    // Rechecking npm login on retry must not rewind the upload checkpoint.
+    backupable: false,
   },
   async (): Promise<void | symbol> => {
     const npmUser = await Npm.whoamiAsync();

@@ -6,5 +6,6 @@
       "<%- project.slug %>": ["../src/index"],
       "<%- project.slug %>/*": ["../src/*"]
     }
-  }
+  },
+  "exclude": ["node_modules", "android", "ios", "harmony", "modules/*/harmony", ".expo"]
 }

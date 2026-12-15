@@ -1,8 +1,34 @@
 import spawnAsync from '@expo/spawn-async';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 
 export const PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const;
 export type PackageManagerName = (typeof PACKAGE_MANAGERS)[number];
+
+// Let pnpm match its own workspace globs and exclusions. A workspace may
+// already include packages/* without including their example apps.
+export function isPnpmWorkspaceMember(dir: string) {
+  let root = path.dirname(dir);
+  while (!fs.existsSync(path.join(root, 'pnpm-workspace.yaml'))) {
+    const parent = path.dirname(root);
+    if (root === parent) return false;
+    root = parent;
+  }
+  try {
+    const result = execFileSync('pnpm', ['list', '--recursive', '--depth', '-1', '--json'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const members: { path: string }[] = JSON.parse(result.slice(result.search(/^\[\s*[{\]]/m)));
+    const target = fs.realpathSync(dir);
+    return members.some((member) => fs.realpathSync(member.path) === target);
+  } catch {
+    // Keep the workspace's own configuration if this pnpm version cannot list it.
+    return true;
+  }
+}
 
 export function isPackageManagerName(value: string | undefined): value is PackageManagerName {
   return !!value && (PACKAGE_MANAGERS as readonly string[]).includes(value);
@@ -57,6 +83,23 @@ export function formatRunCommand(manager: PackageManagerName, cmd: string) {
   }
 }
 
+export async function runPackageManager(
+  manager: PackageManagerName,
+  args: string[],
+  options: Parameters<typeof spawnAsync>[2]
+) {
+  try {
+    return await spawnAsync(manager, args, options);
+  } catch (error) {
+    if (manager !== 'pnpm' || (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return spawnAsync(
+      'npm',
+      ['exec', '--yes', '--package=pnpm@10.28.2', '--', 'pnpm', ...args],
+      options
+    );
+  }
+}
+
 /** Install dependencies with the given package manager */
 export async function installDependencies(
   packageManager: PackageManagerName,
@@ -64,7 +107,7 @@ export async function installDependencies(
   ...args: string[]
 ) {
   try {
-    return await spawnAsync(packageManager, ['install', ...args], {
+    return await runPackageManager(packageManager, ['install', ...args], {
       cwd: appPath,
     });
   } catch (error: any) {

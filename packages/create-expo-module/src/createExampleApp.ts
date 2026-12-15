@@ -1,224 +1,90 @@
 import spawnAsync from '@expo/spawn-async';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import { usesExpoUI } from './features';
+import { bundledTemplate, templateMetadata } from './harmony';
 import { installDependencies, type PackageManagerName } from './packageManager';
 import type { SubstitutionData } from './types';
 import { newStep } from './utils/ora';
 
-const debug = require('debug')('create-expo-module:createExampleApp') as typeof console.log;
-
-// These dependencies will be removed from the example app (`expo init` adds them)
-const DEPENDENCIES_TO_REMOVE = ['expo-status-bar', 'expo-splash-screen'];
-
-/**
- * Initializes a new Expo project as an example app.
- */
+// The bundled blank TypeScript app shares its dependencies with create-expo-oh.
+// Keep the EJS-rendered App.tsx and link the new module from its parent folder.
 export async function createExampleApp(
   data: SubstitutionData,
   targetDir: string,
-  packageManager: PackageManagerName
-): Promise<void> {
-  // Package name for the example app
-  const exampleProjectSlug = `${data.project.slug}-example`;
-
-  // `expo init` creates a new folder with the same name as the project slug
-  const appTmpPath = path.join(targetDir, exampleProjectSlug);
-
-  // Path to the target example dir
-  const appTargetPath = path.join(targetDir, 'example');
-
-  if (!fs.existsSync(appTargetPath)) {
-    // The template doesn't include the example app, so just skip this phase
-    return;
-  }
-
-  await newStep('Initializing the example app', async (step) => {
-    await initExampleApp(packageManager, exampleProjectSlug, targetDir);
-
-    step.succeed('Initialized the example app');
+  manager: PackageManagerName,
+  install: boolean
+) {
+  const root = path.join(targetDir, 'example');
+  const starter = path.join(bundledTemplate(), 'starter');
+  const { app, aliases } = templateMetadata();
+  const slug = data.project.slug.replace(/^@/, '').replaceAll('/', '-') + '-example';
+  const id = 'com.example.' + slug.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const expo = {
+    name: data.project.name + ' Example',
+    slug,
+    version: '1.0.0',
+    scheme: slug,
+    experiments: { outOfTreePlatforms: true },
+    platforms: data.project.platforms.map((p) => (p === 'apple' ? 'ios' : p)),
+    android: { package: id },
+    ios: { bundleIdentifier: id },
+    harmony: { bundleName: id, versionCode: 1 },
+  };
+  const dependencies = {
+    ...app.dependencies,
+    ...(usesExpoUI(data.project.features) ? { '@expo/ui': aliases['@expo/ui'] } : {}),
+  };
+  fs.mkdirSync(root, { recursive: true });
+  const write = (name: string, value: object) =>
+    fs.writeFileSync(path.join(root, name), JSON.stringify(value, null, 2) + '\n');
+  write('package.json', {
+    name: slug,
+    private: true,
+    version: '1.0.0',
+    main: app.main,
+    scripts: app.scripts,
+    // Expo autolinking treats a directory with package.json as the module itself.
+    // Also allow new local modules in the example's own modules directory.
+    expo: { autolinking: { nativeModulesDir: '..', searchPaths: ['./modules'] } },
+    packageManager: manager === 'pnpm' ? app.packageManager : undefined,
+    dependencies,
+    devDependencies: app.devDependencies,
+    pnpm: app.pnpm,
   });
-
-  await newStep('Configuring the example app', async (step) => {
-    // "example" folder already exists and contains template files,
-    // that should replace these created by `expo init`.
-    await moveFiles(appTargetPath, appTmpPath);
-
-    // Cleanup the "example" dir
-    await fs.promises.rm(appTargetPath, { recursive: true, force: true });
-
-    // Clean up the ".git" from example app
-    // note, this directory has contents, rmdir will throw
-    await fs.promises.rm(path.join(appTmpPath, '.git'), { recursive: true, force: true });
-
-    // Move the temporary example app to "example" dir
-    await fs.promises.rename(appTmpPath, appTargetPath);
-
-    await addMissingAppConfigFields(appTargetPath, data);
-
-    step.succeed('Configured the example app');
-  });
-
-  await prebuildExampleApp(appTargetPath);
-
-  await modifyPackageJson(appTargetPath);
-
-  await newStep('Installing dependencies in the example app', async (step) => {
-    await installDependencies(packageManager, appTargetPath);
-    if (usesExpoUI(data.project.features)) {
-      await installExpoUI(appTargetPath);
-    }
-    if (os.platform() === 'darwin') {
-      await podInstall(appTargetPath);
-      step.succeed('Installed dependencies in the example app');
-    } else {
-      step.succeed('Installed dependencies in the example app (skipped installing CocoaPods)');
-    }
-  });
-}
-
-/**
- * Installs `@expo/ui` in the example app using `expo install` so the version is
- * resolved against the example app's bundled native module versions.
- */
-async function installExpoUI(exampleAppPath: string): Promise<void> {
-  await spawnAsync('npx', ['expo', 'install', '@expo/ui'], {
-    cwd: exampleAppPath,
-    stdio: ['ignore', 'ignore', 'pipe'],
-  });
-}
-
-/**
- * Use the Harmony app initializer's own TypeScript template.
- */
-async function initExampleApp(
-  packageManager: PackageManagerName,
-  exampleProjectSlug: string,
-  targetDir: string
-): Promise<void> {
-  const template = '@expo-rnoh/expo-template-blank-typescript';
-  debug(`Using example template: ${template}`);
-  const command = createCommand(packageManager, exampleProjectSlug, template);
-
-  try {
-    await spawnAsync(packageManager, command, {
-      cwd: targetDir,
-    });
-  } catch (error: any) {
-    throw new Error(
-      `${command.join(' ')} failed with exit code: ${error?.status}.\n\nError stack:\n${error?.stderr}`
+  write('app.json', { expo });
+  for (const file of [app.main, '.pnpmfile.cjs', 'gitignore']) {
+    fs.copyFileSync(
+      path.join(starter, file),
+      path.join(root, file === 'gitignore' ? '.gitignore' : file)
     );
   }
-}
-
-function createCommand(
-  packageManager: PackageManagerName,
-  exampleProjectSlug: string,
-  template: string
-): string[] {
-  const command = ['create', 'expo-oh'];
-  if (packageManager === 'npm') {
-    command.push('--');
-  }
-  return command.concat([exampleProjectSlug, '--template', template, '--yes']);
-}
-
-/**
- * Moves files from one directory to another.
- */
-async function moveFiles(fromPath: string, toPath: string): Promise<void> {
-  // Make sure that the target directory exists
-  await fs.promises.mkdir(toPath, { recursive: true });
-  for (const file of await fs.promises.readdir(fromPath)) {
-    // First, remove target, so there are no conflicts (explicit overwrite)
-    await fs.promises.rm(path.join(toPath, file), { force: true, recursive: true });
-    try {
-      // Then, rename the file to move it to the destination
-      await fs.promises.rename(path.join(fromPath, file), path.join(toPath, file));
-    } catch (error: any) {
-      if (error.code === 'EXDEV') {
-        // If the file is on a different device/disk, copy it instead and delete the original
-        await fs.promises.cp(fromPath, toPath, { errorOnExist: true, recursive: true });
-        await fs.promises.rm(fromPath, { recursive: true, force: true });
-      } else {
-        throw error;
-      }
-    }
-  }
-}
-
-/**
- * Adds missing configuration that are required to run `npx expo prebuild`.
- */
-async function addMissingAppConfigFields(appPath: string, data: SubstitutionData): Promise<void> {
-  const appConfigPath = path.join(appPath, 'app.json');
-  const appConfigContent = await fs.promises.readFile(appConfigPath, 'utf8');
-  const appConfig = JSON.parse(appConfigContent);
-  const appId = `${data.project.package}.example`;
-
-  // Android package name needs to be added to app.json
-  if (!appConfig.expo.android) {
-    appConfig.expo.android = {};
-  }
-  appConfig.expo.android.package = appId;
-
-  // Specify iOS bundle identifier
-  if (!appConfig.expo.ios) {
-    appConfig.expo.ios = {};
-  }
-  appConfig.expo.ios.bundleIdentifier = appId;
-
-  await fs.promises.writeFile(appConfigPath, JSON.stringify(appConfig, null, 2), 'utf8');
-}
-
-/**
- * Applies necessary changes to **package.json** of the example app.
- * It means setting the autolinking config and removing unnecessary dependencies.
- */
-async function modifyPackageJson(appPath: string): Promise<void> {
-  const packageJsonPath = path.join(appPath, 'package.json');
-  const packageJsonContent = await fs.promises.readFile(packageJsonPath, 'utf8');
-  const packageJson = JSON.parse(packageJsonContent);
-
-  if (!packageJson.expo) {
-    packageJson.expo = {};
-  }
-
-  // Set the native modules dir to the root folder,
-  // so that the autolinking can detect and link the module.
-  packageJson.expo.autolinking = {
-    nativeModulesDir: '..',
-  };
-
-  // Remove unnecessary dependencies
-  for (const dependencyToRemove of DEPENDENCIES_TO_REMOVE) {
-    delete packageJson.dependencies[dependencyToRemove];
-  }
-
-  await fs.promises.writeFile(packageJsonPath, JSON.stringify(packageJson, null, 2), 'utf8');
-}
-
-/**
- * Runs `npx expo prebuild` in the example app.
- */
-async function prebuildExampleApp(exampleAppPath: string): Promise<void> {
+  fs.writeFileSync(path.join(root, '.npmrc'), 'auto-install-peers=false\nignore-workspace=true\n');
+  if (!install) return;
+  await newStep('Installing the example app', async (step) => {
+    await installDependencies(manager, root, '--ignore-scripts');
+    step.succeed('Installed the example app');
+  });
+  const platforms = expo.platforms.filter((platform) => platform !== 'web');
+  if (platforms.length === 0) return;
   await newStep('Prebuilding the example app', async (step) => {
-    await spawnAsync('npx', ['expo', 'prebuild', '--no-install'], {
-      cwd: exampleAppPath,
-      stdio: ['ignore', 'ignore', 'pipe'],
-    });
+    for (const platform of platforms) {
+      await spawnAsync(
+        process.execPath,
+        ['node_modules/expo/bin/cli', 'prebuild', '--platform', platform, '--no-install'],
+        {
+          cwd: root,
+          stdio: 'inherit',
+        }
+      );
+    }
     step.succeed('Prebuilt the example app');
   });
-}
-
-/**
- * Runs `pod install` in the iOS project at the given path.
- */
-async function podInstall(appPath: string): Promise<void> {
-  await spawnAsync('pod', ['install'], {
-    cwd: path.join(appPath, 'ios'),
-    stdio: ['ignore', 'ignore', 'pipe'],
-  });
+  if (process.platform === 'darwin' && platforms.includes('ios')) {
+    await newStep('Installing CocoaPods in the example app', async (step) => {
+      await spawnAsync('pod', ['install'], { cwd: path.join(root, 'ios'), stdio: 'inherit' });
+      step.succeed('Installed CocoaPods in the example app');
+    });
+  }
 }

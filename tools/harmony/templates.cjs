@@ -131,7 +131,13 @@ function copyApp(name, dest, scope, aliases) {
       extends: 'expo/tsconfig.base',
       compilerOptions: { strict: true, resolveJsonModule: true },
       // Hvigor resolves its own TypeScript plugins inside each native project.
-      exclude: ['node_modules', 'harmony', 'modules/*/harmony', '.expo'],
+      exclude: [
+        'node_modules',
+        'harmony',
+        'modules/*/harmony',
+        '**/harmony/**/hvigorfile.ts',
+        '.expo',
+      ],
     });
   }
   if (!fs.existsSync(path.join(dest, router ? 'app/_layout.tsx' : info.main)))

@@ -80,7 +80,14 @@ for (const [variant, required] of Object.entries(templates)) {
     for (const file of ['package.json', 'app.json', 'gitignore', ...required]) {
       assert.ok(files.has(file), 'Missing upstream file ' + file);
     }
-    assert.doesNotMatch(JSON.stringify(pkg.dependencies), /@expo-rnoh\/|workspace:|file:/);
+    const versions = readJson(path.join(root, 'packages/expo/bundledNativeModules.json'));
+    assert.ok(versions.expo.startsWith('npm:@expo-rnoh/expo@'));
+    for (const [key, spec] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) {
+      assert.doesNotMatch(spec, /^(?:workspace|file|link):/);
+      if (versions[key]?.startsWith('npm:@expo-rnoh/') || spec.startsWith('npm:@expo-rnoh/')) {
+        assert.equal(spec, versions[key], 'SDK alias mismatch for ' + key);
+      }
+    }
     if (variant === 'default' || variant === 'tabs') {
       assert.equal(pkg.main, 'expo-router/entry');
       assert.ok(pkg.dependencies['expo-router']);

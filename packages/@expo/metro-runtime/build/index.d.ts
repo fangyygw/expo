@@ -5,5 +5,5 @@
  * LICENSE file in the root directory of this source tree.
  */
 import './location/install';
-import '@expo/metro-runtime/rsc/runtime';
+import '../rsc/runtime';
 //# sourceMappingURL=index.d.ts.map

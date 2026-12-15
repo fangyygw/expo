@@ -1,6 +1,24 @@
 // Checked against SDK 57 source. Keep the match narrow so a new unsupported branch does not
 // inherit another method's decision just because it happens to live in the same file.
 const decisions = [
+  [
+    'expo-ui/src/community/bottom-sheet/BottomSheet.harmony.tsx',
+    /^onStartShouldSetResponder: \(\) => true,$/,
+    '手势',
+    '启用拖动时，面板把手按下即接管手势',
+  ],
+  [
+    'expo-ui/src/community/bottom-sheet/BottomSheet.harmony.tsx',
+    /^onStartShouldSetResponder: \(\) => false,$/,
+    '手势',
+    '内容区保留子组件点击，移动超过阈值后才接管拖动',
+  ],
+  [
+    '@expo/cli/src/run/harmony/resolveDevice.ts',
+    /'NO_DEVICE', 'Device unavailable\. Use --device to select a connected device or an installed/,
+    '设备条件',
+    '指定的目标未匹配已连接设备或可启动的模拟器时报告错误',
+  ],
   ['AssetModule.ets', /ERR_ASSET_URI/, '输入限制', '下载器支持包内资源及 HTTP(S)，其他 URI 会报错'],
   [
     'AudioRecorder.ets',

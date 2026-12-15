@@ -5,6 +5,7 @@ export class ExpoUIModule extends ExpoModule {
   constructor(context: ExpoModuleContext) {
     super(context);
     this.views['Control'] = new ExpoViewConfig(
-      ['kind','value','min','max','step','label','disabled','glyph','tint','iconSize','choices'],['onValueChange','onPress']);
+      ['kind','value','min','max','step','label','disabled','glyph','tint','iconSize','choices',
+        'is24Hour','trackTint','thumbTint'],['onValueChange','onPress']);
   }
 }

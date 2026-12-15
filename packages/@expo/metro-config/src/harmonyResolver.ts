@@ -1,8 +1,40 @@
 import type { ConfigT } from '@expo/metro/metro-config';
+import fs from 'fs';
+import { createRequire } from 'module';
 import path from 'path';
 import resolveFrom from 'resolve-from';
 
 type Resolver = NonNullable<ConfigT['resolver']['resolveRequest']>;
+
+// Read the installed manifest through the import alias. Node's exports field
+// may hide both package.json and the root entry (subpath-only packages).
+export function getHarmonyAliases(projectRoot: string, names: string[]) {
+  const aliases: Record<string, string> = {};
+  const fromProject = createRequire(path.resolve(projectRoot, 'package.json'));
+  for (const name of names) {
+    if (!/^(?:@[\w.-]+\/)?[\w-][\w.-]*$/.test(name)) continue;
+    let file = resolveFrom.silent(projectRoot, name + '/package.json');
+    if (!file) {
+      for (const dir of fromProject.resolve.paths(name) ?? []) {
+        const candidate = path.join(dir, name, 'package.json');
+        if (fs.statSync(candidate, { throwIfNoEntry: false })?.isFile()) {
+          file = candidate;
+          break;
+        }
+      }
+    }
+    if (!file) continue;
+    const installed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (
+      typeof installed.name === 'string' &&
+      installed.name !== name &&
+      installed.harmony?.alias === name
+    ) {
+      aliases[installed.name] = fs.realpathSync(path.dirname(file));
+    }
+  }
+  return aliases;
+}
 
 // Keep the RNOH-specific component bindings in the SDK so apps can use
 // getDefaultConfig() unchanged, including with pnpm's separate package roots.

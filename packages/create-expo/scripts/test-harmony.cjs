@@ -133,6 +133,11 @@ function fixture(t) {
     assert.ok(dependencies.expo);
     assert.ok(!JSON.stringify(pkg).includes('harmony-tools'));
     if (!options.sdkDir && !flags.some((arg) => /^--sdk-dir(?:=|$)/.test(arg))) {
+      if (fs.existsSync(path.join(dir, 'tsconfig.json'))) {
+        assert.ok(
+          json(path.join(dir, 'tsconfig.json')).exclude.includes('**/harmony/**/hvigorfile.ts')
+        );
+      }
       assert.match(dependencies.expo, /^npm:@expo-rnoh\/expo@.+/);
       assert.doesNotMatch(JSON.stringify(dependencies), /workspace:|file:/);
     }

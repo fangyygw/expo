@@ -60,6 +60,7 @@ describe('--platform option', () => {
     await executePassing([
       projectName,
       '--no-example',
+      '--no-install',
       '--name',
       'PlatformTest',
       '--package',
@@ -93,6 +94,7 @@ describe('--platform option', () => {
     await executePassing([
       projectName,
       '--no-example',
+      '--no-install',
       '--name',
       'MultiPlatform',
       '--package',
@@ -126,6 +128,7 @@ describe('--platform option', () => {
     await executePassing([
       projectName,
       '--no-example',
+      '--no-install',
       '--name',
       'DefaultPlatform',
       '--package',
@@ -135,7 +138,7 @@ describe('--platform option', () => {
     ]);
 
     const moduleConfig = readJson(projectName, 'expo-module.config.json');
-    expect(moduleConfig.platforms).toEqual(['apple', 'android', 'web']);
+    expect(moduleConfig.platforms).toEqual(['apple', 'android', 'harmony', 'web']);
     expect(moduleConfig.apple).toBeDefined();
     expect(moduleConfig.android).toBeDefined();
 
@@ -156,6 +159,7 @@ describe('--platform option', () => {
     await executePassing([
       projectName,
       '--no-example',
+      '--no-install',
       '--name',
       'WebOnly',
       '--package',
@@ -188,6 +192,7 @@ describe('--platform option', () => {
     await executePassing([
       projectName,
       '--no-example',
+      '--no-install',
       '--name',
       'AndroidOnly',
       '--package',
@@ -217,14 +222,14 @@ describe('--platform option', () => {
   it('warns and defaults to all platforms when only invalid values are given', async () => {
     const fakeProject = createFakeProject('local-invalid-only');
 
-    // "ios" is not a valid platform value (the correct value is "apple")
+    // Use a platform with no supported alias.
     const result = await executePassing(
-      ['my-module', '--local', '--platform', 'ios', '--source', localTemplatePath],
+      ['my-module', '--local', '--platform', 'invalid-os', '--source', localTemplatePath],
       { cwd: fakeProject }
     );
 
     // Should warn about the unknown platform and the fallback
-    expect(result.stderr).toMatch(/ios/);
+    expect(result.stderr).toMatch(/invalid-os/);
     expect(result.stderr).toMatch(/Defaulting to all platforms/i);
 
     // Should have fallen back to all platforms
@@ -232,7 +237,7 @@ describe('--platform option', () => {
       'local-invalid-only/modules/my-module',
       'expo-module.config.json'
     );
-    expect(moduleConfig.platforms).toEqual(['apple', 'android', 'web']);
+    expect(moduleConfig.platforms).toEqual(['apple', 'android', 'harmony', 'web']);
     expect(moduleConfig.apple).toBeDefined();
     expect(moduleConfig.android).toBeDefined();
   });
@@ -240,14 +245,14 @@ describe('--platform option', () => {
   it('warns about and ignores invalid values when mixed with valid ones', async () => {
     const fakeProject = createFakeProject('local-mixed-invalid');
 
-    // "ios" is invalid; "apple" is the correct value — only apple should be used
+    // The invalid entry should not override apple.
     const result = await executePassing(
-      ['my-module', '--local', '--platform', 'apple', 'ios', '--source', localTemplatePath],
+      ['my-module', '--local', '--platform', 'apple', 'invalid-os', '--source', localTemplatePath],
       { cwd: fakeProject }
     );
 
-    // Should warn about the unknown platform "ios"
-    expect(result.stderr).toMatch(/ios/);
+    // Should warn about the unknown platform "invalid-os"
+    expect(result.stderr).toMatch(/invalid-os/);
 
     // Should have used only the valid platform
     const moduleConfig = readJson(
@@ -335,29 +340,16 @@ describe('non-interactive module creation', () => {
     expectFileExists(projectName, 'build');
   });
 
-  it('warns when target directory is not empty but continues', async () => {
+  it('protects an existing nonempty target', async () => {
     const projectName = 'non-empty-dir';
-
-    // Create directory with existing file
     createTestPath(projectName);
-    fs.writeFileSync(getTestPath(projectName, 'existing-file.txt'), 'existing content');
-
-    const result = await executePassing([
-      projectName,
-      '--no-example',
-      '--source',
-      localTemplatePath,
-      '--name',
-      'NonEmpty',
-      '--package',
-      'com.test.nonempty',
-    ]);
-
-    // Should warn about non-empty directory
-    expect(result.stdout).toMatch(/not empty/i);
-
-    // Should still create the module
-    expectFileExists(projectName, 'package.json');
+    const existing = getTestPath(projectName, 'existing-file.txt');
+    fs.writeFileSync(existing, 'existing content');
+    await expect(
+      execute([projectName, '--no-example', '--no-install', '--source', localTemplatePath])
+    ).rejects.toMatchObject({ stderr: expect.stringMatching(/not empty/i) });
+    expect(fs.readFileSync(existing, 'utf8')).toBe('existing content');
+    expectFileNotExists(projectName, 'package.json');
   });
 });
 
@@ -370,7 +362,7 @@ describe('--barrel option', () => {
     // Minimal package.json so the CLI can locate the project root when walking upward
     fs.writeFileSync(
       path.join(localProjectRoot, 'package.json'),
-      JSON.stringify({ name: 'test-app', version: '1.0.0' })
+      JSON.stringify({ name: 'test-app', version: '1.0.0', dependencies: { expo: '^57.0.0' } })
     );
   });
 
@@ -502,6 +494,7 @@ describe('non-interactive defaults warning', () => {
     const result = await executePassing([
       projectName,
       '--no-example',
+      '--no-install',
       '--source',
       localTemplatePath,
     ]);
@@ -526,15 +519,25 @@ describe('non-interactive defaults warning', () => {
     const result = await executePassing([
       projectName,
       '--no-example',
-      '--name', 'PartialDefaults',
-      '--description', 'Provided description',
-      '--package', 'com.test.partial',
-      '--author-name', 'Test Author',
-      '--author-email', 'test@example.com',
-      '--author-url', 'https://github.com/test',
-      '--repo', 'https://github.com/test/partial',
-      '--license', 'Apache-2.0',
-      '--module-version', '1.0.0',
+      '--no-install',
+      '--name',
+      'PartialDefaults',
+      '--description',
+      'Provided description',
+      '--package',
+      'com.test.partial',
+      '--author-name',
+      'Test Author',
+      '--author-email',
+      'test@example.com',
+      '--author-url',
+      'https://github.com/test',
+      '--repo',
+      'https://github.com/test/partial',
+      '--license',
+      'Apache-2.0',
+      '--module-version',
+      '1.0.0',
       '--source',
       localTemplatePath,
     ]);
@@ -549,10 +552,15 @@ describe('non-interactive defaults warning', () => {
     await executePassing([
       projectName,
       '--no-example',
-      '--name', 'CustomLicenseVersion',
-      '--package', 'com.test.custom',
-      '--license', 'Apache-2.0',
-      '--module-version', '2.0.0',
+      '--no-install',
+      '--name',
+      'CustomLicenseVersion',
+      '--package',
+      'com.test.custom',
+      '--license',
+      'Apache-2.0',
+      '--module-version',
+      '2.0.0',
       '--source',
       localTemplatePath,
     ]);
@@ -600,10 +608,12 @@ describe('add-platform-support', () => {
 
   it('adds android support to an apple-only module with Function and AsyncFunction', async () => {
     const project = createFakeProject('aps-fn-project');
-    const modulePath = await createLocalModule(project, 'aps-fn', ['apple'], [
-      'Function',
-      'AsyncFunction',
-    ]);
+    const modulePath = await createLocalModule(
+      project,
+      'aps-fn',
+      ['apple'],
+      ['Function', 'AsyncFunction']
+    );
 
     await executePassing([
       'add-platform-support',
@@ -642,10 +652,12 @@ describe('add-platform-support', () => {
 
   it('adds apple support to an android-only module with View and ViewEvent', async () => {
     const project = createFakeProject('aps-view-project');
-    const modulePath = await createLocalModule(project, 'aps-view', ['android'], [
-      'View',
-      'ViewEvent',
-    ]);
+    const modulePath = await createLocalModule(
+      project,
+      'aps-view',
+      ['android'],
+      ['View', 'ViewEvent']
+    );
 
     await executePassing([
       'add-platform-support',
@@ -844,12 +856,7 @@ export default requireNativeModule<NativeModuleShape>('ExpoImage');
     let thrownError: any;
     try {
       // execute() already sets CI=1, so non-interactive mode is active
-      await execute([
-        'add-platform-support',
-        modulePath,
-        '--source',
-        localTemplatePath,
-      ]);
+      await execute(['add-platform-support', modulePath, '--source', localTemplatePath]);
     } catch (e) {
       thrownError = e;
     }
@@ -859,10 +866,12 @@ export default requireNativeModule<NativeModuleShape>('ExpoImage');
   it('uses --features flag to override auto-detected features', async () => {
     const project = createFakeProject('aps-features-flag-project');
     // Module has Function + AsyncFunction in native source
-    const modulePath = await createLocalModule(project, 'aps-ff', ['apple'], [
-      'Function',
-      'AsyncFunction',
-    ]);
+    const modulePath = await createLocalModule(
+      project,
+      'aps-ff',
+      ['apple'],
+      ['Function', 'AsyncFunction']
+    );
 
     // But we override with just View when adding android
     await executePassing([
@@ -890,6 +899,8 @@ export default requireNativeModule<NativeModuleShape>('ExpoImage');
     const moduleKt = ktFiles.find((f) => f.endsWith('Module.kt'))!;
     const ktContent = fs.readFileSync(path.join(pkgDir, moduleKt), 'utf-8');
     expect(ktContent).toContain('View(');
-    expect(ktContent).not.toContain('AsyncFunction(');
+    expect(ktContent).toContain('AsyncFunction("helloAsync")');
+    expect(ktContent).not.toContain('AsyncFunction("setValueAsync")');
+    expect(ktContent).not.toContain('Function("hello")');
   });
 });

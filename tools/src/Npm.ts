@@ -138,6 +138,22 @@ type PublishOptions = {
   spawnOptions?: SpawnOptions;
 };
 
+// npm checks both stdin and stdout for a terminal before offering browser 2FA.
+// Preserve stderr for existing-version and tag errors while showing it live.
+async function runRegistryWriteAsync(
+  command: string,
+  args: string[],
+  options: SpawnOptions = {}
+): Promise<void> {
+  if (!process.stdin.isTTY || !process.stdout.isTTY || options.stdio || options.ignoreStdio) {
+    await spawnAsync(command, args, options);
+    return;
+  }
+  const run = spawnAsync(command, args, { ...options, stdio: ['inherit', 'inherit', 'pipe'] });
+  run.child.stderr?.pipe(process.stderr, { end: false });
+  await run;
+}
+
 /**
  * Publishes a package at given directory to the global npm registry.
  */
@@ -160,7 +176,7 @@ export async function publishPackageAsync(
     args.push('--dry-run');
   }
   args.push(...maybeNpmOtpFlag());
-  await spawnAsync('pnpm', args, {
+  await runRegistryWriteAsync('pnpm', args, {
     cwd: packageDir,
     // Prevent expo-module-scripts from auto-adding --watch during lifecycle scripts
     env: { ...process.env, EXPO_NONINTERACTIVE: '1' },
@@ -186,7 +202,7 @@ export async function addTagAsync(
   tagName: string,
   spawnOptions?: SpawnOptions
 ): Promise<void> {
-  await spawnAsync(
+  await runRegistryWriteAsync(
     'pnpm',
     ['dist-tag', 'add', `${packageName}@${version}`, tagName, ...maybeNpmOtpFlag()],
     spawnOptions
@@ -202,7 +218,7 @@ export async function removeTagAsync(
   spawnOptions?: SpawnOptions
 ): Promise<void> {
   try {
-    await spawnAsync(
+    await runRegistryWriteAsync(
       'pnpm',
       ['dist-tag', 'rm', packageName, tagName, ...maybeNpmOtpFlag()],
       spawnOptions

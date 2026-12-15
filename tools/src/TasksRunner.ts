@@ -255,8 +255,9 @@ export class TaskRunner<
       this.taskSucceeded?.(task);
 
       if (task.backupable) {
-        // Make a backup after each successful backupable task.
-        await this.saveBackup(task, ...args);
+        // A task can replace the arguments (e.g. the selected packages). Save
+        // exactly what the next task would receive, not the initial empty array.
+        await this.saveBackup(task, ...nextArgs);
       }
     }
 

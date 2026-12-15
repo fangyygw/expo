@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-symbols",
-  "version": "57.0.3-oh.1",
+  "version": "57.0.3-oh.2",
   "description": "HarmonyOS port of expo-symbols",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -16,6 +16,7 @@
     "prepack": "node ../../tools/harmony/build-library.cjs --module expo-symbols"
   },
   "exports": {
+    "./package.json": "./package.json",
     ".": "./build/index.js",
     "./androidWeights/*": "./build/android/weights/*/index.js"
   },

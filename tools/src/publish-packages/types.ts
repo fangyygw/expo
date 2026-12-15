@@ -40,6 +40,9 @@ export type CommandOptions = {
   checkIntegrity: boolean;
   assignSdkTag: boolean;
   promptOtp?: boolean;
+  /** Only set when resuming the npm step of an already prepared release. */
+  resumeUploadHead?: string;
+  saveUploadProgress?: (packages: Parcel[]) => Promise<void>;
 };
 
 /**
@@ -77,6 +80,8 @@ export type PublishState = {
    * Property that is set to `true` once the parcel finishes publishing to NPM registry.
    */
   published?: boolean;
+  /** The template was uploaded but its SDK tag still needs to be assigned. */
+  pendingSdkTag?: boolean;
 
   /**
    * Whether the package was requested to be published (was listed in command's arguments).

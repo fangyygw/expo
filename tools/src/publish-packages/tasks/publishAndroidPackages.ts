@@ -5,12 +5,13 @@ import { glob } from 'glob';
 import inquirer from 'inquirer';
 import path from 'path';
 
-import { ensureBareExpoDependencies } from './ensureBareExpoDependencies';
+import { withBareExpoDependenciesAsync } from './ensureBareExpoDependencies';
 import { updateAndroidProjects } from './updateAndroidProjects';
 import { EXPO_DIR } from '../../Constants';
 import logger from '../../Logger';
-import { ExpoModuleConfig, Package } from '../../Packages';
+import { Package } from '../../Packages';
 import { Task } from '../../TasksRunner';
+import { getPublicationCommands, nativeDependency } from '../androidModules';
 import type { CommandOptions, Parcel, TaskArgs } from '../types';
 
 const EXCLUDE = ['expo-module-template'];
@@ -86,7 +87,7 @@ async function cleanupStaleBuildDirectories(): Promise<void> {
 export const publishAndroidArtifacts = new Task<TaskArgs>(
   {
     name: 'publishAndroidArtifacts',
-    dependsOn: [updateAndroidProjects, ensureBareExpoDependencies],
+    dependsOn: [updateAndroidProjects],
   },
   async (parcels: Parcel[], options: CommandOptions) => {
     // If only templates are being published, skip Android artifacts step entirely
@@ -113,7 +114,7 @@ export const publishAndroidArtifacts = new Task<TaskArgs>(
       if (!moduleConfig.platforms.includes('android')) {
         return false;
       }
-      if (EXCLUDE.includes(pkg.packageName)) {
+      if (EXCLUDE.includes(nativeDependency(pkg).name)) {
         return false;
       }
       return true;
@@ -124,64 +125,69 @@ export const publishAndroidArtifacts = new Task<TaskArgs>(
       return;
     }
 
-    logger.info('\n🤖 Publishing Android artifacts...');
-
-    logger.log('  ', 'Removing existing publications...');
-    // Remove existing publications from expo-module.config.json
-    await Promise.all(androidPackages.map((pkg) => removeExistingPublications(pkg)));
-
-    const batch = logger.batch();
-    batch.log('  ', 'Collecting publication Gradle tasks...');
-    // Collect all Gradle tasks to publish Android artifacts.
-    const gradleTasks = androidPackages.flatMap((pkg) => {
-      const publicationCommands = getPublicationCommands(pkg.packageName, pkg.expoModuleConfig!);
-
-      if (publicationCommands.length === 1) {
-        const publicationCommand = publicationCommands[0];
-        batch.log('  ', '  ', `${chalk.green(pkg.packageName)}: ${publicationCommand}`);
-      } else {
-        batch.log('  ', '  ', `${chalk.green(pkg.packageName)}:`);
-        for (const command of publicationCommands) {
-          batch.log('  ', '  ', '  ', `${command}`);
-        }
+    await withBareExpoDependenciesAsync(androidPackages, async () => {
+      const originals = await Promise.all(
+        androidPackages.map((pkg) => fs.readFile(pkg.expoModulesConfigPath))
+      );
+      try {
+        await buildLocalArtifactsAsync(androidPackages);
+      } catch (error) {
+        // Gradle writes publication metadata one package at a time.
+        await Promise.all(
+          androidPackages.map((pkg, index) =>
+            fs.writeFile(pkg.expoModulesConfigPath, originals[index])
+          )
+        );
+        throw error;
       }
-
-      return publicationCommands;
     });
-    batch.flush();
-
-    logger.log('  ', 'Publishing Android artifacts...');
-    // Run Gradle tasks in one batch to speed up the process.
-    await spawnAsync(
-      './gradlew',
-      [
-        ...gradleTasks,
-        '--no-build-cache',
-        '--no-configuration-cache',
-        // Overrides a narrower `reactNativeArchitectures` in ~/.gradle/gradle.properties.
-        '-PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64',
-      ],
-      {
-        cwd: path.join(EXPO_DIR, 'apps/bare-expo/android'),
-        stdio: 'inherit',
-      }
-    );
-    logger.success('  ', 'Done!');
   }
 );
 
-function getPublicationCommands(packageName: string, moduleConfig: ExpoModuleConfig): string[] {
-  const androidProjectsName = new Set<string>();
-  androidProjectsName.add(moduleConfig.android?.name ?? convertPackageToProjectName(packageName));
+async function buildLocalArtifactsAsync(androidPackages: Package[]) {
+  logger.info('\n🤖 Publishing Android artifacts...');
 
-  for (const subproject of moduleConfig.android?.projects ?? []) {
-    const subprojectName = subproject.name;
-    if (subprojectName) {
-      androidProjectsName.add(subprojectName);
+  logger.log('  ', 'Removing existing publications...');
+  // Remove existing publications from expo-module.config.json
+  await Promise.all(androidPackages.map((pkg) => removeExistingPublications(pkg)));
+
+  const batch = logger.batch();
+  batch.log('  ', 'Collecting publication Gradle tasks...');
+  // Collect all Gradle tasks to publish Android artifacts.
+  const gradleTasks = androidPackages.flatMap((pkg) => {
+    const publicationCommands = getPublicationCommands(pkg, pkg.expoModuleConfig!);
+
+    if (publicationCommands.length === 1) {
+      const publicationCommand = publicationCommands[0];
+      batch.log('  ', '  ', `${chalk.green(pkg.packageName)}: ${publicationCommand}`);
+    } else {
+      batch.log('  ', '  ', `${chalk.green(pkg.packageName)}:`);
+      for (const command of publicationCommands) {
+        batch.log('  ', '  ', '  ', `${command}`);
+      }
     }
-  }
 
-  return [...androidProjectsName].map((projectName) => `:${projectName}:expoPublish`);
+    return publicationCommands;
+  });
+  batch.flush();
+
+  logger.log('  ', 'Publishing Android artifacts...');
+  // Run Gradle tasks in one batch to speed up the process.
+  await spawnAsync(
+    './gradlew',
+    [
+      ...gradleTasks,
+      '--no-build-cache',
+      '--no-configuration-cache',
+      // Overrides a narrower `reactNativeArchitectures` in ~/.gradle/gradle.properties.
+      '-PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64',
+    ],
+    {
+      cwd: path.join(EXPO_DIR, 'apps/bare-expo/android'),
+      stdio: 'inherit',
+    }
+  );
+  logger.success('  ', 'Done!');
 }
 
 async function removeExistingPublications(pkg: Package) {
@@ -209,14 +215,4 @@ async function removeExistingPublications(pkg: Package) {
   return spawnAsync('pnpm', ['prettier', '--write', pkg.expoModulesConfigPath], {
     cwd: pkg.path,
   });
-}
-
-/**
- * Converts the package name to Android's project name.
- *   `/` path will transform as `-`
- *
- * Example: `@expo/example` + `android/build.gradle` → `expo-example`
- */
-function convertPackageToProjectName(packageName: string): string {
-  return packageName.replace(/^@/g, '').replace(/\W+/g, '-');
 }

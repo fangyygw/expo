@@ -10,6 +10,16 @@
 
 ### 💡 Others
 
+## 57.0.32-oh.3 — 2026-12-16
+
+- Implement the SDK 57 NativeTabs view on HarmonyOS with persistent screens and tab selection events.
+
+## 57.0.32-oh.2 — 2026-12-16
+
+### 🐛 Bug fixes
+
+- Include the HarmonyOS Router module source and module manifest in the npm package so new projects can complete native autolinking.
+
 ## 57.0.32-oh.1 — 2026-12-15
 
 _This version does not introduce any user-facing changes._

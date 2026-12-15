@@ -4,7 +4,7 @@
 
 除两个脚手架以外，鸿蒙发行包统一使用 `@expo-rnoh` 作用域。上游的 `@expo/config` 对应 `@expo-rnoh/config`。鸿蒙版本保留本仓库包的基线，例如 `expo-video` 对应 `@expo-rnoh/expo-video@57.0.5-oh.1`。当前 DevEco Studio 的 Hvigor 在编译时会对这一预发布版本格式发出 SemVer 警告。本次已验证通过 npm 包内嵌本地 HAR 构建，未验证 OHPM 上架。
 
-两个脚手架分别以 `create-expo-oh` 和 `create-expo-module-oh` 发布。发行目录 `cli/` 中的副本与 `npm/` 中的对应归档字节相同，每个包只需发布一次。校验信息见 `cli/manifest.json` 和 `cli/module-manifest.json`。发布后使用 `npx create-expo-oh my-app` 创建应用，使用 `npx create-expo-module-oh my-sensor` 创建独立模块。在应用目录中加 `--local` 创建本地模块。两个脚手架内置各自的鸿蒙模板，模板名无需手写作用域。
+两个脚手架分别以 `create-expo-oh` 和 `create-expo-module-oh` 发布。发行目录 `cli/` 中的副本与 `npm/` 中的对应归档字节相同，每个包只需发布一次。校验信息见 `cli/manifest.json` 和 `cli/module-manifest.json`。发布后使用 `npx create-expo-oh my-app` 创建应用，使用 `npx create-expo-module-oh` 创建模块。应用内可选本地模块或独立库，应用外默认创建独立库。两个脚手架均内置三端模板，模板名无需手写作用域。
 
 进入项目后直接使用 `npx expo start`、`npx expo prebuild`、`npx expo run:harmony`、`npx expo install expo-video`、`npx expo install --check` 和 `npx expo install --fix`。真机运行依赖签名和已连接的设备。安装和检查从项目安装的 `expo/bundledNativeModules.json` 读取鸿蒙版本，不会从 Expo 上游接口覆盖这些版本。工作区保留 workspace 链接，本地发行包保留 file 路径，注册表模式写入 npm 别名。
 
@@ -42,7 +42,7 @@ pnpm run build:harmony
 
 ## 开发与设备运行
 
-已提供签名配置且只连接一台目标设备时，`pnpm exec expo run:harmony` 会构建、原位安装并启动该应用。使用 `--dev-client` 生成带项目选择页的开发版，需要安装 `expo-dev-client`、`expo-dev-launcher`、`expo-dev-menu-interface` 和 `@expo/log-box`。可以选择内置应用，也可以连接受信任的 Metro 主机。默认请求 Expo 虚拟入口的 Harmony bundle。开发版跳过远端更新加载。
+`pnpm run harmony` 优先在已连接的真机上运行，未连接真机时自动选择或启动兼容的 DevEco 模拟器。可加 `--device` 选择目标。模拟器免签安装，真机优先读取环境变量指定的配置、DevEco 工程签名或项目私有签名，首次调试也可在终端选择通过华为生成签名。开发模式启动 Metro，通过 hdc 反向转发连接。编译安装后保持终端运行，保存 JS 或 TS 文件即可快速刷新。默认从 8081 起寻找空闲端口，避免复用 Android 的 Metro。可用 `--port 8082` 指定端口，或用 `--no-bundler --port 8082` 连接已运行的鸿蒙 Metro。按 Ctrl+C 结束服务。需要离线运行时用 `pnpm run harmony --variant release --no-bundler`。这会将生产 JS 打进原生 Release HAP，安装启动后命令退出。使用 `--dev-client` 生成带项目选择页的开发版，需要安装 `expo-dev-client`、`expo-dev-launcher`、`expo-dev-menu-interface` 和 `@expo/log-box`。可以选择内置应用，也可以连接受信任的 Metro 主机。默认请求 Expo 虚拟入口的 Harmony bundle。开发版跳过远端更新加载。
 
 - 更新默认使用内置资源。远程部署需要 HTTPS、匹配的运行时版本和签名证书，具体条件见 [更新说明](UPDATES.md)。
 - 后台定位和 Push Kit 需要显式配置。工作调度扩展在没有 JS 运行时时持久化待处理事件，业务回调要等运行时恢复。详见[后台与通知](BACKGROUND.md)。
@@ -75,8 +75,8 @@ pnpm run build:harmony
 
 - `expo-env-info --harmony` 输出开发机、SDK 路径、Java、Hvigor、OHPM、hdc 及应用的依赖版本。`expo-doctor --harmony` 检查缺失和版本不匹配的依赖。
 - `install-expo-modules --harmony --sdk-dir /path/to/harmony-release --dry-run` 预览 RNOH 工程的依赖和脚本变更。移除 `--dry-run` 后会备份原始 package.json，写入 pnpm 配置，缺少 Metro 配置时添加示例配置。已有自定义配置需要保留 Expo 的解析器。应用需要设置 `expo.harmony.bundleName` 并注册主入口。已有手写的原生工程不会被自动重写为 Expo 工程。
-- `npx create-expo-module-oh sample-clock --local` 在 `modules/sample-clock` 创建 ArkTS 库。运行 `expo build:harmony --module sample-clock` 生成 release HAR，接着运行 `expo build:harmony`。若已安装 expo-module-scripts，也可以用 `expo-module harmony sample-clock`。
-- `expo build:harmony --build-cache` 在预构建、Metro 与 OHPM 之后缓存未签名的调试 HAP。SDK 路径、工具版本、工程文件或 HAR 变化会改变缓存键。加上 `--reset-cache` 可强制重建。签名构建不能复用该缓存。
+- `npx create-expo-module-oh sample-clock --local` 生成单层本地模块，ArkTS 位于 `modules/sample-clock/harmony/src/main/ets/`。运行 `pnpm run harmony` 时，CLI 将最新源码同步到 `.expo/harmony-local/`，使用宿主 Hvigor 工程编译。旧版嵌套目录和独立库继续使用 `harmony/library/`。单独导出 HAR 时运行 `expo build:harmony --module sample-clock`。若已安装 expo-module-scripts，也可以用 `expo-module harmony sample-clock`。
+- `expo build:harmony --build-cache` 在预构建、Metro 与 OHPM 之后缓存未签名的 HAP。构建变体、SDK 路径、工具版本、工程文件、本地库源码或 HAR 变化会改变缓存键。加上 `--reset-cache` 可强制重建。签名构建不能复用该缓存。
 - 将 `["expo-build-properties", {"harmony":{"compatibleSdkVersion":"6.0.1(21)","targetSdkVersion":"6.1.1(24)"}}]` 添加到 `expo.plugins` 可以设置构建版本。
 - 将 `patch-project` 加入配置插件后，运行 `patch-project --platform harmony` 生成 `cng-patches/harmony.patch`。比较范围为 AppScope 与 entry/src/main，排除 rawfile、签名和构建文件。重新预构建时自动应用。
 - `expo-test-runner --harmony --report results.json --expected 275` 检查当前示例的逐项报告。用 `--bundle <应用标识> --session <本次执行标识>` 可收集按示例日志格式输出的真机断言。报告校验本身不启动用例。

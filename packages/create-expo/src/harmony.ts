@@ -250,6 +250,9 @@ export async function createHarmonyAsync(argv: string[]) {
   if (args['--no-install'])
     console.log('Install with pnpm install --ignore-scripts and run pnpm run prebuild:harmony.');
   console.log(
-    'Build an unsigned HAP with pnpm run build:harmony. After configuring signing, use pnpm run harmony.'
+    'Run HarmonyOS with pnpm run harmony. A connected phone is preferred. Otherwise a DevEco emulator starts without signing.'
+  );
+  console.log(
+    'To choose a device, run pnpm run harmony --device. The first phone run guides you through Huawei debug signing.'
   );
 }

@@ -1,0 +1,31 @@
+import { RNComponentContext } from '@rnoh/react-native-openharmony';
+<% if (project.features.includes('ViewEvent')) { %>
+class TapEvent {
+  public type: string = 'onTap';
+  public data: Record<string, Object> = {};
+}
+<% } %>
+@Component
+export struct <%- project.viewName %> {
+  public ctx!: RNComponentContext;
+  @Prop viewId: string = '';
+  @Prop payload: string = '{}';
+
+  build() {
+    Column() {
+      Text('<%- project.name %> - native view')
+<% if (project.features.includes('ViewEvent')) { -%>
+      Text('Tap the view to emit a view event')
+<% } -%>
+    }
+      .width('100%')
+      .height('100%')
+      .backgroundColor('#aabbcc')
+      .justifyContent(FlexAlign.Center)
+<% if (project.features.includes('ViewEvent')) { -%>
+      .onClick(() => {
+        this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new TapEvent());
+      })
+<% } -%>
+  }
+}

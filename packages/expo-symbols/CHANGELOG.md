@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 57.0.3-oh.2 — 2026-12-16
+
+- Export the package manifest for tools resolving the HarmonyOS alias.
+
 ## 57.0.3-oh.1 — 2026-12-15
 
 _This version does not introduce any user-facing changes._

@@ -1,8 +1,8 @@
 # SDK 57 鸿蒙源码与用例核对表
 
-由 `node tools/harmony/parity.cjs` 生成。覆盖 140 个包，80 个有 Android 源文件。792 条静态线索。共匹配 400 个示例文件，其中 125 个没有应用内自动断言通过记录。
+由 `node tools/harmony/parity.cjs` 生成。覆盖 140 个包，80 个有 Android 源文件。794 条静态线索。共匹配 400 个示例文件，其中 125 个没有应用内自动断言通过记录。
 
-鸿蒙目录和鸿蒙专用文件命中的 45 条线索中，已逐项复核 45 条。各项结论附在相应代码旁。另有 747 条来自共用代码、平台分支和工具链，未全部复核。复核只说明代码的作用和限制，不代表真机已验收。
+鸿蒙目录和鸿蒙专用文件命中的 48 条线索中，已逐项复核 48 条。各项结论附在相应代码旁。另有 746 条来自共用代码、平台分支和工具链，未全部复核。复核只说明代码的作用和限制，不代表真机已验收。
 
 表中统计 android/src/main 下 Kotlin、Java 的文件数与不重复的字面量名称数。鸿蒙侧检查 ArkTS、C++、鸿蒙专用或含平台判断的 JS 文件。无原生工程时也扫描共用 JS。未命中表示在这些源文件中未找到同名标识符，匹配也不保证语义一致。动态注册、跨包实现、开发工具和第三方模块还需人工复核。
 
@@ -36,7 +36,7 @@
 | 包 | Android 文件 / 声明 | 鸿蒙原生 / JS 文件 | 名称未命中 | 静态线索 | 通过 / 文件 | API 目录 |
 |---|---:|---:|---:|---:|---:|---:|
 | [babel-preset-expo](../../packages/babel-preset-expo) | 0 / 0 | 0 / 41 | 0 | 23 | — | — |
-| [create-expo-module](../../packages/create-expo-module) | 0 / 0 | 0 / 25 | 0 | 5 | — | — |
+| [create-expo-module](../../packages/create-expo-module) | 0 / 0 | 0 / 27 | 0 | 4 | — | — |
 | [create-expo-nightly](../../packages/create-expo-nightly) | 0 / 0 | 0 / 11 | 0 | 0 | — | — |
 | [create-expo](../../packages/create-expo) | 0 / 0 | 0 / 37 | 0 | 7 | — | — |
 | [eslint-config-expo](../../packages/eslint-config-expo) | 0 / 0 | 0 / 14 | 0 | 0 | — | — |
@@ -101,7 +101,7 @@
 | [expo-media-library](../../packages/expo-media-library) | 94 / 54 | 4 / 3 | 7 | 0 | 2 / 3 | 192 |
 | [expo-mesh-gradient](../../packages/expo-mesh-gradient) | 4 / 1 | 4 / 2 | 0 | 0 | 1 / 8 | 9 |
 | [expo-module-scripts](../../packages/expo-module-scripts) | 0 / 0 | 0 / 24 | 0 | 8 | — | — |
-| [expo-module-template](../../packages/expo-module-template) | 1 / 0 | 2 / 2 | 0 | 0 | — | — |
+| [expo-module-template](../../packages/expo-module-template) | 1 / 1 | 2 / 5 | 0 | 0 | — | — |
 | [expo-modules-autolinking](../../packages/expo-modules-autolinking) | 0 / 0 | 0 / 50 | 0 | 17 | — | — |
 | [expo-modules-core](../../packages/expo-modules-core) | 280 / 10 | 9 / 9 | 2 | 6 | 4 / 4 | 86 |
 | [expo-modules-jsi](../../packages/expo-modules-jsi) | 0 / 0 | 0 / 1 | 0 | 0 | — | — |
@@ -113,7 +113,7 @@
 | [expo-observe](../../packages/expo-observe) | 12 / 5 | 3 / 2 | 0 | 0 | 2 / 2 | 53 |
 | [expo-print](../../packages/expo-print) | 9 / 4 | 4 / 2 | 0 | 1 | 1 / 1 | 6 |
 | [expo-processing](../../packages/expo-processing) | 0 / 0 | 0 / 1 | 0 | 2 | 0 / 1 | 1 |
-| [expo-router](../../packages/expo-router) | 1 / 3 | 3 / 8 | 0 | 6 | 2 / 3 | 833 |
+| [expo-router](../../packages/expo-router) | 1 / 3 | 3 / 9 | 0 | 6 | 2 / 3 | 833 |
 | [expo-screen-capture](../../packages/expo-screen-capture) | 2 / 5 | 3 / 2 | 2 | 0 | 4 / 8 | 13 |
 | [expo-screen-orientation](../../packages/expo-screen-orientation) | 5 / 8 | 3 / 3 | 0 | 7 | 4 / 5 | 15 |
 | [expo-secure-store](../../packages/expo-secure-store) | 8 / 7 | 3 / 2 | 0 | 1 | 5 / 6 | 14 |
@@ -134,7 +134,7 @@
 | [expo-test-runner](../../packages/expo-test-runner) | 0 / 0 | 0 / 17 | 0 | 1 | — | — |
 | [expo-tracking-transparency](../../packages/expo-tracking-transparency) | 1 / 2 | 3 / 3 | 0 | 3 | 2 / 2 | 6 |
 | [expo-type-information](../../packages/expo-type-information) | 0 / 0 | 0 / 20 | 0 | 19 | — | — |
-| [@expo/ui](../../packages/expo-ui) | 78 / 17 | 4 / 20 | 14 | 1 | 1 / 1 | 1644 |
+| [@expo/ui](../../packages/expo-ui) | 78 / 17 | 4 / 28 | 14 | 3 | 1 / 1 | 1644 |
 | [expo-updates-interface](../../packages/expo-updates-interface) | 2 / 0 | 3 / 2 | 0 | 0 | 1 / 1 | 0 |
 | [expo-updates](../../packages/expo-updates) | 92 / 12 | 8 / 2 | 0 | 0 | 2 / 3 | 44 |
 | [expo-video-thumbnails](../../packages/expo-video-thumbnails) | 3 / 2 | 3 / 2 | 0 | 0 | 1 / 1 | 1 |
@@ -150,7 +150,7 @@
 | [submit-expo-feedback](../../packages/submit-expo-feedback) | 0 / 0 | 0 / 6 | 0 | 0 | — | — |
 | [unimodules-app-loader](../../packages/unimodules-app-loader) | 0 / 0 | 3 / 2 | 0 | 0 | 1 / 1 | 0 |
 | [uri-scheme](../../packages/uri-scheme) | 0 / 0 | 0 / 15 | 0 | 4 | — | — |
-| [@expo/cli](../../packages/@expo/cli) | 0 / 0 | 0 / 377 | 0 | 241 | — | — |
+| [@expo/cli](../../packages/@expo/cli) | 0 / 0 | 0 / 382 | 0 | 242 | — | — |
 | [@expo/config-plugins](../../packages/@expo/config-plugins) | 0 / 0 | 0 / 64 | 0 | 31 | — | — |
 | [@expo/config-types](../../packages/@expo/config-types) | 0 / 0 | 0 / 5 | 0 | 0 | — | — |
 | [@expo/config](../../packages/@expo/config) | 0 / 0 | 0 / 22 | 0 | 10 | — | — |
@@ -206,8 +206,7 @@
 
 ### create-expo-module
 
-- 固定返回 [create-expo-module.ts L763](../../packages/create-expo-module/src/create-expo-module.ts#L763) `onCancel: () => false,`
-- 固定返回 [snippets.ts L293](../../packages/create-expo-module/src/snippets.ts#L293) `) => copySnippetsInternal(snippetsDir, features, data, targetDir, () => true);`
+- 固定返回 [snippets.ts L300](../../packages/create-expo-module/src/snippets.ts#L300) `) => copySnippetsInternal(snippetsDir, features, data, targetDir, () => true);`
 - 标记 [fetch.ts L5](../../packages/create-expo-module/src/utils/fetch.ts#L5) `* @todo(cedric): drop when supporting Node 24 as minimum.`
 - 受限分支 [fetch.ts L11](../../packages/create-expo-module/src/utils/fetch.ts#L11) `new Error( 'NODE_OPTIONS="--no-experimental-fetch" is not supported, Node.js built-in fetch is required to continue`
 - 固定返回 [tar.ts L126](../../packages/create-expo-module/src/utils/tar.ts#L126) `const stat = await fs.promises.lstat(target).catch(() => null);`
@@ -570,7 +569,7 @@
 - 固定返回 [verifyCommand.ts L30](../../packages/expo-modules-autolinking/src/commands/verifyCommand.ts#L30) `.option('-j, --json', 'Output results in the plain JSON format.', () => true, false)`
 - 标记 [android.ts L32](../../packages/expo-modules-autolinking/src/platforms/android/android.ts#L32) `// TODO: Relative source dir should be configurable through the module config.`
 - 固定返回 [devtools.ts L55](../../packages/expo-modules-autolinking/src/platforms/devtools.ts#L55) `export async function resolveExtraBuildDependenciesAsync(`
-- 固定返回 [harmony.ts L64](../../packages/expo-modules-autolinking/src/platforms/harmony.ts#L64) `export async function resolveExtraBuildDependenciesAsync() {`　**构建约定**　OHPM 依赖来自模块描述，没有额外的原生构建依赖清单
+- 固定返回 [harmony.ts L87](../../packages/expo-modules-autolinking/src/platforms/harmony.ts#L87) `export async function resolveExtraBuildDependenciesAsync() {`　**构建约定**　OHPM 依赖来自模块描述，没有额外的原生构建依赖清单
 - 固定返回 [web.ts L13](../../packages/expo-modules-autolinking/src/platforms/web.ts#L13) `export async function resolveExtraBuildDependenciesAsync(`
 - 标记 [androidResolver.ts L324](../../packages/expo-modules-autolinking/src/reactNativeConfig/androidResolver.ts#L324) `// TODO(@kitten): We can't optimise this because of the prior 'includes()' pattern. Is this meant to be startsWith?`
 - 标记 [reactNativeConfig.ts L269](../../packages/expo-modules-autolinking/src/reactNativeConfig/reactNativeConfig.ts#L269) `// TODO(@kitten): use the commandRoot here to find these files in non <projectRoot>/<platform> folders`
@@ -758,6 +757,8 @@
 
 **行为受限**　`onError`、`onLoad`、`onSlotEvent`、`onValueChangeFinished`　原生 Control 仅注册 onValueChange 和 onPress，其他控件事件尚未逐一核验
 
+- 固定返回 [BottomSheet.harmony.tsx L115](../../packages/expo-ui/src/community/bottom-sheet/BottomSheet.harmony.tsx#L115) `onStartShouldSetResponder: () => true,`　**手势**　启用拖动时，面板把手按下即接管手势
+- 固定返回 [BottomSheet.harmony.tsx L218](../../packages/expo-ui/src/community/bottom-sheet/BottomSheet.harmony.tsx#L218) `onStartShouldSetResponder: () => false,`　**手势**　内容区保留子组件点击，移动超过阈值后才接管拖动
 - 固定返回 [index.harmony.tsx L61](../../packages/expo-ui/src/universal/BottomSheet/index.harmony.tsx#L61) `onStartShouldSetResponder: () => true,`　**交互约定**　底部面板拖动手柄主动接管触摸
 
 ### expo-updates
@@ -928,6 +929,7 @@
 - 标记 [updatePackageJson.ts L143](../../packages/@expo/cli/src/prebuild/updatePackageJson.ts#L143) `// TODO: This is no longer required because it's this same package.`
 - 标记 [updatePackageJson.ts L145](../../packages/@expo/cli/src/prebuild/updatePackageJson.ts#L145) `// TODO: Drop this somehow.`
 - 标记 [index.ts L22](../../packages/@expo/cli/src/run/android/index.ts#L22) `// TODO: replace with better fallback option, like free-form passing gradle props`
+- 受限分支 [resolveDevice.ts L198](../../packages/@expo/cli/src/run/harmony/resolveDevice.ts#L198) `new CommandError( 'NO_DEVICE', 'Device unavailable. Use --device to select a connected device or an installed emula`　**设备条件**　指定的目标未匹配已连接设备或可启动的模拟器时报告错误
 - 受限分支 [index.ts L71](../../packages/@expo/cli/src/run/index.ts#L71) `throw new CommandError('UNSUPPORTED_PLATFORM', 'Unsupported platform: ${platform}');`
 - 受限分支 [serveAsync.ts L36](../../packages/@expo/cli/src/serve/serveAsync.ts#L36) `throw new CommandError('Could not start server. Port is not available.');`
 - 标记 [serveAsync.ts L41](../../packages/@expo/cli/src/serve/serveAsync.ts#L41) `// TODO: '.expo/server/ios', '.expo/server/android', etc.`
@@ -1190,7 +1192,7 @@
 - 标记 [ExpoMetroConfig.ts L76](../../packages/@expo/metro-config/src/ExpoMetroConfig.ts#L76) `// TODO(@kitten): Switch to '@expo/require-utils' / assess manual require.resolve`
 - 标记 [ExpoMetroConfig.ts L107](../../packages/@expo/metro-config/src/ExpoMetroConfig.ts#L107) `// TODO(@kitten): MixedOutput needs to be upcast, but 'data' isn't defined in 'JSFile'?`
 - 标记 [ExpoMetroConfig.ts L183](../../packages/@expo/metro-config/src/ExpoMetroConfig.ts#L183) `// TODO: We may want a hashed version for production builds in the future.`
-- 空方法 [ExpoMetroConfig.ts L323](../../packages/@expo/metro-config/src/ExpoMetroConfig.ts#L323) `update() {`
+- 空方法 [ExpoMetroConfig.ts L316](../../packages/@expo/metro-config/src/ExpoMetroConfig.ts#L316) `update() {`
 - 标记 [babel-transformer.ts L128](../../packages/@expo/metro-config/src/babel-transformer.ts#L128) `// TODO(@kitten): Removed and the default; The 'hot' parameter is now force-enabled in Metro`
 - 标记 [babel-transformer.ts L144](../../packages/@expo/metro-config/src/babel-transformer.ts#L144) `// TODO: Remove this in the future when compiler is on by default.`
 - 固定返回 [binary-file-store.ts L18](../../packages/@expo/metro-config/src/binary-file-store.ts#L18) `return Promise.all(tasks).then(() => undefined);`

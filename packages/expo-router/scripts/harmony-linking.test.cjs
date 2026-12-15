@@ -67,6 +67,7 @@ function load(relative, mocks = {}) {
 const nativeCore = 'expo-modules-core/harmony/library/src/main/ets/';
 const moduleBase = load(nativeCore + 'ExpoModule.ets');
 const rnoh = {
+  LifecycleState: { PAUSED: 'paused', READY: 'ready' },
   RNOHPackage: class {},
   UITurboModule: class {
     constructor(ctx) {
@@ -122,7 +123,14 @@ function setup(cold, pending) {
   const bridge = provider.getUITurboModuleFactoryByNameMap().get('ExpoModulesCore')({
     launchUri: ability.launchUri,
     uiAbilityContext: ability.context,
-    rnInstance: { emitDeviceEvent: (name, payload) => events.emit(name, payload) },
+    rnInstance: {
+      emitDeviceEvent: (name, payload) => events.emit(name, payload),
+      getLifecycleState: () => rnoh.LifecycleState.READY,
+      subscribeToLifecycleEvents(name, callback) {
+        events.on(name, callback);
+        return () => events.off(name, callback);
+      },
+    },
   });
   const register = (name, callback) => {
     events.on(name, callback);

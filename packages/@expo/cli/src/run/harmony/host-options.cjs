@@ -1,12 +1,29 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-function configureHost({ packages, dev, ets, manifest, exp, app, raw, updates }) {
+function configureHost({ packages, dev, metroPort, ets, manifest, exp, app, raw, updates }) {
   const page = path.join(ets, 'pages/Index.ets');
   const imports = [];
   let fields = '';
   let body = fs.readFileSync(page, 'utf8');
-  const updateLoader = packages.has('expo-updates') && !dev;
+  const updateLoader = packages.has('expo-updates') && !dev && !metroPort;
+  const metroUrl =
+    'http://127.0.0.1:' +
+    metroPort +
+    '/.expo/.virtual-metro-entry.bundle?platform=harmony&dev=true&minify=false&hot=true&transform.engine=hermes';
+  if (dev || metroPort) {
+    const permissions = (manifest.module.requestPermissions ??= []);
+    if (!permissions.some((permission) => permission.name === 'ohos.permission.INTERNET')) {
+      permissions.push({ name: 'ohos.permission.INTERNET' });
+    }
+  }
+  if (metroPort && !dev) {
+    imports.push("import { MetroJSBundleProvider } from '@rnoh/react-native-openharmony';");
+    fields += `\n  private metro = new MetroJSBundleProvider('${metroUrl}', ['main']);\n`;
+    body = body.replace('ExpoRoot({', 'ExpoRoot({ bundle: this.metro, enableDebugger: true,');
+    if (!body.includes('bundle: this.metro'))
+      throw new Error('Missing ExpoRoot in the HarmonyOS host');
+  }
   if (dev || updateLoader) imports.push("import { common } from '@kit.AbilityKit';");
   if (updateLoader) {
     imports.push("import { selectUpdateBundle } from '@expo-rnoh/expo-updates';");
@@ -62,7 +79,7 @@ function configureHost({ packages, dev, ets, manifest, exp, app, raw, updates })
       current: (): string => this.project,
       home: (): void => { this.project = ''; }
     };
-    registerLauncher(this.host(), launcher);
+    registerLauncher(this.host(), launcher);${metroPort ? "\n    this.open('" + metroUrl + "');" : ''}
   }
   aboutToDisappear(): void {
     registerLauncher(this.host());

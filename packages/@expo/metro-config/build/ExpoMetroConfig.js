@@ -20,8 +20,8 @@ const customizeFrame_1 = require("./customizeFrame");
 Object.defineProperty(exports, "INTERNAL_CALLSITES_REGEX", { enumerable: true, get: function () { return customizeFrame_1.INTERNAL_CALLSITES_REGEX; } });
 const env_1 = require("./env");
 const getModulesPaths_1 = require("./getModulesPaths");
-const harmonyResolver_1 = require("./harmonyResolver");
 const getWatchFolders_1 = require("./getWatchFolders");
+const harmonyResolver_1 = require("./harmonyResolver");
 const rewriteRequestUrl_1 = require("./rewriteRequestUrl");
 const sideEffects_1 = require("./serializer/sideEffects");
 const withExpoSerializers_1 = require("./serializer/withExpoSerializers");
@@ -193,18 +193,9 @@ function getDefaultConfig(projectRoot, { mode, isCSSEnabled = true, unstable_bef
     }
     // pnpm installs npm aliases under the import name. RNOH can discover the
     // scoped package name from its real path, but that name has no root symlink.
-    const harmonyAliases = {};
-    if (harmony && pkg) {
-        for (const key of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
-            const file = resolve_from_1.default.silent(projectRoot, key + '/package.json');
-            if (!file)
-                continue;
-            const installed = require(file);
-            if (installed.name !== key && installed.harmony?.alias === key) {
-                harmonyAliases[installed.name] = path_1.default.dirname(file);
-            }
-        }
-    }
+    const harmonyAliases = harmony && pkg
+        ? (0, harmonyResolver_1.getHarmonyAliases)(projectRoot, Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }))
+        : {};
     const watchFolders = (0, getWatchFolders_1.getWatchFolders)(projectRoot);
     const nodeModulesPaths = (0, getModulesPaths_1.getModulesPaths)(projectRoot);
     if (env_1.env.EXPO_DEBUG) {

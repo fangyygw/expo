@@ -98,6 +98,19 @@ for (const [key, item] of packages) {
       if (!alias.startsWith('expo-template-')) checkAlias(alias, sdk[alias]);
   }
   const requiredFiles = {
+    'expo-router': ['build/native-tabs/NativeTabsView.harmony.js'],
+    '@expo/ui': [
+      'src/community/ChoiceList.harmony.tsx',
+      ...[
+        'bottom-sheet/BottomSheet',
+        'datetime-picker/DateTimePicker',
+        'masked-view/MaskedView',
+        'menu/MenuView',
+        'pager-view/PagerView',
+        'picker/Picker',
+        'slider/Slider',
+      ].map((name) => 'src/community/' + name + '.harmony.tsx'),
+    ],
     'expo-gl': ['build/GLBindings.harmony.js'],
     'expo-font': ['harmony/library/src/main/ets/FontLoaderModule.ets'],
     'expo-file-system': [
@@ -246,6 +259,15 @@ for (const [key, item] of packages) {
   if (key === '@expo/metro-config') {
     assert.ok(files.includes('package/build/harmonyResolver.js'));
     assert.ok(files.includes('package/build/harmonyScreenProps.js'));
+    assert.match(extract(file, 'build/harmonyResolver.js').toString(), /getHarmonyAliases/);
+  }
+  if (key === 'expo-symbols') {
+    assert.equal(info.exports['./package.json'], './package.json');
+  }
+  if (key === 'expo-modules-core') {
+    const registration = extract(file, 'harmony/library/src/main/cpp/ExpoPackage.h').toString();
+    for (const component of ['ExpoMaskGroup', 'ExpoMaskLayer'])
+      assert.ok(registration.includes(component));
   }
   if (key === '@expo/cli') {
     const prefix = 'build/src/run/harmony/';
@@ -268,6 +290,11 @@ for (const [key, item] of packages) {
     for (const rel of [
       'cli.cjs',
       'dispatch.js',
+      'metro.cjs',
+      'freePort.js',
+      'resolveDevice.js',
+      'prepareDeviceSigning.js',
+      'signing.cjs',
       'build-hap.cjs',
       'build-library.cjs',
       'modules.cjs',
@@ -370,6 +397,14 @@ try {
   assert.equal(moduleTemplate.version, manifest['expo-module-template'].version);
   const originalTemplate = inspect(manifest['expo-module-template']);
   for (const name of [
+    'android/build.gradle',
+    'android/src/main/java/{%= project.package %}/{%- project.moduleName %}.kt',
+    'ios/{%- project.moduleName %}.swift',
+    'ios/{%- project.name %}.podspec',
+    'src/index.ts',
+    'expo-module.config.json',
+    'snippets/View/view.ets.ejs',
+    'example/App.tsx',
     'harmony/npmignore',
     'harmony/build-profile.json5',
     'harmony/library/Index.ets',
@@ -384,7 +419,11 @@ try {
   fs.mkdirSync(moduleDir);
   execFileSync('tar', ['xzf', moduleFile, '-C', moduleDir]);
   const createModule = path.join(moduleDir, 'package/bin/create-expo-module.js');
-  execFileSync(process.execPath, [createModule, 'sample-clock'], { cwd: scratch });
+  execFileSync(
+    process.execPath,
+    [createModule, 'sample-clock', '--standalone', '--yes', '--no-install', '--no-git'],
+    { cwd: scratch, env: { ...process.env, INIT_CWD: scratch } }
+  );
   assert.deepEqual(
     fs.readFileSync(path.join(scratch, 'sample-clock/harmony/.npmignore')),
     extract(originalTemplate, 'harmony/npmignore')
@@ -398,16 +437,38 @@ try {
   const core = path.join(localApp, 'node_modules/expo-modules-core');
   fs.mkdirSync(core, { recursive: true });
   fs.writeFileSync(
+    path.join(localApp, 'package.json'),
+    JSON.stringify({ name: 'app', dependencies: { expo: aliases.expo } })
+  );
+  fs.writeFileSync(
     path.join(core, 'package.json'),
     extract(inspect(manifest['expo-modules-core']), 'package.json')
   );
-  execFileSync(process.execPath, [createModule, '--local', 'app-clock'], { cwd: localApp });
+  execFileSync(process.execPath, [createModule, '--local', 'app-clock', '--yes'], {
+    cwd: localApp,
+    env: { ...process.env, INIT_CWD: localApp },
+  });
   assert.ok(
-    fs.existsSync(
-      path.join(localApp, 'modules/app-clock/harmony/library/src/main/ets/AppClockModule.ets')
-    )
+    fs.existsSync(path.join(localApp, 'modules/app-clock/harmony/src/main/ets/AppClockModule.ets'))
   );
-  console.log('Validated create-expo-module-oh with bundled standalone and local templates');
+  assert.equal(fs.existsSync(path.join(localApp, 'modules/app-clock/harmony/library')), false);
+  for (const [dir, library] of [
+    [path.join(scratch, 'sample-clock'), 'harmony/library'],
+    [path.join(localApp, 'modules/app-clock'), 'harmony'],
+  ]) {
+    const config = JSON.parse(fs.readFileSync(path.join(dir, 'expo-module.config.json'), 'utf8'));
+    assert.deepEqual(config.platforms, ['apple', 'android', 'harmony', 'web']);
+    const name = config.apple.modules[0];
+    assert.equal(config.harmony.modules[0], name);
+    for (const source of [
+      'ios/' + name + '.swift',
+      'android/src/main/java/' + config.android.modules[0].replaceAll('.', '/') + '.kt',
+      library + '/src/main/ets/' + name + '.ets',
+      'src/' + name + '.ts',
+    ])
+      assert.match(fs.readFileSync(path.join(dir, source), 'utf8'), /helloAsync/);
+  }
+  console.log('Validated both module modes on Android, iOS and HarmonyOS');
   const short = JSON.parse(fs.readFileSync(path.join(root, 'cli/manifest.json'), 'utf8'));
   assert.equal(short.name, 'create-expo-oh');
   assert.equal(short.sha256, manifest['create-expo'].sha256);

@@ -6,9 +6,10 @@ import { ensureSafeModuleName } from './appleFrameworks';
 import { ALL_FEATURES } from './features';
 import { PACKAGE_MANAGERS, type PackageManagerName } from './packageManager';
 import { findGitHubEmail, findMyName } from './utils/git';
-import { findGitHubUserFromEmail, guessRepoUrl } from './utils/github';
+import { guessRepoUrl } from './utils/github';
 
-export const ALL_PLATFORMS = ['apple', 'android', 'web'] as const;
+export const NATIVE_PLATFORMS = ['apple', 'android', 'harmony'] as const;
+export const ALL_PLATFORMS = [...NATIVE_PLATFORMS, 'web'] as const;
 export type Platform = (typeof ALL_PLATFORMS)[number];
 
 export function getPlatformPrompt(preSelected: readonly string[] = ALL_PLATFORMS): PromptObject {
@@ -17,7 +18,7 @@ export function getPlatformPrompt(preSelected: readonly string[] = ALL_PLATFORMS
     name: 'platforms',
     message: 'Which platforms should this module support?',
     choices: ALL_PLATFORMS.map((p) => ({
-      title: p,
+      title: { apple: 'iOS (Apple)', android: 'Android', harmony: 'HarmonyOS', web: 'Web' }[p],
       value: p,
       selected: preSelected.includes(p),
     })),
@@ -115,15 +116,14 @@ export async function getSubstitutionDataPrompts(slug: string): Promise<PromptOb
       type: 'text',
       name: 'authorUrl',
       message: "What is the URL to the author's GitHub profile?",
-      initial: async (_, answers: Answers<string>) =>
-        await findGitHubUserFromEmail(answers.authorEmail).then((actor) => actor || ''),
+      initial: '',
     },
     {
       type: 'text',
       name: 'repo',
       message: 'What is the URL for the repository?',
       initial: async (_, answers: Answers<string>) => await guessRepoUrl(answers.authorUrl, slug),
-      validate: (input) => /^https?:\/\//.test(input) || 'Must be a valid URL',
+      validate: (input) => !input || /^https?:\/\//.test(input) || 'Must be a valid URL',
     },
     {
       type: 'text',

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/metro-config",
-  "version": "57.0.14-oh.1",
+  "version": "57.0.14-oh.2",
   "description": "HarmonyOS port of @expo/metro-config",
   "main": "build/index.js",
   "types": "build/index.d.ts",

@@ -20,8 +20,8 @@ import { FileStore } from './binary-file-store';
 import { getDefaultCustomizeFrame, INTERNAL_CALLSITES_REGEX } from './customizeFrame';
 import { env } from './env';
 import { getModulesPaths } from './getModulesPaths';
-import { createHarmonyResolver } from './harmonyResolver';
 import { getWatchFolders } from './getWatchFolders';
+import { createHarmonyResolver, getHarmonyAliases } from './harmonyResolver';
 import { getRewriteRequestUrl } from './rewriteRequestUrl';
 import type { JSModule } from './serializer/getCssDeps';
 import { isVirtualModule } from './serializer/sideEffects';
@@ -276,17 +276,10 @@ export function getDefaultConfig(
 
   // pnpm installs npm aliases under the import name. RNOH can discover the
   // scoped package name from its real path, but that name has no root symlink.
-  const harmonyAliases: Record<string, string> = {};
-  if (harmony && pkg) {
-    for (const key of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
-      const file = resolveFrom.silent(projectRoot, key + '/package.json');
-      if (!file) continue;
-      const installed = require(file);
-      if (installed.name !== key && installed.harmony?.alias === key) {
-        harmonyAliases[installed.name] = path.dirname(file);
-      }
-    }
-  }
+  const harmonyAliases =
+    harmony && pkg
+      ? getHarmonyAliases(projectRoot, Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }))
+      : {};
   const watchFolders = getWatchFolders(projectRoot);
   const nodeModulesPaths = getModulesPaths(projectRoot);
   if (env.EXPO_DEBUG) {

@@ -58,11 +58,26 @@ export function detectFeaturesFromContent(content: string): DetectedFeatures {
       features.add('Constant');
     }
     // AsyncFunction must be checked before Function to avoid false positives.
-    if (asyncFunctionPattern.test(stripped)) {
+    // helloAsync is always present in a generated module. It does not imply
+    // that the optional setValueAsync example was selected.
+    if (
+      asyncFunctionPattern.test(stripped) &&
+      !/AsyncFunction\s*\(\s*["']helloAsync["']/.test(stripped)
+    ) {
       features.add('AsyncFunction');
     } else if (functionPattern.test(stripped)) {
       features.add('Function');
     }
+    if (/this\.constants\[['"]PI['"]\]/.test(stripped)) features.add('Constant');
+    if (/this\.syncMethods\.set\(['"]hello['"]/.test(stripped)) features.add('Function');
+    if (/this\.methods\.set\(['"]setValueAsync['"]/.test(stripped)) features.add('AsyncFunction');
+    if (/this\.sendEvent\(['"]onChange['"]/.test(stripped)) features.add('Event');
+    if (/this\.views\[.*\].*new ExpoViewConfig\(/.test(stripped)) {
+      features.add('View');
+      if (stripped.includes('onTap')) features.add('ViewEvent');
+    }
+    if (/this\.syncMethods\.set\(['"]createCounter['"]/.test(stripped))
+      features.add('SharedObject');
 
     // Require View( to be at the start of a statement or preceded by whitespace
     // to avoid false positives from UIView(, NSView(, ScrollView(, etc.

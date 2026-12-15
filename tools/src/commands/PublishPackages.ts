@@ -13,6 +13,7 @@ import { BACKUP_PATH, BACKUP_EXPIRATION_TIME, isBareTemplate } from '../publish-
 import { pickBackupableOptions, shouldUseBackupAsync } from '../publish-packages/helpers';
 import { isReleasePackage } from '../publish-packages/releaseScope';
 import { assignTagForSdkRelease } from '../publish-packages/tasks/assignTagForSdkRelease';
+import { bundleIOSPrebuilds } from '../publish-packages/tasks/bundleIOSPrebuilds';
 import { checkPackagesIntegrity } from '../publish-packages/tasks/checkPackagesIntegrity';
 import { grantTeamAccessToPackages } from '../publish-packages/tasks/grantTeamAccessToPackages';
 import { listUnpublished } from '../publish-packages/tasks/listUnpublished';
@@ -101,7 +102,7 @@ export default (program: Command) => {
     )
     .option(
       '--prompt-otp',
-      'Prompt for an npm OTP code before publishing. Re-prompts automatically when the code expires.',
+      'Use a manual authenticator code. Omit this flag for npm browser or passkey verification.',
       false
     )
     /* debug options */
@@ -176,6 +177,7 @@ async function main(packageNames: string[], options: CommandOptions): Promise<vo
 
       return (
         backup.data &&
+        Object.keys(backup.data.state ?? {}).length > 0 &&
         headCommitHash === backup.data.head &&
         !jsondiffpatch.diff(pickBackupableOptions(options), backup.data.options)
       );
@@ -215,6 +217,14 @@ async function main(packageNames: string[], options: CommandOptions): Promise<vo
 
       logger.info(`♻️  Restoring from backup saved on ${chalk.magenta(dateString)}...`);
 
+      if (
+        options.retry &&
+        backup.lastTask === bundleIOSPrebuilds.name &&
+        tasks.includes(publishPackagesPipeline)
+      ) {
+        options.resumeUploadHead = backup.data!.head;
+      }
+
       const allPackages = await getListOfPackagesAsync();
       const graph = new PackagesGraph(allPackages.filter(isReleasePackage));
 
@@ -232,12 +242,20 @@ async function main(packageNames: string[], options: CommandOptions): Promise<vo
      * Method that is called once existing backup is no longer valid.
      */
     backupValidationFailed() {
-      logger.warn(
-        `⚠️  Found backup file but you've run the command with different options. Continuing from scratch...`
-      );
+      if (options.retry) {
+        throw new Error(
+          'The publish checkpoint has expired or does not match this commit and command. Retry stopped before uploading.'
+        );
+      }
+      logger.warn('Publish backup is empty, expired or incompatible. Starting a new selection.');
     },
   });
 
+  if (tasks.includes(publishPackagesPipeline)) {
+    // Restart at the upload loop, never after it, until every package and tag succeeded.
+    options.saveUploadProgress = (parcels) =>
+      taskRunner.saveBackup(bundleIOSPrebuilds, parcels, options);
+  }
   await taskRunner.runAndExitAsync([], options);
 }
 

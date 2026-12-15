@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-router",
-  "version": "57.0.32-oh.1",
+  "version": "57.0.32-oh.3",
   "description": "HarmonyOS port of expo-router",
   "author": "650 Industries, Inc.",
   "license": "MIT",
@@ -20,7 +20,6 @@
     "build",
     "internal",
     "vendor",
-    "!src",
     "_ctx-html.js",
     "_ctx-shared.js",
     "_ctx.*",
@@ -44,6 +43,7 @@
     "unstable-split-view.d.ts",
     "node",
     "plugin",
+    "!plugin/src",
     "react-navigation.js",
     "react-navigation.d.ts",
     "rsc",

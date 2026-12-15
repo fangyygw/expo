@@ -4,26 +4,32 @@ const path = require('path');
 
 const config = getDefaultConfig(__dirname);
 
-// npm v7+ will install ../node_modules/react and ../node_modules/react-native because of peerDependencies.
-// To prevent the incompatible react-native between ./node_modules/react-native and ../node_modules/react-native,
-// excludes the one from the parent folder when bundling.
+// Resolve shared JS dependencies from the app and ignore native build trees.
+const pattern = (dir) => path.resolve(__dirname, dir).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const blocked = config.resolver.blockList;
 config.resolver.blockList = [
-  ...Array.from(config.resolver.blockList ?? []),
-  // On windows the path will resolve with `\`. We need to escape it with `\\` for the RegExp.
-  new RegExp(path.resolve('..', 'node_modules', 'react').replace(/\\/g, '\\\\')),
-  new RegExp(path.resolve('..', 'node_modules', 'react-native').replace(/\\/g, '\\\\')),
+  ...(Array.isArray(blocked) ? blocked : blocked ? [blocked] : []),
+  ...['../node_modules', '../harmony', 'harmony'].map((dir) => new RegExp('^' + pattern(dir) + '[/\\\\]')),
 ];
-
 config.resolver.nodeModulesPaths = [
   path.resolve(__dirname, './node_modules'),
   path.resolve(__dirname, '../node_modules'),
 ];
 
 config.resolver.extraNodeModules = {
-  '<%- project.slug %>': '..',
+  ...config.resolver.extraNodeModules,
+  '<%- project.slug %>': path.resolve(__dirname, '..'),
 };
 
-config.watchFolders = [path.resolve(__dirname, '..')];
+// Load the library source in the example so edits do not require a separate tsc watcher.
+const resolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, name, platform) => {
+  if (name === '<%- project.slug %>') {
+    return { type: 'sourceFile', filePath: path.resolve(__dirname, '../src/index.ts') };
+  }
+  return (resolveRequest ?? context.resolveRequest)(context, name, platform);
+};
+config.watchFolders = [...new Set([...(config.watchFolders ?? []), path.resolve(__dirname, '..')])];
 
 config.transformer.getTransformOptions = async () => ({
   transform: {

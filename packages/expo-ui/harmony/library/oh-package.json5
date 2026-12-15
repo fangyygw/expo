@@ -1,10 +1,10 @@
 {
   "name": "@expo-rnoh/ui",
-  "version": "57.0.26-oh.1",
+  "version": "57.0.26-oh.2",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.1",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.2",
     "@rnoh/react-native-openharmony": "0.86.2"
   }
 }

@@ -10,6 +10,19 @@
 
 ### 💡 Others
 
+## 57.0.35-oh.3 — 2026-12-16
+
+- Prefer connected phones and start a compatible DevEco emulator for unsigned development when no phone is connected.
+- Reuse DevEco project signing settings and offer interactive Huawei debug signing on first use.
+- Compile local and linked HarmonyOS libraries from source with the application, including standalone module examples.
+- Keep OHPM and Hvigor outputs for single-level local modules under `.expo/harmony-local` during app builds.
+- Support debug, debugOptimized and release variants, device selection, installation of existing HAPs and native build options for HarmonyOS.
+
+## 57.0.35-oh.2 — 2026-12-16
+
+- Start Metro with Fast Refresh over USB by default for `expo run:harmony`. Use `--embedded` to run offline, `--port` to select a port or `--no-bundler` to connect to a running HarmonyOS server.
+- Explain where to configure signing before compiling a device build.
+
 ## 57.0.35-oh.1 — 2026-12-15
 
 _This version does not introduce any user-facing changes._

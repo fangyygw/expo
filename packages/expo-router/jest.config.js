@@ -16,6 +16,8 @@ function withDefaults({ watchPlugins, ...config }) {
     moduleNameMapper: {
       // Existing mappings (if any) should come first so users can override if needed.
       ...(config.moduleNameMapper || {}),
+      '^expo/virtual/(.*)$': '<rootDir>/../expo/virtual/$1',
+      '^expo-router/assets/(.*)$': '<rootDir>/assets/$1',
       // CSS Modules: treat class names as keys for predictable snapshots.
       '^.+\\.module\\.css$': '<rootDir>/__mocks__/styleMock.js',
       // Plain CSS (and other style files) can be stubbed with an empty object.

@@ -13,6 +13,9 @@ class ControlOptions {
   public iconSize?: number;
   public choices?: string[];
   public disabled?: boolean;
+  public is24Hour?: boolean;
+  public trackTint?: string;
+  public thumbTint?: string;
 }
 class ControlEvent {
   public type: string;
@@ -83,10 +86,30 @@ export struct ControlSurface {
           .value(this.options.label ?? '')
           .onSelect((index: number) => this.emit('onValueChange', index))
           .layoutWeight(1)
+      } else if (this.options.kind === 'date') {
+        DatePicker({
+          start: new Date(this.options.min),
+          end: new Date(this.options.max),
+          selected: new Date(this.options.value)
+        })
+          .onDateChange((date: Date) => this.emit('onValueChange', date.getTime()))
+          .width('100%').height('100%')
+      } else if (this.options.kind === 'time') {
+        TimePicker({ selected: new Date(this.options.value) })
+          .useMilitaryTime(this.options.is24Hour ?? true)
+          .onChange((time: TimePickerResult) => {
+            const date = new Date(this.options.value);
+            date.setHours(time.hour ?? date.getHours(), time.minute ?? date.getMinutes());
+            this.emit('onValueChange', date.getTime());
+          })
+          .width('100%').height('100%')
       } else if (this.options.kind === 'button') {
         Button(this.options.label ?? '').onClick(() => this.emit('onPress',true)).layoutWeight(1)
       } else if (this.options.kind === 'slider') {
         Slider({value:this.options.value,min:this.options.min,max:this.options.max,step:this.options.step})
+          .selectedColor(this.options.tint)
+          .trackColor(this.options.trackTint)
+          .blockColor(this.options.thumbTint)
           .onChange((value: number) => this.emit('onValueChange',value)).layoutWeight(1)
       } else {
         if (this.options.kind === 'switch') {

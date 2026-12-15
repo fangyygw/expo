@@ -177,7 +177,7 @@ function pack(entry) {
     if (entry.upstream === '@expo/cli') {
       execFileSync('npm', ['run', 'build:harmony'], { cwd: dir, stdio: 'inherit' });
     }
-    if (['create-expo', 'uri-scheme'].includes(entry.upstream)) {
+    if (['create-expo', 'create-expo-module', 'uri-scheme'].includes(entry.upstream)) {
       execFileSync('npm', ['run', 'build:prod'], {
         cwd: dir,
         stdio: 'inherit',
@@ -188,19 +188,6 @@ function pack(entry) {
       recursive: true,
       filter: (file) => {
         const relative = path.relative(dir, file);
-        if (
-          relative &&
-          entry.upstream === 'create-expo-module' &&
-          ![
-            'bin',
-            'bin/harmony.cjs',
-            'bin/create-expo-module.js',
-            'package.json',
-            'README.md',
-            'LICENSE',
-          ].includes(relative)
-        )
-          return false;
         if (
           relative &&
           standaloneTools.has(entry.upstream) &&
@@ -215,7 +202,7 @@ function pack(entry) {
         )
           return false;
         if (
-          ['create-expo', 'uri-scheme'].includes(entry.upstream) &&
+          ['create-expo', 'create-expo-module', 'uri-scheme'].includes(entry.upstream) &&
           relative &&
           !['package.json', 'README.md', 'CHANGELOG.md', 'LICENSE', ...manifest.files].includes(
             relative.split(path.sep)[0]
@@ -243,11 +230,6 @@ function pack(entry) {
         return keep(file);
       },
     });
-    if (entry.upstream === 'create-expo-module') {
-      require('../../packages/create-expo-module/scripts/prepare-template.cjs').prepareTemplate(
-        path.join(stage, 'build/harmony-template')
-      );
-    }
     if (entry.upstream === 'install-expo-modules') {
       fs.copyFileSync(
         path.join(root, 'template-files/harmony-app/metro.config.js'),

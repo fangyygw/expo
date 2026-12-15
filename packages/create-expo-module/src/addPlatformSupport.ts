@@ -1,18 +1,18 @@
 import chalk from 'chalk';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import prompts from 'prompts';
 
 import { detectFeaturesFromFile, findModuleDefinitionFile } from './featureDetection';
 import { filterFeaturesByPlatforms, resolveFeatures, type Feature } from './features';
+import { bundledTemplate, ignoreLocalHarmonyOutputs } from './harmony';
 import { formatRunCommand, resolvePackageManager } from './packageManager';
+import { checkLocalSdk, findExpoProject } from './project';
 import { ALL_PLATFORMS, type Platform } from './prompts';
 import { copyNativeFileSnippets, copyWebFileSnippets } from './snippets';
 import {
   buildAugmentedData,
   copyTemplateFiles,
-  downloadPackageAsync,
   handleSuffix,
   slugToAndroidPackage,
   updateWebStub,
@@ -142,6 +142,8 @@ async function readExistingModuleInfo(moduleRoot: string): Promise<ExistingModul
   let moduleName: string;
   if (appleModule) {
     moduleName = appleModule;
+  } else if (config.harmony?.modules?.[0]) {
+    moduleName = config.harmony.modules[0];
   } else if (androidClass) {
     moduleName = androidClass.split('.').pop()!;
   } else {
@@ -171,13 +173,14 @@ async function readExistingModuleInfo(moduleRoot: string): Promise<ExistingModul
   }
 
   const packageJsonPath = path.join(moduleRoot, 'package.json');
-  const isLocal = !fs.existsSync(packageJsonPath);
+  const hasPackage = fs.existsSync(packageJsonPath);
 
   let pkgJson: any = null;
-  if (!isLocal) {
+  if (hasPackage) {
     pkgJson = JSON.parse(await fs.promises.readFile(packageJsonPath, 'utf-8'));
   }
 
+  const isLocal = !hasPackage || pkgJson.private === true;
   const slug = isLocal ? path.basename(moduleRoot) : (pkgJson?.name ?? path.basename(moduleRoot));
 
   let version = '0.1.0';
@@ -263,6 +266,12 @@ async function updateModuleConfig(
   for (const platform of newPlatforms) {
     if (platform === 'apple') {
       config.apple = { modules: [data.project.moduleName] };
+    } else if (platform === 'harmony') {
+      config.harmony = { modules: [data.project.moduleName] };
+      if (data.project.features.includes('View')) {
+        config.harmony.sources = [data.project.viewName];
+        config.harmony.views = { [data.project.name]: data.project.viewName };
+      }
     } else if (platform === 'android') {
       config.android = { modules: [`${data.project.package}.${data.project.moduleName}`] };
     }
@@ -273,14 +282,10 @@ async function updateModuleConfig(
 }
 
 export type AddPlatformSupportOptions = {
+  ignoreCompatibilityCheck?: boolean;
   platform?: string[];
   features?: string[];
   source?: string;
-};
-
-type TemplatePathInfo = {
-  templatePath: string;
-  templateTempDir: string | null;
 };
 
 function exitWithError(message: string): never {
@@ -296,7 +301,7 @@ async function readModuleInfoOrExit(
     exitWithError(
       `❌ Could not find expo-module.config.json in ${moduleRoot}.\n` +
         `   Run this command from the module's root directory, or pass the path as an argument:\n` +
-        `   npx create-expo-module add-platform-support <path-to-module>`
+        `   npx create-expo-module-oh add-platform-support <path-to-module>`
     );
   }
 
@@ -328,6 +333,12 @@ async function findExistingModuleDefinitionFile(
     return moduleDefinitionFile;
   }
 
+  if (moduleInfo.platforms.includes('harmony') && /^\w+$/.test(moduleInfo.moduleName)) {
+    for (const root of ['harmony', 'harmony/library']) {
+      const file = path.join(moduleRoot, root, 'src/main/ets', moduleInfo.moduleName + '.ets');
+      if (fs.existsSync(file)) return file;
+    }
+  }
   return null;
 }
 
@@ -343,6 +354,7 @@ async function resolvePlatformsToAdd(
   }
 
   if (options.platform && options.platform.length > 0) {
+    options.platform = [...new Set(options.platform.map((p) => (p === 'ios' ? 'apple' : p)))];
     const invalid = options.platform.filter(
       (p) => !(ALL_PLATFORMS as readonly string[]).includes(p)
     );
@@ -365,7 +377,7 @@ async function resolvePlatformsToAdd(
     exitWithError(
       `❌ --platform is required in non-interactive mode.\n` +
         `   Available: ${availablePlatforms.join(', ')}\n` +
-        `   Example: npx create-expo-module add-platform-support --platform ${availablePlatforms[0]}`
+        `   Example: npx create-expo-module-oh add-platform-support --platform ${availablePlatforms[0]}`
     );
   }
 
@@ -389,12 +401,12 @@ function ensureNativePlatformTargetsAvailable(
 ): void {
   for (const platform of platformsToAdd) {
     if (platform === 'web') continue;
-    const dir = path.join(moduleRoot, platform === 'apple' ? 'ios' : 'android');
+    const dir = path.join(moduleRoot, platform === 'apple' ? 'ios' : platform);
     if (fs.existsSync(dir)) {
       const stat = fs.statSync(dir);
       exitWithError(
         `❌ ${dir} already exists as a ${stat.isDirectory() ? 'directory' : 'file'}.\n` +
-          `   Cannot add ${platform === 'apple' ? 'Apple' : 'Android'} platform support without overwriting existing files.\n` +
+          `   Cannot add ${platform === 'apple' ? 'Apple' : platform} platform support without overwriting existing files.\n` +
           `   No changes were made.`
       );
     }
@@ -450,10 +462,7 @@ async function updatePublicModuleNameFromSources(
   }
 }
 
-async function resolveTemplatePath(
-  options: AddPlatformSupportOptions,
-  moduleInfo: ExistingModuleInfo
-): Promise<TemplatePathInfo> {
+function resolveTemplatePath(options: AddPlatformSupportOptions): string {
   if (options.source) {
     const templatePath = path.resolve(CWD, options.source);
     if (!fs.existsSync(templatePath)) {
@@ -468,14 +477,10 @@ async function resolveTemplatePath(
           `   Pass the root directory of an expo-module-template package.`
       );
     }
-    return { templatePath, templateTempDir: null };
+    return templatePath;
   }
 
-  const templateTempDir = await fs.promises.mkdtemp(
-    path.join(os.tmpdir(), 'add-platform-support-')
-  );
-  const templatePath = await downloadPackageAsync(templateTempDir, moduleInfo.isLocal);
-  return { templatePath, templateTempDir };
+  return bundledTemplate();
 }
 
 async function addNativePlatformFiles(
@@ -486,9 +491,7 @@ async function addNativePlatformFiles(
   detectedFeatures: Feature[],
   data: SubstitutionData | LocalSubstitutionData
 ): Promise<void> {
-  const nativePlatforms = platformsToAdd.filter(
-    (p): p is 'apple' | 'android' => p === 'apple' || p === 'android'
-  );
+  const nativePlatforms = platformsToAdd.filter((p) => p !== 'web');
   if (nativePlatforms.length === 0) {
     return;
   }
@@ -501,6 +504,9 @@ async function addNativePlatformFiles(
       platformsOnly: true,
       moduleType: moduleInfo.isLocal ? 'local' : 'standalone',
     });
+    if (moduleInfo.isLocal && nativePlatforms.includes('harmony')) {
+      ignoreLocalHarmonyOutputs(moduleRoot);
+    }
     const dataForNewPlatforms = {
       ...data,
       project: { ...data.project, platforms: nativePlatforms },
@@ -553,6 +559,8 @@ export async function addPlatformSupport(
   const moduleRoot = modulePathArg ? path.resolve(CWD, modulePathArg) : CWD;
   const configPath = path.join(moduleRoot, 'expo-module.config.json');
   const moduleInfo = await readModuleInfoOrExit(moduleRoot, configPath);
+  if (moduleInfo.isLocal)
+    checkLocalSdk(findExpoProject(moduleRoot), options.ignoreCompatibilityCheck);
   const moduleDefinitionFile = await findExistingModuleDefinitionFile(moduleRoot, moduleInfo);
   const platformsToAdd = await resolvePlatformsToAdd(moduleInfo, options);
   if (!platformsToAdd) {
@@ -576,28 +584,22 @@ export async function addPlatformSupport(
     detectedFeatures,
     sharedObjectName
   );
-  const { templatePath, templateTempDir } = await resolveTemplatePath(options, moduleInfo);
+  const templatePath = resolveTemplatePath(options);
 
-  try {
-    await addNativePlatformFiles(
-      templatePath,
-      moduleRoot,
-      moduleInfo,
-      platformsToAdd,
-      detectedFeatures,
-      data
-    );
-    await addWebPlatformFiles(templatePath, moduleRoot, platformsToAdd, detectedFeatures, data);
+  await addNativePlatformFiles(
+    templatePath,
+    moduleRoot,
+    moduleInfo,
+    platformsToAdd,
+    detectedFeatures,
+    data
+  );
+  await addWebPlatformFiles(templatePath, moduleRoot, platformsToAdd, detectedFeatures, data);
 
-    await newStep('Updating expo-module.config.json', async (step) => {
-      await updateModuleConfig(configPath, platformsToAdd, data);
-      step.succeed('Updated expo-module.config.json');
-    });
-  } finally {
-    if (templateTempDir) {
-      await fs.promises.rm(templateTempDir, { recursive: true, force: true });
-    }
-  }
+  await newStep('Updating expo-module.config.json', async (step) => {
+    await updateModuleConfig(configPath, platformsToAdd, data);
+    step.succeed('Updated expo-module.config.json');
+  });
 
   console.log();
   console.log(`✅ Successfully added ${platformsToAdd.join(', ')} support to the module.`);

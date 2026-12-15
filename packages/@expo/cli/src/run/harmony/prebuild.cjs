@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { buildHap } = require('./build-hap.cjs');
 const { inspectOutput, marker } = require('./host-template.cjs');
+const { inlineProfile, withProjectSigning } = require('./signing.cjs');
 
 function prebuild(app, args, generate = buildHap) {
   const destination = path.resolve(app, 'harmony');
@@ -27,6 +28,7 @@ function prebuild(app, args, generate = buildHap) {
   // Keep the previous project, including any custom code, when explicitly regenerating.
   // A failed generation must leave a usable existing project at its original path.
   let backup;
+  const original = populated && args.includes('--clean') ? inlineProfile(destination) : undefined;
   if (populated && args.includes('--clean')) {
     const cache = path.resolve(app, '.expo');
     inspectOutput(cache);
@@ -35,7 +37,12 @@ function prebuild(app, args, generate = buildHap) {
     fs.renameSync(destination, path.join(backup, 'harmony'));
   }
   try {
-    generate(app, flags, { destination });
+    withProjectSigning(destination, original, () => generate(app, flags, { destination }));
+    if (backup) {
+      const signing = path.join(backup, 'harmony', 'signing');
+      if (inspectOutput(signing)?.isDirectory())
+        fs.renameSync(signing, path.join(destination, 'signing'));
+    }
   } catch (error) {
     if (backup) {
       if (fs.existsSync(destination)) fs.renameSync(destination, path.join(backup, 'incomplete'));

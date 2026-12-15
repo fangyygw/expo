@@ -3,6 +3,26 @@ import path from 'path';
 
 import type { ModuleDescriptor, ModuleDescriptorHarmony, PackageRevision } from '../types';
 
+async function resolveSourceModuleAsync(root: string) {
+  const file = path.join(root, 'src/main/module.json5');
+  let contents: string;
+  try {
+    contents = await fs.readFile(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+  const { module } = JSON.parse(contents);
+  if (
+    module?.type !== 'har' ||
+    typeof module.name !== 'string' ||
+    !/^[a-z][a-z0-9_]*$/.test(module.name)
+  ) {
+    throw new Error('Invalid Harmony source module in ' + file);
+  }
+  return { root, name: module.name as string };
+}
+
 export async function resolveModuleAsync(
   packageName: string,
   revision: PackageRevision
@@ -16,10 +36,10 @@ export async function resolveModuleAsync(
   if (typeof alias === 'string' && /^(?:@[a-z0-9-]+\/)?[a-z0-9-]+$/.test(alias)) {
     packageName = alias;
   }
-  const sourceDir = path.join(project, 'library/src/main/ets');
-  const ohPackage = JSON.parse(
-    await fs.readFile(path.join(project, 'library/oh-package.json5'), 'utf8')
-  );
+  const sourceModule = await resolveSourceModuleAsync(project);
+  const library = sourceModule?.root ?? path.join(project, 'library');
+  const sourceDir = path.join(library, 'src/main/ets');
+  const ohPackage = JSON.parse(await fs.readFile(path.join(library, 'oh-package.json5'), 'utf8'));
   if (!/^@[a-z0-9-]+\/[a-z0-9-]+$/.test(ohPackage.name) || typeof ohPackage.version !== 'string') {
     throw new Error('Invalid Harmony package identity in ' + packageName);
   }
@@ -51,7 +71,10 @@ export async function resolveModuleAsync(
     packageName,
     ohPackageName: ohPackage.name,
     ohPackageVersion: ohPackage.version,
-    harPath: path.join(project, 'library.har'),
+    sourceModule,
+    harPath: sourceModule
+      ? path.join(project, 'build/default/outputs/default', sourceModule.name + '.har')
+      : path.join(project, 'library.har'),
     dependencies: ohPackage.dependencies ?? {},
     sourceDir,
     sources,

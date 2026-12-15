@@ -7014,7 +7014,7 @@ importers:
   templates/expo-template-default:
     dependencies:
       '@expo/ui':
-        specifier: npm:@expo-rnoh/ui@>=57.0.26-oh.1 <57.0.26
+        specifier: npm:@expo-rnoh/ui@>=57.0.26-oh.2 <57.0.26
         version: link:../../packages/expo-ui
       expo:
         specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.1 <57.0.34
@@ -7038,7 +7038,7 @@ importers:
         specifier: npm:@expo-rnoh/expo-linking@>=57.0.14-oh.1 <57.0.14
         version: link:../../packages/expo-linking
       expo-router:
-        specifier: npm:@expo-rnoh/expo-router@>=57.0.32-oh.1 <57.0.32
+        specifier: npm:@expo-rnoh/expo-router@>=57.0.32-oh.3 <57.0.32
         version: link:../../packages/expo-router
       expo-splash-screen:
         specifier: npm:@expo-rnoh/expo-splash-screen@>=57.0.12-oh.1 <57.0.12
@@ -7047,7 +7047,7 @@ importers:
         specifier: npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.1 <57.0.1
         version: link:../../packages/expo-status-bar
       expo-symbols:
-        specifier: npm:@expo-rnoh/expo-symbols@>=57.0.3-oh.1 <57.0.3
+        specifier: npm:@expo-rnoh/expo-symbols@>=57.0.3-oh.2 <57.0.3
         version: link:../../packages/expo-symbols
       expo-system-ui:
         specifier: npm:@expo-rnoh/expo-system-ui@>=57.0.4-oh.1 <57.0.4
@@ -7105,7 +7105,7 @@ importers:
         specifier: npm:@expo-rnoh/expo-linking@>=57.0.14-oh.1 <57.0.14
         version: link:../../packages/expo-linking
       expo-router:
-        specifier: npm:@expo-rnoh/expo-router@>=57.0.32-oh.1 <57.0.32
+        specifier: npm:@expo-rnoh/expo-router@>=57.0.32-oh.3 <57.0.32
         version: link:../../packages/expo-router
       expo-splash-screen:
         specifier: npm:@expo-rnoh/expo-splash-screen@>=57.0.12-oh.1 <57.0.12
@@ -7114,7 +7114,7 @@ importers:
         specifier: npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.1 <57.0.1
         version: link:../../packages/expo-status-bar
       expo-symbols:
-        specifier: npm:@expo-rnoh/expo-symbols@>=57.0.3-oh.1 <57.0.3
+        specifier: npm:@expo-rnoh/expo-symbols@>=57.0.3-oh.2 <57.0.3
         version: link:../../packages/expo-symbols
       expo-web-browser:
         specifier: npm:@expo-rnoh/expo-web-browser@>=57.0.3-oh.1 <57.0.3
@@ -18780,7 +18780,7 @@ snapshots:
 
   '@babel/parser@7.29.2':
     dependencies:
-      '@babel/types': 7.29.18
+      '@babel/types': 7.29.0
 
   '@babel/plugin-bugfix-firefox-class-in-computed-class-key@7.28.5(@babel/core@7.29.0)':
     dependencies:
@@ -23017,7 +23017,9 @@ snapshots:
       metro-runtime: 0.84.5
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/metro-config@0.86.3(@babel/core@7.29.7)':
     dependencies:
@@ -23027,7 +23029,9 @@ snapshots:
       metro-runtime: 0.84.5
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 

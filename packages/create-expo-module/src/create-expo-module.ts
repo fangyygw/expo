@@ -10,15 +10,18 @@ import { addPlatformSupport } from './addPlatformSupport';
 import { ensureSafeModuleName } from './appleFrameworks';
 import { createExampleApp } from './createExampleApp';
 import { ALL_FEATURES, filterFeaturesByPlatforms, resolveFeatures } from './features';
+import { bundledTemplate, prepareModulePackage } from './harmony';
 import {
   PACKAGE_MANAGERS,
   installDependencies,
   formatRunCommand,
-  resolvePackageManager,
+  runPackageManager,
   type PackageManagerName,
 } from './packageManager';
+import { checkLocalSdk, findExpoProject, resolveModuleMode } from './project';
 import {
   ALL_PLATFORMS,
+  NATIVE_PLATFORMS,
   getFeaturesPrompt,
   getLocalFolderNamePrompt,
   getPackageManagerPrompt,
@@ -29,11 +32,9 @@ import {
   type Platform,
 } from './prompts';
 import { copyFileSnippets } from './snippets';
-import { eventCreateExpoModule, getTelemetryClient, logEventAsync } from './telemetry';
 import {
   buildAugmentedData,
   copyTemplateFiles,
-  downloadPackageAsync,
   handleSuffix,
   slugToAndroidPackage,
 } from './templateUtils';
@@ -41,7 +42,7 @@ import type { CommandOptions, Feature, LocalSubstitutionData, SubstitutionData }
 import { buildDefaultsWarning } from './utils/defaults';
 import { isInteractive } from './utils/env';
 import { findGitHubEmail, findMyName } from './utils/git';
-import { findGitHubUserFromEmail, guessRepoUrl } from './utils/github';
+import { guessRepoUrl } from './utils/github';
 import { newStep } from './utils/ora';
 
 const debug = require('debug')('create-expo-module:main') as typeof console.log;
@@ -52,8 +53,6 @@ const CWD = process.env.INIT_CWD || process.cwd();
 
 // Url to the documentation on Expo Modules
 const DOCS_URL = 'https://docs.expo.dev/modules';
-
-const FYI_LOCAL_DIR = 'https://expo.fyi/expo-module-local-autolinking.md';
 
 /**
  * Converts a slug to a native module name (PascalCase).
@@ -88,36 +87,17 @@ export function resolveLocalModuleDir(packageJsonPath: string, targetOrSlug: str
   const nativeModulesDir = expo?.autolinking?.nativeModulesDir;
 
   if (nativeModulesDir) {
+    const nativeRoot = path.resolve(projectRoot, nativeModulesDir);
+    if (
+      fs.existsSync(path.join(nativeRoot, 'expo-module.config.json')) &&
+      expo.autolinking.searchPaths?.includes('./modules')
+    ) {
+      return path.join(projectRoot, 'modules', targetOrSlug);
+    }
     return path.resolve(projectRoot, nativeModulesDir, targetOrSlug);
   }
 
   return path.join(projectRoot, 'modules', targetOrSlug);
-}
-
-async function getCorrectLocalDirectory(targetOrSlug: string) {
-  let packageJsonPath: string | null = null;
-  for (let dir = CWD; path.dirname(dir) !== dir; dir = path.dirname(dir)) {
-    const file = path.resolve(dir, 'package.json');
-    if (fs.existsSync(file)) {
-      packageJsonPath = file;
-      break;
-    }
-  }
-  if (!packageJsonPath) {
-    console.log(
-      chalk.red.bold(
-        '⚠️ This command should be run inside your Expo project when run with the --local flag.'
-      )
-    );
-    console.log(
-      chalk.red(
-        'For native modules to autolink correctly, you need to place them in the directory specified in `expo.autolinking.nativeModulesDir` field in `package.json` which defaults to `modules` directory in the root of the project when unspecified.'
-      )
-    );
-    return null;
-  }
-
-  return resolveLocalModuleDir(packageJsonPath, targetOrSlug);
 }
 
 /**
@@ -125,17 +105,7 @@ async function getCorrectLocalDirectory(targetOrSlug: string) {
  * and returns the `expo.platforms` list mapped to module platform names (`ios` → `apple`).
  * Returns `null` when `app.json` is absent or has no `expo.platforms` field.
  */
-async function getLocalAppJsonPlatforms(): Promise<Platform[] | null> {
-  let root: string | null = null;
-  for (let dir = CWD; path.dirname(dir) !== dir; dir = path.dirname(dir)) {
-    if (fs.existsSync(path.resolve(dir, 'package.json'))) {
-      root = dir;
-      break;
-    }
-  }
-  if (!root) {
-    return null;
-  }
+async function getLocalAppJsonPlatforms(root: string): Promise<Platform[] | null> {
   const appJsonPath = path.resolve(root, 'app.json');
   if (!fs.existsSync(appJsonPath)) {
     return null;
@@ -148,7 +118,12 @@ async function getLocalAppJsonPlatforms(): Promise<Platform[] | null> {
       return null;
     }
     // app.json uses 'ios', expo-module.config.json uses 'apple'
-    const platformMap: Record<string, string> = { ios: 'apple', android: 'android', web: 'web' };
+    const platformMap: Record<string, string> = {
+      ios: 'apple',
+      android: 'android',
+      harmony: 'harmony',
+      web: 'web',
+    };
     const mapped = raw
       .map((p) => platformMap[p] ?? p)
       .filter((p): p is Platform => (ALL_PLATFORMS as readonly string[]).includes(p));
@@ -169,11 +144,12 @@ async function getLocalAppJsonPlatforms(): Promise<Platform[] | null> {
  *   4. Interactive + non-local → prompt with all platforms pre-selected
  */
 async function resolvePlatformsAsync(
-  isLocal: boolean,
+  host: string | null,
   interactive: boolean,
   options: CommandOptions
 ): Promise<Platform[]> {
   if (options.platform && options.platform.length > 0) {
+    options.platform = options.platform.map((value) => (String(value) === 'ios' ? 'apple' : value));
     const valid = options.platform.filter((p): p is Platform =>
       (ALL_PLATFORMS as readonly string[]).includes(p)
     );
@@ -191,15 +167,15 @@ async function resolvePlatformsAsync(
       console.warn(chalk.yellow(`⚠️  No valid platforms specified. Defaulting to all platforms.`));
       return [...ALL_PLATFORMS];
     }
-    return valid;
+    return [...new Set(valid)];
   }
 
   if (!interactive) {
     return [...ALL_PLATFORMS];
   }
 
-  const appJsonPlatforms = isLocal ? await getLocalAppJsonPlatforms() : null;
-  const preSelected: readonly string[] = appJsonPlatforms ?? ALL_PLATFORMS;
+  const appJsonPlatforms = host ? await getLocalAppJsonPlatforms(host) : null;
+  const preSelected = [...new Set([...NATIVE_PLATFORMS, ...(appJsonPlatforms ?? ALL_PLATFORMS)])];
 
   if (appJsonPlatforms) {
     debug(`Using app.json platforms as defaults: ${appJsonPlatforms.join(', ')}`);
@@ -277,52 +253,68 @@ function resolveModuleName(rawName: string): string {
  * @param options An options object for `commander`.
  */
 async function main(target: string | undefined, options: CommandOptions) {
-  const interactive = isInteractive();
-  if (!interactive) {
-    debug('Running in non-interactive mode');
-  }
-
+  const interactive = isInteractive() && !options.yes;
+  const host = findExpoProject(CWD);
+  options.local = await resolveModuleMode(host, options, interactive);
+  if (options.local) checkLocalSdk(host, options.ignoreCompatibilityCheck);
+  const packagePath = options.source ? path.resolve(CWD, options.source) : bundledTemplate();
   const slug = await askForPackageSlugAsync(target, options.local, options);
-  const targetDir = options.local
-    ? await getCorrectLocalDirectory(target || slug)
-    : path.join(CWD, target || slug);
-
-  if (!targetDir) {
-    return;
+  if (!validateNpmPackage(slug).validForNewPackages)
+    throw new Error('Invalid npm package name: ' + slug);
+  const localBase = options.local
+    ? resolveLocalModuleDir(path.join(host!, 'package.json'), '.')
+    : null;
+  const targetDir = path.resolve(localBase ?? CWD, target || slug);
+  if (localBase) {
+    if (!targetDir.startsWith(localBase + path.sep)) {
+      throw new Error('Local module must be inside the configured nativeModulesDir.');
+    }
+    for (
+      let dir = targetDir;
+      dir.startsWith(localBase + path.sep) || dir === localBase;
+      dir = path.dirname(dir)
+    ) {
+      if (fs.lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+        throw new Error('Cannot create a local module through a symbolic link: ' + dir);
+      }
+    }
   }
-
   const relativePath = path.relative(CWD, targetDir);
-
-  if (options.local) {
-    console.log();
-    console.log(
-      `${chalk.gray('The local module will be created in ')}${chalk.gray.bold.italic(
-        relativePath
-      )} ${chalk.gray('directory. Learn more: ')}${chalk.gray.bold(FYI_LOCAL_DIR)}`
-    );
-    console.log();
+  const existing = fs.lstatSync(targetDir, { throwIfNoEntry: false });
+  if (existing && (!existing.isDirectory() || fs.readdirSync(targetDir).length)) {
+    throw new Error('Target directory already exists and is not empty: ' + targetDir);
   }
-
-  await fs.promises.mkdir(targetDir, { recursive: true });
-  await confirmTargetDirAsync(targetDir, options);
-
   options.target = targetDir;
-
-  const data = await askForSubstitutionDataAsync(slug, options.local, options);
+  const data = await askForSubstitutionDataAsync(
+    slug,
+    options.local,
+    options,
+    options.local ? host : null
+  );
+  if (
+    !/^[A-Za-z][A-Za-z0-9_]*$/.test(data.project.name) ||
+    !/^[a-zA-Z][\w]*(?:\.[a-zA-Z][\w]*)+$/.test(data.project.package)
+  ) {
+    throw new Error('Invalid native module name or Android package.');
+  }
+  if (
+    data.type === 'standalone' &&
+    !/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(data.project.version)
+  ) {
+    throw new Error('Invalid module version.');
+  }
   const packageManager = await resolvePackageManagerAsync(interactive, options.local, options);
-
-  // Make one line break between prompts and progress logs
+  await fs.promises.mkdir(targetDir, { recursive: true });
+  // Start writing only after all interactive questions have completed.
   console.log();
 
-  const packagePath = options.source
-    ? path.resolve(CWD, options.source)
-    : await downloadPackageAsync(targetDir, options.local);
-
-  await logEventAsync(eventCreateExpoModule(packageManager, options));
-
-  await newStep('Creating the module from template files', async (step) => {
+  const { inWorkspace } = await newStep('Creating the module from template files', async (step) => {
     await createModuleFromTemplate(packagePath, targetDir, data);
+    const result = prepareModulePackage(targetDir, data, packageManager, options.barrel);
+    if (!options.example)
+      await fs.promises.rm(path.join(targetDir, 'example'), { recursive: true, force: true });
     step.succeed('Created the module from template files');
+    return result;
   });
   if (options.local && options.barrel) {
     await newStep('Generating barrel file', async (step) => {
@@ -336,25 +328,22 @@ async function main(target: string | undefined, options: CommandOptions) {
       )
     );
   }
-  if (!options.local) {
+  if (!options.local && options.install !== false) {
     await newStep('Installing module dependencies', async (step) => {
-      await installDependencies(packageManager, targetDir);
+      const scope = inWorkspace ? ['--filter', '.'] : [];
+      await installDependencies(packageManager, targetDir, ...scope);
       step.succeed('Installed module dependencies');
     });
     await newStep('Compiling TypeScript files', async (step) => {
-      await spawnAsync(packageManager, ['run', 'build'], {
+      await runPackageManager(packageManager, ['run', 'build'], {
         cwd: targetDir,
-        stdio: 'ignore',
+        stdio: 'inherit',
+        env: { ...process.env, EXPO_NONINTERACTIVE: '1' },
       });
       step.succeed('Compiled TypeScript files');
     });
   }
 
-  if (!options.source) {
-    // Files in the downloaded tarball are wrapped in `package` dir.
-    // We should remove it after all.
-    await fs.promises.rm(packagePath, { recursive: true, force: true });
-  }
   if (!options.local && data.type !== 'local') {
     if (!options.withReadme) {
       await fs.promises.rm(path.join(targetDir, 'README.md'), { force: true });
@@ -364,41 +353,47 @@ async function main(target: string | undefined, options: CommandOptions) {
     }
     if (options.example) {
       // Create "example" folder
-      await createExampleApp(data, targetDir, packageManager);
+      await createExampleApp(data, targetDir, packageManager, options.install !== false);
     }
 
-    await newStep('Creating an empty Git repository', async (step) => {
-      try {
-        const result = await createGitRepositoryAsync(targetDir);
-        if (result) {
-          step.succeed('Created an empty Git repository');
-        } else if (result === null) {
-          step.succeed('Skipped creating an empty Git repository, already within a Git repository');
-        } else if (result === false) {
-          step.warn(
-            'Could not create an empty Git repository, see debug logs with EXPO_DEBUG=true'
-          );
+    if (options.git !== false)
+      await newStep('Creating an empty Git repository', async (step) => {
+        try {
+          const result = await createGitRepositoryAsync(targetDir);
+          if (result) {
+            step.succeed('Created an empty Git repository');
+          } else if (result === null) {
+            step.succeed(
+              'Skipped creating an empty Git repository, already within a Git repository'
+            );
+          } else if (result === false) {
+            step.warn(
+              'Could not create an empty Git repository, see debug logs with EXPO_DEBUG=true'
+            );
+          }
+        } catch (error: any) {
+          step.fail(error.toString());
         }
-      } catch (error: any) {
-        step.fail(error.toString());
-      }
-    });
+      });
   }
 
   console.log();
   if (options.local) {
     console.log(`✅ Successfully created Expo module in ${chalk.bold.italic(relativePath)}`);
-    const importPath = relativePath.startsWith('.') ? relativePath : `./${relativePath}`;
+    const fromRoot = path.relative(host!, targetDir).split(path.sep).join('/');
+    const importPath = fromRoot.startsWith('.') ? fromRoot : `./${fromRoot}`;
     printFurtherLocalInstructions(
       data.project.moduleName,
-      data.project.viewName,
-      data.project.name,
-      options.barrel,
-      importPath
+      options.barrel ? importPath : importPath + '/src/' + data.project.moduleName
     );
+    if (data.project.platforms.includes('harmony')) {
+      console.log(
+        'Run npx expo run:harmony from the app root to compile the local module with the app.'
+      );
+    }
   } else {
     console.log('✅ Successfully created Expo module');
-    printFurtherInstructions(targetDir, packageManager, options.example);
+    printFurtherInstructions(targetDir, packageManager, options.example, data.project.platforms);
   }
 }
 
@@ -407,7 +402,7 @@ async function resolvePackageManagerAsync(
   isLocal: boolean,
   options: CommandOptions
 ): Promise<PackageManagerName> {
-  const defaultPackageManager = resolvePackageManager();
+  const defaultPackageManager: PackageManagerName = 'pnpm';
 
   if (options.packageManager) {
     return options.packageManager;
@@ -481,7 +476,7 @@ async function askForPackageSlugAsync(
   isLocal: boolean,
   options: CommandOptions
 ): Promise<string> {
-  const interactive = isInteractive();
+  const interactive = isInteractive() && !options.yes;
 
   // In non-interactive mode, derive slug from target path or use default
   if (!interactive) {
@@ -511,11 +506,12 @@ async function askForPackageSlugAsync(
 async function askForSubstitutionDataAsync(
   slug: string,
   isLocal: boolean,
-  options: CommandOptions
+  options: CommandOptions,
+  host: string | null
 ): Promise<SubstitutionData | LocalSubstitutionData> {
-  const interactive = isInteractive();
+  const interactive = isInteractive() && !options.yes;
 
-  const platforms = await resolvePlatformsAsync(isLocal, interactive, options);
+  const platforms = await resolvePlatformsAsync(host, interactive, options);
   const rawFeatures = await resolveFeaturesAsync(interactive, options);
   const features = filterFeaturesByPlatforms(rawFeatures, platforms);
 
@@ -573,10 +569,7 @@ async function askForSubstitutionDataAsync(
   const authorName = options.authorName ?? promptedValues.authorName ?? (await findMyName()) ?? '';
   const authorEmail =
     options.authorEmail ?? promptedValues.authorEmail ?? (await findGitHubEmail()) ?? '';
-  const authorUrl =
-    options.authorUrl ??
-    promptedValues.authorUrl ??
-    (authorEmail ? ((await findGitHubUserFromEmail(authorEmail)) ?? '') : '');
+  const authorUrl = options.authorUrl ?? promptedValues.authorUrl ?? '';
   const repo = options.repo ?? promptedValues.repo ?? (await guessRepoUrl(authorUrl, slug)) ?? '';
   const license = options.license ?? promptedValues.license ?? 'MIT';
   const version = options.moduleVersion ?? promptedValues.version ?? '0.1.0';
@@ -680,8 +673,7 @@ async function getSubstitutionDataFromOptions(
   const description = options.description ?? 'My new module';
   const authorName = options.authorName ?? (await findMyName()) ?? '';
   const authorEmail = options.authorEmail ?? (await findGitHubEmail()) ?? '';
-  const authorUrl =
-    options.authorUrl ?? (authorEmail ? ((await findGitHubUserFromEmail(authorEmail)) ?? '') : '');
+  const authorUrl = options.authorUrl ?? '';
   const repo = options.repo ?? (await guessRepoUrl(authorUrl, slug)) ?? '';
   const license = options.license ?? 'MIT';
   const version = options.moduleVersion ?? '0.1.0';
@@ -730,45 +722,6 @@ async function getSubstitutionDataFromOptions(
 }
 
 /**
- * Checks whether the target directory is empty and if not, asks the user to confirm if he wants to continue.
- * In non-interactive mode, automatically continues (assumes intent to overwrite).
- */
-async function confirmTargetDirAsync(targetDir: string, options: CommandOptions): Promise<void> {
-  const files = await fs.promises.readdir(targetDir);
-  if (files.length === 0) {
-    return;
-  }
-
-  // In non-interactive mode, proceed automatically
-  if (!isInteractive()) {
-    debug(`Non-interactive mode: target directory "${targetDir}" is not empty, continuing anyway`);
-    console.log(
-      chalk.yellow(
-        `Warning: Target directory ${chalk.magenta(targetDir)} is not empty, continuing anyway.`
-      )
-    );
-    return;
-  }
-
-  const { shouldContinue } = await prompts(
-    {
-      type: 'confirm',
-      name: 'shouldContinue',
-      message: `The target directory ${chalk.magenta(
-        targetDir
-      )} is not empty, do you want to continue anyway?`,
-      initial: true,
-    },
-    {
-      onCancel: () => false,
-    }
-  );
-  if (!shouldContinue) {
-    process.exit(0);
-  }
-}
-
-/**
  * Generates an `index.ts` barrel file that re-exports the module and view for local modules.
  */
 async function generateBarrelFileAsync(
@@ -789,6 +742,8 @@ async function generateBarrelFileAsync(
   const lines = [
     `// Re-export the native module. On web, it will be resolved to ${moduleName}.web.ts`,
     `// and on native platforms to ${moduleName}.ts`,
+    `import NativeModule from './src/${moduleName}';`,
+    'export const helloAsync = () => NativeModule.helloAsync();',
     `export { default } from './src/${moduleName}';`,
   ];
   if (features.includes('View')) {
@@ -821,46 +776,31 @@ async function generateBarrelFileAsync(
 function printFurtherInstructions(
   targetDir: string,
   packageManager: PackageManagerName,
-  includesExample: boolean
+  includesExample: boolean,
+  platforms: Platform[]
 ) {
   if (includesExample) {
     const commands = [
       `cd ${path.relative(CWD, targetDir)}`,
-      formatRunCommand(packageManager, 'open:ios'),
-      formatRunCommand(packageManager, 'open:android'),
+      ...(platforms.includes('apple') ? [formatRunCommand(packageManager, 'open:ios')] : []),
+      ...(platforms.includes('android') ? [formatRunCommand(packageManager, 'open:android')] : []),
+      ...(platforms.includes('harmony') ? [formatRunCommand(packageManager, 'build:harmony')] : []),
     ];
 
     console.log();
-    console.log(
-      'To start developing your module, navigate to the directory and open Android and iOS projects of the example app'
-    );
+    console.log('Next steps for the selected platforms');
     commands.forEach((command) => console.log(chalk.gray('>'), chalk.bold(command)));
     console.log();
   }
   console.log(`Learn more on Expo Modules APIs: ${chalk.blue.bold(DOCS_URL)}`);
 }
 
-function printFurtherLocalInstructions(
-  moduleName: string,
-  viewName: string,
-  name: string,
-  barrel: boolean,
-  relativePath: string
-) {
+function printFurtherLocalInstructions(moduleName: string, relativePath: string) {
   console.log();
   console.log(`You can now import this module inside your application.`);
   console.log(`For example, you can add these lines to your App.tsx or App.js file:`);
-  if (barrel) {
-    console.log(chalk.gray.italic(`import ${moduleName}, { ${viewName} } from '${relativePath}';`));
-  } else {
-    console.log(
-      chalk.gray.italic(`import ${moduleName} from '${relativePath}/src/${moduleName}';`)
-    );
-    console.log(
-      chalk.gray.italic(`import { default as ${viewName} } from '${relativePath}/src/${viewName}';`)
-    );
-    console.log(chalk.gray.italic(`import type { } from '${relativePath}/src/${name}.types';`));
-  }
+  console.log(chalk.gray.italic(`import ${moduleName} from '${relativePath}';`));
+  console.log(chalk.gray.italic(`await ${moduleName}.helloAsync();`));
   console.log();
   console.log(`Learn more on Expo Modules APIs: ${chalk.blue.bold(DOCS_URL)}`);
   console.log(
@@ -876,7 +816,7 @@ program.enablePositionalOptions();
 
 program
   .name(packageJson.name)
-  .version(packageJson.version)
+  .version(packageJson.version, '-v, --version')
   .description(packageJson.description)
   .arguments('[path]')
   .option(
@@ -885,17 +825,19 @@ program
   )
   .option('--with-readme', 'Whether to include README.md file.', false)
   .option('--with-changelog', 'Whether to include CHANGELOG.md file.', false)
-  .option('--no-example', 'Whether to skip creating the example app.', false)
+  .option('--standalone', 'Create an independent npm library.')
+  .option('--ignore-compatibility-check', 'Use the SDK 57 template even in an older app.')
+  .option('--harmony', 'Use the bundled Expo RNOH template (default).')
+  .option('-y, --yes', 'Use defaults without interactive prompts.')
+  .option('--no-install', 'Skip installing dependencies and building the example.')
+  .option('--no-git', 'Skip initializing the Git repository.')
+  .option('--no-example', 'Skip creating the example app.')
   .option(
     '--local',
     'Whether to create a local module in the current project, skipping installing node_modules and creating the example directory.',
     false
   )
-  .option(
-    '--barrel',
-    'Whether to generate an index.ts barrel file for the local module. Only applies to local modules',
-    false
-  )
+  .option('--barrel', 'Generate a root index.ts for a local module.', false)
   // Module configuration options (skip prompts when provided)
   .option('--name <name>', 'Native module name (e.g., MyModule).')
   .option('--description <description>', 'Module description.')
@@ -942,14 +884,14 @@ program
     '-s, --source <source_dir>',
     'Local path to the template. Defaults to @expo-rnoh/expo-module-template.'
   )
+  .option('--ignore-compatibility-check', 'Add native platforms even in an older app.')
   .action(addPlatformSupport);
-
-program.hook('postAction', async () => {
-  await getTelemetryClient().flush?.();
-});
 
 const isInProcessUnitTest =
   !!process.env.JEST_WORKER_ID && !process.argv[1]?.includes('create-expo-module');
 if (!isInProcessUnitTest) {
-  program.parse(process.argv);
+  program.parseAsync(process.argv).catch((error: Error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }

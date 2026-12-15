@@ -96,6 +96,14 @@
 
 在仓库外完成 Metro 打包、HAP 构建和真机冷启动，单独检查开发服务器和生产包。
 
+### 040 · 三端构建与本地模块联编（2026-12-16）
+
+- [x] `pnpm run harmony` 和 `--variant debug` 走开发流程，启动 Metro 并通过 USB 转发。真机保存 TSX 后能够刷新并保留计数。
+- [x] `pnpm run harmony --variant release --no-bundler` 走原生 Release 流程，内置生产 JS。已检查 CMake Release、HAP 的 `debug: false` 及 JS 资源，验证了签名安装、关闭 Metro 后的真机冷启动、详情页和手势返回。测试保留了 USB 连接以读取界面。
+- [x] 本地库直接参与 Hvigor 构建。临时副本在没有 HAR 时显示了 ArkTS 返回值 Native-v1。放回旧 HAR 后只改 ArkTS，再次构建显示 Native-v2。
+- [x] 独立库的示例通过 Expo Autolinking 引用父库。Android 编译了父库 Kotlin，iOS 自动安装 Pods 并通过模拟器构建，HarmonyOS 直接从源码构建 HAP。
+- [ ] 完整的商店签名、脱离 USB 的独立设备验收和不同厂商设备回归仍需单独执行。
+
 | 序号 | 包名 | 前置编号 | 交付 | 通过/总数 | 重点检查 |
 | ---: | --- | --- | --- | ---: | --- |
 | 030 | [`@expo/metro-file-map`](../../packages/@expo/metro-file-map/) | — | npm | — | 检查增量文件监听及构建目录排除 |

@@ -105,7 +105,7 @@ export function createFakeProject(name?: string): string {
   fs.mkdirSync(projectPath, { recursive: true });
   fs.writeFileSync(
     path.join(projectPath, 'package.json'),
-    JSON.stringify({ name: 'test-app', version: '1.0.0' })
+    JSON.stringify({ name: 'test-app', version: '1.0.0', dependencies: { expo: '^57.0.0' } })
   );
   return projectPath;
 }

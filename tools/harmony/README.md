@@ -2,6 +2,10 @@
 
 本目录提供工作区内的构建和真机验证工具。SDK 57 的同一个 npm 包保留模块已有的 Android、iOS 原生实现，并提供鸿蒙实现和 release HAR。应用共用 JS 代码，按平台构建 Android 应用、iOS 应用和鸿蒙 HAP。
 
+## 组件验证范围
+
+[组件检查记录](COMPONENT_AUDIT.md) 列出已发现的渲染问题、适用版本和复查命令。验证组件时，需分别核对模块加载、渲染和真机交互。
+
 ## Expo CLI 的鸿蒙命令
 
 应用、脚手架和本地模块直接使用 Expo CLI。鸿蒙实现位于 [packages/@expo/cli/src/run/harmony](../../packages/@expo/cli/src/run/harmony)，由 CLI 的构建流程打包原生模板和脚本。应用不依赖 SDK 仓库中的 tools 目录。

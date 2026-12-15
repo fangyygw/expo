@@ -3,10 +3,9 @@
 import org.apache.tools.ant.taskdefs.condition.Os
 
 
-def expoConstantsDir = project.providers.exec {
-  workingDir(projectDir)
-  commandLine("node", "-e", "console.log(require('path').dirname(require.resolve('expo-constants/package.json')));")
-}.standardOutput.asText.get().trim()
+// The script ships beside this library's android/ folder. The npm import name
+// may be an alias and need not resolve from the real pnpm workspace directory.
+def expoConstantsDir = projectDir.parentFile
 
 def config = project.hasProperty("react") ? project.react : [];
 def nodeExecutableAndArgs = config.nodeExecutableAndArgs ?: ["node"]

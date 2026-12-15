@@ -1,87 +1,68 @@
 import JsonFile from '@expo/json-file';
 import spawnAsync from '@expo/spawn-async';
 import chalk from 'chalk';
-import path from 'path';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
-import { selectPackagesToPublish } from './selectPackagesToPublish';
 import { EXPO_DIR } from '../../Constants';
 import logger from '../../Logger';
-import { Task } from '../../TasksRunner';
-import { CommandOptions, Parcel, TaskArgs } from '../types';
+import type { Package } from '../../Packages';
+import { nativeDependency } from '../androidModules';
 
 const { green, yellow } = chalk;
 
-const BARE_EXPO_PACKAGE_JSON = path.join(EXPO_DIR, 'apps/bare-expo/package.json');
+type Dependencies = Record<string, string>;
 
-/**
- * Adds any publishable native packages that are missing from `apps/bare-expo`'s
- * dependencies as `workspace:*` deps and runs `pnpm install`.
- *
- * This is necessary because the Android publish step invokes Gradle inside `apps/bare-expo/android`
- * and relies on Expo autolinking to register each package as a `:<pkg>` Gradle
- * subproject. Autolinking only walks BareExpo's own dependency graph, so any
- * native package that BareExpo doesn't depend on (e.g. `expo-router`) won't be
- * registered and `:<pkg>:expoPublish` fails with "project not found".
- *
- */
-export const ensureBareExpoDependencies = new Task<TaskArgs>(
-  {
-    name: 'ensureBareExpoDependencies',
-    dependsOn: [selectPackagesToPublish],
-  },
-  async (parcels: Parcel[], options: CommandOptions) => {
-    if (options.templatesOnly || options.skipAndroidArtifacts) {
-      return;
+// Keep the existing import key when an SDK package is already linked. Adding its
+// scoped npm name as a second key registers two Gradle projects for one directory.
+export function missingNativeDependencies(
+  packages: Pick<Package, 'packageJson' | 'packageName'>[],
+  dependencies: Dependencies,
+  devDependencies: Dependencies
+) {
+  const missing = new Map<string, string>();
+  for (const pkg of packages) {
+    const { name, spec } = nativeDependency(pkg);
+    if (!(name in dependencies) && !(name in devDependencies)) {
+      missing.set(name, spec);
     }
-
-    const nativeParcels = parcels.filter((parcel) => {
-      const moduleConfig = parcel.pkg.expoModuleConfig;
-      if (!moduleConfig) {
-        return false;
-      }
-      return (
-        moduleConfig.platforms?.includes('android') || moduleConfig.platforms?.includes('apple')
-      );
-    });
-
-    if (nativeParcels.length === 0) {
-      return;
-    }
-
-    const packageJson = await JsonFile.readAsync(BARE_EXPO_PACKAGE_JSON);
-    const dependencies = (packageJson.dependencies ?? {}) as Record<string, string>;
-    const devDependencies = (packageJson.devDependencies ?? {}) as Record<string, string>;
-
-    const missing: string[] = [];
-    for (const { pkg } of nativeParcels) {
-      const name = pkg.packageName;
-      if (!(name in dependencies) && !(name in devDependencies)) {
-        missing.push(name);
-      }
-    }
-
-    if (missing.length === 0) {
-      return;
-    }
-
-    logger.info('\n📦 Adding missing native packages to bare-expo...');
-    for (const name of missing) {
-      logger.log('  ', `${green('+')} ${yellow(name)}`);
-      dependencies[name] = 'workspace:*';
-    }
-
-    packageJson.dependencies = sortKeys(dependencies);
-    await JsonFile.writeAsync(BARE_EXPO_PACKAGE_JSON, packageJson);
-
-    logger.log('  ', 'Running pnpm install...');
-    await spawnAsync('pnpm', ['install', '--no-frozen-lockfile'], {
-      cwd: EXPO_DIR,
-      stdio: 'inherit',
-    });
-    logger.success('  ', 'Linked missing native packages into bare-expo.');
   }
-);
+  return missing;
+}
 
-function sortKeys<T>(obj: Record<string, T>): Record<string, T> {
-  return Object.fromEntries(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b)));
+// The extra dependencies are needed only while Gradle is running. A failed
+// publish must not leave temporary manifest or lockfile edits that block retry.
+export async function withBareExpoDependenciesAsync(
+  packages: Package[],
+  build: () => Promise<void>
+) {
+  const manifest = path.join(EXPO_DIR, 'apps/bare-expo/package.json');
+  const lock = path.join(EXPO_DIR, 'pnpm-lock.yaml');
+  const original = await fs.readFile(manifest);
+  const pkg = JSON.parse(original.toString());
+  const deps = pkg.dependencies ?? {};
+  const missing = missingNativeDependencies(packages, deps, pkg.devDependencies ?? {});
+  if (!missing.size) return build();
+
+  logger.info('\n📦 Adding missing native packages to bare-expo...');
+  for (const [name, spec] of missing) {
+    logger.log('  ', green('+'), yellow(name));
+    deps[name] = spec;
+  }
+  pkg.dependencies = Object.fromEntries(
+    Object.entries(deps).sort(([a], [b]) => a.localeCompare(b))
+  );
+  const originalLock = await fs.readFile(lock);
+  try {
+    await JsonFile.writeAsync(manifest, pkg);
+    await spawnAsync(
+      'pnpm',
+      ['--filter', 'bare-expo', 'install', '--no-frozen-lockfile', '--ignore-scripts'],
+      { cwd: EXPO_DIR, stdio: 'inherit' }
+    );
+    await build();
+  } finally {
+    await fs.writeFile(manifest, original);
+    await fs.writeFile(lock, originalLock);
+  }
 }

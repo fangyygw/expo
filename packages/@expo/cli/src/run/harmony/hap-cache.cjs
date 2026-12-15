@@ -1,4 +1,4 @@
-// Cache only the unsigned debug HAP. Metro and the Expo plugin pipeline always run first.
+// Cache only unsigned HAPs. Metro and the Expo plugin pipeline always run first.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -11,31 +11,35 @@ function fingerprint(host, archives, toolchain) {
     const data = fs.readFileSync(location);
     hash.update(JSON.stringify([key, data.length])).update(data);
   };
-  function visit(relative) {
-    const dir = path.join(host, relative);
+  function visit(dir, relative) {
     for (const item of fs
       .readdirSync(dir, { withFileTypes: true })
       .sort((a, b) => a.name.localeCompare(b.name))) {
       const key = path.join(relative, item.name);
+      const location = path.join(dir, item.name);
       if (
         ['.hvigor', '.cxx', 'build', 'oh_modules', 'node_modules', '.git', '.idea'].includes(
           item.name
         ) ||
-        key === 'index.map'
+        key === 'index.map' ||
+        item.name === 'BuildProfile.ets' ||
+        item.name === 'oh-package-lock.json5'
       )
         continue;
-      if (item.isDirectory()) visit(key);
-      else if (item.isFile()) file(key, path.join(host, key));
+      if (item.isDirectory()) visit(location, key);
+      else if (item.isFile()) file(key, location);
       else throw new Error('Unexpected linked build input ' + key);
     }
   }
-  visit('');
-  for (const [name, archive] of Object.entries(archives).sort(([a], [b]) => a.localeCompare(b)))
-    file(name, archive);
+  visit(host, '');
+  for (const [name, archive] of Object.entries(archives).sort(([a], [b]) => a.localeCompare(b))) {
+    if (fs.statSync(archive).isDirectory()) visit(archive, name);
+    else file(name, archive);
+  }
   return hash.digest('hex');
 }
 
-function cacheFor(app, host, archives, provider, env) {
+function cacheFor(app, host, archives, provider, env, buildMode = 'debug') {
   const buildPath = path.join(
     host,
     'entry/build/default/outputs/default/entry-default-unsigned.hap'
@@ -46,6 +50,7 @@ function cacheFor(app, host, archives, provider, env) {
     encoding: 'utf8',
   }).trim();
   const fingerprintHash = fingerprint(host, archives, [
+    buildMode,
     version,
     env.DEVECO_SDK_HOME,
     process.platform,
@@ -55,7 +60,7 @@ function cacheFor(app, host, archives, provider, env) {
   function transfer(mode) {
     return execFileSync(
       process.execPath,
-      [__filename, mode, provider, app, buildPath, fingerprintHash],
+      [__filename, mode, provider, app, buildPath, fingerprintHash, buildMode],
       { cwd: app, env, encoding: 'utf8' }
     )
       .trim()
@@ -64,14 +69,21 @@ function cacheFor(app, host, archives, provider, env) {
   return { restore: () => transfer('restore'), store: () => transfer('store') };
 }
 
-async function transfer(mode, provider, projectRoot, buildPath, fingerprintHash) {
+async function transfer(
+  mode,
+  provider,
+  projectRoot,
+  buildPath,
+  fingerprintHash,
+  buildMode = 'debug'
+) {
   const plugin = require(provider).default;
   const params = {
     platform: 'harmony',
     projectRoot,
     buildPath,
     fingerprintHash,
-    runOptions: { buildMode: 'debug', signed: false },
+    runOptions: { buildMode, signed: false },
   };
   const digest = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
   if (mode === 'restore') {

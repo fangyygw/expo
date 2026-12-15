@@ -32,7 +32,10 @@ export const updateAndroidProjects = new Task<TaskArgs>(
       }
 
       // skip updating versions in the template project
-      if (pkg.packageName === 'expo-module-template') {
+      if (
+        pkg.packageName === 'expo-module-template' ||
+        pkg.packageName === '@expo-rnoh/expo-module-template'
+      ) {
         continue;
       }
 

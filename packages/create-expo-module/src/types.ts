@@ -16,6 +16,11 @@ export type CommandOptions = {
   withChangelog: boolean;
   example: boolean;
   local: boolean;
+  standalone?: boolean;
+  ignoreCompatibilityCheck?: boolean;
+  yes?: boolean;
+  install?: boolean;
+  git?: boolean;
   barrel: boolean;
   name?: string;
   description?: string;

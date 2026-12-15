@@ -15,10 +15,14 @@ export async function startBundlerAsync(
     port,
     headless,
     scheme,
+    hostType,
+    resetDevServer,
   }: {
     port: number;
     headless?: boolean;
     scheme?: string;
+    hostType?: BundlerStartOptions['location']['hostType'];
+    resetDevServer?: boolean;
   }
 ): Promise<DevServerManager> {
   // Later than the traditional start command but emulates the start logging that you would normally expect.
@@ -30,9 +34,11 @@ export async function startBundlerAsync(
     headless,
     devClient: true,
     minify: false,
+    ...(resetDevServer && { resetDevServer }),
 
     location: {
       scheme,
+      ...(hostType && { hostType }),
     },
   };
 

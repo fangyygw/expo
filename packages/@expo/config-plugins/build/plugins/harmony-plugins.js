@@ -111,5 +111,4 @@ function withHarmonyBaseMods(config, props = {}) {
   }
   return config;
 }
-
 //# sourceMappingURL=harmony-plugins.js.map

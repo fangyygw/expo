@@ -1,7 +1,7 @@
 {
   "name": "<%- project.slug %>",
   "version": "<%- project.version %>",
-  "description": "<%- project.description %>",
+  "description": <%- JSON.stringify(project.description) %>,
   "main": "build/index.js",
   "types": "build/index.d.ts",
   "scripts": {
@@ -19,13 +19,13 @@
     "<%- project.slug %>",
     "<%- project.name %>"
   ],
-  "repository": "<%- repo %>",
+  "repository": <%- JSON.stringify(repo) %>,
   "bugs": {
-    "url": "<%- repo %>/issues"
+    "url": <%- JSON.stringify(repo + "/issues") %>
   },
-  "author": "<%- author %>",
-  "license": "<%- license %>",
-  "homepage": "<%- repo %>#readme",
+  "author": <%- JSON.stringify(author) %>,
+  "license": <%- JSON.stringify(license) %>,
+  "homepage": <%- JSON.stringify(repo + "#readme") %>,
   "dependencies": {},
   "devDependencies": {
 <% if (usesExpoUI) { -%>

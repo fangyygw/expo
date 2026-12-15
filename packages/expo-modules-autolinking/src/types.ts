@@ -114,6 +114,8 @@ export interface ModuleDescriptorWeb {
 export interface ModuleDescriptorHarmony {
   ohPackageName: string;
   ohPackageVersion: string;
+  /** A module compiled by the app's Hvigor project. harPath is only used for explicit exports. */
+  sourceModule?: { root: string; name: string };
   harPath: string;
   dependencies: Record<string, string>;
   packageName: string;
@@ -309,7 +311,12 @@ export interface RawExpoModuleConfig {
    * An array of supported platforms.
    */
   platforms?: SupportedPlatform[];
-  harmony?: { modules: string[]; permissions?: string[]; sources?: string[]; views?: Record<string, string> };
+  harmony?: {
+    modules: string[];
+    permissions?: string[];
+    sources?: string[];
+    views?: Record<string, string>;
+  };
 
   /**
    * A config for all Apple platforms.

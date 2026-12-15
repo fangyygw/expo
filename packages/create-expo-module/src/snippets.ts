@@ -2,6 +2,7 @@ import ejs from 'ejs';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { harmonyModulePath } from './harmony';
 import type { Feature, SubstitutionData, LocalSubstitutionData } from './types';
 
 type AnySubstitutionData = SubstitutionData | LocalSubstitutionData;
@@ -139,10 +140,16 @@ type FileSnippetSpec = {
   feature: Feature;
   source: string;
   dest: (data: AnySubstitutionData) => string;
-  platform?: 'apple' | 'android';
+  platform?: 'apple' | 'android' | 'harmony';
 };
 
 const FILE_SNIPPET_SPECS: FileSnippetSpec[] = [
+  {
+    feature: 'View',
+    source: 'view.ets.ejs',
+    dest: (d) => path.join(harmonyModulePath(d.type), 'src/main/ets', d.project.viewName + '.ets'),
+    platform: 'harmony',
+  },
   {
     feature: 'View',
     source: 'view.swift.ejs',

@@ -52,6 +52,47 @@ function write(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 }
+
+// The offline SDK assembler stages a copy without the npm "files" allowlist.
+// Test the actual publish directory so exclusions such as "!src" cannot
+// silently drop nested Android or HarmonyOS sources.
+for (const manager of ['pnpm', 'npm']) {
+  test(manager + ' packs the native Router sources needed for autolinking', (t) => {
+    const dest = app(t);
+    const cwd = path.resolve(__dirname, '../../packages/expo-router');
+    const args =
+      manager === 'pnpm'
+        ? ['--config.ignore-scripts=true', 'pack']
+        : ['pack', '--ignore-scripts', '--offline'];
+    const result = spawnSync(
+      process.platform === 'win32' ? manager + '.cmd' : manager,
+      [...args, '--pack-destination', dest],
+      {
+        cwd,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          npm_config_offline: 'true',
+          npm_config_cache: path.join(dest, 'cache'),
+        },
+      }
+    );
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const archives = fs.readdirSync(dest).filter((entry) => entry.endsWith('.tgz'));
+    assert.equal(archives.length, 1);
+    const listing = spawnSync('tar', ['tf', path.join(dest, archives[0])], { encoding: 'utf8' });
+    assert.equal(listing.status, 0, listing.stderr);
+    const files = new Set(listing.stdout.split(/\r?\n/));
+    for (const file of [
+      'harmony/library/src/main/module.json5',
+      'harmony/library/src/main/ets/RouterModule.ets',
+      'android/src/main/java/expo/modules/router/ExpoRouterModule.kt',
+      'ios/ExpoRouter.podspec',
+    ])
+      assert.ok(files.has('package/' + file), 'Missing ' + file);
+    assert.doesNotMatch(listing.stdout, /^package\/(src|plugin\/src)\//m);
+  });
+}
 test('publishing a fix updates both Harmony manifests but keeps dependency minimums', (t) => {
   const root = app(t);
   const name = '@expo-rnoh/expo-video';
@@ -116,6 +157,8 @@ test('installed module initializer only reads its own Harmony template, without 
   const dir = path.join(root, 'node_modules/create-expo-module-oh');
   const source = path.resolve(__dirname, '../../packages/create-expo-module');
   const bundle = path.join(dir, 'build/harmony-template');
+  fs.mkdirSync(path.dirname(bundle), { recursive: true });
+  fs.copyFileSync(path.join(source, 'build/index.js'), path.join(dir, 'build/index.js'));
   fs.mkdirSync(dir, { recursive: true });
   fs.cpSync(path.join(source, 'bin'), path.join(dir, 'bin'), { recursive: true });
   fs.copyFileSync(path.join(source, 'package.json'), path.join(dir, 'package.json'));
@@ -124,11 +167,15 @@ test('installed module initializer only reads its own Harmony template, without 
   prepareTemplate(decoy);
   fs.writeFileSync(path.join(decoy, 'harmony/upstream.txt'), 'decoy');
   const run = (...args) =>
-    spawnSync(process.execPath, [path.join(dir, 'bin/create-expo-module.js'), ...args], {
-      cwd: root,
-      encoding: 'utf8',
-      env: { PATH: '', npm_config_offline: 'true' },
-    });
+    spawnSync(
+      process.execPath,
+      [path.join(dir, 'bin/create-expo-module.js'), '--no-install', '--no-git', '--yes', ...args],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        env: { PATH: '', npm_config_offline: 'true' },
+      }
+    );
   const missing = run('missing');
   assert.notEqual(missing.status, 0);
   assert.match(missing.stderr, /Missing bundled template/);
@@ -136,11 +183,63 @@ test('installed module initializer only reads its own Harmony template, without 
   prepareTemplate(bundle);
   const created = run('my-sensor');
   assert.equal(created.status, 0, created.stderr);
+  const example = JSON.parse(fs.readFileSync(path.join(root, 'my-sensor/example/package.json')));
+  assert.equal(example.expo.autolinking.nativeModulesDir, '..');
+  assert.ok(example.expo.autolinking.searchPaths.includes('./modules'));
+  assert.equal(example.dependencies['my-sensor'], undefined);
   assert.ok(
     fs.existsSync(path.join(root, 'my-sensor/harmony/library/src/main/ets/MySensorModule.ets'))
   );
   assert.equal(fs.existsSync(path.join(root, 'my-sensor/harmony/upstream.txt')), false);
   assert.ok(fs.existsSync(path.join(root, 'my-sensor/harmony/.npmignore')));
+  for (const file of [
+    'android/src/main/java/expo/modules/mysensor/MySensorModule.kt',
+    'ios/MySensorModule.swift',
+    'ios/MySensor.podspec',
+    'example/App.tsx',
+    'src/index.ts',
+  ]) {
+    assert.ok(fs.existsSync(path.join(root, 'my-sensor', file)), file);
+  }
+  const legacy = run('legacy-clock', '--standalone', '--platform', 'harmony');
+  assert.equal(legacy.status, 0, legacy.stderr);
+  const ets = path.join(root, 'legacy-clock/harmony/library/src/main/ets/LegacyClockModule.ets');
+  const original = fs.readFileSync(ets, 'utf8');
+  const extended = run('add-platform-support', 'legacy-clock', '--platform', 'ios', 'android');
+  assert.equal(extended.status, 0, extended.stderr);
+  assert.equal(fs.readFileSync(ets, 'utf8'), original);
+  const config = JSON.parse(
+    fs.readFileSync(path.join(root, 'legacy-clock/expo-module.config.json'))
+  );
+  assert.deepEqual(config.platforms, ['harmony', 'apple', 'android']);
+  assert.deepEqual(config.android.modules, ['expo.modules.legacyclock.LegacyClockModule']);
+  assert.deepEqual(config.apple.modules, ['LegacyClockModule']);
+  write(path.join(root, 'package.json'), {
+    dependencies: { expo: 'npm:@expo-rnoh/expo@57.0.34-oh.1' },
+  });
+  const local = run('clock', '--full-example');
+  assert.equal(local.status, 0, local.stderr);
+  const localPath = path.join(root, 'modules/clock');
+  assert.equal(fs.existsSync(path.join(localPath, 'example')), false);
+  assert.ok(fs.existsSync(path.join(localPath, 'harmony/src/main/ets/ClockView.ets')));
+  assert.equal(fs.existsSync(path.join(localPath, 'harmony/library')), false);
+  const android = run('relay', '--local', '--platform', 'android');
+  assert.equal(android.status, 0, android.stderr);
+  const relay = path.join(root, 'modules/relay');
+  fs.appendFileSync(path.join(relay, '.gitignore'), 'custom/\n');
+  const added = run('add-platform-support', 'modules/relay', '--platform', 'harmony');
+  assert.equal(added.status, 0, added.stderr);
+  assert.ok(fs.existsSync(path.join(relay, 'harmony/src/main/ets/RelayModule.ets')));
+  assert.match(
+    fs.readFileSync(path.join(relay, '.gitignore'), 'utf8'),
+    /custom\/[\s\S]*harmony\/oh_modules\//
+  );
+  assert.ok(fs.existsSync(path.join(localPath, 'ios/ClockView.swift')));
+  assert.ok(
+    fs.existsSync(path.join(localPath, 'android/src/main/java/expo/modules/clock/ClockView.kt'))
+  );
+  assert.notEqual(run('clock').status, 0);
+  assert.notEqual(run('../outside', '--local').status, 0);
   const meta = path.join(bundle, 'template.json');
   write(meta, { ...JSON.parse(fs.readFileSync(meta, 'utf8')), name: 'expo-module-template' });
   const invalid = run('foreign');
@@ -155,25 +254,39 @@ test('generated local ArkTS project has consistent npm, OHPM and autolinking ide
     name: '@expo-rnoh/expo-modules-core',
     version: '57.0.26-oh.1',
   });
+  write(path.join(root, 'package.json'), { name: 'app', dependencies: { expo: '*' } });
   const dir = createModule(root, 'local-example');
   const read = (file) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-  const native = read('harmony/library/oh-package.json5');
-  assert.ok(fs.existsSync(path.join(dir, 'harmony/.npmignore')));
-  assert.equal(read('harmony/oh-package.json5').dependencies[native.name], './library');
+  const native = read('harmony/oh-package.json5');
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'harmony')).sort(), [
+    'Index.ets',
+    'build-profile.json5',
+    'hvigorfile.ts',
+    'oh-package.json5',
+    'src',
+  ]);
+  assert.equal(read('package.json').scripts, undefined);
+  assert.equal(native.name, '@local/local-example');
+  assert.equal(native.dependencies['@expo-rnoh/expo-modules-core'], '57.0.26-oh.1');
   assert.equal(native.version, read('package.json').version);
-  assert.equal(
-    read('harmony/build-profile.json5').modules[0].name,
-    read('harmony/library/src/main/module.json5').module.name
-  );
+  assert.equal(read('harmony/build-profile.json5').modules, undefined);
+  assert.equal(read('harmony/src/main/module.json5').module.name, 'local_example');
+  assert.equal(read('harmony/src/main/module.json5').module.type, 'har');
   const [name] = read('expo-module.config.json').harmony.modules;
   assert.equal(name, 'LocalExampleModule');
   assert.match(
-    fs.readFileSync(path.join(dir, 'harmony/library/src/main/ets/' + name + '.ets'), 'utf8'),
+    fs.readFileSync(path.join(dir, 'harmony/src/main/ets/' + name + '.ets'), 'utf8'),
     /export class LocalExampleModule extends ExpoModule/
   );
   assert.throws(() => createModule(root, '../invalid'), /lowercase/);
   assert.throws(() => createModule(root, 'local-example'), /EEXIST/);
-  assert.ok(fs.existsSync(path.join(dir, 'index.js')));
+  assert.ok(fs.existsSync(path.join(dir, 'index.ts')));
+  assert.deepEqual(read('expo-module.config.json').platforms, [
+    'apple',
+    'android',
+    'harmony',
+    'web',
+  ]);
 });
 test('doctor identifies missing DevEco tools and an upstream SDK', () => {
   const errors = diagnose({
@@ -243,6 +356,14 @@ test('unsigned HAP cache invalidates source, HAR and toolchain changes and rejec
   write(path.join(host, 'entry/src/main/module.json5'), { version: 1 });
   fs.writeFileSync(archive, 'native');
   const key = () => fingerprint(host, { sample: archive }, ['debug']);
+  const local = path.join(root, 'modules/sample/harmony/library');
+  const localKey = () => fingerprint(host, { sample: local }, ['release']);
+  write(path.join(local, 'src/main/ets/Sample.ets'), 'v1');
+  const sourceHash = localKey();
+  write(path.join(local, 'build/tmp'), 'ignored');
+  assert.equal(localKey(), sourceHash);
+  write(path.join(local, 'src/main/ets/Sample.ets'), 'v2');
+  assert.notEqual(localKey(), sourceHash);
   const initial = key();
   write(file, { hap: 1 });
   assert.equal(key(), initial);

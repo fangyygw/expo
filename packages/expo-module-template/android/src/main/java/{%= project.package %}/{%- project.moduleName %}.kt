@@ -13,6 +13,8 @@ import expo.modules.ui.ModifierRegistry
 class <%- project.moduleName %> : Module() {
   override fun definition() = ModuleDefinition {
     Name("<%- project.name %>")
+
+    AsyncFunction("helloAsync") { "Hello from Android" }
 <% if (moduleSnippetsKt.trim()) { -%>
 
 <%- moduleSnippetsKt %>

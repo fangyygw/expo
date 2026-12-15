@@ -41,6 +41,9 @@ function fixture({
   targets = ['test-device\r\n', 'test-device\n'],
   installed = 'install bundle successfully\n',
   started = 'start ability successfully.\n',
+  forwarded = '[Empty]',
+  reverseResult = 'Forwardport result:OK',
+  pids = [],
   buildError,
 } = {}) {
   const calls = [];
@@ -55,7 +58,10 @@ function fixture({
     assert.equal(tool, 'hdc');
     assert.equal(options.encoding, 'utf8');
     if (params[0] === 'list') return targets.shift();
+    if (params[2] === 'fport') return forwarded;
+    if (params[2] === 'rport') return reverseResult;
     if (params[2] === 'install') return installed;
+    if (params[2] === 'shell' && params[3] === 'pidof') return pids.shift() ?? '';
     if (params[2] === 'shell') return started;
     assert.fail('Unexpected device command');
   }
@@ -83,6 +89,85 @@ test('run uses the same Android package fallback as build-hap', () => {
   const cli = fixture({ exp: { android: { package: 'org.example.android' } } });
   cli.run('run');
   assert.deepEqual(cli.calls, [list, build('--sign'), list, install, start('org.example.android')]);
+});
+
+test('an emulator receives the unsigned HAP, even when a signed output already exists', () => {
+  const id = '127.0.0.1:10117';
+  const cli = fixture({ targets: ['usb\n' + id, 'usb\n' + id] });
+  cli.run('run', '--device=' + id, '--emulator', '--metro-port=8090');
+  assert.deepEqual(cli.calls[1], build('--emulator', '--metro-port=8090'));
+  assert.deepEqual(
+    cli.calls.find((c) => c.includes('install')),
+    ['hdc', '-t', id, 'install', '-r', hap.replace('-signed.hap', '-unsigned.hap')]
+  );
+  assert.equal(cli.calls.at(-1)[2], id);
+});
+
+test('emulator reinstall waits for the previous app to stop before installing', () => {
+  const cli = fixture({ pids: ['1246', ''] });
+  cli.run('run', '--emulator');
+  assert.deepEqual(cli.calls.slice(3, 6), [
+    ['hdc', '-t', 'test-device', 'shell', 'pidof', 'org.example.harmony'],
+    ['hdc', '-t', 'test-device', 'shell', 'aa', 'force-stop', 'org.example.harmony'],
+    ['hdc', '-t', 'test-device', 'shell', 'pidof', 'org.example.harmony'],
+  ]);
+  assert.equal(cli.calls[6][3], 'install');
+});
+test('run can target one of several devices and install a signed HAP without rebuilding', (t) => {
+  const root = tempProject(t);
+  const binary = path.join(root, 'my release.hap');
+  write(binary, 'fixture');
+  const cli = fixture({ targets: ['other\ntest-device', 'test-device\nother'] });
+  cli.run(
+    'run',
+    '--variant=release',
+    '--device=test-device',
+    '--binary=' + binary,
+    '--app-id=com.example.app'
+  );
+  assert.deepEqual(cli.calls, [
+    list,
+    list,
+    [...install.slice(0, -1), binary],
+    start('com.example.app'),
+  ]);
+  assert.throws(() => fixture().run('run', '--device=gone'), /not connected/);
+  assert.throws(() => fixture().run('run', '--binary=' + binary + '.js'), /signed .hap/);
+  assert.throws(() => fixture().run('run', '--app-id=bad;app'), /bundleName/);
+});
+
+test('run forwards only the requested Metro port to the selected device', () => {
+  const cli = fixture();
+  cli.run('run', '--metro-port=8082');
+  assert.deepEqual(cli.calls, [
+    list,
+    build('--sign', '--metro-port=8082'),
+    list,
+    ['hdc', '-t', 'test-device', 'fport', 'ls'],
+    ['hdc', '-t', 'test-device', 'rport', 'tcp:8082', 'tcp:8082'],
+    install,
+    start('org.example.harmony'),
+  ]);
+  const repeated = fixture({ forwarded: 'test-device    tcp:8082 tcp:8082    [Reverse]\r\n' });
+  repeated.run('run', '--metro-port=8082');
+  assert.equal(
+    repeated.calls.some((args) => args.includes('rport')),
+    false
+  );
+  const conflict = fixture({ forwarded: 'test-device tcp:8082 tcp:8100 [Reverse]' });
+  assert.throws(() => conflict.run('run', '--metro-port=8082'), /in use/);
+  const failed = fixture({ reverseResult: '[Fail] port busy' });
+  assert.throws(() => failed.run('run', '--metro-port=8082'), /Cannot forward/);
+  assert.ok(!failed.calls.some((args) => args.includes('install')));
+});
+
+test('the live bundle URL only accepts a validated port on a signed run', () => {
+  for (const value of ['0', '65536', '12.5', '8081/evil', '8081?x']) {
+    const cli = fixture();
+    assert.throws(() => cli.run('run', '--metro-port=' + value), /Invalid HarmonyOS Metro port/);
+    assert.deepEqual(cli.calls, []);
+  }
+  assert.throws(() => fixture().run('build', '--metro-port=8081'), /Usage/);
 });
 
 test('build and module retain their arguments without loading config or touching hdc', () => {
@@ -368,6 +453,177 @@ test('prepare --bundle exports JS and installs OHPM dependencies in the selected
   }
 });
 
+test('local and workspace libraries compile from source with no HAR, even if a stale HAR appears', (t) => {
+  const { project, host, tooling, invoke } = hostFixture(t);
+  const linked = tooling.resolve();
+  const source = path.join(project, 'packages/sensor/harmony');
+  const flat = path.join(project, 'custom/clock/harmony');
+  write(path.join(flat, 'build-profile.json5'), { apiType: 'stageMode' });
+  write(path.join(flat, 'src/main/resources/rawfile/clock.json'), { value: 'clock' });
+  write(path.join(source, 'build-profile.json5'), {
+    modules: [{ name: 'sensor', srcPath: './library' }],
+  });
+  write(path.join(source, 'library/src/main/ets/Sensor.ets'), 'v1');
+  linked.push({
+    packageName: 'sensor',
+    ohPackageName: '@local/sensor',
+    harPath: path.join(source, 'library.har'),
+  });
+  linked.push({
+    packageName: 'clock',
+    ohPackageName: '@local/clock',
+    harPath: path.join(flat, 'build/default/outputs/default/clock.har'),
+    sourceModule: { root: flat, name: 'clock' },
+  });
+  for (const stale of [false, true]) {
+    if (stale) write(path.join(source, 'library.har'), 'stale');
+    invoke('--prepare-only');
+    const entry = json(path.join(host, 'entry/oh-package.json5')).dependencies;
+    const profile = json(path.join(host, 'build-profile.json5'));
+    assert.equal(path.resolve(host, 'entry', entry['@local/sensor']), path.join(source, 'library'));
+    assert.equal(profile.modules.length, 3);
+    assert.equal(path.resolve(host, profile.modules[1].srcPath), path.join(source, 'library'));
+    assert.equal(path.resolve(host, profile.modules[2].srcPath), flat);
+    assert.equal(path.resolve(host, 'entry', entry['@local/clock']), flat);
+    assert.equal(
+      json(path.join(host, 'entry/src/main/resources/rawfile/clock.json')).value,
+      'clock'
+    );
+    assert.match(entry['@expo-rnoh/expo'], /library\.har$/);
+  }
+  linked.pop();
+  linked.pop();
+  invoke('--prepare-only');
+  assert.equal(json(path.join(host, 'build-profile.json5')).modules.length, 1);
+});
+
+test('run keeps local module outputs in .expo and syncs native edits and deletions', (t) => {
+  const { project, host, tooling, invoke } = hostFixture(t);
+  const root = path.join(project, 'custom/clock/harmony');
+  const target = path.join(project, '.expo/harmony-local/clock');
+  const file = 'src/main/ets/ClockModule.ets';
+  write(path.join(root, file), 'v1');
+  write(path.join(root, 'src/main/ets/Old.ets'), 'unused');
+  write(path.join(root, 'build/default/outputs/default/clock.har'), 'old export');
+  tooling.resolve().push({
+    packageName: 'clock',
+    ohPackageName: '@local/clock',
+    harPath: path.join(root, 'build/default/outputs/default/clock.har'),
+    sourceModule: { root, name: 'clock' },
+  });
+  const run = () =>
+    buildHap(project, ['--emulator', '--metro-port=8081'], {
+      tooling,
+      applyMods: () => {},
+      exec(tool) {
+        const profile = json(path.join(host, 'build-profile.json5'));
+        const entry = json(path.join(host, 'entry/oh-package.json5')).dependencies;
+        assert.equal(path.resolve(host, profile.modules[1].srcPath), target);
+        assert.equal(path.resolve(host, 'entry', entry['@local/clock']), target);
+        if (tool === 'ohpm') write(path.join(target, 'oh-package-lock.json5'), {});
+        if (tool === 'hvigorw') write(path.join(target, 'BuildProfile.ets'), 'generated');
+      },
+    });
+  run();
+  assert.equal(fs.readFileSync(path.join(target, file), 'utf8'), 'v1');
+  assert.equal(fs.existsSync(path.join(target, 'build')), false);
+  assert.equal(fs.existsSync(path.join(root, 'BuildProfile.ets')), false);
+  assert.equal(fs.existsSync(path.join(root, 'oh-package-lock.json5')), false);
+  write(path.join(root, file), 'v2');
+  fs.unlinkSync(path.join(root, 'src/main/ets/Old.ets'));
+  run();
+  assert.equal(fs.readFileSync(path.join(target, file), 'utf8'), 'v2');
+  assert.equal(fs.existsSync(path.join(target, 'src/main/ets/Old.ets')), false);
+  invoke('--prepare-only');
+  assert.equal(
+    path.resolve(host, json(path.join(host, 'build-profile.json5')).modules[1].srcPath),
+    root
+  );
+  fs.unlinkSync(path.join(target, file));
+  fs.symlinkSync(path.join(root, file), path.join(target, file));
+  assert.throws(run, /link/);
+  assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), 'v2');
+});
+
+test('release embeds production JS, passes the release build mode and skips OHPM only when requested', (t) => {
+  const { project, host, tooling } = hostFixture(t);
+  const calls = [];
+  const run = (...args) =>
+    buildHap(project, args, {
+      tooling,
+      applyMods: () => {},
+      exec: (tool, args, opts) => {
+        assert.equal(opts.env.NODE_ENV, 'production');
+        calls.push([tool, ...args]);
+      },
+    });
+  run('--variant=release', '--no-install', '--no-build-cache');
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].includes('export:embed'));
+  assert.equal(calls[0][calls[0].indexOf('--dev') + 1], 'false');
+  assert.ok(calls[1].includes('buildMode=release'));
+  assert.ok(calls[1].includes('--no-incremental'));
+  const page = fs.readFileSync(path.join(host, 'entry/src/main/ets/pages/Index.ets'), 'utf8');
+  assert.doesNotMatch(page, /MetroJSBundleProvider|enableDebugger: true/);
+  assert.throws(() => run('--variant=release', '--metro-port=8081'), /Release/);
+  assert.throws(() => run('--variant=release', '--dev-client'), /Release/);
+  assert.throws(() => run('--variant=unknown'), /variant/);
+  run('--variant=debugOptimized');
+  const cmake = () => fs.readFileSync(path.join(host, 'entry/src/main/cpp/CMakeLists.txt'), 'utf8');
+  assert.match(cmake(), /add_compile_options\(-O2\)/);
+  run('--variant=debug');
+  assert.doesNotMatch(cmake(), /add_compile_options\(-O2\)/);
+  assert.ok(calls.at(-1).includes('buildMode=debug'));
+});
+
+test('Fast Refresh starts without expo-dev-client and does not leak into embedded builds', (t) => {
+  const { project, host, tooling, invoke } = hostFixture(t);
+  const config = path.join(project, 'signing/signing-config.json5');
+  const old = process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+  process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE = config;
+  t.after(() => {
+    if (old === undefined) delete process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+    else process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE = old;
+  });
+  assert.throws(() => invoke('--sign', '--metro-port=8082'), /Missing HarmonyOS signing config/);
+  write(path.join(project, 'node_modules/json5/index.js'), 'module.exports=JSON');
+  write(path.join(project, 'signing/material'));
+  write(config, {
+    app: {
+      signingConfigs: [
+        {
+          name: 'default',
+          material: { storeFile: 'material', certpath: 'material', profile: 'material' },
+        },
+      ],
+    },
+  });
+  const commands = [];
+  buildHap(project, ['--sign', '--metro-port=8082'], {
+    tooling,
+    applyMods: () => {},
+    exec: (tool, args, opts) => {
+      commands.push(tool);
+      assert.equal(opts.env.NODE_ENV, 'development');
+      if (tool === 'hvigorw') write(signedHapPath(host));
+    },
+  });
+  assert.deepEqual(commands, ['ohpm', 'hvigorw']);
+  const page = () => fs.readFileSync(path.join(host, 'entry/src/main/ets/pages/Index.ets'), 'utf8');
+  const permissions = () =>
+    json(path.join(host, 'entry/src/main/module.json5')).module.requestPermissions ?? [];
+  assert.ok(
+    page().includes(
+      'http://127.0.0.1:8082/.expo/.virtual-metro-entry.bundle?platform=harmony&dev=true&minify=false&hot=true'
+    )
+  );
+  assert.match(page(), /bundle: this.metro, enableDebugger: true/);
+  assert.ok(permissions().some((p) => p.name === 'ohos.permission.INTERNET'));
+  invoke('--prepare-only', '--bundle');
+  assert.doesNotMatch(page(), /MetroJSBundleProvider|enableDebugger: true/);
+  assert.ok(!permissions().some((p) => p.name === 'ohos.permission.INTERNET'));
+});
+
 test('signed build always restores the unsigned DevEco profile, even on a failed Hvigor execution', (t) => {
   const { project, host, tooling } = hostFixture(t);
   const original = process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
@@ -410,6 +666,97 @@ test('signed build always restores the unsigned DevEco profile, even on a failed
   fail = false;
   assert.equal(run(), host);
   assert.doesNotMatch(fs.readFileSync(profile, 'utf8'), /signingConfig|test-value/);
+});
+
+test('DevEco JSON5 signing survives prebuild, unsigned emulator builds, failures and --clean', (t) => {
+  const { project, host, tooling, invoke } = hostFixture(t);
+  const { prebuild } = require('../../packages/@expo/cli/src/run/harmony/prebuild.cjs');
+  const env = process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+  delete process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+  t.after(() => {
+    if (env !== undefined) process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE = env;
+  });
+  invoke('--prepare-only');
+  const filename = path.join(host, 'build-profile.json5');
+  const config = json(filename);
+  config.app.products[0].signingConfig = 'phone';
+  config.app.signingConfigs = [
+    { name: 'default' },
+    {
+      name: 'phone',
+      material: {
+        storeFile: 'signing/file',
+        certpath: 'signing/file',
+        profile: 'signing/file',
+        storePassword: 'test-only',
+      },
+    },
+  ];
+  const original = '// user-managed profile\n' + JSON.stringify(config, null, 2) + '\n';
+  write(filename, original);
+  write(path.join(host, 'signing/file'), 'sample');
+  invoke('--prepare-only');
+  assert.equal(fs.readFileSync(filename, 'utf8'), original);
+  let signed = false;
+  const exec = (tool) => {
+    if (tool !== 'hvigorw') return;
+    const actual = json(filename).app;
+    if (!signed) {
+      assert.equal(actual.signingConfigs, undefined);
+      return;
+    }
+    assert.equal(actual.products[0].signingConfig, 'phone');
+    assert.equal(actual.signingConfigs[0].material.storeFile, path.join(host, 'signing/file'));
+    throw new Error('mock signing failure');
+  };
+  const opts = { tooling, exec, applyMods: () => {} };
+  buildHap(project, ['--emulator', '--metro-port=8081'], opts);
+  assert.equal(fs.readFileSync(filename, 'utf8'), original);
+  signed = true;
+  assert.throws(() => buildHap(project, ['--sign'], opts), /mock signing failure/);
+  assert.equal(fs.readFileSync(filename, 'utf8'), original);
+  prebuild(project, ['--clean', '--no-install'], (app, args, settings) =>
+    buildHap(app, args, { ...settings, ...opts })
+  );
+  assert.equal(fs.readFileSync(filename, 'utf8'), original);
+  assert.equal(fs.readFileSync(path.join(host, 'signing/file'), 'utf8'), 'sample');
+});
+
+test('automatic credentials are app-specific, debug-only and never override explicit settings', (t) => {
+  const { project, host } = hostFixture(t);
+  const {
+    autoProfile,
+    findSigning,
+  } = require('../../packages/@expo/cli/src/run/harmony/signing.cjs');
+  const env = process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+  delete process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+  t.after(() => {
+    if (env === undefined) delete process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+    else process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE = env;
+  });
+  const bundleName = 'com.example.test';
+  const file = autoProfile(project, bundleName);
+  write(file, { app: { products: [] } });
+  assert.equal(findSigning(project, host, { bundleName }), undefined);
+  write(path.join(path.dirname(file), 'material'));
+  write(file, {
+    app: {
+      signingConfigs: [
+        {
+          name: 'debug',
+          material: { profile: 'material', certpath: 'material', storeFile: 'material' },
+        },
+      ],
+    },
+  });
+  assert.equal(findSigning(project, host, { bundleName }).name, 'debug');
+  assert.equal(findSigning(project, host, { bundleName, release: true }), undefined);
+  assert.equal(findSigning(project, host, { bundleName: 'org.example.other' }), undefined);
+  process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE = 'missing.json5';
+  assert.throws(
+    () => findSigning(project, host, { bundleName }),
+    /EXPO_HARMONY_SIGNING_CONFIG_FILE/
+  );
 });
 
 const {

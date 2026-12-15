@@ -10,7 +10,7 @@
 
 ## 发布命令与模板来源
 
-`npx create-expo-oh my-app` 默认加载内置的 `@expo-rnoh/expo-template-default`，`-t tabs` 对应 `@expo-rnoh/expo-template-tabs`。`npx create-expo-module-oh my-module` 在当前目录生成独立模块，`--local` 在应用的 `modules/` 目录中生成模块。两者使用同一份内置的 `@expo-rnoh/expo-module-template` 原生工程。
+`npx create-expo-oh my-app` 默认加载内置的 `@expo-rnoh/expo-template-default`，`-t tabs` 对应 `@expo-rnoh/expo-template-tabs`。`npx create-expo-module-oh` 在 Expo 应用内先询问创建本地模块还是独立库，在应用外直接创建独立库。可用 `--local my-module` 或 `--standalone my-module` 指定模式。两种模式都使用内置的 `@expo-rnoh/expo-module-template`，默认生成 Android、iOS 和 HarmonyOS 源码。
 
 已用两个本地 npm 归档在仓库外测试上述命令。创建默认工程后，在其中用 `npx create-expo-module-oh --local my-sensor` 生成模块。应用类型检查和 `npx expo install --check` 均通过，`pnpm exec expo build:harmony --module my-sensor` 生成 release HAR。预构建后，宿主 `ExpoModulesProvider.ets` 导入并注册了 `MySensorModule`。另外验证了独立模块创建、模板损坏和作用域不匹配时停止创建。此次使用本地归档，未发布到公共注册表。
 
@@ -55,7 +55,7 @@ pnpm run typecheck
 pnpm run build:harmony
 ```
 
-若要测试其他模板，可使用 `--template tabs`、`blank`、`blank-typescript`、`bare-minimum`、`battery`。默认模板为 `default`，也接受 `harmony`。需要开发选择页时加 `--dev-client`。配置自己的签名后使用 `pnpm run harmony` 安装和启动。
+若要测试其他模板，可使用 `--template tabs`、`blank`、`blank-typescript`、`bare-minimum`、`battery`。默认模板为 `default`，也接受 `harmony`。需要开发选择页时加 `--dev-client`。使用 `pnpm run harmony` 自动选择真机或免签模拟器。首次真机运行可按提示配置华为调试签名。
 
 ## 验证边界
 

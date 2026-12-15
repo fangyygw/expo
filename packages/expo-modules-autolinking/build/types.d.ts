@@ -91,6 +91,11 @@ export interface ModuleDescriptorWeb {
 export interface ModuleDescriptorHarmony {
     ohPackageName: string;
     ohPackageVersion: string;
+    /** A module compiled by the app's Hvigor project. harPath is only used for explicit exports. */
+    sourceModule?: {
+        root: string;
+        name: string;
+    };
     harPath: string;
     dependencies: Record<string, string>;
     packageName: string;

@@ -16,7 +16,7 @@ export function isOtpError(error: unknown): boolean {
 export async function promptOtp(): Promise<string> {
   const { otp } = await inquirer.prompt([
     {
-      type: 'input',
+      type: 'password',
       name: 'otp',
       message: 'Enter npm OTP code:',
     },
@@ -25,9 +25,8 @@ export async function promptOtp(): Promise<string> {
 }
 
 /**
- * Runs an async function, re-prompting for a fresh OTP whenever the attempt
- * fails due to an expired/invalid OTP code. Keeps retrying until the call
- * succeeds or a non-OTP error is thrown.
+ * npm handles passkeys and authenticator prompts in the terminal by default.
+ * Only repeat our manual prompt when an OTP was supplied explicitly.
  */
 export async function withOtpRetry(fn: () => Promise<void>): Promise<void> {
   while (true) {
@@ -35,7 +34,7 @@ export async function withOtpRetry(fn: () => Promise<void>): Promise<void> {
       await fn();
       return;
     } catch (error) {
-      if (isOtpError(error)) {
+      if (isOtpError(error) && process.env.NPM_OTP && process.stdin.isTTY && process.stdout.isTTY) {
         logger.warn('    ⚠️  OTP expired or invalid, requesting a new code...');
         process.env.NPM_OTP = await promptOtp();
       } else {

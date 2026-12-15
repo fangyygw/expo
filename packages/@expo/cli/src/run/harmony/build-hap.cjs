@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { compatibleRevision } = require('./revisions.cjs');
+const { metroPort } = require('./metro.cjs');
+const { inlineProfile, withProjectSigning, findSigning, instructions } = require('./signing.cjs');
 const { inspectOutput, marker, prepareHostSkeleton, expoSchemes } = require('./host-template.cjs');
 
 function hostDirectory(app) {
@@ -83,6 +85,70 @@ function needsCopy(src, dest) {
 function copyChanged(src, dest) {
   if (needsCopy(src, dest)) fs.copyFileSync(src, dest);
 }
+
+// OHPM and Hvigor write into each module root. Keep their outputs in the app's
+// cache for CLI builds. ArkTS resolves symlinks back to the original directory,
+// so it needs real source files alongside the generated oh_modules directory.
+function syncLocalModule(app, name, root) {
+  const cache = path.join(app, '.expo');
+  const parent = path.join(cache, 'harmony-local');
+  const target = path.join(parent, name);
+  if (target === root || target.startsWith(root + path.sep) || root.startsWith(target + path.sep))
+    throw new Error('Module source overlaps its build cache: ' + root);
+  for (const dir of [cache, parent, target]) {
+    if (!inspectOutput(dir)) fs.mkdirSync(dir);
+  }
+  const stamp = path.join(target, marker);
+  const owner = 'expo-local-module\n';
+  if (inspectOutput(stamp)) {
+    if (fs.readFileSync(stamp, 'utf8') !== owner)
+      throw new Error('Unexpected module cache: ' + target);
+  } else {
+    if (fs.readdirSync(target).length) throw new Error('Unmanaged module cache: ' + target);
+    fs.writeFileSync(stamp, owner);
+  }
+  const outputs = new Set([
+    marker,
+    'build',
+    'oh_modules',
+    'oh-package-lock.json5',
+    'BuildProfile.ets',
+    '.hvigor',
+    '.cxx',
+    'node_modules',
+    '.git',
+    '.idea',
+    '.deps',
+    'library.har',
+  ]);
+  for (const file of outputs) inspectOutput(path.join(target, file));
+  function sync(src, dest) {
+    const keep = (file) => dest === target && outputs.has(file);
+    const inputs = new Set(fs.readdirSync(src).filter((file) => !keep(file)));
+    for (const file of fs.readdirSync(dest)) {
+      if (keep(file) || inputs.has(file)) continue;
+      fs.rmSync(path.join(dest, file), { recursive: true, force: true });
+    }
+    for (const file of inputs) {
+      const from = path.join(src, file);
+      const to = path.join(dest, file);
+      const stat = fs.lstatSync(from);
+      if (!stat.isFile() && !stat.isDirectory()) throw new Error('Invalid module input: ' + from);
+      const current = inspectOutput(to);
+      if (current && current.isDirectory() !== stat.isDirectory())
+        fs.rmSync(to, { recursive: true });
+      if (stat.isDirectory()) {
+        fs.mkdirSync(to, { recursive: true });
+        sync(from, to);
+      } else {
+        copyChanged(from, to);
+      }
+    }
+  }
+  sync(root, target);
+  return target;
+}
+
 function copyTree(src, dest, options) {
   fs.cpSync(src, dest, {
     ...options,
@@ -123,6 +189,18 @@ function buildHap(
     throw new Error('Build cache is only available for unsigned HAPs.');
   if (prepare && sign) throw new Error('Preparing a project cannot use --sign.');
   if (!prepare && args.includes('--bundle')) throw new Error('--bundle requires --prepare-only.');
+  const port = metroPort(args);
+  const variants = args.filter((arg) => arg.startsWith('--variant='));
+  const variant = variants[0]?.slice('--variant='.length) ?? 'debug';
+  if (variants.length > 1 || !['debug', 'debugOptimized', 'release'].includes(variant)) {
+    throw new Error('Expected a single debug, debugOptimized or release variant.');
+  }
+  const buildMode = variant === 'release' ? 'release' : 'debug';
+  if (buildMode === 'release' && (port || args.includes('--dev-client'))) {
+    throw new Error('Release builds cannot load Metro or the development launcher.');
+  }
+  if (port && ((!sign && !args.includes('--emulator')) || prepare))
+    throw new Error('Metro is only supported for run:harmony.');
   const destination = override ? path.resolve(override) : hostDirectory(app);
   // A staged project must remain a sibling of harmony/ so relative HAR references survive promotion.
   if (override && path.dirname(destination) !== path.resolve(app)) {
@@ -130,10 +208,60 @@ function buildHap(
   }
   inspectOutput(destination);
   checkGeneratedFiles(destination);
+  const project = inlineProfile(destination);
+  const { exp } = require(tooling.packageDir(app, '@expo/config')).getConfig(app, {
+    isPublicConfig: true,
+    skipPlugins: true,
+  });
+  const signing =
+    sign &&
+    findSigning(app, destination, {
+      release: buildMode === 'release',
+      bundleName: exp.harmony?.bundleName || exp.android?.package,
+      project,
+    });
+  if (sign && !signing) throw new Error('Missing HarmonyOS signing config. ' + instructions);
+  return withProjectSigning(destination, project, () =>
+    compileHost(app, args, {
+      exec,
+      tooling,
+      applyMods,
+      destination,
+      override,
+      prepare,
+      signing,
+      port,
+      variant,
+      buildMode,
+      exp,
+    })
+  );
+}
+
+function compileHost(
+  app,
+  args,
+  {
+    exec,
+    tooling,
+    applyMods,
+    destination,
+    override,
+    prepare,
+    signing,
+    port,
+    variant,
+    buildMode,
+    exp,
+  }
+) {
   const { packageDir, resolve, linking } = tooling;
   const modules = resolve(app);
   const packages = new Map(
-    modules.map((mod) => [mod.packageName, path.dirname(path.dirname(mod.harPath))])
+    modules.map((mod) => [
+      mod.packageName,
+      path.dirname(mod.sourceModule?.root ?? path.dirname(mod.harPath)),
+    ])
   );
   const cpp = (name, file) => path.join(packages.get(name), 'harmony/library/src/main/cpp', file);
   const raw = path.join(destination, 'entry/src/main/resources/rawfile');
@@ -144,15 +272,12 @@ function buildHap(
     ...process.env,
     DEVECO_SDK_HOME: process.env.DEVECO_SDK_HOME || '/Applications/DevEco-Studio.app/Contents/sdk',
     EXPO_METRO_TARGET: 'harmony',
-    NODE_ENV: 'production',
+    NODE_ENV: port ? 'development' : 'production',
   };
   const run = (cwd, command, params) => exec(command, params, { cwd, env, stdio: 'inherit' });
   const write = (file, data) =>
     fs.writeFileSync(path.join(destination, file), JSON.stringify(data, null, 2) + '\n');
   const config = require(packageDir(app, '@expo/config'));
-  const { exp } = config.getConfig(app, { isPublicConfig: true, skipPlugins: true });
-  for (const mod of modules)
-    if (!fs.existsSync(mod.harPath)) throw new Error('Missing HAR for ' + mod.packageName);
   for (const name of ['expo', 'expo-modules-core'])
     if (!packages.has(name)) throw new Error('Missing ' + name);
   fs.accessSync(path.join(rnoh, 'react_native_openharmony.har'));
@@ -162,6 +287,19 @@ function buildHap(
     tasks: packages.has('expo-task-manager'),
   });
   const read = (file) => JSON.parse(fs.readFileSync(path.join(destination, file), 'utf8'));
+  if (variant === 'debugOptimized') {
+    const entry = read('entry/build-profile.json5');
+    const native = entry.buildOption.externalNativeOptions;
+    native.arguments += ' -DREACT_NATIVE_DEBUG_OPTIMIZED=ON';
+    // Hvigor appends its debug flags after cppFlags. A directory compile
+    // option comes after -O0 and applies to RNOH and the app's native code.
+    const cmake = path.join(destination, 'entry/src/main/cpp/CMakeLists.txt');
+    const contents = fs.readFileSync(cmake, 'utf8');
+    const before = 'add_subdirectory("${RNOH}" rnoh)';
+    if (!contents.includes(before)) throw new Error('Missing RNOH CMake project');
+    fs.writeFileSync(cmake, contents.replace(before, 'add_compile_options(-O2)\n' + before));
+    write('entry/build-profile.json5', entry);
+  }
   fs.mkdirSync(raw, { recursive: true });
   for (const [pkg, file] of [
     ['expo', 'PackageProvider.cpp'],
@@ -213,11 +351,40 @@ function buildHap(
   const dependency = '@rnoh/react-native-openharmony';
   const runtime = path.join(rnoh, 'react_native_openharmony.har');
   const extras = require('./rnoh-packages.cjs')(app, destination);
+  const profileFile = 'build-profile.json5';
+  const hostProfile = read(profileFile);
+  const realHost = fs.realpathSync(destination);
+  const moduleNames = new Set(hostProfile.modules.map((item) => item.name));
+  const sourceLibraries = [];
   for (const mod of modules) {
-    const name = JSON.parse(
-      fs.readFileSync(path.join(path.dirname(mod.harPath), 'build-profile.json5'), 'utf8')
-    ).modules[0].name;
-    if (!/^[a-z][a-z0-9_]+$/.test(name)) throw new Error('Invalid module name');
+    const project = fs.realpathSync(mod.sourceModule?.root ?? path.dirname(mod.harPath));
+    const name =
+      mod.sourceModule?.name ??
+      JSON.parse(fs.readFileSync(path.join(project, 'build-profile.json5'), 'utf8')).modules[0]
+        .name;
+    if (!/^[a-z][a-z0-9_]*$/.test(name)) throw new Error('Invalid module name');
+    // Autolinking resolves symlinks for local modules, linked libraries and the
+    // parent of a standalone example. Let Hvigor compile these with the app.
+    if (
+      mod.sourceModule ||
+      (!project.split(path.sep).includes('node_modules') &&
+        !mod.ohPackageName.startsWith('@expo-rnoh/'))
+    ) {
+      if (moduleNames.has(name)) throw new Error('Duplicate HarmonyOS project module: ' + name);
+      moduleNames.add(name);
+      // Explicit prebuild exposes the editable source directly to DevEco Studio.
+      const source = mod.sourceModule ? project : path.join(project, 'library');
+      const library = mod.sourceModule && !prepare ? syncLocalModule(app, name, source) : source;
+      hostProfile.modules.push({
+        name,
+        srcPath: path.relative(realHost, library).split(path.sep).join('/'),
+        targets: [{ name: 'default' }],
+      });
+      extras[mod.ohPackageName] = library;
+      sourceLibraries.push(library);
+      continue;
+    }
+    if (!fs.existsSync(mod.harPath)) throw new Error('Missing HAR for ' + mod.packageName);
     const rebuilt = path.join(app, '.expo/harmony-modules', name, 'library.har');
     if (fs.existsSync(rebuilt)) {
       const meta = JSON.parse(
@@ -241,6 +408,7 @@ function buildHap(
       extras[mod.ohPackageName] = rebuilt;
     } else extras[mod.ohPackageName] = mod.harPath;
   }
+  write(profileFile, hostProfile);
   fs.appendFileSync(
     path.join(cppDir, 'Extras.cmake'),
     ['SQLITE', 'GL']
@@ -256,7 +424,10 @@ function buildHap(
   );
   const dependenciesAt = (base) =>
     Object.fromEntries(
-      Object.entries(extras).map(([name, file]) => [name, path.relative(base, file)])
+      Object.entries(extras).map(([name, file]) => [
+        name,
+        path.relative(fs.realpathSync(base), fs.realpathSync(file)).split(path.sep).join('/'),
+      ])
     );
   write('oh-package.json5', {
     ...read('oh-package.json5'),
@@ -277,6 +448,7 @@ function buildHap(
   require('./host-options.cjs')({
     packages,
     dev: args.includes('--dev-client'),
+    metroPort: port,
     ets,
     manifest,
     exp,
@@ -320,12 +492,9 @@ function buildHap(
     });
   }
   write('entry/src/main/module.json5', manifest);
-  const modulesDir = path.join(app, 'modules');
-  if (fs.existsSync(modulesDir)) {
-    for (const module of fs.readdirSync(modulesDir)) {
-      const assets = path.join(modulesDir, module, 'harmony/library/src/main/resources/rawfile');
-      if (fs.existsSync(assets)) copyTree(assets, raw, { recursive: true });
-    }
+  for (const library of sourceLibraries) {
+    const assets = path.join(library, 'src/main/resources/rawfile');
+    if (fs.existsSync(assets)) copyTree(assets, raw, { recursive: true });
   }
   const { harmony, ...publicConfig } = exp;
   // Make exactly the scheme(s) registered on this platform visible to Expo Linking.
@@ -337,7 +506,8 @@ function buildHap(
   if (
     packages.has('expo-updates') &&
     privateUpdates?.codeSigningCertificate &&
-    !args.includes('--dev-client')
+    !args.includes('--dev-client') &&
+    !port
   ) {
     publicConfig.updates = {
       ...publicConfig.updates,
@@ -365,25 +535,26 @@ function buildHap(
   write('entry/src/main/resources/rawfile/app.config', publicConfig);
   applyMods(app, destination, packageDir);
   if (prepare && !args.includes('--bundle')) return destination;
-  const cli = path.join(packageDir(app, '@expo/cli'), 'build/bin/cli');
-  run(app, process.execPath, [
-    cli,
-    'export:embed',
-    '--platform',
-    'harmony',
-    ...(args.includes('--reset-cache') ? ['--reset-cache'] : []),
-    '--dev',
-    'false',
-    '--bundle-output',
-    path.join(raw, 'index.js'),
-    '--sourcemap-output',
-    path.join(destination, 'index.map'),
-    '--assets-dest',
-    raw,
-    '--max-workers',
-    '3',
-  ]);
-  run(destination, 'ohpm', ['install']);
+  if (!port || args.includes('--dev-client')) {
+    run(app, process.execPath, [
+      path.join(packageDir(app, '@expo/cli'), 'build/bin/cli'),
+      'export:embed',
+      '--platform',
+      'harmony',
+      ...(args.includes('--reset-cache') ? ['--reset-cache'] : []),
+      '--dev',
+      'false',
+      '--bundle-output',
+      path.join(raw, 'index.js'),
+      '--sourcemap-output',
+      path.join(destination, 'index.map'),
+      '--assets-dest',
+      raw,
+      '--max-workers',
+      '3',
+    ]);
+  }
+  if (!args.includes('--no-install')) run(destination, 'ohpm', ['install']);
   if (prepare) return destination;
   // Read after plugin evaluation so signing does not replace custom SDK settings.
   const profile = read('build-profile.json5');
@@ -394,7 +565,8 @@ function buildHap(
         destination,
         { ...extras, [dependency]: runtime },
         packageDir(app, '@expo/local-build-cache-provider'),
-        env
+        env,
+        variant
       )
     : undefined;
   if (cache && !args.includes('--reset-cache') && cache.restore()) {
@@ -402,22 +574,9 @@ function buildHap(
     return destination;
   }
   try {
-    if (sign) {
-      const json5 = require(require.resolve('json5', { paths: [app, __dirname] }));
-      const file = path.resolve(
-        app,
-        process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE || 'signing/signing-config.json5'
-      );
-      const {
-        app: { signingConfigs },
-      } = json5.parse(fs.readFileSync(file, 'utf8'));
-      const selected = signingConfigs.find((item) => item.name === 'default') ?? signingConfigs[0];
-      for (const key of ['storeFile', 'certpath', 'profile']) {
-        selected.material[key] = path.resolve(path.dirname(file), selected.material[key]);
-        fs.accessSync(selected.material[key]);
-      }
-      profile.app.signingConfigs = [selected];
-      profile.app.products[0].signingConfig = selected.name;
+    if (signing) {
+      profile.app.signingConfigs = [signing];
+      profile.app.products[0].signingConfig = signing.name;
       fs.chmodSync(path.join(destination, 'build-profile.json5'), 0o600);
       write('build-profile.json5', profile);
     }
@@ -429,26 +588,32 @@ function buildHap(
       '-p',
       'product=default',
       '-p',
-      'buildMode=debug',
+      'buildMode=' + buildMode,
+      ...(args.includes('--no-build-cache') ? ['--no-incremental'] : []),
       '--no-daemon',
       'assembleHap',
     ]);
   } finally {
-    if (sign) {
+    if (signing) {
       fs.writeFileSync(path.join(destination, 'build-profile.json5'), originalProfile);
     }
   }
   if (cache && !cache.store()) console.warn('Unable to save HarmonyOS build cache');
-  if (sign) fs.accessSync(signedHapPath(destination));
+  if (signing) fs.accessSync(signedHapPath(destination));
   return destination;
 }
 
 if (require.main === module) {
-  const destination = buildHap(
-    path.resolve(process.argv[2] || process.cwd()),
-    process.argv.slice(3)
-  );
-  if (process.argv.includes('--prepare-only'))
-    console.log('Prepared HarmonyOS project at ' + destination);
+  try {
+    const destination = buildHap(
+      path.resolve(process.argv[2] || process.cwd()),
+      process.argv.slice(3)
+    );
+    if (process.argv.includes('--prepare-only'))
+      console.log('Prepared HarmonyOS project at ' + destination);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }
 module.exports = { buildHap, hostDirectory, signedHapPath };

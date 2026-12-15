@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-modules-core",
-  "version": "57.0.26-oh.1",
+  "version": "57.0.26-oh.2",
   "description": "HarmonyOS port of expo-modules-core",
   "main": "src/index.ts",
   "types": "build/index.d.ts",

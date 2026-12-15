@@ -1,10 +1,11 @@
-<%- appModuleCombinedImport %><%- appExternalImportSnippets %><%- appReactImportSnippets %>import { Button, SafeAreaView, ScrollView, Text, View } from 'react-native';
+<%- appModuleCombinedImport %><%- appExternalImportSnippets %><%- appReactImportSnippets %>import { Alert, Button, SafeAreaView, ScrollView, Text, View } from 'react-native';
 
 export default function App() {
 <%- appHookSnippets %>  return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.container}>
         <Text style={styles.header}>Module API Example</Text>
+        <Button title="Call helloAsync" onPress={async () => Alert.alert(await <%- project.name %>.helloAsync())} />
 <%- appJSXSnippets %>      </ScrollView>
     </SafeAreaView>
   );
