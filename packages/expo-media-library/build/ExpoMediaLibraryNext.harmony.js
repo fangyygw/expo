@@ -1,4 +1,4 @@
-import { requireNativeModule, SharedObject } from 'expo-modules-core';
+import { requireNativeModule, SharedObject, UnavailabilityError } from 'expo-modules-core';
 import { MediaType } from './types/MediaType';
 const native = requireNativeModule('ExpoMediaLibraryNext');
 function normalize(data) {
@@ -138,6 +138,15 @@ class Album extends SharedObject {
     static async get(title) {
         const row = await native.getAlbumAsync(title);
         return row ? new this(row.id) : null;
+    }
+    static async create(_name, _assetsRefs, _moveAssets) {
+        throw new UnavailabilityError('expo-media-library', 'Album.create');
+    }
+    static async delete(_albums, _deleteAssets) {
+        throw new UnavailabilityError('expo-media-library', 'Album.delete');
+    }
+    async delete() {
+        throw new UnavailabilityError('expo-media-library', 'Album.delete');
     }
     async getTitle() {
         const row = (await native.getAlbumsAsync()).find((row) => row.id === this.id);

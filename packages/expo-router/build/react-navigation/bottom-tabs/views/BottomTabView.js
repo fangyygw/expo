@@ -73,7 +73,8 @@ const renderTabBarDefault = (props) => (0, jsx_runtime_1.jsx)(BottomTabBar_1.Bot
 function BottomTabView(props) {
     const { tabBar = renderTabBarDefault, state, navigation, descriptors, safeAreaInsets, detachInactiveScreens = react_native_1.Platform.OS === 'web' ||
         react_native_1.Platform.OS === 'android' ||
-        react_native_1.Platform.OS === 'ios', } = props;
+        react_native_1.Platform.OS === 'ios' ||
+        String(react_native_1.Platform.OS) === 'harmony', } = props;
     const focusedRouteKey = state.routes[state.index].key;
     /**
      * List of loaded tabs, tabs will be loaded when navigated to.

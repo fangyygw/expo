@@ -79,12 +79,16 @@ class FacebookAuthRequest extends AuthRequest {
  */
 export function useAuthRequest(config = {}, redirectUriOptions = {}) {
     const clientId = useMemo(() => {
-        const propertyName = Platform.select({
-            ios: 'iosClientId',
-            android: 'androidClientId',
-            default: 'webClientId',
-        });
-        const clientId = config[propertyName] ?? config.clientId;
+        const propertyName = String(Platform.OS) === 'harmony'
+            ? 'clientId'
+            : Platform.select({
+                ios: 'iosClientId',
+                android: 'androidClientId',
+                default: 'webClientId',
+            });
+        const clientId = String(Platform.OS) === 'harmony'
+            ? (config.clientId ?? config.androidClientId ?? config.webClientId)
+            : (config[propertyName] ?? config.clientId);
         invariantClientId(propertyName, clientId, 'Facebook');
         return clientId;
     }, [config.iosClientId, config.androidClientId, config.webClientId, config.clientId]);

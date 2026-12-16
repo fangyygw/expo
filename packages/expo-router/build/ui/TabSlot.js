@@ -22,7 +22,7 @@ const Navigator_1 = require("../views/Navigator");
  * }
  * ```
  */
-function useTabSlot({ detachInactiveScreens = ['android', 'ios', 'web'].includes(react_native_1.Platform.OS), style, renderFn = defaultTabsSlotRender, } = {}) {
+function useTabSlot({ detachInactiveScreens = ['android', 'ios', 'web', 'harmony'].includes(react_native_1.Platform.OS), style, renderFn = defaultTabsSlotRender, } = {}) {
     const { state, descriptors } = (0, Navigator_1.useNavigatorContext)();
     const focusedRouteKey = state.routes[state.index].key;
     const [loaded, setLoaded] = (0, react_1.useState)({ [focusedRouteKey]: true });

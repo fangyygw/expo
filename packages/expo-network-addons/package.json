@@ -4,7 +4,7 @@
   "version": "57.0.1-oh.1",
   "description": "HarmonyOS port of expo-network-addons",
   "main": "build/index.js",
-  "types": "build/index.harmony.d.ts",
+  "types": "build/index.d.ts",
   "sideEffects": false,
   "scripts": {
     "build": "expo-module build",
@@ -49,6 +49,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "react-native": "build/index.harmony.js"
+  }
 }

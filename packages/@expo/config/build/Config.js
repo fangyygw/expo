@@ -167,10 +167,10 @@ function getSupportedPlatforms(projectRoot, exp) {
   if ((0, _requireUtils().resolveFrom)(projectRoot, 'react-dom/package.json')) {
     platforms.push('web');
   }
+  if ((0, _requireUtils().resolveFrom)(projectRoot, '@react-native-oh/react-native-harmony/package.json')) {
+    platforms.push('harmony');
+  }
   if (exp.experiments?.outOfTreePlatforms) {
-    if ((0, _requireUtils().resolveFrom)(projectRoot, '@react-native-oh/react-native-harmony/package.json')) {
-      platforms.push('harmony');
-    }
     if ((0, _requireUtils().resolveFrom)(projectRoot, 'react-native-tvos/package.json')) {
       platforms.push('tvos');
     }
@@ -191,7 +191,7 @@ function getPlatformsFromConfig(projectRoot, exp) {
   let platforms = exp?.platforms ?? getSupportedPlatforms(projectRoot, exp);
   // TODO(@kitten): Update when XDL schema is modified
   if (!exp.experiments?.outOfTreePlatforms) {
-    platforms = platforms.filter(platform => platform === 'android' || platform === 'ios' || platform === 'web');
+    platforms = platforms.filter(platform => platform === 'android' || platform === 'ios' || platform === 'web' || platform === 'harmony');
   }
   return platforms;
 }

@@ -36,7 +36,7 @@ function getSchemes(config: SchemeConfig | null | undefined): string[] {
 }
 
 // Valid schemes for the Expo client.
-const EXPO_CLIENT_SCHEMES = Platform.select({
+const EXPO_CLIENT_SCHEMES: string[] | undefined = Platform.select<string[]>({
   // Results from `npx uri-scheme list --info-path ios/Exponent/Supporting/Info.plist`
   ios: [
     'exp',
@@ -47,7 +47,8 @@ const EXPO_CLIENT_SCHEMES = Platform.select({
   ],
   // Collected manually
   android: ['exp', 'exps'],
-});
+  harmony: ['exp', 'exps'],
+} as any);
 
 /**
  * Collect a list of platform schemes from the manifest.
@@ -82,6 +83,10 @@ export function collectManifestSchemes(): string[] {
 function getNativeAppIdScheme(): string | null {
   // Add the native application identifier to the list of schemes for parity with `expo build`.
   // The native app id has been added to builds for a long time to support Google Sign-In.
+  if (String(Platform.OS) === 'harmony') {
+    const harmony = Constants.expoConfig?.harmony as { bundleName?: string } | undefined;
+    return harmony?.bundleName ?? null;
+  }
   return (
     Platform.select({
       ios: Constants.expoConfig?.ios?.bundleIdentifier,

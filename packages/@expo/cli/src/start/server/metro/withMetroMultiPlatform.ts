@@ -672,6 +672,15 @@ export function withExtendedResolver(
 
       // TODO(@kitten): Compare against `config.transformer.assetRegistryPath`
       if (/^@react-native\/assets-registry\/registry(\.js)?$/.test(moduleName)) {
+        if (platform === 'harmony') {
+          const harmonyRegistry = resolveFrom(
+            config.projectRoot,
+            '@react-native-oh/react-native-harmony/Libraries/Image/AssetRegistry.harmony'
+          );
+          if (harmonyRegistry) {
+            return { type: 'sourceFile', filePath: harmonyRegistry };
+          }
+        }
         return getAssetRegistryModule();
       }
 

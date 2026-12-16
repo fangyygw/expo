@@ -45,7 +45,7 @@
     "typescript-plugin-css-modules": "^5.2.0"
   },
   "peerDependencies": {
-    "@expo/dom-webview": "workspace:@expo-rnoh/dom-webview@*",
+    "@expo/dom-webview": ">=57.0.1-oh.1 <57.0.1 || ^57.0.1",
     "expo": "*",
     "react": "*",
     "react-native": "*"

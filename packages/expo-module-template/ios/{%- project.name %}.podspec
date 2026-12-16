@@ -1,4 +1,4 @@
-<% if (type === 'standalone') { -%>
+<% if (type === 'standalone' || type === 'remote') { -%>
 require 'json'
 
 package = JSON.parse(File.read(File.join(__dir__, '..', 'package.json')))
@@ -8,7 +8,7 @@ repository = repository['url'] if repository.is_a?(Hash)
 <% } -%>
 Pod::Spec.new do |s|
   s.name           = '<%- project.name %>'
-<% if (type === 'standalone') { -%>
+<% if (type === 'standalone' || type === 'remote') { -%>
   s.version        = package['version']
   s.summary        = package['description'] || package['name']
   s.description    = s.summary
@@ -26,10 +26,10 @@ Pod::Spec.new do |s|
     :ios => '16.4',
     :tvos => '16.4'
   }
-<% if (type === 'standalone') { -%>
+<% if (type === 'standalone' || type === 'remote') { -%>
   s.swift_version  = '5.9'
 <% } -%>
-  s.source         = { git: <% if (type === 'standalone') { %>repository || ''<% } else { %>''<% } %> }
+  s.source         = { git: <% if (type === 'standalone' || type === 'remote') { %>repository || ''<% } else { %>''<% } %> }
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'

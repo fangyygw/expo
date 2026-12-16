@@ -84,8 +84,5 @@ export const expoExport: Command = async (argv) => {
   }).catch(logCmdError);
 
   const { exportAsync } = await import('./exportAsync.js');
-  if (options.platforms.length === 1 && options.platforms[0] === 'harmony') {
-    process.env.EXPO_METRO_TARGET = 'harmony';
-  }
   return exportAsync(projectRoot, options).catch(logCmdError);
 };

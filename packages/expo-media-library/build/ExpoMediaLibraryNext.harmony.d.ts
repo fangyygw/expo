@@ -50,6 +50,9 @@ declare class Album extends SharedObject {
     constructor(id: string);
     static getAll(): Promise<Album[]>;
     static get(title: string): Promise<Album | null>;
+    static create(_name: string, _assetsRefs: (Asset | string)[], _moveAssets?: boolean): Promise<Album>;
+    static delete(_albums: Album[], _deleteAssets?: boolean): Promise<void>;
+    delete(): Promise<void>;
     getTitle(): Promise<string>;
     add(assets: Asset | Asset[]): Promise<void>;
     removeAssets(assets: Asset[]): Promise<void>;

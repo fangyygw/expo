@@ -188,12 +188,18 @@ export function useAuthRequest(
   (options?: AuthRequestPromptOptions) => Promise<AuthSessionResult>,
 ] {
   const clientId = useMemo(() => {
-    const propertyName = Platform.select({
-      ios: 'iosClientId',
-      android: 'androidClientId',
-      default: 'webClientId',
-    } as const);
-    const clientId = config[propertyName] ?? config.clientId;
+    const propertyName =
+      String(Platform.OS) === 'harmony'
+        ? 'clientId'
+        : Platform.select({
+            ios: 'iosClientId',
+            android: 'androidClientId',
+            default: 'webClientId',
+          } as const);
+    const clientId =
+      String(Platform.OS) === 'harmony'
+        ? (config.clientId ?? config.androidClientId ?? config.webClientId)
+        : (config[propertyName] ?? config.clientId);
     invariantClientId(propertyName, clientId, 'Google');
     return clientId;
   }, [config.iosClientId, config.androidClientId, config.webClientId, config.clientId]);

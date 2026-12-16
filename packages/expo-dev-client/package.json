@@ -3,7 +3,7 @@
   "version": "57.0.22-oh.1",
   "description": "HarmonyOS port of expo-dev-client",
   "main": "build/DevClient.js",
-  "types": "build/DevClient.harmony.d.ts",
+  "types": "build/DevClient.d.ts",
   "scripts": {
     "build": "expo-module build",
     "clean": "expo-module clean",
@@ -58,6 +58,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "react-native": "build/DevClient.harmony.js"
+  }
 }

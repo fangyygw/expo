@@ -26,7 +26,10 @@ const workletContextManager = createWorkletContextManager();
 
 export function getWorkletContext(contextId: number): ExpoWebGLRenderingContext | undefined {
   'worklet';
-  return global.__EXGLContexts?.[String(contextId)];
+  if (String(Platform.OS) === 'harmony') {
+    return global.__EXGLContexts?.[String(contextId)];
+  }
+  return workletContextManager.getContext(contextId);
 }
 
 // @needsAudit

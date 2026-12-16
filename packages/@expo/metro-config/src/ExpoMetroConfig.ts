@@ -231,17 +231,19 @@ export function getDefaultConfig(
     );
   }
 
-  // RNOH supplies its own asset registry and resolver. Activate these only for
-  // a dedicated Harmony bundle, leaving other platforms in the workspace unchanged.
+  // RNOH supplies its own resolver and InitializeCore for `platform === 'harmony'`.
+  // Load it silently when installed and scope all hooks strictly to Harmony requests
+  // so Android, iOS, and Web bundles in the same Metro server stay identical to upstream.
   const harmonyPackage = '@react-native-oh/react-native-harmony';
-  const harmony =
-    process.env.EXPO_METRO_TARGET === 'harmony'
-      ? require(
-          resolveFrom(projectRoot, harmonyPackage + '/metro.config.js')
-        ).createHarmonyMetroConfig({
-          reactNativeHarmonyPackageName: harmonyPackage,
-        })
-      : null;
+  const harmonyMetroConfigPath = resolveFrom.silent(projectRoot, harmonyPackage + '/metro.config.js');
+  const harmony = harmonyMetroConfigPath
+    ? require(harmonyMetroConfigPath).createHarmonyMetroConfig({
+        reactNativeHarmonyPackageName: harmonyPackage,
+      })
+    : null;
+  const harmonyInitializeCore = harmony
+    ? resolveFrom.silent(projectRoot, harmonyPackage + '/Libraries/Core/InitializeCore')
+    : null;
 
   const sourceExtsConfig = { isTS: true, isReact: true, isModern: true };
   const sourceExts = getBareExtensions([], sourceExtsConfig);
@@ -332,8 +334,11 @@ export function getDefaultConfig(
       platforms: ['ios', 'android', 'tvos', 'macos', 'harmony'],
       ...(harmony
         ? {
-            resolveRequest: createHarmonyResolver(projectRoot, harmony.resolver.resolveRequest),
-            extraNodeModules: harmonyAliases,
+            resolveRequest: createHarmonyResolver(
+              projectRoot,
+              harmony.resolver.resolveRequest,
+              harmonyAliases
+            ),
           }
         : {}),
       assetExts: metroDefaultValues.resolver.assetExts
@@ -353,7 +358,7 @@ export function getDefaultConfig(
         exclusionList(['.expo/types', '.expo/web/cache']),
         // NOTE(@kitten): @expo/metro-file-map allows us to exclude project-relative directories, since the
         // pattern is reapplied to normal paths during the Node crawling phase
-        /^(?:android[\\/]app[\\/]build|android[\\/]\.gradle|ios[\\/]Pods)$/,
+        /^(?:android[\\/]app[\\/]build|android[\\/]\.gradle|ios[\\/]Pods|harmony[\\/](?:oh_modules|\.hvigor|\.cxx|build|entry[\\/]build|entry[\\/]src[\\/]main[\\/]resources[\\/]rawfile))$/,
       ],
     },
     cacheStores: [cacheStore],
@@ -383,11 +388,15 @@ export function getDefaultConfig(
           // NOTE(@kitten): `getModulesRunBeforeMainModule` is deprecated, but still partially expected
           // We instead add the canonical path, but don't expect or enforce Metro to re-order modules
           require.resolve(
-            harmony
-              ? resolveFrom(projectRoot, harmonyPackage + '/Libraries/Core/InitializeCore')
-              : path.join(getReactNativeHostPath(projectRoot), 'Libraries/Core/InitializeCore')
+            path.join(getReactNativeHostPath(projectRoot), 'Libraries/Core/InitializeCore')
           ),
         ];
+
+        // Metro only executes entries present in the platform's module graph, so adding RNOH's
+        // InitializeCore here only takes effect for Harmony bundles without affecting Android/iOS/Web.
+        if (harmonyInitializeCore && !preModules.includes(harmonyInitializeCore)) {
+          preModules.push(harmonyInitializeCore);
+        }
 
         const stdRuntime = resolveFrom.silent(projectRoot, 'expo/src/winter/index.ts');
         if (stdRuntime) {
@@ -455,8 +464,7 @@ export function getDefaultConfig(
       asyncRequireModulePath: getExpoOptional(projectRoot, 'internal/async-require-module')
         ? 'expo/internal/async-require-module'
         : metroDefaultValues.transformer.asyncRequireModulePath,
-      assetRegistryPath:
-        harmony?.transformer.assetRegistryPath ?? '@react-native/assets-registry/registry',
+      assetRegistryPath: '@react-native/assets-registry/registry',
       // Determines the minimum version of `@babel/runtime`, so we default it to the project's installed version of `@babel/runtime`
       enableBabelRuntime: babelRuntimeVersion ?? undefined,
       // Allows additional babelrc lookups (mostly unused). The default of `undefined` enables the project's custom Babel config without enabling babelrc/configFile discovery

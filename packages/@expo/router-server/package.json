@@ -34,12 +34,12 @@
     "expo"
   ],
   "peerDependencies": {
-    "@expo/metro-runtime": "workspace:@expo-rnoh/metro-runtime@*",
+    "@expo/metro-runtime": ">=57.0.19-oh.1 <57.0.19 || ^57.0.19",
     "expo": "*",
-    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
-    "expo-font": "workspace:@expo-rnoh/expo-font@*",
+    "expo-constants": ">=57.0.25-oh.1 <57.0.25 || ^57.0.25",
+    "expo-font": ">=57.0.4-oh.1 <57.0.4 || ^57.0.4",
     "expo-router": "*",
-    "expo-server": "workspace:@expo-rnoh/expo-server@*",
+    "expo-server": ">=57.0.3-oh.1 <57.0.3 || ^57.0.3",
     "react": "*",
     "react-dom": "*",
     "react-server-dom-webpack": "~19.0.1 || ~19.1.2 || ~19.2.1"

@@ -137,9 +137,8 @@ export function parseTrigger(
   if (timeIntervalTrigger) {
     return timeIntervalTrigger;
   }
-  return Platform.select({
-    default: null, // There's no notion of channels on platforms other than Android.
-    android: {
+  if (Platform.OS === 'android' || String(Platform.OS) === 'harmony') {
+    return {
       type: 'channel',
       channelId:
         typeof userFacingTrigger === 'object' &&
@@ -147,8 +146,9 @@ export function parseTrigger(
         !(userFacingTrigger instanceof Date)
           ? userFacingTrigger?.channelId
           : undefined,
-    },
-  });
+    };
+  }
+  return null;
 }
 
 function parseCalendarTrigger(

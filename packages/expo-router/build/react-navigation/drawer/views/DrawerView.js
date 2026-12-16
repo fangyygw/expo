@@ -56,7 +56,8 @@ const DRAWER_BORDER_RADIUS = 16;
 const renderDrawerContentDefault = (props) => ((0, jsx_runtime_1.jsx)(DrawerContent_1.DrawerContent, { ...props }));
 function DrawerViewBase({ state, navigation, descriptors, defaultStatus, drawerContent = renderDrawerContentDefault, detachInactiveScreens = react_native_1.Platform.OS === 'web' ||
     react_native_1.Platform.OS === 'android' ||
-    react_native_1.Platform.OS === 'ios', }) {
+    react_native_1.Platform.OS === 'ios' ||
+    String(react_native_1.Platform.OS) === 'harmony', }) {
     const { direction } = (0, native_1.useLocale)();
     const focusedRouteKey = state.routes[state.index].key;
     const { drawerHideStatusBarOnOpen, drawerPosition = direction === 'rtl' ? 'right' : 'left', drawerStatusBarAnimation, drawerStyle, drawerType = react_native_1.Platform.select({ ios: 'slide', default: 'front' }), configureGestureHandler, keyboardDismissMode, overlayColor = 'rgba(0, 0, 0, 0.5)', swipeEdgeWidth, swipeEnabled = react_native_1.Platform.OS !== 'web' && react_native_1.Platform.OS !== 'windows' && react_native_1.Platform.OS !== 'macos', swipeMinDistance, overlayAccessibilityLabel, } = descriptors[focusedRouteKey].options;

@@ -393,7 +393,8 @@ class CardStack extends React.Component {
     render() {
         const { insets, state, routes, openingRouteKeys, closingRouteKeys, onOpenRoute, onCloseRoute, renderHeader, isParentHeaderShown, isParentModal, onTransitionStart, onTransitionEnd, onGestureStart, onGestureEnd, onGestureCancel, detachInactiveScreens = react_native_1.Platform.OS === 'web' ||
             react_native_1.Platform.OS === 'android' ||
-            react_native_1.Platform.OS === 'ios', } = this.props;
+            react_native_1.Platform.OS === 'ios' ||
+            String(react_native_1.Platform.OS) === 'harmony', } = this.props;
         const { scenes, layout, gestures, activeStates, headerHeights } = this.state;
         const focusedRoute = state.routes[state.index];
         const focusedHeaderHeight = headerHeights[focusedRoute.key];

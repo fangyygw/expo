@@ -54,7 +54,7 @@ export type TabsSlotRenderOptions = {
  * ```
  */
 export function useTabSlot({
-  detachInactiveScreens = ['android', 'ios', 'web'].includes(Platform.OS),
+  detachInactiveScreens = ['android', 'ios', 'web', 'harmony'].includes(Platform.OS),
   style,
   renderFn = defaultTabsSlotRender,
 }: TabSlotProps = {}) {

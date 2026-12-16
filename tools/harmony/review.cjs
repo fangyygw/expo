@@ -33,6 +33,12 @@ const decisions = [
     '释放时异步停止，停止失败不会向调用者传播',
   ],
   ['ExpoCalendar.harmony.ts', /reminders/, '平台专属', '提醒事项为 iOS API，不能用事件读写代替'],
+  [
+    'ExpoMediaLibraryNext.harmony.ts',
+    /UnavailabilityError\('expo-media-library', 'Album\.(create|delete)'\)/,
+    '功能受限',
+    'HarmonyOS 公开 PhotoAccessHelper 不支持非系统应用创建或删除用户相册',
+  ],
   ['CameraScanner.ets', /ERR_CAMERA_BARCODE_TYPE/, '输入限制', '未映射的条码类型被拒绝'],
   ['CameraScanner.ets', /ScanKit is not available/, '设备条件', '扫描依赖 Scan Kit'],
   ['CameraSurface.ets', /Camera not found/, '设备条件', '没有与请求匹配的相机'],

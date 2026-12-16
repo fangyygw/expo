@@ -41,6 +41,7 @@ const EXPO_CLIENT_SCHEMES = Platform.select({
     ],
     // Collected manually
     android: ['exp', 'exps'],
+    harmony: ['exp', 'exps'],
 });
 /**
  * Collect a list of platform schemes from the manifest.
@@ -72,6 +73,10 @@ export function collectManifestSchemes() {
 function getNativeAppIdScheme() {
     // Add the native application identifier to the list of schemes for parity with `expo build`.
     // The native app id has been added to builds for a long time to support Google Sign-In.
+    if (String(Platform.OS) === 'harmony') {
+        const harmony = Constants.expoConfig?.harmony;
+        return harmony?.bundleName ?? null;
+    }
     return (Platform.select({
         ios: Constants.expoConfig?.ios?.bundleIdentifier,
         // TODO: This may change to android.applicationId in the future.

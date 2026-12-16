@@ -236,7 +236,7 @@ export default class CameraView extends Component<CameraViewProps> {
   async takePictureAsync(options?: CameraPictureOptions): Promise<CameraCapturedPicture>;
 
   async takePictureAsync(options?: CameraPictureOptions) {
-    if (String(Platform.OS) === 'harmony' && options?.pictureRef) {
+    if (process.env.EXPO_OS === 'harmony' && options?.pictureRef) {
       const { PictureRef: HarmonyPicture } =
         require('./PictureRef.harmony') as typeof import('./PictureRef.harmony');
       return HarmonyPicture.capture(this._cameraRef.current, options);

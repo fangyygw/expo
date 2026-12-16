@@ -112,6 +112,7 @@ if (!isSubcommand && args['--help']) {
     'run:ios': runIos,
     'run:android': runAndroid,
     'run:harmony': runHarmony,
+    'build:harmony': buildHarmony,
     // NOTE(EvanBacon): Don't document this command as it's a temporary
     // workaround until we can use `expo export` for all production bundling.
     // https://github.com/expo/expo/pull/21396/files#r1121025873
@@ -133,7 +134,7 @@ if (!isSubcommand && args['--help']) {
 
   {bold Commands}
     ${Object.keys({ start, export: _export, ...others }).join(', ')}
-    ${Object.keys({ 'run:ios': runIos, 'run:android': runAndroid, 'run:harmony': runHarmony, prebuild }).join(', ')}
+    ${Object.keys({ 'run:ios': runIos, 'run:android': runAndroid, 'run:harmony': runHarmony, 'build:harmony': buildHarmony, prebuild }).join(', ')}
     ${Object.keys({ install, customize, config, serve }).join(', ')}
     {dim ${Object.keys({ login, logout, whoami, register }).join(', ')}}
 

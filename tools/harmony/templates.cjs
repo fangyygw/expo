@@ -153,16 +153,30 @@ function copyApp(name, dest, scope, aliases) {
     path.join(dest, 'gitignore'),
     ignores.map((file) => fs.readFileSync(file, 'utf8')).join('\n')
   );
+  const preservedPlugins = Array.isArray(config.plugins)
+    ? config.plugins.filter((entry) => {
+        const pluginName = Array.isArray(entry) ? entry[0] : entry;
+        return typeof pluginName === 'string' && Object.hasOwn(dependencies, pluginName);
+      })
+    : [];
+  const webConfig = config.web ? { ...config.web } : undefined;
+  if (webConfig?.favicon && !fs.existsSync(path.join(dest, webConfig.favicon))) {
+    delete webConfig.favicon;
+  }
   const appConfig = {
     expo: {
       name: config.name,
       slug: alias,
       version: config.version || '1.0.0',
-      platforms: ['android', 'ios', 'harmony'],
+      ...(config.orientation ? { orientation: config.orientation } : {}),
+      ...(config.userInterfaceStyle ? { userInterfaceStyle: config.userInterfaceStyle } : {}),
+      platforms: ['android', 'ios', 'web', 'harmony'],
       android: { package: 'com.helloworld' },
       ios: { bundleIdentifier: 'org.name.HelloWorld' },
-      experiments: { outOfTreePlatforms: true },
-      scheme: 'helloworld',
+      ...(webConfig && Object.keys(webConfig).length > 0 ? { web: webConfig } : {}),
+      ...(preservedPlugins.length > 0 ? { plugins: preservedPlugins } : {}),
+      ...(config.experiments ? { experiments: { ...config.experiments } } : {}),
+      scheme: config.scheme || 'helloworld',
       harmony: { bundleName: 'com.example.helloworld', versionCode: 1 },
     },
   };

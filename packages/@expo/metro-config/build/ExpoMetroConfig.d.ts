@@ -39,7 +39,6 @@ export declare function getDefaultConfig(projectRoot: string, { mode, isCSSEnabl
         nodeModulesPaths: string[];
         blockList: RegExp[];
         resolveRequest?: import("@expo/metro/metro-resolver/types").CustomResolver | undefined;
-        extraNodeModules?: Record<string, string> | undefined;
         unstable_conditionsByPlatform: {
             ios: string[];
             android: string[];
@@ -100,7 +99,7 @@ export declare function getDefaultConfig(projectRoot: string, { mode, isCSSEnabl
         allowOptionalDependencies: true;
         babelTransformerPath: string;
         asyncRequireModulePath: string;
-        assetRegistryPath: any;
+        assetRegistryPath: string;
         enableBabelRuntime: string | undefined;
         enableBabelRCLookup: undefined;
         getTransformOptions: () => Promise<{

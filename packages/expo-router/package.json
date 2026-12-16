@@ -96,12 +96,12 @@
     "harmonyos"
   ],
   "peerDependencies": {
-    "@expo/log-box": "workspace:@expo-rnoh/log-box@*",
-    "@expo/metro-runtime": "workspace:@expo-rnoh/metro-runtime@*",
+    "@expo/log-box": ">=57.0.5-oh.1 <57.0.5 || ^57.0.5",
+    "@expo/metro-runtime": ">=57.0.19-oh.1 <57.0.19 || ^57.0.19",
     "@testing-library/react-native": ">= 13.2.0",
     "expo": "*",
-    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
-    "expo-linking": "workspace:@expo-rnoh/expo-linking@*",
+    "expo-constants": ">=57.0.25-oh.1 <57.0.25 || ^57.0.25",
+    "expo-linking": ">=57.0.14-oh.1 <57.0.14 || ^57.0.14",
     "react": "*",
     "react-dom": "*",
     "react-native": "*",

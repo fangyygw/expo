@@ -38,7 +38,7 @@
     "url": "https://github.com/expo/expo.git"
   },
   "peerDependencies": {
-    "@expo/log-box": "workspace:@expo-rnoh/log-box@*",
+    "@expo/log-box": ">=57.0.5-oh.1 <57.0.5 || ^57.0.5",
     "expo": "*",
     "react": "*",
     "react-dom": "*",

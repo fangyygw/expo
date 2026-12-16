@@ -57,7 +57,8 @@ function DrawerViewBase({
   drawerContent = renderDrawerContentDefault,
   detachInactiveScreens = Platform.OS === 'web' ||
     Platform.OS === 'android' ||
-    Platform.OS === 'ios',
+    Platform.OS === 'ios' ||
+    String(Platform.OS) === 'harmony',
 }: Props) {
   const { direction } = useLocale();
 

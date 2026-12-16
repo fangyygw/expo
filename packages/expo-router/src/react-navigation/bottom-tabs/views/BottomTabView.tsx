@@ -71,7 +71,8 @@ export function BottomTabView(props: Props) {
     safeAreaInsets,
     detachInactiveScreens = Platform.OS === 'web' ||
       Platform.OS === 'android' ||
-      Platform.OS === 'ios',
+      Platform.OS === 'ios' ||
+      String(Platform.OS) === 'harmony',
   } = props;
 
   const focusedRouteKey = state.routes[state.index]!.key;

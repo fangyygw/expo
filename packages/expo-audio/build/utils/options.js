@@ -14,7 +14,7 @@ export function createRecordingOptions(options) {
             ...options.ios,
         };
     }
-    else if (Platform.OS === 'android') {
+    else if (Platform.OS === 'android' || String(Platform.OS) === 'harmony') {
         return {
             ...commonOptions,
             directory: options.directory,

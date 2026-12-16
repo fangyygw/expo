@@ -33,7 +33,7 @@
     "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "peerDependencies": {
-    "expo-crypto": "workspace:@expo-rnoh/expo-crypto@*"
+    "expo-crypto": ">=57.0.4-oh.1 <57.0.4 || ^57.0.4"
   },
   "dependencies": {},
   "publishConfig": {

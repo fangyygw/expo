@@ -55,6 +55,11 @@ export function storeUrl() {
     else if (Platform.OS === 'android' && expoConfig?.android) {
         return expoConfig.android.playStoreUrl ?? null;
     }
+    else if (String(Platform.OS) === 'harmony' && expoConfig?.harmony) {
+        const harmony = expoConfig.harmony;
+        const url = harmony.appGalleryUrl ?? harmony.storeUrl;
+        return typeof url === 'string' ? url : null;
+    }
     return null;
 }
 // @needsAudit

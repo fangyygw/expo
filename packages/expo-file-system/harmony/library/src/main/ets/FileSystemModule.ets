@@ -4,7 +4,7 @@ import { BUNDLE_ROOT, BundleAssets, isAsset } from './BundleAssets';
 import { CopyOperation } from './CopyOperation';
 import { startWatcher } from './FileWatcher';
 import { util } from '@kit.ArkTS';
-import { fileIo as fs, fileUri, statfs } from '@kit.CoreFileKit';
+import { fileIo as fs, fileUri, picker, statfs } from '@kit.CoreFileKit';
 import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
 
 class PathInfo {
@@ -45,6 +45,19 @@ export class FileSystemModule extends ExpoModule {
     this.roots = [context.ability.filesDir, context.ability.cacheDir];
     this.constants['documentDirectory'] = fileUri.getUriFromPath(context.ability.filesDir);
     this.constants['cacheDirectory'] = fileUri.getUriFromPath(context.ability.cacheDir);
+    this.methods.set('pickDirectoryAsync', async (args: Object[]) => {
+      const options = new picker.DocumentSelectOptions();
+      options.selectMode = picker.DocumentSelectMode.FOLDER;
+      options.maxSelectNumber = 1;
+      if (typeof args[0] === 'string' && args[0].length > 0) {
+        options.defaultFilePathUri = args[0];
+      }
+      const selected = await new picker.DocumentViewPicker(context.ability).select(options);
+      if (selected.length === 0) {
+        throw new ExpoError('ERR_DIRECTORY_PICKER_CANCELLED', 'Directory selection cancelled');
+      }
+      return selected[0];
+    });
     this.syncMethods.set('startWatching', (args: Object[]) => startWatcher(context, this.resolve(args[0]), args[1] as string));
     this.syncMethods.set('stopWatching', (args: Object[]) => {
       context.resources.release(args[0] as number);

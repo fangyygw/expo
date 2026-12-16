@@ -9,7 +9,10 @@ const NativeView = requireNativeViewManager('ExpoGL');
 const workletContextManager = createWorkletContextManager();
 export function getWorkletContext(contextId) {
     'worklet';
-    return global.__EXGLContexts?.[String(contextId)];
+    if (String(Platform.OS) === 'harmony') {
+        return global.__EXGLContexts?.[String(contextId)];
+    }
+    return workletContextManager.getContext(contextId);
 }
 // @needsAudit
 /**

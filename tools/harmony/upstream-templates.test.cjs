@@ -143,6 +143,7 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
         assert.deepEqual(readJson(path.join(dir, 'app.json')).expo.platforms, [
           'android',
           'ios',
+          'web',
           'harmony',
         ]);
         for (const platform of ['android', 'ios', 'harmony'])

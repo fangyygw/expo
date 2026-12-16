@@ -585,7 +585,8 @@ export class CardStack extends React.Component<Props, State> {
       onGestureCancel,
       detachInactiveScreens = Platform.OS === 'web' ||
         Platform.OS === 'android' ||
-        Platform.OS === 'ios',
+        Platform.OS === 'ios' ||
+        String(Platform.OS) === 'harmony',
     } = this.props;
 
     const { scenes, layout, gestures, activeStates, headerHeights } = this.state;

@@ -92,6 +92,12 @@ export function configureHarmony(dir: string, data: SubstitutionData | LocalSubs
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
       }
+    } else {
+      const coreSpec = templateMetadata().app.dependencies['expo-modules-core'];
+      const match = typeof coreSpec === 'string' && coreSpec.match(/(\d+\.\d+\.\d+-oh\.\d+)/);
+      if (match) {
+        library.dependencies['@expo-rnoh/expo-modules-core'] = match[1];
+      }
     }
   });
   const ets = path.join(dir, root, 'src/main/ets');

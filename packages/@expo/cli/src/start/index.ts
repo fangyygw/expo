@@ -21,6 +21,7 @@ export const expoStart: Command = async (argv) => {
       '--scheme': String,
       '--android': Boolean,
       '--ios': Boolean,
+      '--harmony': Boolean,
       '--web': Boolean,
       '--host': String,
       '--tunnel': Boolean,
@@ -52,6 +53,7 @@ export const expoStart: Command = async (argv) => {
         chalk`<dir>                           Directory of the Expo project. {dim Default: Current working directory}`,
         `-a, --android                   Open on a connected Android device`,
         `-i, --ios                       Open in an iOS simulator`,
+        `--harmony                       Start bundler ready for HarmonyOS`,
         `-w, --web                       Open in a web browser`,
         ``,
         chalk`-d, --dev-client                Launch in a custom native app`,
@@ -89,10 +91,6 @@ export const expoStart: Command = async (argv) => {
   const { setNodeEnv, loadEnvFiles } = await import('../utils/nodeEnv.js');
   setNodeEnv(!args['--no-dev'] ? 'development' : 'production');
   loadEnvFiles(projectRoot);
-  if (!process.env.EXPO_METRO_TARGET && !args['--ios'] && !args['--android'] && !args['--web']) {
-    const { getHarmonyScope } = await import('./doctor/dependencies/harmonyVersions.js');
-    if (getHarmonyScope(projectRoot)) process.env.EXPO_METRO_TARGET = 'harmony';
-  }
 
   const { resolveOptionsAsync } = await import('./resolveOptions.js');
   const options = await resolveOptionsAsync(projectRoot, args).catch(logCmdError);

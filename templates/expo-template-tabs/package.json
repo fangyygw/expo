@@ -14,7 +14,7 @@
     "web": "expo start --web"
   },
   "dependencies": {
-    "expo": "npm:@expo-rnoh/expo@>=57.0.34-oh.1 <57.0.34",
+    "expo": "npm:@expo-rnoh/expo@>=57.0.34-oh.2 <57.0.34",
     "expo-constants": "npm:@expo-rnoh/expo-constants@>=57.0.25-oh.1 <57.0.25",
     "expo-font": "npm:@expo-rnoh/expo-font@>=57.0.4-oh.1 <57.0.4",
     "expo-linking": "npm:@expo-rnoh/expo-linking@>=57.0.14-oh.1 <57.0.14",

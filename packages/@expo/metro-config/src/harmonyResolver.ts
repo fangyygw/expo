@@ -38,46 +38,70 @@ export function getHarmonyAliases(projectRoot: string, names: string[]) {
 
 // Keep the RNOH-specific component bindings in the SDK so apps can use
 // getDefaultConfig() unchanged, including with pnpm's separate package roots.
-export function createHarmonyResolver(projectRoot: string, resolve: Resolver): Resolver {
+export function createHarmonyResolver(
+  projectRoot: string,
+  resolve: Resolver,
+  harmonyAliases: Record<string, string> = {}
+): Resolver {
   const manifest = resolveFrom.silent(
     projectRoot,
     '@react-native-ohos/react-native-screens/package.json'
   );
   const screens = manifest && require(manifest).version === '4.9.1' ? path.dirname(manifest) : null;
+  const harmonyAssetRegistry = resolveFrom.silent(
+    projectRoot,
+    '@react-native-oh/react-native-harmony/Libraries/Image/AssetRegistry.harmony'
+  );
+  const hasHarmonyAliases = Object.keys(harmonyAliases).length > 0;
   return (context, name, platform) => {
-    if (platform === 'harmony') {
-      const origin = context.originModulePath;
-      if (
-        screens &&
-        /ScreenContentWrapperNativeComponent(?:\.ts)?$/.test(name) &&
-        /[/\\]react-native-screens[/\\]/.test(origin)
-      ) {
-        return {
-          type: 'sourceFile',
-          filePath: path.join(screens, 'src/specs/ScreenContentWrapperNativeComponent.ts'),
-        };
-      }
-      // 4.9.1's JS serializes this prop as a string. Its Fabric binder expects bool.
-      if (
-        screens &&
-        name === '../utils' &&
-        path.dirname(origin) === path.join(screens, 'src/components')
-      ) {
-        return { type: 'sourceFile', filePath: require.resolve('./harmonyScreenProps') };
-      }
-      if (
-        name.endsWith('/Libraries/Renderer/shims/ReactNative') &&
-        origin.includes('react-native-gesture-handler')
-      ) {
-        return {
-          type: 'sourceFile',
-          filePath: resolveFrom(
-            projectRoot,
-            '@react-native-oh/react-native-harmony/Libraries/Renderer/shims/ReactFabric'
-          ),
-        };
-      }
+    if (platform !== 'harmony') {
+      return typeof context.resolveRequest === 'function'
+        ? context.resolveRequest(context, name, platform)
+        : resolve(context, name, platform);
     }
-    return resolve(context, name, platform);
+    if (harmonyAssetRegistry && /^@react-native\/assets-registry\/registry(\.js)?$/.test(name)) {
+      return { type: 'sourceFile', filePath: harmonyAssetRegistry };
+    }
+    const origin = context.originModulePath;
+    if (
+      screens &&
+      /ScreenContentWrapperNativeComponent(?:\.ts)?$/.test(name) &&
+      /[/\\]react-native-screens[/\\]/.test(origin)
+    ) {
+      return {
+        type: 'sourceFile',
+        filePath: path.join(screens, 'src/specs/ScreenContentWrapperNativeComponent.ts'),
+      };
+    }
+    // 4.9.1's JS serializes this prop as a string. Its Fabric binder expects bool.
+    if (
+      screens &&
+      name === '../utils' &&
+      path.dirname(origin) === path.join(screens, 'src/components')
+    ) {
+      return { type: 'sourceFile', filePath: require.resolve('./harmonyScreenProps') };
+    }
+    if (
+      name.endsWith('/Libraries/Renderer/shims/ReactNative') &&
+      origin.includes('react-native-gesture-handler')
+    ) {
+      return {
+        type: 'sourceFile',
+        filePath: resolveFrom(
+          projectRoot,
+          '@react-native-oh/react-native-harmony/Libraries/Renderer/shims/ReactFabric'
+        ),
+      };
+    }
+    const harmonyContext = hasHarmonyAliases
+      ? {
+          ...context,
+          extraNodeModules: {
+            ...context.extraNodeModules,
+            ...harmonyAliases,
+          },
+        }
+      : context;
+    return resolve(harmonyContext, name, platform);
   };
 }

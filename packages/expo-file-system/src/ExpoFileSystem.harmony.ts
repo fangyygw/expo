@@ -226,7 +226,7 @@ class FileSystemDirectory extends Entry {
   constructor(uri: string) {
     super(uri, true);
   }
-  createFile(name: string) {
+  createFile(name: string, _mimeType?: string | null) {
     const file = new FileSystemFile(child(this.uri, name));
     file.create();
     return file;
@@ -308,6 +308,12 @@ const transfers = makeTransfers({
 export default {
   ...transfers,
   FileSystemWatcher,
+  async pickDirectoryAsync(initialUri?: string) {
+    const uri = await (
+      storage as typeof storage & { pickDirectoryAsync(initialUri?: string): Promise<string> }
+    ).pickDirectoryAsync(initialUri);
+    return new FileSystemDirectory(uri);
+  },
   async pickFileAsync(options: PickFileOptions = {}) {
     const picker = requireNativeModule<{
       getDocumentAsync(params: object): Promise<{ assets: { uri: string }[] | null }>;

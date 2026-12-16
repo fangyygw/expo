@@ -106,17 +106,17 @@ export function parseTrigger(userFacingTrigger) {
     if (timeIntervalTrigger) {
         return timeIntervalTrigger;
     }
-    return Platform.select({
-        default: null, // There's no notion of channels on platforms other than Android.
-        android: {
+    if (Platform.OS === 'android' || String(Platform.OS) === 'harmony') {
+        return {
             type: 'channel',
             channelId: typeof userFacingTrigger === 'object' &&
                 userFacingTrigger !== null &&
                 !(userFacingTrigger instanceof Date)
                 ? userFacingTrigger?.channelId
                 : undefined,
-        },
-    });
+        };
+    }
+    return null;
 }
 function parseCalendarTrigger(trigger) {
     if (trigger !== null &&

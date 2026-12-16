@@ -175,7 +175,7 @@ export async function getMobileNetworkCodeAsync(): Promise<string | null> {
  * Checks user's permissions for accessing phone state.
  */
 export async function getPermissionsAsync(): Promise<PermissionResponse> {
-  if (Platform.OS === 'android') {
+  if (Platform.OS === 'android' || String(Platform.OS) === 'harmony') {
     return await ExpoCellular.getPermissionsAsync();
   }
 
@@ -191,7 +191,7 @@ export async function getPermissionsAsync(): Promise<PermissionResponse> {
  * Asks the user to grant permissions for accessing the phone state.
  */
 export async function requestPermissionsAsync(): Promise<PermissionResponse> {
-  if (Platform.OS === 'android') {
+  if (Platform.OS === 'android' || String(Platform.OS) === 'harmony') {
     return await ExpoCellular.requestPermissionsAsync();
   }
 

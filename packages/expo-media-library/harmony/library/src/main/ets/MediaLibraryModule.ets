@@ -50,10 +50,45 @@ class AlbumRecord {
 }
 interface Options { album?: string; first?: number; after?: string; mediaType?: string[]; }
 
+interface MediaTypeConstants {
+  audio: string;
+  photo: string;
+  video: string;
+  unknown: string;
+}
+
+interface SortByConstants {
+  default: string;
+  creationTime: string;
+  modificationTime: string;
+  mediaType: string;
+  width: string;
+  height: string;
+  duration: string;
+}
+
 export class MediaLibraryModule extends ExpoModule {
   public name: string = 'ExpoMediaLibrary';
   constructor(context: ExpoModuleContext) {
     super(context);
+    const mediaType: MediaTypeConstants = {
+      audio: 'audio',
+      photo: 'photo',
+      video: 'video',
+      unknown: 'unknown',
+    };
+    const sortBy: SortByConstants = {
+      default: 'default',
+      creationTime: 'creationTime',
+      modificationTime: 'modificationTime',
+      mediaType: 'mediaType',
+      width: 'width',
+      height: 'height',
+      duration: 'duration',
+    };
+    this.constants['MediaType'] = mediaType;
+    this.constants['SortBy'] = sortBy;
+    this.constants['CHANGE_LISTENER_NAME'] = 'mediaLibraryDidChange';
     const permissions = new ExpoPermissions(context);
     this.methods.set('getPermissionsAsync', async () => permissions.check('ohos.permission.READ_IMAGEVIDEO'));
     this.methods.set('requestPermissionsAsync', () => permissions.request(['ohos.permission.READ_IMAGEVIDEO']));
@@ -121,11 +156,13 @@ export class MediaLibraryModule extends ExpoModule {
       await this.save(args[0] as string);
       return null;
     });
-    this.methods.set('presentPermissionsPicker', async (): Promise<null> => {
+    const presentPicker = async (): Promise<null> => {
       const result = await new photos.PhotoViewPicker().select();
       this.sendEvent('mediaLibraryDidChange',result.photoUris);
       return null;
-    });
+    };
+    this.methods.set('presentPermissionsPicker', presentPicker);
+    this.methods.set('presentPermissionsPickerAsync', presentPicker);
   }
 
   private async album(value: string, byTitle: boolean): Promise<photos.Album | undefined> {

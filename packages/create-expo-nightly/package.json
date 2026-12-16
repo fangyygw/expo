@@ -10,11 +10,13 @@
     "testing"
   ],
   "bin": {
-    "create-expo-nightly": "src/index.ts"
+    "create-expo-nightly": "bin/create-expo-nightly.cjs"
   },
   "main": "src/index.ts",
   "type": "module",
   "files": [
+    "bin",
+    "harmony.cjs",
     "src",
     "patches"
   ],
