@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 57.0.35-oh.4 — 2026-12-16
+
+_This version does not introduce any user-facing changes._
+
 ## 57.0.35-oh.3 — 2026-12-16
 
 - Prefer connected phones and start a compatible DevEco emulator for unsigned development when no phone is connected.

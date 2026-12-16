@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/ui",
-  "version": "57.0.26-oh.2",
+  "version": "57.0.26-oh.3",
   "description": "HarmonyOS port of @expo/ui",
   "sideEffects": [
     "*.fx.js",

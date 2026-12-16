@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 57.0.32-oh.4 — 2026-12-16
+
+_This version does not introduce any user-facing changes._
+
 ## 57.0.32-oh.3 — 2026-12-16
 
 - Implement the SDK 57 NativeTabs view on HarmonyOS with persistent screens and tab selection events.

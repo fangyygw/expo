@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/babel-preset-expo",
-  "version": "57.0.17-oh.1",
+  "version": "57.0.17-oh.2",
   "description": "HarmonyOS port of babel-preset-expo",
   "main": "build/index.js",
   "files": [

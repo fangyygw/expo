@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 57.0.26-oh.3 — 2026-12-16
+
+_This version does not introduce any user-facing changes._
+
 ## 57.0.26-oh.2 — 2026-12-16
 
 - Register offscreen ArkUI mask and content layers for React Native views.

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/config",
-  "version": "57.0.12-oh.1",
+  "version": "57.0.12-oh.2",
   "description": "HarmonyOS port of @expo/config",
   "main": "build/index.js",
   "scripts": {

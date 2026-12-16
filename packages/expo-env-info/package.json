@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-env-info",
-  "version": "2.1.0-oh.1",
+  "version": "2.1.0-oh.2",
   "preferGlobal": true,
   "bin": "./bin/expo-env-info.js",
   "main": "./build/index.js",

@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 57.0.26-oh.3 — 2026-12-16
+
+_This version does not introduce any user-facing changes._
+
 ## 57.0.26-oh.2 — 2026-12-16
 
 - Implement HarmonyOS community bottom sheets, date and time pickers, masked views, menus, pagers, pickers and sliders. Rebuild the app with expo-modules-core 57.0.26-oh.2 or a compatible later revision to register the mask layers.

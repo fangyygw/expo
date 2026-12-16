@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh/expo-dev-launcher",
   "title": "Expo Development Launcher",
-  "version": "57.0.23-oh.1",
+  "version": "57.0.23-oh.2",
   "description": "HarmonyOS port of expo-dev-launcher",
   "repository": {
     "type": "git",

@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh-internal/expo-audio",
   "modelVersion": "5.0.0",
-  "version": "57.0.5-oh.1",
+  "version": "57.0.5-oh.2",
   "dependencies": {
     "@expo-rnoh/expo-audio": "./library"
   },

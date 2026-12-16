@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/metro-runtime",
-  "version": "57.0.19-oh.1",
+  "version": "57.0.19-oh.2",
   "description": "Tools for making advanced Metro bundler features work",
   "sideEffects": true,
   "main": "src/index.ts",

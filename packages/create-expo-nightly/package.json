@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/create-expo-nightly",
-  "version": "0.5.0-oh.1",
+  "version": "0.5.0-oh.2",
   "license": "MIT",
   "description": "A tool to create an Expo app for react-native nightlies testing",
   "keywords": [

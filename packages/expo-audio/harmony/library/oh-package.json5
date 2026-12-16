@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-audio",
-  "version": "57.0.5-oh.1",
+  "version": "57.0.5-oh.2",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {
