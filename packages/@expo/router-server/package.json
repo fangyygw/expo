@@ -59,6 +59,7 @@
     }
   },
   "devDependencies": {
+    "@expo/metro-runtime": "workspace:@expo-rnoh/metro-runtime@*",
     "@tsd/typescript": "^6.0.3",
     "@types/debug": "^4.1.7",
     "@types/jest": "^29.2.1",
@@ -66,7 +67,10 @@
     "@types/react": "~19.2.0",
     "@types/react-dom": "^19.1.7",
     "expo": "workspace:@expo-rnoh/expo@*",
+    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
+    "expo-font": "workspace:@expo-rnoh/expo-font@*",
     "expo-router": "workspace:@expo-rnoh/expo-router@*",
+    "expo-server": "workspace:@expo-rnoh/expo-server@*",
     "jest-runner-tsd": "^6.0.0",
     "node-html-parser": "^6.1.5",
     "react-server-dom-webpack": "~19.0.6",

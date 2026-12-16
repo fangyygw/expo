@@ -112,6 +112,7 @@
     "expo": "workspace:@expo-rnoh/expo@*",
     "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
     "expo-splash-screen": "workspace:@expo-rnoh/expo-splash-screen@*",
+    "expo-widgets": "workspace:@expo-rnoh/expo-widgets@*",
     "jest": "^29.2.1",
     "react-refresh": "^0.14.2",
     "resolve-from": "^5.0.0"
