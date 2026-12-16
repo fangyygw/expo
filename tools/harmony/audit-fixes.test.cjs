@@ -210,3 +210,26 @@ test('P1-4: @expo/config enables harmony without outOfTreePlatforms while keepin
     assert.match(readText(rel), /@react-native-oh\/react-native-harmony/);
   }
 });
+
+test('writePrebuildTemplate writes template.tgz even when npm_config_dry_run=true', (t) => {
+  const os = require('node:os');
+  const { writePrebuildTemplate } = require('./templates.cjs');
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-prebuild-dryrun-'));
+  t.after(() => fs.rmSync(outDir, { recursive: true, force: true }));
+
+  const prevDry = process.env.npm_config_dry_run;
+  const prevCache = process.env.npm_config_cache;
+  process.env.npm_config_dry_run = 'true';
+  process.env.npm_config_cache = path.join(outDir, 'npm-cache');
+  try {
+    writePrebuildTemplate(outDir);
+  } finally {
+    if (prevDry === undefined) delete process.env.npm_config_dry_run;
+    else process.env.npm_config_dry_run = prevDry;
+    if (prevCache === undefined) delete process.env.npm_config_cache;
+    else process.env.npm_config_cache = prevCache;
+  }
+  const tarball = path.join(outDir, 'template.tgz');
+  assert.ok(fs.existsSync(tarball), 'template.tgz should exist on disk');
+  assert.ok(fs.statSync(tarball).size > 1000, 'template.tgz should be non-empty');
+});

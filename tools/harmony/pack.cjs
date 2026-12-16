@@ -161,11 +161,14 @@ function prepare(pkg) {
   return copy;
 }
 function packDirectory(stage, destination) {
+  const packEnv = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'npm_config_dry_run')
+  );
   const [result] = JSON.parse(
     execFileSync(
       'npm',
       ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', destination],
-      { cwd: stage, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
+      { cwd: stage, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env: packEnv }
     )
   );
   return result;

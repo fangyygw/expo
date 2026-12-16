@@ -229,12 +229,17 @@ function writePrebuildTemplate(dest, scope = '@expo-rnoh') {
   try {
     const stage = path.join(tmp, 'bare');
     prepareTemplatePackage(stage, 'bare-minimum', scope);
+    // `pnpm publish --dry-run` sets npm_config_dry_run=true in the child env,
+    // which would prevent `npm pack` from writing the tarball to disk.
+    const packEnv = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'npm_config_dry_run')
+    );
     const [packed] = Object.values(
       JSON.parse(
         execFileSync(
           'npm',
           ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', tmp],
-          { cwd: stage, encoding: 'utf8' }
+          { cwd: stage, encoding: 'utf8', env: packEnv }
         )
       )
     );
