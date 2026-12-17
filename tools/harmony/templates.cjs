@@ -57,6 +57,31 @@ function copyMobileProjects(dir, dest) {
     )
   );
 }
+const TOP_LEVEL_IGNORED = new Set([
+  '.DS_Store',
+  '.npmignore',
+  '.vscode',
+  '_vscode',
+  '.cursor',
+  'node_modules',
+  '.expo',
+  'build',
+  'signing',
+  'package.json',
+  'app.json',
+  'tsconfig.json',
+  'gitignore',
+  'metro.config.js',
+  'README.md',
+  'harmony-app',
+  'harmony-examples',
+  'harmony',
+  'android',
+  'ios',
+]);
+const ALLOWED_TEMPLATE_FILE =
+  /^(?:\.gitattributes|.*\.(?:jsx?|tsx?|json|css|png|jpe?g|svg|ttf|otf|woff2?|md))$/i;
+
 function copyApp(name, dest, scope, aliases) {
   const example = name === 'battery';
   if (!example && !names.includes(name)) throw new Error('Unknown template ' + name);
@@ -64,7 +89,7 @@ function copyApp(name, dest, scope, aliases) {
   const dir = path.join(source, upstream);
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
   const config = JSON.parse(fs.readFileSync(path.join(dir, 'app.json'), 'utf8')).expo;
-  const app = path.join(dir, example ? 'harmony-examples/battery' : 'harmony-app');
+  const app = example ? path.join(dir, 'harmony-examples/battery') : dir;
   if (
     pkg.name !== '@expo-rnoh/' + upstream ||
     pkg.harmony?.alias !== upstream ||
@@ -74,8 +99,14 @@ function copyApp(name, dest, scope, aliases) {
   }
   const router = pkg.main === 'expo-router/entry';
   const typed = fs.existsSync(path.join(dir, 'tsconfig.json'));
-  const scripts = { ...presets.scripts };
+  const scripts = { ...(!example ? pkg.scripts : {}), ...presets.scripts };
   const dependencies = { ...presets.dependencies, ...(router ? presets.navigation : {}) };
+  if (!example && pkg.dependencies) {
+    for (const [key, value] of Object.entries(pkg.dependencies)) {
+      if (aliases[key]) dependencies[key] = aliases[key];
+      else if (!Object.hasOwn(dependencies, key)) dependencies[key] = value;
+    }
+  }
   for (const key of [
     ...presets.base,
     ...(router ? presets.router : []),
@@ -84,6 +115,14 @@ function copyApp(name, dest, scope, aliases) {
     if (!aliases[key]) throw new Error('Missing Harmony dependency ' + key);
     dependencies[key] = aliases[key];
   }
+  const devDependencies = {};
+  if (!example && pkg.devDependencies) {
+    for (const [key, value] of Object.entries(pkg.devDependencies)) {
+      devDependencies[key] = aliases[key] ?? value;
+    }
+  }
+  devDependencies['expo-doctor'] = aliases['expo-doctor'];
+  if (typed) Object.assign(devDependencies, presets.typescript);
   // Battery is an embedded example, not a sixth published template.
   const alias = example ? 'expo-example-battery' : pkg.harmony.alias;
   const packageName = example ? '@expo-rnoh/expo-example-battery' : pkg.name;
@@ -98,10 +137,7 @@ function copyApp(name, dest, scope, aliases) {
     publishConfig: { ...pkg.publishConfig, access: 'public' },
     scripts,
     dependencies,
-    devDependencies: {
-      'expo-doctor': aliases['expo-doctor'],
-      ...(typed ? presets.typescript : {}),
-    },
+    devDependencies,
     pnpm: {
       overrides: {
         react: dependencies.react,
@@ -115,11 +151,16 @@ function copyApp(name, dest, scope, aliases) {
   fs.cpSync(app, dest, {
     recursive: true,
     filter: (file) => {
+      if (file === app) return true;
+      const rel = path.relative(app, file);
       const base = path.basename(file);
+      const top = rel.split(path.sep)[0];
+      if (!example && (TOP_LEVEL_IGNORED.has(top) || (rel === base && /\.tgz$/i.test(base))))
+        return false;
       if (['.DS_Store', 'node_modules', '.expo', 'build', 'signing'].includes(base)) return false;
       if (
         fs.lstatSync(file).isSymbolicLink() ||
-        (!fs.statSync(file).isDirectory() && !/\.(jsx?|tsx?|json|png|jpg|svg)$/.test(base))
+        (!fs.statSync(file).isDirectory() && !ALLOWED_TEMPLATE_FILE.test(base))
       )
         throw new Error('Unexpected template source ' + file);
       return true;
@@ -127,21 +168,39 @@ function copyApp(name, dest, scope, aliases) {
   });
   if (typed) {
     scripts.typecheck = 'tsc --noEmit';
+    const upstreamTs = JSON.parse(fs.readFileSync(path.join(dir, 'tsconfig.json'), 'utf8'));
+    const harmonyExcludes = [
+      'node_modules',
+      'harmony',
+      'modules/*/harmony',
+      '**/harmony/**/hvigorfile.ts',
+      '.expo',
+    ];
+    const mergedExclude = [
+      ...(Array.isArray(upstreamTs.exclude)
+        ? upstreamTs.exclude.filter((item) => item !== 'harmony-app')
+        : []),
+    ];
+    for (const item of harmonyExcludes) {
+      if (!mergedExclude.includes(item)) mergedExclude.push(item);
+    }
     write(path.join(dest, 'tsconfig.json'), {
-      extends: 'expo/tsconfig.base',
-      compilerOptions: { strict: true, resolveJsonModule: true },
+      extends: upstreamTs.extends || 'expo/tsconfig.base',
+      compilerOptions: {
+        ...(upstreamTs.compilerOptions || {}),
+        strict: true,
+        resolveJsonModule: true,
+      },
+      ...(Array.isArray(upstreamTs.include) ? { include: upstreamTs.include } : {}),
       // Hvigor resolves its own TypeScript plugins inside each native project.
-      exclude: [
-        'node_modules',
-        'harmony',
-        'modules/*/harmony',
-        '**/harmony/**/hvigorfile.ts',
-        '.expo',
-      ],
+      exclude: mergedExclude,
     });
   }
-  if (!fs.existsSync(path.join(dest, router ? 'app/_layout.tsx' : info.main)))
-    throw new Error('Missing Harmony entry for ' + name);
+  const hasEntry = router
+    ? fs.existsSync(path.join(dest, 'app/_layout.tsx')) ||
+      fs.existsSync(path.join(dest, 'src/app/_layout.tsx'))
+    : fs.existsSync(path.join(dest, info.main));
+  if (!hasEntry) throw new Error('Missing Harmony entry for ' + name);
   for (const file of ['metro.config.js', 'README.md'])
     fs.copyFileSync(path.join(shared, file), path.join(dest, file));
   fs.copyFileSync(path.join(shared, 'pnpmfile.cjs'), path.join(dest, '.pnpmfile.cjs'));
@@ -153,29 +212,42 @@ function copyApp(name, dest, scope, aliases) {
     path.join(dest, 'gitignore'),
     ignores.map((file) => fs.readFileSync(file, 'utf8')).join('\n')
   );
-  const preservedPlugins = Array.isArray(config.plugins)
+  const preservedPlugins = !example && Array.isArray(config.plugins)
     ? config.plugins.filter((entry) => {
         const pluginName = Array.isArray(entry) ? entry[0] : entry;
         return typeof pluginName === 'string' && Object.hasOwn(dependencies, pluginName);
       })
     : [];
-  const webConfig = config.web ? { ...config.web } : undefined;
+  const webConfig = !example && config.web ? { ...config.web } : undefined;
   if (webConfig?.favicon && !fs.existsSync(path.join(dest, webConfig.favicon))) {
     delete webConfig.favicon;
   }
+  const icon =
+    !example && typeof config.icon === 'string' && fs.existsSync(path.join(dest, config.icon))
+      ? config.icon
+      : undefined;
+  const androidConfig = {
+    ...(!example && config.android ? config.android : {}),
+    package: 'com.helloworld',
+  };
+  const iosConfig = {
+    ...(!example && config.ios ? config.ios : {}),
+    bundleIdentifier: 'org.name.HelloWorld',
+  };
   const appConfig = {
     expo: {
       name: config.name,
       slug: alias,
       version: config.version || '1.0.0',
       ...(config.orientation ? { orientation: config.orientation } : {}),
+      ...(icon ? { icon } : {}),
       ...(config.userInterfaceStyle ? { userInterfaceStyle: config.userInterfaceStyle } : {}),
       platforms: ['android', 'ios', 'web', 'harmony'],
-      android: { package: 'com.helloworld' },
-      ios: { bundleIdentifier: 'org.name.HelloWorld' },
+      android: androidConfig,
+      ios: iosConfig,
       ...(webConfig && Object.keys(webConfig).length > 0 ? { web: webConfig } : {}),
       ...(preservedPlugins.length > 0 ? { plugins: preservedPlugins } : {}),
-      ...(config.experiments ? { experiments: { ...config.experiments } } : {}),
+      ...(!example && config.experiments ? { experiments: { ...config.experiments } } : {}),
       scheme: config.scheme || 'helloworld',
       harmony: { bundleName: 'com.example.helloworld', versionCode: 1 },
     },

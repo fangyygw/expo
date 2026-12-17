@@ -96,7 +96,7 @@ function fixture(t) {
     if (!success) return { dir, output };
     const pkg = json(path.join(dir, 'package.json'));
     const app = json(path.join(dir, 'app.json')).expo;
-    assert.deepEqual(app.platforms, ['android', 'ios', 'harmony']);
+    assert.deepEqual(app.platforms, ['android', 'ios', 'web', 'harmony']);
     assert.ok(fs.statSync(path.join(dir, '.pnpmfile.cjs')).isFile());
     assert.match(app.android.package, /^com\.[a-z][a-z0-9.]+$/);
     assert.match(app.ios.bundleIdentifier, /^(org\.name|com\.example)\.[a-z][a-z0-9]+$/);
@@ -189,7 +189,7 @@ test('--yes without a project path uses the empty working directory itself', (t)
   assert.equal(app.slug, 'new-app');
   assert.equal(pkg.name, app.slug);
   assert.equal(pkg.main, 'expo-router/entry');
-  assert.ok(fs.existsSync(path.join(cwd, 'app')));
+  assert.ok(fs.existsSync(path.join(cwd, 'src/app/_layout.tsx')));
   assert.equal(fs.existsSync(path.join(root, 'package.json')), false);
 });
 
@@ -271,7 +271,7 @@ test('SDK 57 template requests stay local and a different SDK cannot silently fa
   const shorthand = create('shorthand', ['-t', 'tabs']);
   assert.deepEqual(scoped.dependencies, shorthand.dependencies);
   for (const dir of [scoped.dir, shorthand.dir]) {
-    assert.ok(fs.existsSync(path.join(dir, 'app/about.tsx')));
+    assert.ok(fs.existsSync(path.join(dir, 'app/(tabs)/index.tsx')));
   }
   const foreign = create('foreign', ['-t', '@other/expo-template-tabs'], false);
   assert.match(foreign.output, /Expected a Harmony template/);
@@ -322,7 +322,10 @@ for (const template of [
     }
     if (['harmony', 'default', 'tabs'].includes(template)) {
       assert.equal(pkg.main, 'expo-router/entry');
-      assert.ok(fs.existsSync(path.join(dir, 'app')));
+      assert.ok(
+        fs.existsSync(path.join(dir, 'app/_layout.tsx')) ||
+          fs.existsSync(path.join(dir, 'src/app/_layout.tsx'))
+      );
     } else {
       assert.ok(fs.existsSync(path.join(dir, pkg.main)));
       assert.equal(dependencies['expo-router'], undefined);

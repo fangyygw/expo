@@ -127,8 +127,8 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
     ]);
     for (const id of names) {
       const origin = path.join(root, 'templates', 'expo-template-' + id);
-      const app = path.join(origin, 'harmony-app');
       const upstream = readJson(path.join(origin, 'package.json'));
+      const upstreamApp = readJson(path.join(origin, 'app.json')).expo;
       const snapshot = path.join(output, 'apps', id);
       const stage = path.join(temp, 'packages', id);
       const manifest = prepareTemplatePackage(stage, id, '@expo-rnoh');
@@ -139,24 +139,36 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
       assert.equal(manifest.version, upstream.version);
       assert.equal(manifest.main, upstream.main);
       assert.equal(manifest.scripts['prebuild:harmony'], 'expo prebuild --platform harmony');
+      for (const dep of Object.keys(upstream.dependencies ?? {})) {
+        assert.ok(manifest.dependencies[dep], id + ' missing upstream dependency ' + dep);
+      }
       for (const dir of [stage, snapshot]) {
-        assert.deepEqual(readJson(path.join(dir, 'app.json')).expo.platforms, [
-          'android',
-          'ios',
-          'web',
-          'harmony',
-        ]);
+        const appJson = readJson(path.join(dir, 'app.json')).expo;
+        assert.deepEqual(appJson.platforms, ['android', 'ios', 'web', 'harmony']);
+        if (upstreamApp.icon) assert.equal(appJson.icon, upstreamApp.icon);
+        if (upstreamApp.experiments) assert.deepEqual(appJson.experiments, upstreamApp.experiments);
+        assert.equal(fs.existsSync(path.join(dir, 'harmony-app')), false);
         for (const platform of ['android', 'ios', 'harmony'])
           assert.equal(manifest.scripts[platform], 'expo run:' + platform);
       }
+      if (fs.existsSync(path.join(origin, 'tsconfig.json'))) {
+        const upstreamTs = readJson(path.join(origin, 'tsconfig.json'));
+        for (const dir of [stage, snapshot]) {
+          const ts = readJson(path.join(dir, 'tsconfig.json'));
+          if (upstreamTs.compilerOptions?.paths) {
+            assert.deepEqual(ts.compilerOptions.paths, upstreamTs.compilerOptions.paths);
+          }
+          assert.ok(!ts.exclude.includes('harmony-app'));
+          assert.ok(ts.exclude.includes('harmony'));
+        }
+      }
       assert.deepEqual(readJson(path.join(snapshot, 'template.json')), manifest);
-      for (const file of fs.readdirSync(app, { recursive: true })) {
-        if (!/\.(js|ts|tsx)$/.test(file)) continue;
+      for (const file of templates[id]) {
         for (const dst of [stage, snapshot])
           assert.deepEqual(
             fs.readFileSync(path.join(dst, file)),
-            fs.readFileSync(path.join(app, file)),
-            file
+            fs.readFileSync(path.join(origin, file)),
+            id + '/' + file
           );
       }
     }

@@ -164,8 +164,8 @@ for (const [key, item] of packages) {
       'bin/create-expo.js',
       'build/index.js',
       'build/harmony/host/entry/src/main/ets/EntryAbility.ets',
-      'build/harmony/apps/default/app/index.tsx',
-      'build/harmony/apps/tabs/app/about.tsx',
+      'build/harmony/apps/default/src/app/index.tsx',
+      'build/harmony/apps/tabs/app/(tabs)/index.tsx',
       'build/harmony/apps/blank/App.js',
       'build/harmony/apps/bare-minimum/index.js',
       'build/harmony/template-files/harmony-paths.json',
@@ -220,6 +220,7 @@ for (const [key, item] of packages) {
     assert.deepEqual(JSON.parse(extract(file, 'app.json')).expo.platforms, [
       'android',
       'ios',
+      'web',
       'harmony',
     ]);
     assert.doesNotMatch(files, /^package\/(harmony-app|harmony-examples)\//m);
@@ -545,8 +546,8 @@ try {
     );
   }
   for (const [template, entry] of [
-    ['default', 'app/details.tsx'],
-    ['tabs', 'app/about.tsx'],
+    ['default', 'src/app/explore.tsx'],
+    ['tabs', 'app/(tabs)/index.tsx'],
     ['blank', 'App.js'],
     ['blank-typescript', 'App.tsx'],
     ['bare-minimum', 'index.js'],
