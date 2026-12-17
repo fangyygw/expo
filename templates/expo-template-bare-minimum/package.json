@@ -2,7 +2,7 @@
   "name": "@expo-rnoh/expo-template-bare-minimum",
   "description": "This bare project template includes a minimal setup for using unimodules with React Native.",
   "license": "0BSD",
-  "version": "57.0.36-oh.2",
+  "version": "57.0.36-oh.3",
   "harmony": {
     "alias": "expo-template-bare-minimum"
   },
@@ -14,7 +14,7 @@
     "web": "expo start --web"
   },
   "dependencies": {
-    "expo": "npm:@expo-rnoh/expo@>=57.0.34-oh.2 <57.0.34",
+    "expo": "npm:@expo-rnoh/expo@>=57.0.34-oh.3 <57.0.34",
     "expo-status-bar": "npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.1 <57.0.1",
     "react": "19.2.3",
     "react-native": "0.86.3"

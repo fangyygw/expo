@@ -2,7 +2,7 @@
   "name": "@expo-rnoh/expo-template-default",
   "license": "0BSD",
   "main": "expo-router/entry",
-  "version": "57.0.36-oh.2",
+  "version": "57.0.36-oh.3",
   "harmony": {
     "alias": "expo-template-default"
   },
@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@expo/ui": "npm:@expo-rnoh/ui@>=57.0.26-oh.3 <57.0.26",
-    "expo": "npm:@expo-rnoh/expo@>=57.0.34-oh.2 <57.0.34",
+    "expo": "npm:@expo-rnoh/expo@>=57.0.34-oh.3 <57.0.34",
     "expo-constants": "npm:@expo-rnoh/expo-constants@>=57.0.25-oh.1 <57.0.25",
     "expo-device": "npm:@expo-rnoh/expo-device@>=57.0.2-oh.1 <57.0.2",
     "expo-font": "npm:@expo-rnoh/expo-font@>=57.0.4-oh.1 <57.0.4",

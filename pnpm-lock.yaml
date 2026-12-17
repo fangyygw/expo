@@ -6970,7 +6970,7 @@ importers:
   templates/expo-template-bare-minimum:
     dependencies:
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.2 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.3 <57.0.34
         version: link:../../packages/expo
       expo-status-bar:
         specifier: npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.1 <57.0.1
@@ -6985,7 +6985,7 @@ importers:
   templates/expo-template-blank:
     dependencies:
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.2 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.3 <57.0.34
         version: link:../../packages/expo
       expo-status-bar:
         specifier: npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.1 <57.0.1
@@ -7000,7 +7000,7 @@ importers:
   templates/expo-template-blank-typescript:
     dependencies:
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.2 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.3 <57.0.34
         version: link:../../packages/expo
       expo-status-bar:
         specifier: npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.1 <57.0.1
@@ -7025,7 +7025,7 @@ importers:
         specifier: npm:@expo-rnoh/ui@>=57.0.26-oh.3 <57.0.26
         version: link:../../packages/expo-ui
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.2 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.3 <57.0.34
         version: link:../../packages/expo
       expo-constants:
         specifier: npm:@expo-rnoh/expo-constants@>=57.0.25-oh.1 <57.0.25
@@ -7101,7 +7101,7 @@ importers:
   templates/expo-template-tabs:
     dependencies:
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.2 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.3 <57.0.34
         version: link:../../packages/expo
       expo-constants:
         specifier: npm:@expo-rnoh/expo-constants@>=57.0.25-oh.1 <57.0.25

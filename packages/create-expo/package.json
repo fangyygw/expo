@@ -1,6 +1,6 @@
 {
   "name": "create-expo-oh",
-  "version": "5.0.5-oh.3",
+  "version": "5.0.5-oh.4",
   "bin": {
     "create-expo-oh": "./bin/create-expo.js"
   },
