@@ -1,9 +1,10 @@
 import { useNetworkRequestObserver } from 'expo-app-metrics';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Text } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Field, Note, Panel } from '../../ui';
+import { ActionButton, Field, Panel } from '../../ui';
 
-function Observation({ endpoint }: { endpoint: string }) {
+function Observation({ endpoint, settings }: { endpoint: string; settings: ReactNode }) {
   const host = new URL(endpoint).hostname;
   const { state, run } = useCaseResult();
   const controller = useRef<AbortController | null>(null);
@@ -44,12 +45,17 @@ function Observation({ endpoint }: { endpoint: string }) {
   }
   return (
     <>
-      <ActionButton
-        label="发起单次测试 GET"
-        disabled={state.phase === 'running'}
-        onPress={() => void run(request)}
-      />
-      <CaseResult state={state} expected="开始和结束事件标识一致，状态码与本次请求相符。" />
+      <Panel eyebrow="交互测试" title="设置观察目标">
+        {settings}
+        <ActionButton
+          label="发起单次测试 GET"
+          disabled={state.phase === 'running'}
+          onPress={() => void run(request)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult state={state} expected="开始和结束事件标识一致，状态码与本次请求相符。" />
+      </Panel>
     </>
   );
 }
@@ -64,31 +70,48 @@ export default function NetworkCase() {
     setEndpoint(new URL(text).href);
     return '已挂载观察器。点击测试按钮后才会发送请求。';
   }
+  const settings = (
+    <>
+      <Field
+        label="HTTPS 测试地址"
+        autoCapitalize="none"
+        editable={!endpoint}
+        value={value}
+        onChangeText={setValue}
+      />
+      {!endpoint ? (
+        <ActionButton label="准备观察" onPress={() => void run(begin)} />
+      ) : (
+        <ActionButton label="停止观察" onPress={() => setEndpoint('')} />
+      )}
+    </>
+  );
   return (
     <>
       <Panel eyebrow="用例说明" title="请求开始与完成">
-        <Note>
-          填写自有测试服务的小文件地址，挂载观察器，再发起一次
-          GET。对照响应状态与事件，停止观察后改用另一个地址重试。用例不展示请求头或响应正文。
-        </Note>
-        <Field
-          label="HTTPS 测试地址"
-          autoCapitalize="none"
-          editable={!endpoint}
-          value={value}
-          onChangeText={setValue}
-        />
-        {!endpoint ? (
-          <ActionButton label="准备观察" onPress={() => void run(begin)} />
-        ) : (
-          <ActionButton label="停止观察" onPress={() => setEndpoint('')} />
-        )}
-        {state.phase === 'error' && <CaseResult state={state} expected="输入可访问的测试地址" />}
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>使用支持网络观察的 Demo 和自己有权调用的 HTTPS 小文件地址。</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>1. 填写「HTTPS 测试地址」，点击「准备观察」挂载对应主机的观察器。</Text>
+        <Text>2. 点击「发起单次测试 GET」，查看「执行结果」中的状态码和耗时。</Text>
+        <Text>3. 点击「停止观察」。可换一个测试主机再次执行。</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>开始与结束事件的 ID 一致，状态码等于 HTTP 响应，耗时为非负数。</Text>
       </Panel>
-      {endpoint && (
-        <Panel eyebrow="交互测试">
-          <Observation endpoint={endpoint} />
-        </Panel>
+      {endpoint ? (
+        <Observation endpoint={endpoint} settings={settings} />
+      ) : (
+        <>
+          <Panel eyebrow="交互测试" title="设置观察目标">
+            {settings}
+          </Panel>
+          <Panel eyebrow="Result" title="执行结果">
+            <CaseResult
+              state={state.phase === 'error' ? state : undefined}
+              expected="输入可访问的测试地址并完成请求验证。"
+            />
+          </Panel>
+        </>
       )}
     </>
   );

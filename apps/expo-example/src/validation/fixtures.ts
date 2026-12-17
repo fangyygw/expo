@@ -203,6 +203,8 @@ export class Fixtures {
         return require('@expo/vector-icons/AntDesign').default.font.anticon;
       case '$image':
         return imageAsset();
+      case '$assetIcon':
+        return require('../../assets/app-icon.png');
       case '$png':
         return this.media('png');
       case '$video':
@@ -273,9 +275,12 @@ export class Fixtures {
           return track((await this.fileLab()).file.open(), 'close');
         case 'Blob':
           return new api.Blob(['Expo 中文', Uint8Array.of(57)], { type: 'text/plain' });
-        case 'Asset':
-          if (this.item.entry === 'expo-asset') return api.Asset.fromModule(imageAsset());
-          break;
+        case 'Asset': {
+          if (this.item.entry !== 'expo-asset') break;
+          const asset = api.Asset.fromModule(imageAsset());
+          if (method === 'downloaded' || method === 'localUri') await asset.downloadAsync();
+          return asset;
+        }
         case 'ImageRef':
           if (this.item.entry === 'expo-image-manipulator') {
             const context = await this.resource('ImageManipulatorContext');

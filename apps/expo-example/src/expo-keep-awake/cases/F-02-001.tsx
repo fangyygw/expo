@@ -32,7 +32,7 @@ export default function KeepAwakeHookCase() {
         {mounted ? <KeepAwakeHook /> : <DataRow label="常亮组件" value="未挂载" />}
         <ActionButton label={mounted ? '卸载常亮' : '挂载常亮'} onPress={() => setMounted(value => !value)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="挂载时保持常亮，卸载后恢复自动熄屏。" manual />
       </Panel>
     </>

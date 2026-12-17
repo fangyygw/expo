@@ -99,7 +99,7 @@ export default function BlurTintCoverageCase() {
           HarmonyOS 将 21 种 BlurTint 归并到 5 档系统材质与 LIGHT/DARK/SYSTEM 三态色彩模式；同档位 Light/Dark 变体仅改变明暗色调。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

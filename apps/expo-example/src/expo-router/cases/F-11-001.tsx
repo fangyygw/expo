@@ -1,20 +1,28 @@
 import { useRouter } from 'expo-router';
-import { ActionButton, Note, Panel } from '../../ui';
+import { useState } from 'react';
+import { Text } from 'react-native';
+import { CaseResult } from '../../registry';
+import { ActionButton, Panel } from '../../ui';
 export default function NestedNavigators() {
   const router = useRouter();
+  const [opened, setOpened] = useState(false);
   return (
     <>
-      <Panel eyebrow="交互测试" title="顶部标签">
-        <Note>
-          进入首页后增加计数，点第二个标签，检查路径随选择变化。重新选择首页检查计数是否保留，随后使用系统返回。
-        </Note>
-        <ActionButton label="打开双标签页" onPress={() => router.push('/nav-tabs')} />
+      <Panel eyebrow="用例说明">
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>设备允许改变方向，或者分别使用窄屏和宽屏设备。</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>1. 点击「打开双标签页」。在计数页增加一次计数，再切换到路径标签，最后切回计数页。</Text>
+        <Text>2. 返回用例后点击「打开分栏页」。在主栏点选 A、B，分别观察详情。旋转设备后复测。</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>标签切换后路径不同，原计数保留。详情随选项改变，宽布局并排，窄布局单栏切换。</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title="主栏和详情">
-        <Note>
-          点主栏中的选项，观察详情内容。窄屏上检查主栏与详情切换。横屏或平板上检查并排展示。逐级返回后应回到当前用例。
-        </Note>
-        <ActionButton label="打开分栏页" onPress={() => router.push('/nav-split')} />
+      <Panel eyebrow="交互测试" title="顶部标签和分栏">
+        <ActionButton label="打开双标签页" onPress={() => { setOpened(true); router.push('/nav-tabs'); }} />
+        <ActionButton label="打开分栏页" onPress={() => { setOpened(true); router.push('/nav-split'); }} />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult manual ready={opened} expected="核对路径、计数及宽窄布局，逐级返回能回到本用例。" />
       </Panel>
     </>
   );

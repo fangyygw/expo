@@ -1,2 +1,6 @@
-import {CaseList} from '../validation/CaseUI';
-export default function ModuleCases(){return <CaseList moduleId='expo-network-addons'/>;}
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { sections } from './config';
+
+export default function ModuleCases() {
+  return <SectionedCaseList moduleId="expo-network-addons" sections={sections} />;
+}

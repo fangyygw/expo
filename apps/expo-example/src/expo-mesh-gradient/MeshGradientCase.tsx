@@ -42,7 +42,7 @@ export function MeshGradientCaseLayout({
       <Panel eyebrow="交互测试" title={spec.title}>
         {children}
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

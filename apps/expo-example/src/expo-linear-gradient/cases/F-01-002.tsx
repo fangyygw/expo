@@ -108,7 +108,7 @@ export default function LinearGradientDirectionCase() {
           start 与 end 同时支持对象 {'{ x, y }'} 与数组元组 [x, y]；缺省或传 null 时均按默认垂直方向 (0.5, 0) → (0.5, 1) 绘制。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

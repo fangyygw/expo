@@ -125,7 +125,7 @@ export default function WidgetsTimelinePersistenceCase() {
         <DataRow label="Widget 标识" value={TIMELINE_WIDGET_NAME} />
         <DataRow label="最近读回状态" value={lastCount} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

@@ -28,4 +28,41 @@ export const expoScreenCaptureSections: Group[] = [
       { id: 'F-02-002', title: '平台专属接口', desc: '验证 HarmonyOS 上应用切换器接口拒绝调用。' },
     ],
   },
+  {
+    id: 'F-03',
+    title: 'F-03 独立截图权限与事件',
+    data: [
+      { id: 'F-03-001', title: '读取截图检测权限', desc: 'status、granted 与 canAskAgain 符合权限返回约定。' },
+      { id: 'F-03-002', title: '请求截图检测权限', desc: 'status、granted 与 canAskAgain 符合权限返回约定。' },
+      { id: 'F-03-003', title: '刷新截图检测权限 Hook', desc: 'status、granted 与 canAskAgain 符合权限返回约定。' },
+      { id: 'F-03-004', title: '监听截图事件', desc: '对照订阅接收到截图回调。' },
+      { id: 'F-03-005', title: '移除截图监听', desc: '对照订阅接收到截图回调。已移除的监听没有收到事件。' },
+      { id: 'F-03-006', title: '使用订阅对象退订', desc: '对照订阅接收到截图回调。已移除的监听没有收到事件。' },
+    ],
+  },
+  {
+    id: 'F-04',
+    title: 'F-04 屏幕保护和应用切换器',
+    data: [
+      { id: 'F-04-001', title: '验证恢复截图', desc: '保护标签释放后系统截图能显示测试页标题。' },
+      { id: 'F-04-002', title: '显示应用切换器保护', desc: '在系统应用切换器中预览应被模糊，返回应用时可正常查看。' },
+      { id: 'F-04-003', title: '关闭应用切换器保护', desc: '关闭保护后应用切换器预览不再被 Demo 模糊覆盖。' },
+    ],
+  },
 ];
+
+export const methodCases: Readonly<Record<string, string>> = {
+  'isAvailableAsync': 'F-01-001',
+  'preventScreenCaptureAsync': 'F-01-002',
+  'usePreventScreenCapture': 'F-01-003',
+  'useScreenshotListener': 'F-02-001',
+  'getPermissionsAsync': 'F-03-001',
+  'requestPermissionsAsync': 'F-03-002',
+  'usePermissions': 'F-03-003',
+  'addScreenshotListener': 'F-03-004',
+  'removeScreenshotListener': 'F-03-005',
+  'Subscription#remove': 'F-03-006',
+  'allowScreenCaptureAsync': 'F-04-001',
+  'enableAppSwitcherProtectionAsync': 'F-04-002',
+  'disableAppSwitcherProtectionAsync': 'F-04-003',
+};

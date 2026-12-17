@@ -62,7 +62,7 @@ export default function CaptureTagsCase() {
           ))}
         </ActionRow>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="第一个释放后仍受保护，第二个释放后恢复截图。" state={state} manual />
       </Panel>
     </>

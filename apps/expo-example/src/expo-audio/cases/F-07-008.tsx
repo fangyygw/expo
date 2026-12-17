@@ -1,0 +1,57 @@
+import * as api from 'expo-audio';
+import { useRef } from 'react';
+import { Text } from 'react-native';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, Panel } from '../../ui';
+import { sample, waitFor } from '../fixtures';
+
+
+const expected = "支持采样的平台在播放后收到非空帧。当前鸿蒙播放器报告不支持采样时显示条件不满足。";
+
+export default function TestCase() {
+  const { state, run } = useCaseResult();
+  const player = api.useAudioPlayer(sample);
+  const frames = useRef(0);
+  api.useAudioSampleListener(player, (data) => {
+    frames.current += data.channels[0]?.frames.length ?? 0;
+  });
+  async function verify() {
+
+    if (!player.isAudioSamplingSupported) throw new CaseConditionError('当前播放器报告不支持采样。');
+    frames.current = 0;
+    player.muted = true;
+    player.loop = true;
+    await waitFor(() => player.isLoaded, '音轨加载');
+    player.play();
+    try {
+      await waitFor(() => frames.current > 0, '音轨采样');
+      return '收到 ' + frames.current + ' 帧';
+    } finally {
+      player.pause();
+    }
+  }
+
+  return (
+    <>
+      <Panel eyebrow="用例说明">
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>{"安装包含 expo-audio 的测试包。"}</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>{"1. 点击「监听音轨采样」。"}</Text>
+        <Text>{"2. 代码静音播放内置音轨并计数采样回调。 在「执行结果」核对实际回显。"}</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>{expected}</Text>
+      </Panel>
+      <Panel eyebrow="交互测试" title={"监听音轨采样"}>
+        <ActionButton
+          label={"监听音轨采样"}
+          disabled={state.phase === 'running'}
+          onPress={() => void run(verify)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult expected={expected} state={state} />
+      </Panel>
+    </>
+  );
+}

@@ -38,7 +38,7 @@ export default function KeepAwakeAvailabilityCase() {
           ))}
         </ActionRow>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="结果显示 isAvailableAsync() 返回 true。" state={state} />
       </Panel>
     </>

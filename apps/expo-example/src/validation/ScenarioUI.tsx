@@ -4,10 +4,40 @@ import { CaseResult, useCaseResult } from '../registry';
 import { ActionButton, Panel, Note, DataRow } from '../ui';
 import { execute } from './checks';
 import { scenarios, caseId } from './scenarios';
+
+const groupedScenarioModules = new Set([
+  'expo',
+  'expo-app-metrics',
+  'expo-application',
+  'expo-audio',
+  'expo-battery',
+  'expo-blob',
+  'expo-camera',
+  'expo-crypto',
+  'expo-device',
+  'expo-file-system',
+  'expo-image-picker',
+  'expo-linking',
+  'expo-localization',
+  'expo-location',
+  'expo-modules-core',
+  'expo-network',
+  'expo-notifications',
+  'expo-router',
+  'expo-secure-store',
+  'expo-sensors',
+  'expo-sharing',
+  'expo-sms',
+  'expo-sqlite',
+  'expo-standard-web-crypto',
+  'expo-task-manager',
+  'expo-video',
+]);
+
 export function ScenarioList({ moduleId }: { moduleId: string }) {
   const list = scenarios[moduleId];
   const router = useRouter();
-  if (!list) return null;
+  if (!list || groupedScenarioModules.has(moduleId)) return null;
   return (
     <View style={{ gap: 8, marginVertical: 12 }}>
       <Text style={{ fontSize: 18, fontWeight: '600', color: '#687482' }}>

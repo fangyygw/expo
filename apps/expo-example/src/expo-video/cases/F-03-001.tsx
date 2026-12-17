@@ -25,31 +25,63 @@ export default function VideoLayoutCase() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
           <Text style={styles.specText}>1. 点击「加载并播放」。</Text>
-          <Text style={styles.specText}>2. 切换控制栏显隐，再分别点选 contain、cover 和 fill，对比缩放效果。</Text>
+          <Text style={styles.specText}>
+            2. 切换控制栏显隐，再分别点选 contain、cover 和 fill，对比缩放效果。
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>原生控制栏随设置显隐。contain 保持完整画面，cover 等比填满并裁剪，fill 拉伸填满。画面待人工审核。</Text>
+          <Text style={styles.specText}>
+            原生控制栏随设置显隐。contain 保持完整画面，cover 等比填满并裁剪，fill
+            拉伸填满。画面待人工审核。
+          </Text>
         </View>
       </Panel>
-      <VideoPreview player={player} contentFit={fit} nativeControls={controls} onFirstFrameRender={() => setFrames(count => count + 1)} />
-      <Panel title="控制栏与画面适配">
+      <Panel eyebrow="交互测试" title="控制栏与画面适配">
+        <VideoPreview
+          player={player}
+          contentFit={fit}
+          nativeControls={controls}
+          onFirstFrameRender={() => setFrames((count) => count + 1)}
+        />
         <Note>播放后切换画面适配和控制栏，观察黑边、裁剪、拉伸及控制栏显隐。</Note>
         <DataRow label="首帧事件次数" value={String(frames)} />
         <ActionRow>
-          <ActionButton disabled={state.phase === 'running'} label="加载并播放" onPress={() => void run(async () => {
-            await loadSample(player);
-            player.play();
-            return '视频已加载。可在预览中观察画面及首帧事件。';
-          })} />
-          <ActionButton label={controls ? '隐藏控制栏' : '显示控制栏'} tone="secondary" onPress={() => setControls(value => !value)} />
+          <ActionButton
+            disabled={state.phase === 'running'}
+            label="加载并播放"
+            onPress={() =>
+              void run(async () => {
+                await loadSample(player);
+                player.play();
+                return '视频已加载。可在预览中观察画面及首帧事件。';
+              })
+            }
+          />
+          <ActionButton
+            label={controls ? '隐藏控制栏' : '显示控制栏'}
+            tone="secondary"
+            onPress={() => setControls((value) => !value)}
+          />
         </ActionRow>
         <ActionRow>
-          {FITS.map(value => (
-            <ActionButton key={value} label={value} tone={value === fit ? 'primary' : 'secondary'} onPress={() => setFit(value)} />
+          {FITS.map((value) => (
+            <ActionButton
+              key={value}
+              label={value}
+              tone={value === fit ? 'primary' : 'secondary'}
+              onPress={() => setFit(value)}
+            />
           ))}
         </ActionRow>
-        <CaseResult expected="人工对比原生控制栏显隐，以及 contain、cover 和 fill 的画面效果。" state={state} manual ready={state.phase === 'success'} />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult
+          expected="人工对比原生控制栏显隐，以及 contain、cover 和 fill 的画面效果。"
+          state={state}
+          manual
+          ready={state.phase === 'success'}
+        />
       </Panel>
     </>
   );

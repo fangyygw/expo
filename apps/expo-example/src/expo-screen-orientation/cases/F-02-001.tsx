@@ -48,7 +48,7 @@ export default function OrientationListenerCase() {
         <DataRow label="最近方向" value={latest} />
         <ActionButton label={listening ? '移除监听' : '添加监听'} onPress={toggle} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="订阅后方向与计数随事件更新，移除后计数保持不变。" manual />
       </Panel>
     </>

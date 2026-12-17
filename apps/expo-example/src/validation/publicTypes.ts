@@ -25,7 +25,7 @@ export type PublicItem = {
 export type Report = (message: string) => void;
 export type Cleanup = () => unknown;
 export type LabContext = { report: Report; dispose: (fn: Cleanup) => void; active: () => boolean };
-export type RunResult = { message: string; checked?: boolean };
+export type RunResult = { message: string; checked?: boolean; previewUris?: string[] };
 export function apiName(item: PublicItem) {
   return item.key.replace('#', '.').replace('@', ' · ');
 }

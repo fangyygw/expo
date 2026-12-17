@@ -163,7 +163,7 @@ export default function LinearGradientInvalidBoundaryCase() {
           非法 colors/locations 会在控制台打印 warning 并由原生层安全忽略（保留上一帧有效画布不崩溃）；测试完非法项后请点击「恢复合法蓝紫渐变」确认恢复绘制能力。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

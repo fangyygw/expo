@@ -1,0 +1,44 @@
+import { Text } from 'react-native';
+import * as API from 'expo-sensors';
+
+import { CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, Panel } from '../../ui';
+import { requireSensor, capture, verifySample } from '../sensorChecks';
+
+const expected = "在等待窗口内收到读数。姿态角和含重力三轴分量均为有限数值。";
+
+export default function TestCase() {
+  const { state, run } = useCaseResult();
+
+  async function verify() {
+    const sensor = API.DeviceMotion;
+
+    await requireSensor(sensor);
+    const [sample] = await capture((receive) => sensor.addListener(receive), 1);
+    return verifySample('DeviceMotion', sample);
+  }
+
+  return (
+    <>
+      <Panel eyebrow="用例说明">
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>{"使用安装了传感器模块的测试包。 缓慢旋转设备。"}</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>{"1. 点击「设备姿态采样」。缓慢旋转设备。"}</Text>
+        <Text>{"2. 查看「执行结果」中的首个有效回调。收到样本后程序自动退订。"}</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>{expected}</Text>
+      </Panel>
+      <Panel eyebrow="交互测试" title={"设备姿态采样"}>
+        <ActionButton
+          label={"设备姿态采样"}
+          disabled={state.phase === 'running'}
+          onPress={() => void run(verify)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult state={state} expected={expected} />
+      </Panel>
+    </>
+  );
+}

@@ -24,7 +24,8 @@ for (const id of dirs) {
     continue;
   }
   if (id === 'expo-dev-client' || id === 'expo-network-addons') {
-    add('', pkg.types);
+    const harmonyTypes = pkg.types.replace(/(?:\.harmony)?\.d\.ts$/, '.harmony.d.ts');
+    add('', harmonyTypes);
     continue;
   }
   add(

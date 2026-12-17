@@ -88,7 +88,7 @@ export default function CheckboxDisabledCase() {
         <DataRow label="容器捕获触摸次数" value={String(touchCount)} />
         <DataRow label="onValueChange 触发次数（应为 0）" value={String(blockedCalls)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

@@ -72,7 +72,7 @@ export default function BlurIntensityScaleCase() {
         <DataRow label="ArkUI scale" value={(intensity / 100).toFixed(2)} />
         <Note>intensity=0 时原生切换为 BlurStyle.NONE 关闭模糊；1~100 按 intensity/100 映射为系统材质缩放比例。</Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

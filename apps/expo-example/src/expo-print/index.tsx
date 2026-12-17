@@ -1,5 +1,6 @@
-import { CaseList } from '../validation/CaseUI';
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { printSections } from './config';
 
 export default function ModuleCases() {
-  return <CaseList moduleId="expo-print" />;
+  return <SectionedCaseList moduleId="expo-print" sections={printSections} />;
 }

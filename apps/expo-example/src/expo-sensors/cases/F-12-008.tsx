@@ -1,5 +1,42 @@
-import { ScenarioCase } from '../../validation/ScenarioUI';
+import { Text } from 'react-native';
+import * as API from 'expo-sensors';
+
+import { CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, Panel } from '../../ui';
+import { assertResult } from '../../validation/publicTypes';
+
+const expected = "返回布尔值。";
 
 export default function TestCase() {
-  return <ScenarioCase moduleId="expo-sensors" index={7} />;
+  const { state, run } = useCaseResult();
+
+  async function verify() {
+    const value = await API.Pedometer.isAvailableAsync();
+    assertResult(typeof value === 'boolean', '可用性不是布尔值。');
+    return 'available：' + value;
+  }
+
+  return (
+    <>
+      <Panel eyebrow="用例说明">
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>{"使用安装了传感器模块的测试包。"}</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>{"1. 点击「计步器可用性」。"}</Text>
+        <Text>{"2. 查看「执行结果」。"}</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>{expected}</Text>
+      </Panel>
+      <Panel eyebrow="交互测试" title={"计步器可用性"}>
+        <ActionButton
+          label={"计步器可用性"}
+          disabled={state.phase === 'running'}
+          onPress={() => void run(verify)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult state={state} expected={expected} />
+      </Panel>
+    </>
+  );
 }

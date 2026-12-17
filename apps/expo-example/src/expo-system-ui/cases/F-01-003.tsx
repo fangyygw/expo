@@ -11,22 +11,30 @@ export default function RootWindowCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
-          <Text style={styles.specText}>当前应用提供根窗口观察窗。</Text>
+          <Text style={styles.specText}>
+            当前应用提供根窗口观察窗。鸿蒙状态栏底色由导航栏配置单独控制，本用例观察页面内的窗口底色。
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>打开观察窗，点击不同色块，完成后点击重置。</Text>
+          <Text style={styles.specText}>
+            1. 点击「打开根窗口观察窗」，再点蓝色 #1F6FEB。{'\n'}
+            2. 检查「接口读回预览」显示 #1f6feb，对照上方「窗口观察区」是否也变蓝。{'\n'}
+            3. 改点绿色 #2E7D32 重复对照，最后点击「重置根窗口底色」。
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>透明页面露出的根窗口底色与选中的色块一致。</Text>
+          <Text style={styles.specText}>
+            代码核对选中色和接口读回值。若读回正确但窗口观察区仍为白色，记录视觉验证未通过。
+          </Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="根窗口观察">
         <ActionButton label="打开根窗口观察窗" onPress={() => router.push('/root-view')} />
       </Panel>
-      <Panel eyebrow="Result">
-        <CaseResult expected="透明页面露出的根窗口底色与选中的色块一致。" manual />
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult expected="在观察窗内查看接口读回和窗口观察区。" />
       </Panel>
     </>
   );

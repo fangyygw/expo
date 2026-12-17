@@ -108,7 +108,7 @@ export default function LinearGradientColorsAndAlphaCase() {
           颜色在 JS 侧经 processColor 转换为 ARGB 数值，原生 ArkTS 侧转换为 #AARRGGBB 传入 Canvas 渐变；下方透明层应平滑透出底层黑白条纹与文字。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

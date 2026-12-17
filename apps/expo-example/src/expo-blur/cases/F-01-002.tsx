@@ -79,7 +79,7 @@ export default function BlurBackdropContrastCase() {
         <DataRow label="BlurView onLayout" value={blurSize} />
         <Note>上方卡片启用默认 50 强度模糊，下方卡片为 0 强度无模糊对照，用于在同屏背景上直观验证模糊效果。</Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

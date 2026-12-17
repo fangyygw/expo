@@ -22,7 +22,7 @@ export async function waitFor(check: () => boolean, message: string) {
   const deadline = Date.now() + 10_000;
   while (!check()) {
     if (Date.now() >= deadline) throw new Error(message);
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
 
@@ -42,8 +42,14 @@ export async function loadSample(player: Player) {
   await loadSource(player, localUri);
 }
 
-type PreviewProps = Pick<ComponentProps<typeof VideoView>,
-  'player' | 'contentFit' | 'nativeControls' | 'onFirstFrameRender' | 'onFullscreenEnter' | 'onFullscreenExit'
+type PreviewProps = Pick<
+  ComponentProps<typeof VideoView>,
+  | 'player'
+  | 'contentFit'
+  | 'nativeControls'
+  | 'onFirstFrameRender'
+  | 'onFullscreenEnter'
+  | 'onFullscreenExit'
 > & { player: Player; viewRef?: Ref<VideoView> };
 
 export function VideoPreview({ player, viewRef, ...props }: PreviewProps) {
@@ -57,14 +63,23 @@ export function VideoPreview({ player, viewRef, ...props }: PreviewProps) {
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
 
   return (
-    <Panel title="视频预览">
+    <>
       <View style={styles.preview}>
-        <VideoView ref={viewRef} player={player} style={styles.video} contentFit="contain" {...props} />
+        <VideoView
+          ref={viewRef}
+          player={player}
+          style={styles.video}
+          contentFit="contain"
+          {...props}
+        />
       </View>
       <DataRow label="状态" value={`${status} · ${isPlaying ? '播放中' : '未播放'}`} />
-      <DataRow label="进度 / 时长" value={`${currentTime.toFixed(2)} / ${player.duration.toFixed(2)} 秒`} />
+      <DataRow
+        label="进度 / 时长"
+        value={`${currentTime.toFixed(2)} / ${player.duration.toFixed(2)} 秒`}
+      />
       {error && <Note>{error.message}</Note>}
-    </Panel>
+    </>
   );
 }
 
@@ -85,9 +100,15 @@ export function VideoCheck({ title, expected, verify }: VideoCheckProps) {
 
   return (
     <>
-      <VideoPreview player={player} />
-      <Panel title={title}>
-        <ActionButton disabled={state.phase === 'running'} label="运行检查" onPress={() => void run(() => verify(player))} />
+      <Panel eyebrow="交互测试" title={title}>
+        <VideoPreview player={player} />
+        <ActionButton
+          disabled={state.phase === 'running'}
+          label="运行检查"
+          onPress={() => void run(() => verify(player))}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected={expected} state={state} />
       </Panel>
     </>

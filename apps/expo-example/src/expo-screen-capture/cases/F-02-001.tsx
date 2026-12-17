@@ -58,7 +58,7 @@ export default function ScreenshotListenerCase() {
           <ActionButton label={hook ? '卸载监听 Hook' : '挂载监听 Hook'} onPress={() => setHook(value => !value)} />
         </ActionRow>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="两个监听启用时都计数，移除的监听停止计数。" state={state} manual />
       </Panel>
     </>

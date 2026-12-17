@@ -52,7 +52,7 @@ export function StatusBarCase({
         />
         {extraContent}
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

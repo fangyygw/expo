@@ -1,6 +1,9 @@
+import { Platform } from 'react-native';
+
 import { CaseConditionError } from '../registry';
 import { display, Fixtures, moduleFor } from './fixtures';
 import { feature, assertResult, type PublicItem, type RunResult } from './publicTypes';
+import { assetPreviewUris, checkAssetDescriptor, checkAssetProperty, checkLoadedAssets } from './assetChecks';
 
 // Do not expose destructive actions on personal records or globally reset an app
 // from a generated form. They need the dedicated disposable-record workflow.
@@ -166,6 +169,16 @@ export function assertContract(item: PublicItem, result: any, args: unknown[]): 
 }
 export function expectedFor(item: PublicItem) {
   const k = feature(item);
+  if (item.entry === 'expo-print' && k === 'printToFileAsync')
+    return '返回有效的缓存 PDF。请求 Base64 时，返回内容与文件一致。';
+  if (item.entry === 'expo-print' && k === 'printAsync')
+    return '手动确认系统打印界面出现，并在取消后返回。';
+  if (item.entry === 'expo-document-picker' && k === 'getDocumentAsync')
+    return '成功时返回文件列表，取消时返回 canceled=true 和 assets=null。';
+  if (item.entry === 'expo-video-thumbnails' && k === 'getThumbnailAsync')
+    return '返回可预览的缩略图 URI、正数宽高和非空缓存文件。';
+  if (item.entry === 'expo-asset' && item.key === 'useAssets')
+    return 'Hook 返回已加载的资源数组，数量与输入一致，缓存图片可预览。';
   if (k === 'getBatteryLevelAsync' || k === 'useBatteryLevel')
     return '电量应位于 0 到 1，不可用时返回 -1。';
   if (k === 'getBatteryStateAsync' || k === 'useBatteryState')
@@ -209,6 +222,8 @@ export async function runPublic(
   const { ctx } = fx;
   const api = moduleFor(item.entry);
   const k = feature(item);
+  if (item.entry === 'expo-print' && k === 'selectPrinterAsync' && Platform.OS !== 'ios')
+    throw new CaseConditionError('官网将 selectPrinterAsync 标为 iOS 专属。');
   if (
     globalActions.test(k) ||
     (requirement(item) &&
@@ -222,6 +237,14 @@ export async function runPublic(
   )
     throw new CaseConditionError('当前操作需要独立的测试记录。不会自动使用个人记录。');
   if (item.kind === 'class') {
+    if (item.entry === 'expo-asset' && item.key === 'Asset') {
+      const [descriptor] = await fx.value(raw);
+      assertResult(descriptor && typeof descriptor.uri === 'string', '请填写带 URI 的 AssetDescriptor。');
+      const instance = new api.Asset(descriptor);
+      assertResult(instance instanceof api.Asset, '没有创建 Asset 实例。');
+      checkAssetDescriptor(instance, descriptor);
+      return { message: display(instance), checked: true, previewUris: assetPreviewUris([instance]) };
+    }
     const instance = await fx.resource(item.key);
     assertResult(instance != null, '没有创建实例');
     return { message: '已创建 ' + item.key + ' · ' + display(Object.keys(instance).slice(0, 10)) };
@@ -253,6 +276,18 @@ export async function runPublic(
         ? String(fn)
         : typeof fn + ' · 隐私字段已隐藏'
       : display(fn);
+    if (item.entry === 'expo-print' && item.key === 'Orientation') {
+      assertResult(fn?.portrait === 'portrait' && fn.landscape === 'landscape', '打印方向常量无效。');
+      return { message: actual, checked: true };
+    }
+    if (item.entry === 'expo-print' && item.key.startsWith('Orientation.')) {
+      assertResult(fn === leaf, '打印方向值与属性名不一致。');
+      return { message: actual, checked: true };
+    }
+    if (item.entry === 'expo-asset' && item.kind === 'property') {
+      checkAssetProperty(item, fn);
+      return { message: actual, checked: true, previewUris: assetPreviewUris([receiver]) };
+    }
     return { message: actual, checked: assertContract(item, fn, []) };
   }
   if (typeof fn !== 'function') throw new CaseConditionError('当前平台该成员不可调用');
@@ -373,6 +408,74 @@ export async function runPublic(
   if (k === 'createContextAsync' && item.entry === 'expo-gl')
     ctx.dispose(() => api.GLView.destroyContextAsync(result));
   if (expectError) throw new Error('异常参数未被拒绝');
+  if (item.entry === 'expo-print' && k === 'printToFileAsync' && Platform.OS !== 'web') {
+    const { verifyPdf } = require('../expo-print/verifyPdf') as typeof import('../expo-print/verifyPdf');
+    const pdf = await verifyPdf(result, args[0], ctx.dispose);
+    return {
+      message: display({ ...pdf, numberOfPages: pdf.numberOfPages ?? '接口未返回' }),
+      checked: true,
+    };
+  }
+  if (item.entry === 'expo-print' && k === 'printAsync')
+    return { message: '已提交打印请求，请手动核对系统打印界面。' };
+  if (item.entry === 'expo-print' && k === 'selectPrinterAsync') {
+    assertResult(
+      typeof result?.name === 'string' && result.name.length > 0 &&
+        typeof result.url === 'string' && result.url.length > 0,
+      '未返回打印机名称和 URL。'
+    );
+    return { message: display(result), checked: true };
+  }
+  if (item.entry === 'expo-document-picker' && k === 'getDocumentAsync') {
+    const { verifyDocumentPickerResult } = require('../expo-document-picker/verifyResult') as
+      typeof import('../expo-document-picker/verifyResult');
+    const selection = result as import('expo-document-picker').DocumentPickerResult;
+    const message = verifyDocumentPickerResult(selection, args[0], ctx.dispose);
+    const summary = selection.canceled
+      ? { canceled: true, assets: null }
+      : {
+          canceled: false,
+          assets: selection.assets.map(({ name, mimeType, size, lastModified, uri }) => ({
+            name, mimeType, size, lastModified, uri,
+          })),
+        };
+    return { message: `${message}\n${display(summary)}`, checked: true };
+  }
+  if (item.entry === 'expo-video-thumbnails' && k === 'getThumbnailAsync') {
+    assertResult(typeof result?.uri === 'string' && result.uri.length > 0, '缩略图 URI 为空。');
+    const { File } = require('expo-file-system') as typeof import('expo-file-system');
+    const file = new File(result.uri);
+    ctx.dispose(() => {
+      if (file.exists) file.delete();
+    });
+    assertResult(result.width > 0 && result.height > 0 && file.size > 0, '缩略图尺寸无效或文件为空。');
+    return { message: display(result), checked: true, previewUris: [result.uri] };
+  }
+  if (item.entry === 'expo-asset') {
+    if (item.key === 'Asset.loadAsync') {
+      checkLoadedAssets(result, args[0]);
+      return { message: display(result), checked: true, previewUris: assetPreviewUris(result) };
+    }
+    assertResult(result instanceof api.Asset, '未返回 Asset 实例。');
+    if (item.key === 'Asset#downloadAsync') {
+      const uri = result.localUri;
+      assertResult(result === receiver && result.downloaded && uri, '下载后应返回带本地 URI 的原实例。');
+      const again = await receiver.downloadAsync();
+      assertResult(again === result && again.localUri === uri, '重复下载未复用本地路径。');
+    } else if (item.key === 'Asset.fromURI') {
+      assertResult(result.uri === args[0] && api.Asset.fromURI(args[0]) === result, 'URI 或实例复用不符。');
+    } else if (item.key === 'Asset.fromMetadata') {
+      const { name, type, width, height } = args[0];
+      checkAssetDescriptor(result, { name, type, width, height });
+      assertResult(typeof result.uri === 'string', '元数据返回的 URI 类型不符。');
+    } else {
+      assertResult(typeof result.uri === 'string' && result.uri.length > 0, '模块资源 URI 为空。');
+      if (raw[0] === '$image' || raw[0] === '$assetIcon') {
+        assertResult(result.width > 0 && result.height > 0 && result.type === 'png', '内置 PNG 的尺寸或类型无效。');
+      }
+    }
+    return { message: display(result), checked: true, previewUris: assetPreviewUris([result]) };
+  }
   let checked = assertContract(item, result, args);
   if (
     item.entry === 'expo-system-ui' &&

@@ -32,7 +32,7 @@ export default function CaptureHookCase() {
         {mounted ? <CaptureProtection /> : <DataRow label="保护组件" value="未挂载" />}
         <ActionButton label={mounted ? '卸载保护' : '挂载保护'} onPress={() => setMounted(value => !value)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="挂载时截图受保护，卸载后恢复。" manual />
       </Panel>
     </>

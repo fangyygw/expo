@@ -48,7 +48,7 @@ function scope(check) {
       const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
       const name = pkg.harmony?.alias || pkg.name;
       assert(!names.has(name), 'Duplicate identity ' + name);
-      names.set(name, path.relative(root, path.dirname(file)));
+      names.set(name, path.relative(root, path.dirname(file)).split(path.sep).join('/'));
     }
   }
   function add(name, info) {

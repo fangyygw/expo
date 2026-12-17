@@ -2,7 +2,8 @@ import { randomUUID } from 'expo-crypto';
 import { File, Paths, type DownloadTask } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import { CaseResult, type CaseResultState } from '../../registry';
-import { Panel, ActionRow, ActionButton, Note, DataRow, Field } from '../../ui';
+import { StyleSheet, Text, View } from 'react-native';
+import { Panel, ActionRow, ActionButton, DataRow, Field, palette } from '../../ui';
 
 export default function TransferCase() {
   const [url, setURL] = useState('');
@@ -76,16 +77,40 @@ export default function TransferCase() {
   const busy = status === '下载中' || status === '已暂停';
   return (
     <>
-      <Panel eyebrow="用例说明" title="下载、暂停、恢复和取消">
-        <Note>
-          使用大于 2 MiB 的 HTTPS 测试文件，服务端需支持 Range 和稳定的 ETag 或 Last-Modified。
-        </Note>
-        <Note>
-          收到进度后暂停并恢复。检查服务器收到的 Range
-          起点及文件摘要。服务器不支持分段时可重新下载。另起一次下载测试取消。
-        </Note>
+      <Panel eyebrow="用例说明">
+        <View style={styles.block}>
+          <Text style={styles.heading}>前置条件</Text>
+          <Text style={styles.text}>
+            设备已联网。准备大于 2 MiB 的 HTTPS 测试文件，服务端支持 Range，并提供稳定的 ETag 或
+            Last-Modified。
+          </Text>
+        </View>
+        <View style={styles.block}>
+          <Text style={styles.heading}>测试步骤</Text>
+          <Text style={styles.text}>
+            1. 在「HTTPS 文件地址」填入测试地址，可填「预期 MD5（可选）」后点「开始」。
+          </Text>
+          <Text style={styles.text}>
+            2. 当「已写字节」开始增长时点「暂停」，等待「状态」变为「已暂停」，记下暂停时的字节数。
+          </Text>
+          <Text style={styles.text}>
+            3. 点击「恢复」。在服务端日志核对 Range 起点，下载完成后到 Result 核对文件大小和 MD5。
+          </Text>
+          <Text style={styles.text}>
+            4. 再点「开始」并在下载途中点「取消并清理」，核对状态和字节计数。
+          </Text>
+        </View>
+        <View style={styles.block}>
+          <Text style={styles.heading}>预期结果</Text>
+          <Text style={styles.text}>
+            • 服务端续传起点与暂停的字节数相同。最终文件非空，大小与最终进度一致；填写 MD5
+            时摘要应匹配。
+          </Text>
+          <Text style={styles.text}>• 不支持分段的服务可能重新下载，无法用来验证续传起点。</Text>
+          <Text style={styles.text}>• 取消后状态显示「已清理」，进度归零，未完成文件被清理。</Text>
+        </View>
       </Panel>
-      <Panel eyebrow="交互测试">
+      <Panel eyebrow="交互测试" title="开始下载、暂停并恢复">
         <Field
           label="HTTPS 文件地址"
           value={url}
@@ -124,7 +149,7 @@ export default function TransferCase() {
           />
         </ActionRow>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           manual
           ready={status === '完成'}
@@ -135,3 +160,9 @@ export default function TransferCase() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  block: { gap: 4 },
+  heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
+  text: { color: palette.text, fontSize: 13, lineHeight: 20 },
+});

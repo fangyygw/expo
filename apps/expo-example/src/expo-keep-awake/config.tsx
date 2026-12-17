@@ -26,4 +26,22 @@ export const expoKeepAwakeSections: Group[] = [
       { id: 'F-02-001', title: '常亮 Hook', desc: '比较 Hook 挂载与卸载后的休眠行为。' },
     ],
   },
+  {
+    id: 'F-03',
+    title: 'F-03 独立标签与 Web 释放监听',
+    data: [
+      { id: 'F-03-001', title: '使用兼容方法激活常亮', desc: '标签保持期间超过休眠阈值，设备屏幕仍点亮。' },
+      { id: 'F-03-002', title: '释放常亮标签', desc: '最后一个常亮标签释放后恢复自动熄屏。' },
+      { id: 'F-03-003', title: '监听 Web 常亮释放', desc: '返回 Web Wake Lock 的 release 事件。' },
+    ],
+  },
 ];
+
+export const methodCases: Readonly<Record<string, string>> = {
+  'isAvailableAsync': 'F-01-001',
+  'activateKeepAwakeAsync': 'F-01-002',
+  'useKeepAwake': 'F-02-001',
+  'activateKeepAwake': 'F-03-001',
+  'deactivateKeepAwake': 'F-03-002',
+  'addListener': 'F-03-003',
+};

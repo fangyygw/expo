@@ -1,5 +1,6 @@
-import { CaseList } from '../validation/CaseUI';
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { sections } from './config';
 
 export default function ModuleCases() {
-  return <CaseList moduleId="expo-intent-launcher" />;
+  return <SectionedCaseList moduleId="expo-intent-launcher" sections={sections} />;
 }

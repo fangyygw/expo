@@ -95,7 +95,7 @@ export default function StatusBarStackPriorityCase() {
         />
         <DataRow label="RN _propsStack 深度" value={String(readRNStackLength())} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

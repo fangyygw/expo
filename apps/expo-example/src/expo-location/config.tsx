@@ -1,0 +1,110 @@
+import type { CaseSection } from '../validation/SectionedCaseList';
+
+export const sections: CaseSection[] = [
+  {
+    id: 'F-01',
+    title: 'F-01 定位状态',
+    data: [
+      { id: 'F-01-001', title: '读取定位服务详情', desc: '服务和后台状态均为布尔值；可选的定位提供器字段若返回，也应是布尔值。' },
+      { id: 'F-01-002', title: '查询后台定位支持', desc: '可用性返回布尔值，且与定位提供器的后台模式字段相同。' },
+      { id: 'F-01-003', title: '请求开启网络定位', desc: '允许高精度后网络定位提供器可用。' },
+      { id: 'F-01-004', title: '核对地理定位兼容入口', desc: 'navigator.geolocation 具有 getCurrentPosition、watchPosition 和 clearWatch。' },
+    ],
+  },
+  {
+    id: 'F-02',
+    title: 'F-02 定位、缓存与地理编码',
+    data: [
+      { id: 'F-02-001', title: '获取当前定位', desc: '两次均返回坐标范围合法且时间戳有效的定位样本。' },
+      { id: 'F-02-002', title: '查询最近一次定位', desc: '允许返回 null；非空样本坐标及时间有效，60 秒过滤结果满足 maxAge。' },
+      { id: 'F-02-003', title: '解析伦敦示例地址', desc: '至少有一处坐标位于伦敦范围内。' },
+      { id: 'F-02-004', title: '解析伦敦示例坐标', desc: '返回至少一条带可读地址字段的结果。' },
+      { id: 'F-02-005', title: '读取设备朝向', desc: '磁北以 0 到小于 360 度表示；真北不可用时允许 -1。' },
+      { id: 'F-02-006', title: '读取当前运动活动', desc: '样本时间有效，每项活动有布尔 detected 和有效置信度。' },
+    ],
+  },
+  {
+    id: 'F-03',
+    title: 'F-03 授权和 Hooks',
+    data: [
+      { id: 'F-03-001', title: '申请前台定位', desc: '授权状态字段有效且相互一致。' },
+      { id: 'F-03-002', title: '查询后台定位权限', desc: '授权状态字段有效且相互一致。' },
+      { id: 'F-03-003', title: '申请后台定位', desc: '授权状态字段有效且相互一致。' },
+      { id: 'F-03-004', title: '查询运动识别权限', desc: '授权状态字段有效且相互一致。' },
+      { id: 'F-03-005', title: '申请运动识别权限', desc: '授权状态字段有效且相互一致。' },
+      { id: 'F-03-006', title: '刷新前台定位 Hook', desc: '授权状态字段有效且相互一致。' },
+      { id: 'F-03-007', title: '刷新后台定位 Hook', desc: '授权状态字段有效且相互一致。' },
+      { id: 'F-03-008', title: '刷新运动识别 Hook', desc: '授权状态字段有效且相互一致。' },
+    ],
+  },
+  {
+    id: 'F-04',
+    title: 'F-04 定位及活动订阅',
+    data: [
+      { id: 'F-04-001', title: '订阅前台位置', desc: '收到至少一个有效事件，字段符合对应的样本契约。' },
+      { id: 'F-04-002', title: '订阅设备朝向', desc: '收到至少一个有效事件，字段符合对应的样本契约。' },
+      { id: 'F-04-003', title: '订阅运动活动', desc: '收到至少一个有效事件，字段符合对应的样本契约。' },
+      { id: 'F-04-004', title: '结束位置订阅', desc: '退订前至少收到一个位置，退订后观察期内无新增回调。' },
+    ],
+  },
+  {
+    id: 'F-05',
+    title: 'F-05 后台任务与地理围栏',
+    data: [
+      { id: 'F-05-001', title: '确认待测任务状态 · 后台定位', desc: '返回布尔值。若已启动对应任务为 true，停止后为 false。' },
+      { id: 'F-05-002', title: '启动后检查注册 · 后台定位', desc: '通过注册状态确认任务已启动。本页创建的任务最后会清理。' },
+      { id: 'F-05-003', title: '停止后检查状态 · 后台定位', desc: '通过注册状态确认任务已停止。本页创建的任务最后会清理。' },
+      { id: 'F-05-004', title: '确认待测任务状态 · 地理围栏', desc: '返回布尔值。若已启动对应任务为 true，停止后为 false。' },
+      { id: 'F-05-005', title: '启动后检查注册 · 地理围栏', desc: '通过注册状态确认任务已启动。本页创建的任务最后会清理。' },
+      { id: 'F-05-006', title: '停止后检查状态 · 地理围栏', desc: '通过注册状态确认任务已停止。本页创建的任务最后会清理。' },
+    ],
+  },
+  {
+    id: 'F-11',
+    title: 'F-11 后台真机场景',
+    data: [
+      { id: 'F-11-001', title: '后台定位与地理围栏', desc: '单独申请授权，检查采样、进出围栏和停止后的状态。' },
+    ],
+  },
+  {
+    id: 'F-12',
+    title: 'F-12 前台权限与系统开关',
+    data: [
+      { id: 'F-12-001', title: '读取前台定位权限', desc: 'status、granted 和 canAskAgain 符合权限契约。' },
+      { id: 'F-12-002', title: '检查系统定位开关', desc: '返回布尔值，与系统定位开关一致。' },
+    ],
+  },
+];
+
+export const methodCases: Readonly<Record<string, string>> = {
+  'getProviderStatusAsync': 'F-01-001',
+  'isBackgroundLocationAvailableAsync': 'F-01-002',
+  'enableNetworkProviderAsync': 'F-01-003',
+  'installWebGeolocationPolyfill': 'F-01-004',
+  'getCurrentPositionAsync': 'F-02-001',
+  'getLastKnownPositionAsync': 'F-02-002',
+  'geocodeAsync': 'F-02-003',
+  'reverseGeocodeAsync': 'F-02-004',
+  'getHeadingAsync': 'F-02-005',
+  'getMotionActivityAsync': 'F-02-006',
+  'requestForegroundPermissionsAsync': 'F-03-001',
+  'getBackgroundPermissionsAsync': 'F-03-002',
+  'requestBackgroundPermissionsAsync': 'F-03-003',
+  'getMotionActivityPermissionsAsync': 'F-03-004',
+  'requestMotionActivityPermissionsAsync': 'F-03-005',
+  'useForegroundPermissions': 'F-03-006',
+  'useBackgroundPermissions': 'F-03-007',
+  'useMotionActivityPermissions': 'F-03-008',
+  'watchPositionAsync': 'F-04-001',
+  'watchHeadingAsync': 'F-04-002',
+  'watchMotionActivityAsync': 'F-04-003',
+  'LocationSubscription#remove': 'F-04-004',
+  'hasStartedLocationUpdatesAsync': 'F-05-001',
+  'startLocationUpdatesAsync': 'F-05-002',
+  'stopLocationUpdatesAsync': 'F-05-003',
+  'hasStartedGeofencingAsync': 'F-05-004',
+  'startGeofencingAsync': 'F-05-005',
+  'stopGeofencingAsync': 'F-05-006',
+  'getForegroundPermissionsAsync': 'F-12-001',
+  'hasServicesEnabledAsync': 'F-12-002',
+};
