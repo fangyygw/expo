@@ -136,7 +136,7 @@ export default function CheckboxFormAccessibilityCase() {
           value={`${String(editableIds.filter(id => selected[id]).length)} / ${String(editableIds.length)}`}
         />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

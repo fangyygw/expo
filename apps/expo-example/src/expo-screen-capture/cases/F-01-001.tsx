@@ -48,7 +48,7 @@ export default function CapturePermissionsCase() {
           ))}
         </ActionRow>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="读取时应报告屏幕捕获可用并返回权限对象；请求时应获得授权。设备不支持或用户未授权时记为条件不满足。" state={state} />
       </Panel>
     </>

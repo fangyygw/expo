@@ -107,7 +107,7 @@ export default function CheckboxSizeAndStyleVisualCase() {
         </ActionRow>
         <DataRow label="onLayout 实测读数" value={layoutText} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

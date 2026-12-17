@@ -99,7 +99,7 @@ export default function LinearGradientRadiusAndResizeCase() {
           HarmonyOS 伴生封装提取 style 中的 borderRadius 与四个独立角半径传给原生 Canvas 的 .borderRadius().clip(true)，并在 onAreaChange 时自动重绘。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

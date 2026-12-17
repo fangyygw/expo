@@ -595,12 +595,6 @@ export const checks: Record<string, Probe[]> = {
       () => require('./systemChecks').contactSnapshot()
     ),
   ],
-  'expo-document-picker': [
-    check('文件选择器注册', '核对原生和 JS 两端选择器接口。实际选择需手动执行。', () => {
-      assert(typeof require('expo-document-picker').getDocumentAsync === 'function', 'JS 导出缺失');
-      return methods('ExpoDocumentPicker', ['getDocumentAsync']);
-    }),
-  ],
   'expo-image-picker': [
     permission('相册选择授权', () =>
       require('expo-image-picker').getMediaLibraryPermissionsAsync()
@@ -847,13 +841,6 @@ export const checks: Record<string, Probe[]> = {
       return methods('ExpoDomWebViewModule', ['evalJsForWebViewAsync']);
     }),
   ],
-  'expo-print': [
-    check('打印方向和入口', '纵向和横向枚举不同，打印与输出文件均已注册。', () => {
-      const api = requireNativeModule('ExpoPrint');
-      assert(api.Orientation.portrait !== api.Orientation.landscape, '方向枚举无效');
-      return methods('ExpoPrint', ['print', 'printToFileAsync']);
-    }),
-  ],
   'expo-web-browser': [
     check('拒绝非网页协议', '无效地址必须被拒绝，不启动浏览器。', async () => {
       try {
@@ -1036,23 +1023,6 @@ export const checks: Record<string, Probe[]> = {
         }
       } finally {
         ctx.release();
-      }
-    }),
-  ],
-  'expo-video-thumbnails': [
-    check('本地视频取帧', '取视频首帧，宽高均为正值，缓存文件非空。', async () => {
-      const asset = await require('expo-asset')
-        .Asset.fromModule(require('../../assets/live-photo/video.mp4'))
-        .downloadAsync();
-      const result = await require('expo-video-thumbnails').getThumbnailAsync(asset.localUri, {
-        time: 0,
-      });
-      const file = new (require('expo-file-system').File)(result.uri);
-      try {
-        assert(result.width > 0 && result.height > 0 && file.size > 0, '帧无效');
-        return result.width + ' × ' + result.height;
-      } finally {
-        if (file.exists) file.delete();
       }
     }),
   ],

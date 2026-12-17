@@ -27,4 +27,29 @@ export const expoScreenOrientationSections: Group[] = [
       { id: 'F-02-001', title: '订阅与移除', desc: '旋转设备，对比订阅前后事件计数。' },
     ],
   },
+  {
+    id: 'F-03',
+    title: 'F-03 独立方向策略与监听',
+    data: [
+      { id: 'F-03-001', title: '读取锁定策略', desc: '返回有效 OrientationLock 枚举。' },
+      { id: 'F-03-002', title: '读取平台方向策略', desc: 'Android 和鸿蒙返回整数策略。iOS 和 Web 的字段按各自的平台格式读取。' },
+      { id: 'F-03-003', title: '设置平台专属策略', desc: '平台方向策略读回为 1。' },
+      { id: 'F-03-004', title: '取消临时旋转锁定', desc: '解锁后策略为 DEFAULT。' },
+      { id: 'F-03-005', title: '删除单条方向监听', desc: '已移除订阅的计数为 0，同时对照订阅收到至少一次方向变化。' },
+      { id: 'F-03-006', title: '删除所有方向监听', desc: '已移除订阅的计数为 0，同时对照订阅收到至少一次方向变化。' },
+    ],
+  },
 ];
+
+export const methodCases: Readonly<Record<string, string>> = {
+  'getOrientationAsync': 'F-01-001',
+  'lockAsync': 'F-01-002',
+  'supportsOrientationLockAsync': 'F-01-003',
+  'addOrientationChangeListener': 'F-02-001',
+  'getOrientationLockAsync': 'F-03-001',
+  'getPlatformOrientationLockAsync': 'F-03-002',
+  'lockPlatformAsync': 'F-03-003',
+  'unlockAsync': 'F-03-004',
+  'removeOrientationChangeListener': 'F-03-005',
+  'removeOrientationChangeListeners': 'F-03-006',
+};

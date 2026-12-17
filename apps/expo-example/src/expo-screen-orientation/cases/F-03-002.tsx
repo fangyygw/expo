@@ -1,0 +1,44 @@
+import { Platform, Text } from 'react-native';
+import * as API from 'expo-screen-orientation';
+
+import { CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, Panel } from '../../ui';
+import { assertResult } from '../../validation/publicTypes';
+
+const expected = "Android 和鸿蒙返回整数策略。iOS 和 Web 的字段按各自的平台格式读取。";
+
+export default function TestCase() {
+  const { state, run } = useCaseResult();
+
+  async function verify() {
+    const info = await API.getPlatformOrientationLockAsync();
+    if (Platform.OS === 'android' || String(Platform.OS) === 'harmony') {
+      assertResult(Number.isInteger(info.screenOrientationConstantAndroid), '缺少整数方向策略。');
+    }
+    return JSON.stringify(info);
+  }
+
+  return (
+    <>
+      <Panel eyebrow="用例说明">
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>{"使用支持方向锁定的移动设备。在系统设置打开自动旋转后测试。"}</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>{"1. 点击「读取平台方向策略」。"}</Text>
+        <Text>{"2. 查看「执行结果」中的平台策略对象。鸿蒙使用 Android 兼容的整数字段。"}</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>{expected}</Text>
+      </Panel>
+      <Panel eyebrow="交互测试" title={"读取平台方向策略"}>
+        <ActionButton
+          label={"读取平台方向策略"}
+          disabled={state.phase === 'running'}
+          onPress={() => void run(verify)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult state={state} expected={expected} />
+      </Panel>
+    </>
+  );
+}

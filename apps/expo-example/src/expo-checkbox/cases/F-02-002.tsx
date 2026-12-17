@@ -81,7 +81,7 @@ export default function CheckboxOnChangeAsymmetryCase() {
         <DataRow label="onValueChange 次数" value={String(valueChangeCount)} />
         <DataRow label="onChange 次数（原生应为 0）" value={String(onChangeCount)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { File } from 'expo-file-system';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Image } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { Panel, Note, ActionButton, DataRow } from '../../ui';
 
@@ -79,13 +79,38 @@ export default function CameraPicture() {
   }
   return (
     <>
-      <Panel eyebrow="用例说明" title="照片引用与连续扫码">
-        <Note>
-          在允许拍摄的环境中对准测试图。打开预览，拍摄并导出，核对方向和宽高。开启扫码后先对准同一个码，再切换不同的码，观察类型与次数。关闭预览后计数应停止。
-        </Note>
-        <Note>仅显示扫码类型，不记录内容。照片写入示例缓存，替换、清理或离开页面时删除。</Note>
+      <Panel eyebrow="用例说明">
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>前置条件</Text>
+          <Text style={styles.text}>
+            使用支持拍摄的设备，准备一张测试图和两个测试二维码。扫码只显示类型，拍摄文件存入 Demo
+            缓存。
+          </Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>测试步骤</Text>
+          <Text style={styles.text}>1. 点击「申请相机权限」，授权后点击「打开预览」。</Text>
+          <Text style={styles.text}>
+            2. 对准测试图，点击「拍摄并导出照片引用」，查看预览、尺寸和 Base64 长度。
+          </Text>
+          <Text style={styles.text}>
+            3. 点击「开启连续扫码」，先对准同一个码，再换另一个测试码，观察「识别次数与类型」。
+          </Text>
+          <Text style={styles.text}>
+            4. 点击「关闭扫码」或「停止预览」，验证扫码计数不再增长。最后点击「清理临时照片」。
+          </Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>预期结果</Text>
+          <Text style={styles.text}>
+            • 原生引用与导出文件尺寸一致，文件和 Base64 有内容，可显示照片。
+          </Text>
+          <Text style={styles.text}>
+            • 扫码时显示识别类型和次数，关闭后不再更新。清理后照片预览消失。
+          </Text>
+        </View>
       </Panel>
-      <Panel eyebrow="交互测试">
+      <Panel eyebrow="交互测试" title="预览、拍摄与扫码">
         {!permission?.granted ? (
           <ActionButton label="申请相机权限" onPress={() => void requestPermission()} />
         ) : (
@@ -127,7 +152,7 @@ export default function CameraPicture() {
         />
         <DataRow label="识别次数与类型" value={seen.count + ' · ' + seen.type} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected="导出像素尺寸一致，文件与 Base64 非空。扫码次数需目检。"
@@ -153,3 +178,9 @@ export default function CameraPicture() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  specBlock: { gap: 4 },
+  heading: { color: '#111827', fontSize: 13, fontWeight: '700' },
+  text: { color: '#4B5563', fontSize: 13, lineHeight: 20 },
+});

@@ -102,7 +102,7 @@ export default function BlurTargetAndCompatCase() {
           HarmonyOS 上 BlurTargetView 按普通容器渲染，blurTarget / blurMethod / blurReductionFactor 作为空桩属性安全接收不抛错，模糊始终作用于自身下方内容。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult state={state} expected={spec.expected} />
       </Panel>
     </>

@@ -97,4 +97,21 @@ export const expoFontSections: FontSection[] = [
     title: 'F-03 文字渲染',
     data: [fontCases['F-03-001'], fontCases['F-03-002'], fontCases['F-03-003']],
   },
+  {
+    id: 'F-04',
+    title: 'F-04 单 API 状态查询',
+    data: [
+      { id: 'F-04-001', title: 'isLoaded', desc: '字体在注册前、加载后、注销后分别返回 false、true、false。', action: 'isLoaded', expected: '字体在注册前、加载后、注销后分别返回 false、true、false。' },
+      { id: 'F-04-002', title: 'isLoading', desc: '加载前、发起加载后和加载完成后分别返回 false、true、false。', action: 'isLoading', expected: '加载前、发起加载后和加载完成后分别返回 false、true、false。' },
+    ],
+  },
 ];
+
+export const methodCases: Readonly<Record<string, string>> = {
+  'getLoadedFonts': 'F-01-001',
+  'loadAsync': 'F-01-003',
+  'useFonts': 'F-01-004',
+  'renderToImageAsync': 'F-03-001',
+  'isLoaded': 'F-04-001',
+  'isLoading': 'F-04-002',
+};

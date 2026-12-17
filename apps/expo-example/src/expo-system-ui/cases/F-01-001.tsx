@@ -37,7 +37,7 @@ export default function BackgroundReadWriteCase() {
       <Panel eyebrow="交互测试" title="背景色读写">
         <ActionButton label={'验证设置与读回'} disabled={state.phase === 'running'} onPress={() => void run(verify)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="写入 #1F6FEB，读回 #1f6feb，检查后恢复进入时的颜色值。" state={state} />
       </Panel>
     </>

@@ -1,2 +1,6 @@
-import {CaseList} from '../validation/CaseUI';
-export default function ModuleCases(){return <CaseList moduleId='expo-json-utils'/>;}
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { sections } from './config';
+
+export default function ModuleCases() {
+  return <SectionedCaseList moduleId="expo-json-utils" sections={sections} />;
+}

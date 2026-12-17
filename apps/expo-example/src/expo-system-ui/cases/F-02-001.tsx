@@ -43,7 +43,7 @@ export default function InvalidBackgroundCase() {
       <Panel eyebrow="交互测试" title="非法颜色">
         <ActionButton label={'检查非法输入'} disabled={state.phase === 'running'} onPress={() => void run(verify)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="非法颜色被拒绝，读回值与操作前一致。" state={state} />
       </Panel>
     </>

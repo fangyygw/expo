@@ -23,14 +23,22 @@ export default function NetworkSourceCase() {
     if (url.protocol !== 'https:' && url.protocol !== 'http:') {
       throw new CaseConditionError('视频地址必须使用 HTTP(S)。');
     }
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)
-      || Object.values(parsed).some(value => typeof value !== 'string')) {
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Array.isArray(parsed) ||
+      Object.values(parsed).some((value) => typeof value !== 'string')
+    ) {
       throw new CaseConditionError('请求头必须是值均为字符串的 JSON 对象。');
     }
 
     player.pause();
     await loadSource(player, { uri: url.href, headers: parsed as Record<string, string> });
-    return json({ status: player.status, duration: player.duration, size: player.videoTrack?.size });
+    return json({
+      status: player.status,
+      duration: player.duration,
+      size: player.videoTrack?.size,
+    });
   }
 
   return (
@@ -47,15 +55,26 @@ export default function NetworkSourceCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>源可访问且可解码时，播放器进入 readyToPlay，Result 显示时长和可用的轨道尺寸。</Text>
+          <Text style={styles.specText}>
+            源可访问且可解码时，播放器进入 readyToPlay，Result 显示时长和可用的轨道尺寸。
+          </Text>
         </View>
       </Panel>
-      <VideoPreview player={player} />
-      <Panel title="网络视频源">
+      <Panel eyebrow="交互测试" title="网络视频源">
+        <VideoPreview player={player} />
         <Field label="视频 URI" value={uri} onChangeText={setUri} placeholder="https://…" />
         <Field label="请求头（JSON）" value={headers} onChangeText={setHeaders} />
-        <ActionButton disabled={!uri.trim() || state.phase === 'running'} label="加载地址" onPress={() => void run(verify)} />
-        <CaseResult expected="提供有效 HTTP(S) 地址与请求头后，播放器应完成解码并达到 readyToPlay。" state={state} />
+        <ActionButton
+          disabled={!uri.trim() || state.phase === 'running'}
+          label="加载地址"
+          onPress={() => void run(verify)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult
+          expected="提供有效 HTTP(S) 地址与请求头后，播放器应完成解码并达到 readyToPlay。"
+          state={state}
+        />
       </Panel>
     </>
   );

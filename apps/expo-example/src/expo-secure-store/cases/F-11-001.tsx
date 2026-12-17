@@ -1,8 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import * as store from 'expo-secure-store';
 import { useRef } from 'react';
+import { Text } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Note, Panel } from '../../ui';
+import { ActionButton, Panel } from '../../ui';
 
 export default function ProtectedItem() {
   const { run, state } = useCaseResult();
@@ -31,11 +32,13 @@ export default function ProtectedItem() {
   return (
     <>
       <Panel eyebrow="用例说明" title="生物认证保护">
-        <Note>前置条件　已开启锁屏密码并录入符合条件的指纹或面容。</Note>
-        <Note>
-          测试步骤　点击运行，按系统提示认证以写入并读回临时值。再次运行并取消弹窗，确认没有读取成功。
-        </Note>
-        <Note>预期结果　成功认证才能读取匹配的数据，取消时报告认证错误。结束后清理临时键。</Note>
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>已开启锁屏密码并录入符合条件的指纹或面容。</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>1. 点击「运行认证读写」，按系统提示认证，查看「执行结果」。</Text>
+        <Text>2. 再次点击「运行认证读写」，取消系统弹窗，确认页面显示认证错误。</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>认证成功时读回匹配的测试值。取消时读写没有成功。结束后清理临时键。</Text>
       </Panel>
       <Panel eyebrow="交互测试">
         <ActionButton
@@ -44,7 +47,7 @@ export default function ProtectedItem() {
           onPress={() => void run(test)}
         />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="实际读回值与随机样本相同" state={state} />
       </Panel>
     </>

@@ -2,7 +2,31 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View, Text, StyleSheet, TextInput } from 'react-native';
 import { catalogs, groupTitles } from './apiCatalog';
+import { clipboardSubscriptionMethod, methodScenarios, refMethods } from './methodScenarios';
 import { apiName, type PublicItem } from './publicTypes';
+
+const partialMethodCoverage = new Set(['expo-file-system', 'expo-video']);
+
+function getPublicItems(moduleId: string) {
+  const items = catalogs[moduleId]?.();
+  const methods = methodScenarios[moduleId];
+  if (partialMethodCoverage.has(moduleId)) {
+    return items;
+  }
+  if (methods && items) {
+    const documented = items.filter((item) => methods[item.key]);
+    for (const item of refMethods[moduleId] ?? []) {
+      if (methods[item.key] && !documented.some((existing) => existing.key === item.key)) {
+        documented.push(item);
+      }
+    }
+    if (moduleId === 'expo-clipboard' && !documented.some((item) => item.key === clipboardSubscriptionMethod.key)) {
+      documented.push(clipboardSubscriptionMethod);
+    }
+    return documented;
+  }
+  return moduleId === 'expo-print' ? items?.filter((item) => item.kind === 'call') : items;
+}
 
 export function findPublicItem(moduleId: string | undefined, id: string | undefined) {
   if (
@@ -12,16 +36,23 @@ export function findPublicItem(moduleId: string | undefined, id: string | undefi
     !Object.prototype.hasOwnProperty.call(catalogs, moduleId)
   )
     return undefined;
-  return catalogs[moduleId]?.().find((item) => item.id === id);
+  return getPublicItems(moduleId)?.find((item) => item.id === id);
 }
 
 export function PublicCases({ moduleId }: { moduleId: string }) {
-  const items = catalogs[moduleId]?.();
+  const items = useMemo(() => getPublicItems(moduleId), [moduleId]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
   const [limit, setLimit] = useState(30);
   const router = useRouter();
+  function openItem(item: PublicItem) {
+    const id = methodScenarios[moduleId]?.[item.key] ?? item.id;
+    router.push({
+      pathname: '/case/[id]',
+      params: { id, module: moduleId, title: apiName(item) },
+    });
+  }
   const groups = useMemo(() => {
     const result = new Map<string, PublicItem[]>();
     if (!open) return result;
@@ -92,12 +123,7 @@ export function PublicCases({ moduleId }: { moduleId: string }) {
                       testID={moduleId + '-' + item.id}
                       accessibilityRole="button"
                       style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/case/[id]',
-                          params: { id: item.id, module: moduleId, title: apiName(item) },
-                        })
-                      }>
+                      onPress={() => openItem(item)}>
                       <Text style={styles.title}>
                         {item.id} {apiName(item)}
                       </Text>

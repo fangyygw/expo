@@ -28,6 +28,7 @@ const fixed: Record<string, unknown[]> = {
   requireNativeViewManager: ['ExpoCamera'],
   requireNativeView: ['ExpoCamera'],
   hasPlatformFeatureAsync: ['SystemCapability.ArkUI.ArkUI.Full'],
+  Asset: [{ name: 'sample', type: 'png', uri: '$png', width: 160, height: 96 }],
   'Asset.fromModule': ['$image'],
   'Asset.fromURI': ['$png'],
   'Asset.loadAsync': [['$image']],
@@ -266,6 +267,9 @@ const fixed: Record<string, unknown[]> = {
   useStoreReview: [],
 };
 const alternatives: Record<string, unknown[]> = {
+  'Asset.fromModule': ['$assetIcon'],
+  'Asset.loadAsync': [['$assetIcon', '$image']],
+  useAssets: [['$assetIcon', '$image']],
   digestStringAsync: ['SHA-256', ''],
   getRandomBytes: [0],
   getRandomBytesAsync: [1024],
@@ -346,7 +350,7 @@ export const sampleFor = (item: PublicItem): unknown[] => {
       )
   );
 };
-export const alternateFor = (item: PublicItem) => alternatives[feature(item)];
+export const alternateFor = (item: PublicItem) => alternatives[item.key] ?? alternatives[feature(item)];
 export const actionNeedsReview = (item: PublicItem) =>
   /permission|contact|calendar|media-library|location|clipboard|authentication|notification|secure-store|expo-sms|mail-composer|sharing|print|linking|updates|web-browser|camera|screen-capture|audio|video|tracking|integrity|sensor|age-range|speech|brightness|background|task-manager|store-review/i.test(
     item.entry + ' ' + item.key

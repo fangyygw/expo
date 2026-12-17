@@ -90,7 +90,7 @@ export default function LinearGradientTouchAndDitherCase() {
           dither 为 Android 专属抖动属性，在 HarmonyOS 上作为兼容空桩安全接收不生效；直接点击渐变内按钮即可完成触控透传校验。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult state={state} expected={spec.expected} />
       </Panel>
     </>

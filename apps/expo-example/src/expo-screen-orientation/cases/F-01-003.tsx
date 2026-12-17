@@ -58,7 +58,7 @@ export default function OrientationSupportCase() {
       <Panel eyebrow="交互测试" title="策略支持与非法值">
         <ActionButton label={'检查支持范围'} disabled={state.phase === 'running'} onPress={() => void run(verify)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="支持结果符合 Harmony 模块约定，非法值被拒绝且原策略保持。" state={state} />
       </Panel>
     </>

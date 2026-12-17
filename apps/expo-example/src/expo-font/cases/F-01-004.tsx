@@ -66,7 +66,7 @@ export default function FontHookCase() {
           onPress={() => setFamily(`ExpoExampleHook${++nextAttempt}`)}
         />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         {family && harmony
           ? <HookResult key={family} family={family} />
           : <CaseResult expected={spec.expected} state={fallbackState} />}

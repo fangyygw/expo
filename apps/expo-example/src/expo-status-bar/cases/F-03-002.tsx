@@ -167,7 +167,7 @@ export default function StatusBarVisualControlCase() {
         <DataRow label="目标样式 / 折算" value={`${barStyle} -> ${expectedBarStyleFor(barStyle)}`} />
         <DataRow label="目标隐藏状态" value={hidden ? 'hidden=true' : 'hidden=false'} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

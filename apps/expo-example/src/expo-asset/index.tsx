@@ -1,5 +1,6 @@
-import { CaseList } from '../validation/CaseUI';
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { expoAssetSections } from './config';
 
 export default function ModuleCases() {
-  return <CaseList moduleId="expo-asset" />;
+  return <SectionedCaseList moduleId="expo-asset" sections={expoAssetSections} />;
 }

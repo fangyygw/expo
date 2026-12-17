@@ -8,7 +8,7 @@ import { ActionButton, ActionRow, DataRow, Field, Note, Panel } from '../ui';
 import { expectedFor, requirement, runPublic } from './apiRunner';
 import { Fixtures, makeLab } from './fixtures';
 import { actionNeedsReview, alternateFor, sampleFor } from './samples';
-import { customProps, isVisual, MountedPreview, preparePreview, type MountedRun } from './preview';
+import { customProps, isVisual, MountedPreview, preparePreview, PublicAssetImages, type MountedRun } from './preview';
 import { apiName, feature, type PublicItem } from './publicTypes';
 
 type UIResult = CaseResultState & { checked?: boolean };
@@ -16,6 +16,7 @@ const format = (v: unknown) => JSON.stringify(v, null, 2);
 const placeholder: Record<string, string> = {
   key: '本次专用键',
   image: '内置 PNG 资源编号',
+  assetIcon: '内置 app-icon.png 资源编号',
   png: '缓存中的 PNG URI',
   video: '缓存中的视频 URI',
   movie: '本地视频源',
@@ -63,8 +64,20 @@ function contextText(item: PublicItem) {
     return '仅使用应用缓存中的临时目录。退出时删除本次创建的文件。';
   if (item.entry === 'expo-camera')
     return '使用真机并检查摄像头、麦克风授权。预览开始后再拍照，录像需将 mode 设置为 video。';
+  if (item.entry === 'expo-asset')
+    return '使用示例自带的 PNG。可切换样本的接口会在重新运行后加载新输入。';
+  if (item.entry === 'expo-document-picker')
+    return '从系统选择器选取测试文件或取消。使用 copyToCacheDirectory 时会检查缓存副本。';
+  if (item.entry === 'expo-print' && item.key === 'selectPrinterAsync')
+    return '此接口为 iOS 专属。鸿蒙真机可在功能用例中验证系统打印面板。';
+  if (item.entry === 'expo-print' && item.key === 'printAsync')
+    return '使用示例文档。观察系统打印界面后取消返回，实际出纸需连接打印机。';
+  if (item.entry === 'expo-print' && item.key === 'printToFileAsync')
+    return '使用示例 HTML 生成缓存 PDF，无需打印机。鸿蒙实现当前未返回页数。';
   if (item.entry === 'expo-system-ui') return '保持示例在前台，观察窗口背景色。';
-  if (item.entry === 'expo-video' || item.entry === 'expo-video-thumbnails')
+  if (item.entry === 'expo-video-thumbnails')
+    return '默认使用内置 video.mp4。鸿蒙真机可修改 time（毫秒）和 quality（0–1），运行后查看缩略图。';
+  if (item.entry === 'expo-video')
     return '使用内置 video.mp4。等播放器就绪后操作并检查画面、状态、播放进度及资源释放。';
   if (item.entry.startsWith('expo-router'))
     return '通过模块页进入本用例，记录进入前后的路由和返回栈。导航动作可能离开本页。';
@@ -77,6 +90,19 @@ function linkedCase(item: PublicItem): [string, string, string] | undefined {
   const name = feature(item);
   if (item.entry === 'expo-camera' && /PictureRef|takePicture|Barcode/.test(item.key))
     return ['expo-camera', 'F-11-001', '照片引用与连续扫码'];
+  if (item.entry === 'expo-document-picker' && item.key === 'getDocumentAsync')
+    return ['expo-document-picker', 'F-01-001', '单选、多选与取消'];
+  if (item.entry === 'expo-print') {
+    const printCases: Record<string, [string, string]> = {
+      printToFileAsync: ['F-01-001', '生成 PDF 并校验文件'],
+      printAsync: ['F-02-001', '打开打印面板'],
+      selectPrinterAsync: ['F-02-002', '选择打印机'],
+    };
+    const printCase = printCases[item.key];
+    if (printCase) return ['expo-print', ...printCase];
+  }
+  if (item.entry === 'expo-video-thumbnails' && item.key === 'getThumbnailAsync')
+    return ['expo-video-thumbnails', 'F-01-001', '本地视频取帧'];
   if (item.entry === 'expo-app-metrics' && /NetworkRequestObserver/.test(item.key))
     return ['expo-app-metrics', 'F-11-001', '网络请求观察'];
   if (item.entry === 'expo-dev-launcher')
@@ -119,6 +145,10 @@ export default function PublicDetail({ item }: { item: PublicItem }) {
   const [notes, setNotes] = useState<string[]>([]);
   const [source, setSource] = useState<any>(null);
   const [batch, setBatch] = useState<MountedRun | null>(null);
+  const [assetImages, setAssetImages] = useState<{
+    uris: string[];
+    onError: (error: Error) => void;
+  }>();
   const [generation, setGeneration] = useState(0);
   const [busy, setBusy] = useState(false);
   const session = useRef<ReturnType<typeof makeLab> | null>(null);
@@ -146,6 +176,7 @@ export default function PublicDetail({ item }: { item: PublicItem }) {
     session.current = null;
     setSource(null);
     setBatch(null);
+    setAssetImages(undefined);
     setBusy(false);
     try {
       await currentSession?.close();
@@ -163,6 +194,7 @@ export default function PublicDetail({ item }: { item: PublicItem }) {
     setBusy(true);
     setSource(null);
     setBatch(null);
+    setAssetImages(undefined);
     setNotes([]);
     count.current = 0;
     setState({ phase: 'running', output: '正在准备测试数据并执行…' });
@@ -208,7 +240,11 @@ export default function PublicDetail({ item }: { item: PublicItem }) {
         );
         if (!current()) return;
         setGeneration(token);
-        setState({ phase: 'success', output: '已请求挂载，请实际操作并核对预览。' });
+        setState(
+          item.entry === 'expo-asset' && hook
+            ? { phase: 'running', output: '等待 Hook 返回资源。' }
+            : { phase: 'success', output: '已请求挂载，请实际操作并核对预览。' }
+        );
         setBatch({
           item,
           fx,
@@ -223,7 +259,9 @@ export default function PublicDetail({ item }: { item: PublicItem }) {
           ? await runRecord(item, fx, input)
           : await runPublic(item, input, fx, reject);
         if (current()) {
-          setState({ phase: 'success', output: result.message, checked: result.checked });
+          const uris = result.previewUris;
+          if (uris?.length) setAssetImages({ uris, onError: problem });
+          setState({ phase: 'success', output: result.message, checked: !uris?.length && result.checked });
           if (item.kind === 'event' && /^(VideoPlayer|AudioPlayer|AudioPlaylist)#/.test(item.key))
             setSource(await fx.resource(item.key.split('#')[0]!));
         }
@@ -242,6 +280,7 @@ export default function PublicDetail({ item }: { item: PublicItem }) {
   function reset(alt = false) {
     setArgs(format(alt && alternate ? alternate : initial));
     setProps(format(visual ? customProps(item, alt) : {}));
+    setAssetImages(undefined);
     setState({ phase: 'idle', output: '参数已切换，重新执行后生效。' });
   }
   function launch() {
@@ -283,7 +322,9 @@ export default function PublicDetail({ item }: { item: PublicItem }) {
           {visual
             ? '检查属性并挂载组件，切换参数后重新挂载。'
             : hook
-              ? '挂载 Hook，改变设备状态并刷新组件。'
+              ? item.entry === 'expo-asset'
+                ? '挂载 Hook，观察加载结果。切换样本后重新挂载。'
+                : '挂载 Hook，改变设备状态并刷新组件。'
               : '先运行默认样本，记录实际返回或错误，再更换条件重试。'}
           {'\n'}2. {item.group === 22 ? '触发一次系统事件并检查负载。' : '检查下方实际结果和事件。'}{' '}
           点击停止并核对资源释放。
@@ -397,6 +438,11 @@ export default function PublicDetail({ item }: { item: PublicItem }) {
         </Panel>
       )}
       {batch && <MountedPreview key={generation} run={batch} />}
+      {assetImages && (
+        <Panel eyebrow="预览" title="资源图片">
+          <PublicAssetImages uris={assetImages.uris} onError={assetImages.onError} />
+        </Panel>
+      )}
       {!!notes.length && (
         <Panel eyebrow="事件记录" title={'共 ' + count.current + ' 条 · 最近 8 条'}>
           {notes.map((row) => (

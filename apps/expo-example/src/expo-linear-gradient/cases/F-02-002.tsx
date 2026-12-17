@@ -101,7 +101,7 @@ export default function LinearGradientOutOfBoundsPointsCase() {
           HarmonyOS 原生按 startPoint[0]*width / endPoint[0]*width 直接构建 Canvas 线性渐变轴，支持坐标超出 [0, 1] 范围。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

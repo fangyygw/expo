@@ -1,23 +1,94 @@
-import { BottomSheet, Picker } from '@expo/ui';
+import { Picker } from '@expo/ui';
 import { useState } from 'react';
-import { ActionButton, DataRow, Note, Panel } from '../../ui';
-import { ProbeCase } from '../../validation/CaseUI';
+import { StyleSheet, Text, View } from 'react-native';
 
-export default function TestCase() {
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, DataRow, Panel, palette } from '../../ui';
+import { assertResult } from '../../validation/publicTypes';
+
+const durations = [10, 20, 30, 45, 60];
+const appearances = ['wheel', 'menu'] as const;
+const expected = '按顺序收到滚轮 30、菜单 45 和恢复后的菜单 20。禁用期间没有值变更回调。';
+type Change = { appearance: (typeof appearances)[number]; value: number };
+
+export default function PickerSynchronizationCase() {
   const [value, setValue] = useState(20);
   const [enabled, setEnabled] = useState(true);
-  const [visible, setVisible] = useState(false);
-  const [changes, setChanges] = useState(0);
-  const [dismissals, setDismissals] = useState(0);
-  function dismiss() {
-    setVisible(false);
-    setDismissals((n) => n + 1);
+  const [changes, setChanges] = useState<Change[]>([]);
+  const [disabledFrom, setDisabledFrom] = useState<number | null>(null);
+  const [disabledUntil, setDisabledUntil] = useState<number | null>(null);
+  const { state, run } = useCaseResult();
+  const [showResult, setShowResult] = useState(false);
+
+  function toggleEnabled() {
+    setShowResult(false);
+    if (enabled) {
+      setDisabledFrom(changes.length);
+      setDisabledUntil(null);
+    } else {
+      setDisabledUntil(changes.length);
+    }
+    setEnabled(!enabled);
   }
+
+  function verify() {
+    if (disabledFrom === null || disabledUntil === null) {
+      throw new CaseConditionError('请先完成选择、禁用尝试和重新启用。');
+    }
+    const first = changes.slice(0, disabledFrom);
+    const wheel = first.findIndex((event) => event.appearance === 'wheel' && event.value === 30);
+    const menu = first[disabledFrom - 1];
+    const afterEnable = changes.slice(disabledUntil);
+    assertResult(
+      wheel >= 0 && wheel < disabledFrom - 1 && menu?.appearance === 'menu' && menu.value === 45,
+      '禁用前没有按顺序收到滚轮 30、菜单 45。'
+    );
+    assertResult(disabledFrom === disabledUntil, '禁用期间仍收到了值变更回调。');
+    assertResult(
+      afterEnable.at(-1)?.appearance === 'menu' && value === 20,
+      '重新启用后未收到菜单 20。'
+    );
+    return '滚轮：30 分钟\n菜单：45 分钟\n禁用期间：0 次变更\n重新启用：20 分钟';
+  }
+
   return (
     <>
-      <Panel eyebrow="Picker" title="滚轮与菜单同步">
-        <Note>滚动选择时长，核对下方菜单与数值同步。禁用后两种控件均不能修改选择。</Note>
-        {(['wheel', 'menu'] as const).map((appearance) => (
+      <Panel eyebrow="用例说明">
+        <View style={styles.block}>
+          <Text style={styles.heading}>前置条件</Text>
+          <Text style={styles.text}>
+            使用鸿蒙真机。滚轮与菜单各有 10、20、30、45、60 分钟五项，初始值为 20 分钟。
+          </Text>
+        </View>
+        <View style={styles.block}>
+          <Text style={styles.heading}>测试步骤</Text>
+          <Text style={styles.text}>
+            1. 把滚轮停在「30 分钟」，确认菜单和「当前时长」同步到
+            30，查看「最近变更」是否来自滚轮。
+          </Text>
+          <Text style={styles.text}>
+            2. 打开菜单并选「45 分钟」，确认滚轮和「当前时长」同步到 45，「最近变更」来自菜单。
+          </Text>
+          <Text style={styles.text}>
+            3. 点击「禁用选择」，记下「变更次数」，分别尝试滚动和打开菜单。确认值与计数保持不变。
+          </Text>
+          <Text style={styles.text}>
+            4. 点击「启用选择」，再用菜单选回「20 分钟」，确认滚轮和回显恢复更新。
+          </Text>
+          <Text style={styles.text}>
+            5. 点击「判定选择结果」，核对 Result 中的两种回调、禁用期间计数及最终值。
+          </Text>
+        </View>
+        <View style={styles.block}>
+          <Text style={styles.heading}>预期结果</Text>
+          <Text style={styles.text}>• {expected}</Text>
+          <Text style={styles.text}>
+            • 滚轮滑经其他选项时可能收到多次回调，以停稳后的值和最近回调来源为准。
+          </Text>
+        </View>
+      </Panel>
+      <Panel eyebrow="交互测试" title="切换时长并核对双向同步">
+        {appearances.map((appearance) => (
           <Picker<number>
             key={appearance}
             testID={'picker-' + appearance}
@@ -25,38 +96,47 @@ export default function TestCase() {
             selectedValue={value}
             enabled={enabled}
             onValueChange={(next) => {
-              if (next !== value) {
-                setValue(next);
-                setChanges((n) => n + 1);
-              }
+              if (enabled && next === value) return;
+              setShowResult(false);
+              setChanges((log) => [...log, { appearance, value: next }]);
+              if (enabled) setValue(next);
             }}>
-            {[10, 20, 30, 45, 60].map((minutes) => (
+            {durations.map((minutes) => (
               <Picker.Item key={minutes} value={minutes} label={minutes + ' 分钟'} />
             ))}
           </Picker>
         ))}
-        <DataRow label="当前时长" value={value + ' 分钟'} />
-        <DataRow label="变更次数" value={String(changes)} />
+        <ActionButton label={enabled ? '禁用选择' : '启用选择'} onPress={toggleEnabled} />
         <ActionButton
-          label={enabled ? '禁用选择' : '启用选择'}
-          onPress={() => setEnabled(!enabled)}
+          label="判定选择结果"
+          onPress={() => {
+            setShowResult(true);
+            void run(verify);
+          }}
         />
       </Panel>
-      <Panel eyebrow="BottomSheet" title="拖动切换停靠点">
-        <Note>
-          从半屏向上拖动到八成高度或全屏。向下拖过最低位置、点击遮罩或按系统返回键，关闭次数应只增加一次。
-        </Note>
-        <ActionButton label="打开多档弹层" onPress={() => setVisible(true)} />
-        <DataRow label="关闭次数" value={String(dismissals)} />
-        <BottomSheet
-          isPresented={visible}
-          snapPoints={['half', { fraction: 0.8 }, 'full']}
-          onDismiss={dismiss}>
-          <Note>拖动顶部横条切换高度。当前选择为 {value} 分钟。</Note>
-          <ActionButton label="关闭弹层" onPress={dismiss} />
-        </BottomSheet>
+      <Panel eyebrow="Result" title="执行结果">
+        <DataRow label="当前时长" value={value + ' 分钟'} />
+        <DataRow label="变更次数" value={String(changes.length)} />
+        <DataRow
+          label="最近变更"
+          value={
+            changes.length
+              ? (changes.at(-1)?.appearance === 'wheel' ? '滚轮' : '菜单') +
+                ' → ' +
+                changes.at(-1)?.value +
+                ' 分钟'
+              : '暂无'
+          }
+        />
+        <CaseResult expected={expected} state={showResult ? state : undefined} />
       </Panel>
-      <ProbeCase moduleId="expo-ui" index={0} />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  block: { gap: 4 },
+  heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
+  text: { color: palette.text, fontSize: 13, lineHeight: 20 },
+});

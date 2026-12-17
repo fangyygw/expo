@@ -1,0 +1,51 @@
+import { Text } from 'react-native';
+import * as API from 'expo-contacts';
+
+import { CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, Panel } from '../../ui';
+import { assertResult } from '../../validation/publicTypes';
+import { withContact, requireMember, fieldMatches } from '../contactFixtures';
+
+const expected = "集合字段回读符合本次追加、更新或删除的预期。";
+
+export default function TestCase() {
+  const { state, run } = useCaseResult();
+
+  async function verify() {
+    return withContact(async (contact, name, markDeleted) => {
+      requireMember(contact, 'deletePhone');
+      requireMember(contact, 'addPhone');
+      const sample = { number: '5550100' };
+      const id = await contact.addPhone(sample);
+      const item = (await contact.getPhones()).find((entry) => entry.id === id);
+      assertResult(item && fieldMatches(item.number, sample.number), '新增测试字段未匹配。');
+      await contact.deletePhone(item);
+      assertResult((await contact.getPhones()).length === 0, '删除后仍有数据。');
+      return '记录数量 1 → 0';
+    });
+  }
+
+  return (
+    <>
+      <Panel eyebrow="用例说明">
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>{"授权通讯录。涉及写入时只使用程序本次创建的样例记录。"}</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>{"1. 点击「Contact.deletePhone」，使用固定样本 { number: '5550100' }。"}</Text>
+        <Text>{"2. 核对「执行结果」中的字段匹配，程序将清理临时联系人。"}</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>{expected}</Text>
+      </Panel>
+      <Panel eyebrow="交互测试" title={"Contact.deletePhone"}>
+        <ActionButton
+          label={"Contact.deletePhone"}
+          disabled={state.phase === 'running'}
+          onPress={() => void run(verify)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult state={state} expected={expected} />
+      </Panel>
+    </>
+  );
+}

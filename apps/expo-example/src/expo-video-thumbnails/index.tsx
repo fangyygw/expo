@@ -1,5 +1,6 @@
-import { CaseList } from '../validation/CaseUI';
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { videoThumbnailSections } from './config';
 
 export default function ModuleCases() {
-  return <CaseList moduleId="expo-video-thumbnails" />;
+  return <SectionedCaseList moduleId="expo-video-thumbnails" sections={videoThumbnailSections} />;
 }

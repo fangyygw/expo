@@ -11,6 +11,7 @@ export const names = {
   fetch: 'expo-example.fetch.v1',
   location: 'expo-example.location.v1',
   fence: 'expo-example.fence.v1',
+  notification: 'expo-example.notification.probe.v1',
 } as const;
 export const regionId = 'expo-example.zone.v1';
 type Kind = keyof typeof names;
@@ -44,6 +45,7 @@ function record(kind: Kind, body: TaskManager.TaskManagerTaskBody, summary: stri
 }
 
 // Entry-point definitions do not request access or schedule any work.
+TaskManager.defineTask(names.notification, async () => {});
 TaskManager.defineTask(names.worker, async (body) => {
   record('worker', body, '执行完成');
   return body.error ? BackgroundTaskResult.Failed : BackgroundTaskResult.Success;

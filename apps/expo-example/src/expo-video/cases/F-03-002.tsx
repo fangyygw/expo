@@ -27,36 +27,46 @@ export default function FullscreenCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>全屏进入及退出各收到对应原生事件，退出后回到用例页面。</Text>
+          <Text style={styles.specText}>
+            全屏进入及退出各收到对应原生事件，退出后回到用例页面。
+          </Text>
         </View>
       </Panel>
-      <VideoPreview
-        player={player}
-        viewRef={view}
-        onFullscreenEnter={() => {
-          fullscreen.current = true;
-          setEvents(value => ({ ...value, enter: value.enter + 1 }));
-        }}
-        onFullscreenExit={() => {
-          fullscreen.current = false;
-          setEvents(value => ({ ...value, exit: value.exit + 1 }));
-        }}
-      />
-      <Panel title="进入与退出全屏">
+      <Panel eyebrow="交互测试" title="进入与退出全屏">
+        <VideoPreview
+          player={player}
+          viewRef={view}
+          onFullscreenEnter={() => {
+            fullscreen.current = true;
+            setEvents((value) => ({ ...value, enter: value.enter + 1 }));
+          }}
+          onFullscreenExit={() => {
+            fullscreen.current = false;
+            setEvents((value) => ({ ...value, exit: value.exit + 1 }));
+          }}
+        />
         <Note>进入全屏后会等待原生事件，再自动调用退出。也可用系统返回手势退出。</Note>
         <DataRow label="进入 / 退出事件次数" value={`${events.enter} / ${events.exit}`} />
         <ActionRow>
-          <ActionButton disabled={state.phase === 'running'} label="检查全屏往返" onPress={() => void run(async () => {
-            await loadSample(player);
-            const currentView = view.current;
-            if (!currentView) throw new Error('视频视图未挂载。');
-            await currentView.enterFullscreen();
-            await waitFor(() => fullscreen.current, '未收到进入全屏事件。');
-            await currentView.exitFullscreen();
-            await waitFor(() => !fullscreen.current, '未收到退出全屏事件。');
-            return '已收到进入和退出全屏事件。';
-          })} />
+          <ActionButton
+            disabled={state.phase === 'running'}
+            label="检查全屏往返"
+            onPress={() =>
+              void run(async () => {
+                await loadSample(player);
+                const currentView = view.current;
+                if (!currentView) throw new Error('视频视图未挂载。');
+                await currentView.enterFullscreen();
+                await waitFor(() => fullscreen.current, '未收到进入全屏事件。');
+                await currentView.exitFullscreen();
+                await waitFor(() => !fullscreen.current, '未收到退出全屏事件。');
+                return '已收到进入和退出全屏事件。';
+              })
+            }
+          />
         </ActionRow>
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="进入全屏与退出全屏均产生对应的原生事件。" state={state} />
       </Panel>
     </>

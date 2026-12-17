@@ -12,7 +12,7 @@ for (const id of modules) {
   const files = fs.readdirSync(path.join(dir, 'cases')).filter((f) => f.endsWith('.tsx'));
   assert.ok(files.length, 'No cases for ' + id);
   const ids = new Set(files.map((f) => f.slice(0, -4)));
-  const menu = ['index.tsx', 'config.tsx']
+  const menu = ['index.tsx', 'config.tsx', 'config.ts']
     .filter((file) => fs.existsSync(path.join(dir, file)))
     .map((file) => fs.readFileSync(path.join(dir, file), 'utf8'))
     .join('\n');
@@ -22,8 +22,18 @@ for (const id of modules) {
   total += files.length;
   for (const file of files.filter((x) => x.startsWith('F-12-'))) {
     const text = fs.readFileSync(path.join(dir, 'cases', file), 'utf8');
-    assert.ok(text.includes('moduleId="' + id + '"'), file);
-    assert.ok(text.includes('index={' + (Number(file.slice(-7, -4)) - 1) + '}'), file);
+    if (text.includes('<ScenarioCase')) {
+      assert.ok(text.includes('moduleId="' + id + '"'), id + '/' + file);
+      assert.ok(text.includes('index={' + (Number(file.slice(-7, -4)) - 1) + '}'), id + '/' + file);
+    } else {
+      assert.match(text, /export default/, id + '/' + file);
+      assert.ok(
+        text.includes('eyebrow="用例说明"') &&
+          text.includes('eyebrow="交互测试"') &&
+          text.includes('eyebrow="Result"'),
+        'Incomplete standalone scenario ' + id + '/' + file
+      );
+    }
     scenarios++;
   }
   if (require('./scope.cjs').native.has(id)) continue;

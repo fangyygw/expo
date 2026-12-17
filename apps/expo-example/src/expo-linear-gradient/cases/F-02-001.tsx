@@ -94,7 +94,7 @@ export default function LinearGradientLocationsCase() {
           locations 需单调非递减且取值在 [0, 1]；重复同一停靠值可实现硬过渡，未覆盖 0/1 两端时首尾颜色自动向两端延伸。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

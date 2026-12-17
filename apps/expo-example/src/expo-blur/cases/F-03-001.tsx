@@ -96,7 +96,7 @@ export default function BlurClipAndResizeCase() {
         <DataRow label="BlurView onLayout" value={sizeText} />
         <Note>在 BlurView 上使用 borderRadius 时需配合 overflow: &apos;hidden&apos;，以裁剪系统模糊层边角。</Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

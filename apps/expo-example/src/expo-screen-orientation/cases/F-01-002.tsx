@@ -45,7 +45,7 @@ export default function OrientationLockCase() {
       <Panel eyebrow="交互测试" title="锁定与解锁">
         <ActionButton label={'运行方向检查'} disabled={state.phase === 'running'} onPress={() => void run(verify)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="竖屏、横屏策略读回一致，解锁读回 DEFAULT。" state={state} />
       </Panel>
     </>

@@ -75,7 +75,7 @@ export default function CheckboxControlledToggleCase() {
         <DataRow label="当前受控值" value={String(checked)} />
         <DataRow label="onValueChange 序列" value={history.length > 0 ? JSON.stringify(history) : '[]（尚未点击）'} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

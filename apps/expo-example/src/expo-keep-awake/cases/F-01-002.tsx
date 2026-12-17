@@ -62,7 +62,7 @@ export default function KeepAwakeTagsCase() {
           ))}
         </ActionRow>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="释放一个仍常亮，释放最后一个后恢复自动熄屏。" state={state} manual />
       </Panel>
     </>

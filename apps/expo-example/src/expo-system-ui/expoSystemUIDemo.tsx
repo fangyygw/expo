@@ -4,7 +4,7 @@
  *
  * 通道设计:
  *   - LabScreen 根涂不透明 palette.canvas,窗口底色在常规屏不可见——
- *     视觉判定走「根窗口观察窗」路由 /root-view(contentStyle transparent 全屏直通);
+ *     通过「根窗口观察窗」对照窗口底色与读回预览;
  *   - 色板/自定义 hex/重置(null)即时改根窗口背景,当前读值+色块实时回显(影子状态);
  *   - 诚实边界:初始三级优先(persisted>configured>system 回落)与构建期键说明在屏。
  *
@@ -126,8 +126,7 @@ export function ExpoSystemUIDemoScreen() {
           <ActionButton label="打开观察窗 /root-view" onPress={() => router.push('/root-view')} />
         </ActionRow>
         <Note>
-          常规屏(LabScreen)涂不透明画布,窗口底色不可见——观察窗页 contentStyle
-          透明全屏直通:整屏即根窗口背景色,在观察窗内换色可看整屏实时变化(SUI-07 目检通道)。
+          在观察窗切换颜色，对照上方窗口观察区与接口读回预览。鸿蒙状态栏使用导航配置的底色。
         </Note>
       </Panel>
 

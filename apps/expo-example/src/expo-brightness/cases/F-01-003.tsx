@@ -1,0 +1,61 @@
+import { StyleSheet, Text, View } from 'react-native';
+import * as Brightness from 'expo-brightness';
+import { requireNear, withWindowBrightness } from '../brightnessChecks';
+import { CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, Panel, palette } from '../../ui';
+
+const expected = '读回目标亮度，并恢复执行前的窗口状态。';
+
+export default function TestCase() {
+  const { state, run } = useCaseResult();
+  async function verify() {
+    const { value, target } = await withWindowBrightness(async (previous) => {
+      const target = previous < 0.55 ? 0.7 : 0.4;
+      await Brightness.setBrightnessAsync(target);
+      const actual = await Brightness.getBrightnessAsync();
+      requireNear(actual, target);
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return { value: previous, target };
+    });
+    return `原值 ${value.toFixed(2)} → ${target.toFixed(2)}，已恢复`;
+  }
+
+  return (
+    <>
+      <Panel eyebrow="用例说明">
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>前置条件</Text>
+          <Text style={styles.text}>{'使用真机，保持 Demo 在前台。'}</Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>测试步骤</Text>
+          <Text style={styles.text}>{'1. 点击「临时调整窗口亮度」，立即观察屏幕的变化。'}</Text>
+          <Text style={styles.text}>
+            {'2. 等待约 1.2 秒，再查看 Result 里的原值、目标值和恢复提示。'}
+          </Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>预期结果</Text>
+          <Text style={styles.text}>{'• 当前窗口亮度短暂升高或降低，读回值接近目标。'}</Text>
+          <Text style={styles.text}>{'• 用例结束后恢复原先亮度或跟随系统设置。'}</Text>
+        </View>
+      </Panel>
+      <Panel eyebrow="交互测试" title="临时提高或降低窗口亮度">
+        <ActionButton
+          label="临时调整窗口亮度"
+          disabled={state.phase === 'running'}
+          onPress={() => void run(verify)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult expected={expected} state={state} />
+      </Panel>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  specBlock: { gap: 4 },
+  heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
+  text: { color: '#4B5563', fontSize: 13, lineHeight: 20 },
+});

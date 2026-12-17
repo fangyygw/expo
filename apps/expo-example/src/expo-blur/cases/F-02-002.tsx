@@ -78,7 +78,7 @@ export default function BlurIntensityBoundaryCase() {
           先点「基线 60」建立明显模糊，再分别点「-20」「150」核对钳制，以及点「NaN / Infinity / -Infinity」核对忽略后仍保持 60 模糊。
         </Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

@@ -45,7 +45,7 @@ export default function CapturePlatformCase() {
       <Panel eyebrow="交互测试" title="平台专属接口">
         <ActionButton label={'检查平台边界'} disabled={state.phase === 'running'} onPress={() => void run(verify)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="两个应用切换器保护方法均以 UnavailabilityError 拒绝。" state={state} />
       </Panel>
     </>

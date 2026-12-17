@@ -76,7 +76,7 @@ export default function BlurTouchAndRefCase() {
         />
         <Note>直接点击毛玻璃卡片内部的蓝色按钮以验证触控透传与 getAnimatableRef 引用有效性。</Note>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult state={state} expected={spec.expected} />
       </Panel>
     </>

@@ -47,7 +47,7 @@ export default function ReadOrientationCase() {
           ))}
         </ActionRow>
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="返回屏幕方向、锁定策略及平台参数。" state={state} />
       </Panel>
     </>

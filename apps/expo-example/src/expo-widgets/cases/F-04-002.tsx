@@ -109,7 +109,7 @@ export default function WidgetsDesktopCardsInspectCase() {
         <DataRow label="当前计数快照" value={String(count)} />
         <DataRow label="卡片明细" value={recordsSummary} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult
           state={state}
           expected={spec.expected}

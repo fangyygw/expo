@@ -42,7 +42,7 @@ export default function BackgroundResetCase() {
       <Panel eyebrow="交互测试" title="重置背景色">
         <ActionButton label={'验证颜色回落'} disabled={state.phase === 'running'} onPress={() => void run(verify)} />
       </Panel>
-      <Panel eyebrow="Result">
+      <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected="写入临时颜色后，清除覆盖应回到首次清除覆盖时的颜色。" state={state} />
       </Panel>
     </>

@@ -1,0 +1,44 @@
+import { Text } from 'react-native';
+import * as API from 'expo-sensors';
+
+import { CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, Panel } from '../../ui';
+import { requireSensor, capture, verifySample } from '../sensorChecks';
+
+const expected = "在等待窗口内收到读数。pressure 为正，timestamp 有限。";
+
+export default function TestCase() {
+  const { state, run } = useCaseResult();
+
+  async function verify() {
+    const sensor = API.Barometer;
+
+    await requireSensor(sensor);
+    const [sample] = await capture((receive) => sensor.addListener(receive), 1);
+    return verifySample('Barometer', sample);
+  }
+
+  return (
+    <>
+      <Panel eyebrow="用例说明">
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>{"使用安装了传感器模块的测试包。 保持设备稳定。"}</Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
+        <Text>{"1. 点击「气压计采样」。保持设备稳定。"}</Text>
+        <Text>{"2. 查看「执行结果」中的首个有效回调。收到样本后程序自动退订。"}</Text>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>{expected}</Text>
+      </Panel>
+      <Panel eyebrow="交互测试" title={"气压计采样"}>
+        <ActionButton
+          label={"气压计采样"}
+          disabled={state.phase === 'running'}
+          onPress={() => void run(verify)}
+        />
+      </Panel>
+      <Panel eyebrow="Result" title="执行结果">
+        <CaseResult state={state} expected={expected} />
+      </Panel>
+    </>
+  );
+}

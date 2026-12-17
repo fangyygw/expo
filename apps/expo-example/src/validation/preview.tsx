@@ -5,6 +5,27 @@ import { ActionButton, ActionRow, Note, Panel } from '../ui';
 import { CaseConditionError } from '../registry';
 import { display, Fixtures, moduleFor } from './fixtures';
 import { feature, type PublicItem } from './publicTypes';
+import { assetPreviewUris, checkLoadedAssets } from './assetChecks';
+
+export function PublicAssetImages({
+  uris,
+  onError,
+}: {
+  uris: readonly string[];
+  onError: (error: Error) => void;
+}) {
+  const { Image } = moduleFor('expo-image');
+  return uris.map((uri, index) => (
+    <Image
+      key={uri + ':' + index}
+      accessibilityLabel={`资源预览 ${index + 1}`}
+      style={{ width: '100%', height: 180 }}
+      contentFit="contain"
+      source={{ uri }}
+      onError={({ error }: { error: string }) => onError(new Error(error || '图片预览加载失败。'))}
+    />
+  ));
+}
 
 export function isVisual(item: PublicItem) {
   const root = item.key.split(/[#@]/)[0];
@@ -243,6 +264,9 @@ function HookBody({ run }: { run: Run }) {
   const useTarget = getTarget(item);
   if (typeof useTarget !== 'function') throw new CaseConditionError('当前包未提供该 Hook');
   const value = useTarget(...args);
+  const assetHook = item.entry === 'expo-asset' && item.key === 'useAssets';
+  const loadedAssets = assetHook ? value?.[0] : undefined;
+  const assetError = assetHook ? value?.[1] : undefined;
   const count = useRef(0);
   const [refresh, setRefresh] = useState(0);
   const sensitive =
@@ -269,8 +293,20 @@ function HookBody({ run }: { run: Run }) {
       ? '返回类型 ' + typeof value + '，已隐藏内容'
       : display(summary);
   useEffect(() => {
+    if (assetHook) {
+      if (assetError) run.onError(assetError);
+      else if (loadedAssets !== undefined) {
+        try {
+          checkLoadedAssets(loadedAssets, args[0]);
+          run.onResult('已加载 ' + loadedAssets.length + ' 项资源，请核对图片预览。');
+        } catch (error) {
+          run.onError(error);
+        }
+      }
+      return;
+    }
     run.onResult('已挂载 ' + item.key + '，请核对实时返回值及变化');
-  }, [item.key, run.onResult]);
+  }, [args, assetError, assetHook, item.key, loadedAssets, run.onError, run.onResult]);
   const previous = useRef(content);
   useEffect(() => {
     if (previous.current === content) return;
@@ -299,6 +335,9 @@ function HookBody({ run }: { run: Run }) {
   return (
     <Panel eyebrow="Hook" title={item.key}>
       <Text selectable>{content}</Text>
+      {Array.isArray(loadedAssets) && (
+        <PublicAssetImages uris={assetPreviewUris(loadedAssets)} onError={run.onError} />
+      )}
       {HookVideo && (
         <HookVideo
           player={value}
