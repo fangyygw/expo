@@ -9,7 +9,7 @@ const { buildHap, hostDirectory, signedHapPath } = require('./build-hap.cjs');
 const app = path.resolve('example with spaces');
 const hap = path.join(
   app,
-  '.expo/harmony-host/entry/build/default/outputs/default/entry-default-signed.hap'
+  'harmony/entry/build/default/outputs/default/entry-default-signed.hap'
 );
 const list = ['hdc', 'list', 'targets'];
 const install = ['hdc', '-t', 'test-device', 'install', '-r', hap];
@@ -286,6 +286,7 @@ test('unmanaged projects stay untouched, including unsafe redirected destination
   const project = tempProject(t);
   const host = path.join(project, 'harmony');
   const cached = path.join(project, '.expo/harmony-host');
+  assert.equal(hostDirectory(project), host);
   write(path.join(host, 'build-profile.json5'), 'mine');
   assert.equal(hostDirectory(project), cached);
   write(path.join(cached, 'build-profile.json5'), 'mine');

@@ -323,9 +323,14 @@ for (const template of [
         app.harmony.bundleName
       );
       assert.ok(fs.statSync(path.join(dir, 'harmony/.expo-rnoh-generated')).isFile());
+      assert.doesNotMatch(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /^\/harmony$/m);
     } else {
       for (const platform of ['android', 'ios', 'harmony'])
         assert.ok(!fs.existsSync(path.join(dir, platform)));
+      const gitignore = fs.readFileSync(path.join(dir, '.gitignore'), 'utf8');
+      assert.match(gitignore, /^\/android$/m);
+      assert.match(gitignore, /^\/ios$/m);
+      assert.match(gitignore, /^\/harmony$/m);
     }
     if (['harmony', 'default', 'tabs'].includes(template)) {
       assert.equal(pkg.main, 'expo-router/entry');

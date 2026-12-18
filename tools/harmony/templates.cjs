@@ -204,13 +204,17 @@ function copyApp(name, dest, scope, aliases) {
   for (const file of ['metro.config.js', 'README.md'])
     fs.copyFileSync(path.join(shared, file), path.join(dest, file));
   fs.copyFileSync(path.join(shared, 'pnpmfile.cjs'), path.join(dest, '.pnpmfile.cjs'));
-  const ignores = [
-    path.join(root, 'packages/create-expo/template/gitignore'),
-    path.join(shared, 'gitignore'),
-  ];
+  const upstreamIgnore = path.join(dir, 'gitignore');
+  const baseIgnore = fs.existsSync(upstreamIgnore)
+    ? upstreamIgnore
+    : path.join(root, 'packages/create-expo/template/gitignore');
+  let baseIgnoreText = fs.readFileSync(baseIgnore, 'utf8').trimEnd();
+  if (name !== 'bare-minimum' && !/^\/harmony$/m.test(baseIgnoreText)) {
+    baseIgnoreText += '\n/harmony';
+  }
   fs.writeFileSync(
     path.join(dest, 'gitignore'),
-    ignores.map((file) => fs.readFileSync(file, 'utf8')).join('\n')
+    [baseIgnoreText, fs.readFileSync(path.join(shared, 'gitignore'), 'utf8')].join('\n\n')
   );
   const preservedPlugins = !example && Array.isArray(config.plugins)
     ? config.plugins.filter((entry) => {

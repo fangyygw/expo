@@ -10,11 +10,21 @@ const { inspectOutput, marker, prepareHostSkeleton, expoSchemes } = require('./h
 function hostDirectory(app) {
   const project = path.join(app, 'harmony');
   const managed = path.join(project, marker);
-  if (inspectOutput(project)?.isDirectory() && inspectOutput(managed)) {
-    if (fs.readFileSync(managed, 'utf8').replace('\r\n', '\n') !== 'create-expo\n') {
-      throw new Error('Unrecognized Harmony project marker: ' + managed);
-    }
+  const existing = inspectOutput(project);
+  if (!existing) {
+    // Match upstream Android/iOS CNG: generate directly in <app>/harmony when absent.
     return project;
+  }
+  if (existing.isDirectory()) {
+    if (fs.readdirSync(project).length === 0) {
+      return project;
+    }
+    if (inspectOutput(managed)) {
+      if (fs.readFileSync(managed, 'utf8').replace('\r\n', '\n') !== 'create-expo\n') {
+        throw new Error('Unrecognized Harmony project marker: ' + managed);
+      }
+      return project;
+    }
   }
   const cache = path.join(app, '.expo');
   inspectOutput(cache);
