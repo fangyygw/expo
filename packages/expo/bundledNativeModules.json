@@ -47,7 +47,7 @@
   "@shopify/react-native-skia": "2.6.2",
   "@stripe/stripe-react-native": "0.64.0",
   "babel-preset-expo": "npm:@expo-rnoh/babel-preset-expo@>=57.0.17-oh.2 <57.0.17",
-  "create-expo": "npm:create-expo-oh@>=5.0.5-oh.5 <5.0.5",
+  "create-expo": "npm:create-expo-oh@>=5.0.5-oh.6 <5.0.5",
   "create-expo-module": "npm:create-expo-module-oh@>=57.0.1-oh.4 <57.0.1",
   "create-expo-nightly": "npm:@expo-rnoh/create-expo-nightly@>=0.5.0-oh.2 <0.5.0",
   "eslint-config-expo": "npm:@expo-rnoh/eslint-config-expo@>=57.0.2-oh.1 <57.0.2",
