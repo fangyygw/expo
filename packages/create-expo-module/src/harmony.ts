@@ -82,6 +82,8 @@ export function configureHarmony(dir: string, data: SubstitutionData | LocalSubs
       library.dependencies['@rnoh/react-native-openharmony'] =
         templateMetadata().app.dependencies['@react-native-oh/react-native-harmony'];
     }
+    const coreSpec = templateMetadata().app.dependencies['expo-modules-core'];
+    const fallbackCore = typeof coreSpec === 'string' && coreSpec.match(/(\d+\.\d+\.\d+-oh\.\d+)/);
     if (data.type === 'local') {
       // A --no-install app can generate a module before its first installation.
       const fromModule = createRequire(path.join(dir, 'package.json'));
@@ -91,13 +93,12 @@ export function configureHarmony(dir: string, data: SubstitutionData | LocalSubs
           library.dependencies[core.name] = core.version;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
+        if (fallbackCore) {
+          library.dependencies['@expo-rnoh/expo-modules-core'] = fallbackCore[1];
+        }
       }
-    } else {
-      const coreSpec = templateMetadata().app.dependencies['expo-modules-core'];
-      const match = typeof coreSpec === 'string' && coreSpec.match(/(\d+\.\d+\.\d+-oh\.\d+)/);
-      if (match) {
-        library.dependencies['@expo-rnoh/expo-modules-core'] = match[1];
-      }
+    } else if (fallbackCore) {
+      library.dependencies['@expo-rnoh/expo-modules-core'] = fallbackCore[1];
     }
   });
   const ets = path.join(dir, root, 'src/main/ets');
@@ -156,6 +157,9 @@ export function prepareModulePackage(
     pkg.devDependencies['expo-modules-core'] = sdk.aliases['expo-modules-core'];
     pkg.devDependencies['@expo/cli'] = sdk.aliases['@expo/cli'];
     pkg.devDependencies['@types/react'] = sdk.app.devDependencies['@types/react'];
+    if (sdk.app.devDependencies?.typescript) {
+      pkg.devDependencies['typescript'] = sdk.app.devDependencies['typescript'];
+    }
     if (manager === 'pnpm' && !inWorkspace) {
       pkg.pnpm = sdk.app.pnpm;
       pkg.packageManager = sdk.app.packageManager;

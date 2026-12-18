@@ -26,7 +26,6 @@ export async function createExampleApp(
     slug,
     version: '1.0.0',
     scheme: slug,
-    experiments: { outOfTreePlatforms: true },
     platforms: data.project.platforms.map((p) => (p === 'apple' ? 'ios' : p)),
     android: { package: id },
     ios: { bundleIdentifier: id },
