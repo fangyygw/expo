@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/cli",
-  "version": "57.0.35-oh.5",
+  "version": "57.0.35-oh.6",
   "description": "HarmonyOS port of @expo/cli",
   "main": "main.js",
   "bin": {

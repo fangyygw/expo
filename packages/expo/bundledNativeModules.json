@@ -1,7 +1,7 @@
 {
   "@babel/core": "7.29.7",
   "@expo/app-integrity": "npm:@expo-rnoh/app-integrity@>=57.0.2-oh.1 <57.0.2",
-  "@expo/cli": "npm:@expo-rnoh/cli@>=57.0.35-oh.5 <57.0.35",
+  "@expo/cli": "npm:@expo-rnoh/cli@>=57.0.35-oh.6 <57.0.35",
   "@expo/config": "npm:@expo-rnoh/config@>=57.0.12-oh.2 <57.0.12",
   "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@>=57.0.13-oh.1 <57.0.13",
   "@expo/config-types": "npm:@expo-rnoh/config-types@>=57.0.2-oh.1 <57.0.2",
@@ -47,7 +47,7 @@
   "@shopify/react-native-skia": "2.6.2",
   "@stripe/stripe-react-native": "0.64.0",
   "babel-preset-expo": "npm:@expo-rnoh/babel-preset-expo@>=57.0.17-oh.2 <57.0.17",
-  "create-expo": "npm:create-expo-oh@>=5.0.5-oh.6 <5.0.5",
+  "create-expo": "npm:create-expo-oh@>=5.0.5-oh.7 <5.0.5",
   "create-expo-module": "npm:create-expo-module-oh@>=57.0.1-oh.4 <57.0.1",
   "create-expo-nightly": "npm:@expo-rnoh/create-expo-nightly@>=0.5.0-oh.2 <0.5.0",
   "eslint-config-expo": "npm:@expo-rnoh/eslint-config-expo@>=57.0.2-oh.1 <57.0.2",
