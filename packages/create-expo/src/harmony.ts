@@ -60,7 +60,7 @@ function run(dir: string, command: string, args: string[]) {
       command + ' ' + args.join(' ') + ' failed. The project was kept in ' + dir + ' for retry.'
     );
 }
-function install(dir: string, dev: boolean) {
+function install(dir: string, dev: boolean, bare: boolean) {
   // pnpm overrides ensure transitive imports resolve to the same Harmony packages.
   // npm overrides do not accept these file aliases on all supported npm versions.
   // A new standalone app must not update a parent workspace's lockfile.
@@ -79,15 +79,17 @@ function install(dir: string, dev: boolean) {
       ...args,
     ]);
   }
-  const cli = path.join(dir, 'node_modules', 'expo', 'bin', 'cli');
-  run(dir, process.execPath, [
-    cli,
-    'prebuild',
-    '--platform',
-    'harmony',
-    '--no-install',
-    ...(dev ? ['--dev-client'] : []),
-  ]);
+  if (bare) {
+    const cli = path.join(dir, 'node_modules', 'expo', 'bin', 'cli');
+    run(dir, process.execPath, [
+      cli,
+      'prebuild',
+      '--platform',
+      'harmony',
+      '--no-install',
+      ...(dev ? ['--dev-client'] : []),
+    ]);
+  }
 }
 function validateBundle(value: string) {
   if (
@@ -178,7 +180,7 @@ async function materialize(
   fs.writeFileSync(path.join(dir, '.npmrc'), 'auto-install-peers=false\nignore-workspace=true\n', {
     flag: 'wx',
   });
-  prepareHostSkeleton(path.join(dir, 'harmony'), expo);
+  if (bare) prepareHostSkeleton(path.join(dir, 'harmony'), expo);
 }
 
 export async function createHarmonyAsync(argv: string[]) {
@@ -242,13 +244,13 @@ export async function createHarmonyAsync(argv: string[]) {
     );
   }
   if (!args['--no-agents-md']) await generateAgentFiles(dir);
-  if (!args['--no-install']) install(dir, dev);
+  if (!args['--no-install']) install(dir, dev, template === 'bare-minimum');
   if (!args['--no-git']) await initGitRepoAsync(dir);
   console.log('Created Expo SDK 57 project for Android, iOS and HarmonyOS', dir);
   console.log('Run Android with pnpm android or iOS with pnpm ios.');
   console.log('Bundle name', bundleName);
   if (args['--no-install'])
-    console.log('Install with pnpm install --ignore-scripts and run pnpm run prebuild:harmony.');
+    console.log('Install with pnpm install --ignore-scripts.');
   console.log(
     'Run HarmonyOS with pnpm run harmony. A connected phone is preferred. Otherwise a DevEco emulator starts without signing.'
   );

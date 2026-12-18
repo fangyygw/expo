@@ -577,26 +577,25 @@ try {
     assert.match(p.devDependencies['expo-doctor'], /^file:/);
     assert.equal(p.scripts['build:harmony'], 'expo build:harmony');
     assert.ok(p.dependencies['uri-scheme']);
-    const nativeConfig = JSON.parse(
-      fs.readFileSync(path.join(project, 'harmony/entry/src/main/module.json5'), 'utf8')
-    );
     const scheme = JSON.parse(fs.readFileSync(path.join(project, 'app.json'), 'utf8')).expo.scheme;
-    assert.ok(
-      nativeConfig.module.abilities[0].skills.some(
-        (skill) =>
-          skill.actions?.includes('ohos.want.action.viewData') &&
-          skill.entities?.includes('entity.system.browsable') &&
-          skill.uris?.some((u) => u.scheme === scheme)
-      ),
-      'Missing scheme in ' + template
-    );
-
     if (template !== 'battery') {
       const tarball = inspect(manifest['expo-template-' + template]);
       assert.ok(fs.readFileSync(path.join(project, entry)).equals(extract(tarball, entry)));
     }
-    assert.ok(fs.existsSync(path.join(project, 'harmony/entry/src/main/ets/EntryAbility.ets')));
-    if (template === 'default') {
+    if (template === 'bare-minimum') {
+      const nativeConfig = JSON.parse(
+        fs.readFileSync(path.join(project, 'harmony/entry/src/main/module.json5'), 'utf8')
+      );
+      assert.ok(
+        nativeConfig.module.abilities[0].skills.some(
+          (skill) =>
+            skill.actions?.includes('ohos.want.action.viewData') &&
+            skill.entities?.includes('entity.system.browsable') &&
+            skill.uris?.some((u) => u.scheme === scheme)
+        ),
+        'Missing scheme in ' + template
+      );
+      assert.ok(fs.existsSync(path.join(project, 'harmony/entry/src/main/ets/EntryAbility.ets')));
       assert.ok(edit(project, 'list').includes(scheme + '://'));
       edit(project, 'add', 'verify-roundtrip');
       assert.ok(edit(project, 'list').includes('verify-roundtrip://'));
@@ -606,10 +605,12 @@ try {
         JSON.parse(fs.readFileSync(path.join(project, 'app.json'), 'utf8')).expo.scheme,
         scheme
       );
+    } else {
+      assert.equal(fs.existsSync(path.join(project, 'harmony')), false);
     }
     assert.deepEqual(
       JSON.parse(fs.readFileSync(path.join(project, 'app.json'), 'utf8')).expo.platforms,
-      ['android', 'ios', 'harmony']
+      ['android', 'ios', 'web', 'harmony']
     );
     for (const [name, spec] of Object.entries(p.dependencies)) {
       if (!manifest[name]) continue;

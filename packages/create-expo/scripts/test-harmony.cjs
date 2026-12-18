@@ -105,11 +105,13 @@ function fixture(t) {
       assert.equal(pkg.scripts['prebuild:' + platform], 'expo prebuild --platform ' + platform);
     }
     assert.match(app.harmony.bundleName, /^[A-Za-z][A-Za-z0-9_.]*$/);
-    assert.equal(
-      json(path.join(dir, 'harmony/AppScope/app.json5')).app.bundleName,
-      app.harmony.bundleName
-    );
-    assert.ok(fs.statSync(path.join(dir, 'harmony/.expo-rnoh-generated')).isFile());
+    if (fs.existsSync(path.join(dir, 'harmony'))) {
+      assert.equal(
+        json(path.join(dir, 'harmony/AppScope/app.json5')).app.bundleName,
+        app.harmony.bundleName
+      );
+      assert.ok(fs.statSync(path.join(dir, 'harmony/.expo-rnoh-generated')).isFile());
+    }
     if (fs.existsSync(path.join(dir, 'tsconfig.json'))) {
       assert.ok(json(path.join(dir, 'tsconfig.json')).exclude.includes('modules/*/harmony'));
     }
@@ -316,8 +318,13 @@ for (const template of [
       );
       for (const platform of ['android', 'ios'])
         assert.ok(fs.existsSync(path.join(dir, platform, '.gitignore')));
+      assert.equal(
+        json(path.join(dir, 'harmony/AppScope/app.json5')).app.bundleName,
+        app.harmony.bundleName
+      );
+      assert.ok(fs.statSync(path.join(dir, 'harmony/.expo-rnoh-generated')).isFile());
     } else {
-      for (const platform of ['android', 'ios'])
+      for (const platform of ['android', 'ios', 'harmony'])
         assert.ok(!fs.existsSync(path.join(dir, platform)));
     }
     if (['harmony', 'default', 'tabs'].includes(template)) {
