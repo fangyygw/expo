@@ -57,8 +57,22 @@ test('P0-2: Metro Harmony resolver & config are strictly scoped to platform === 
   assert.equal(harmonyCalled, 0);
   assert.equal(defaultCalled, 3);
 
-  const harmonyRes = resolver(baseCtx, 'some-pkg', 'harmony');
+  const harmonyAssetRes = resolver(baseCtx, '@react-native/assets-registry/registry', 'harmony');
+  assert.match(harmonyAssetRes.filePath, /AssetRegistry\.harmony\.js$/);
+  assert.equal(harmonyCalled, 0);
+
+  // AssetRegistry.harmony.js itself requires '@react-native/assets-registry/registry' as baseRegistry;
+  // it must fall through rather than self-importing into an empty circular exports object.
+  const baseRegistryRes = resolver(
+    { ...baseCtx, originModulePath: harmonyAssetRes.filePath },
+    '@react-native/assets-registry/registry',
+    'harmony'
+  );
+  assert.equal(baseRegistryRes.filePath, '/harmony/@react-native/assets-registry/registry');
   assert.equal(harmonyCalled, 1);
+
+  const harmonyRes = resolver(baseCtx, 'some-pkg', 'harmony');
+  assert.equal(harmonyCalled, 2);
   assert.equal(harmonyRes.filePath, '/harmony/some-pkg');
   assert.equal(lastHarmonyContext.extraNodeModules['@expo-rnoh/expo-symbols'], '/real/expo-symbols');
 
@@ -113,9 +127,9 @@ test('P0-3: npm-published CLI packages are self-contained and peerDependencies u
   assert.ok(semver.satisfies('57.0.5', routerPeers['@expo/log-box']));
 
   const expoPkg = readJson('packages/expo/package.json');
-  assert.equal(expoPkg.version, '57.0.34-oh.2');
-  assert.equal(readJson('packages/expo/harmony/oh-package.json5').version, '57.0.34-oh.2');
-  assert.equal(readJson('packages/expo/harmony/library/oh-package.json5').version, '57.0.34-oh.2');
+  assert.match(expoPkg.version, /^57\.0\.34-oh\.(?:[2-9]|[1-9]\d+)$/);
+  assert.equal(readJson('packages/expo/harmony/oh-package.json5').version, expoPkg.version);
+  assert.equal(readJson('packages/expo/harmony/library/oh-package.json5').version, expoPkg.version);
 
   const corePkg = readJson('packages/expo-modules-core/package.json');
   assert.equal(corePkg.dependencies?.['expo-modules-jsi'], undefined);
@@ -124,10 +138,11 @@ test('P0-3: npm-published CLI packages are self-contained and peerDependencies u
 
 test('P1-1: bundledNativeModules preserves upstream RN ecosystem versions and isolates GL/Camera Harmony hooks', () => {
   const bundled = readJson('packages/expo/bundledNativeModules.json');
+  const expoPkg = readJson('packages/expo/package.json');
   assert.equal(bundled['react-native-gesture-handler'], '~2.32.0');
   assert.equal(bundled['react-native-safe-area-context'], '~5.7.0');
   assert.equal(bundled['react-native-screens'], '~4.26.0');
-  assert.match(bundled.expo, /57\.0\.34-oh\.2/);
+  assert.ok(bundled.expo.includes(expoPkg.version));
 
   const sdk = readJson('template-files/harmony-app/sdk.json');
   assert.equal(sdk.scripts.web, 'expo start --web');

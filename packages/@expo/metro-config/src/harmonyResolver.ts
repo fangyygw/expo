@@ -48,10 +48,13 @@ export function createHarmonyResolver(
     '@react-native-ohos/react-native-screens/package.json'
   );
   const screens = manifest && require(manifest).version === '4.9.1' ? path.dirname(manifest) : null;
-  const harmonyAssetRegistry = resolveFrom.silent(
+  const harmonyAssetRegistryRaw = resolveFrom.silent(
     projectRoot,
     '@react-native-oh/react-native-harmony/Libraries/Image/AssetRegistry.harmony'
   );
+  const harmonyAssetRegistry = harmonyAssetRegistryRaw
+    ? fs.realpathSync(harmonyAssetRegistryRaw)
+    : null;
   const hasHarmonyAliases = Object.keys(harmonyAliases).length > 0;
   return (context, name, platform) => {
     if (platform !== 'harmony') {
@@ -59,10 +62,23 @@ export function createHarmonyResolver(
         ? context.resolveRequest(context, name, platform)
         : resolve(context, name, platform);
     }
-    if (harmonyAssetRegistry && /^@react-native\/assets-registry\/registry(\.js)?$/.test(name)) {
-      return { type: 'sourceFile', filePath: harmonyAssetRegistry };
-    }
     const origin = context.originModulePath;
+    if (
+      harmonyAssetRegistry &&
+      /^@react-native\/assets-registry\/registry(\.js)?$/.test(name) &&
+      origin !== harmonyAssetRegistry &&
+      origin !== harmonyAssetRegistryRaw
+    ) {
+      let isSelf = false;
+      if (origin) {
+        try {
+          isSelf = fs.realpathSync(origin) === harmonyAssetRegistry;
+        } catch {}
+      }
+      if (!isSelf) {
+        return { type: 'sourceFile', filePath: harmonyAssetRegistry };
+      }
+    }
     if (
       screens &&
       /ScreenContentWrapperNativeComponent(?:\.ts)?$/.test(name) &&

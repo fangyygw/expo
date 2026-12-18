@@ -673,12 +673,28 @@ export function withExtendedResolver(
       // TODO(@kitten): Compare against `config.transformer.assetRegistryPath`
       if (/^@react-native\/assets-registry\/registry(\.js)?$/.test(moduleName)) {
         if (platform === 'harmony') {
-          const harmonyRegistry = resolveFrom(
+          const harmonyRegistryRaw = resolveFrom(
             config.projectRoot,
             '@react-native-oh/react-native-harmony/Libraries/Image/AssetRegistry.harmony'
           );
-          if (harmonyRegistry) {
-            return { type: 'sourceFile', filePath: harmonyRegistry };
+          if (harmonyRegistryRaw) {
+            let harmonyRegistry = harmonyRegistryRaw;
+            try {
+              harmonyRegistry = fs.realpathSync(harmonyRegistryRaw);
+            } catch {}
+            const origin = context.originModulePath;
+            let isSelf = origin === harmonyRegistry || origin === harmonyRegistryRaw;
+            if (!isSelf && origin) {
+              try {
+                isSelf = fs.realpathSync(origin) === harmonyRegistry;
+              } catch {}
+            }
+            // AssetRegistry.harmony.js requires '@react-native/assets-registry/registry' as its
+            // backing baseRegistry; let it fall through to the canonical polyfill instead of
+            // creating a self-circular require where baseRegistry is an empty exports object.
+            if (!isSelf) {
+              return { type: 'sourceFile', filePath: harmonyRegistry };
+            }
           }
         }
         return getAssetRegistryModule();
