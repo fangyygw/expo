@@ -1,7 +1,7 @@
 {
   "@babel/core": "7.29.7",
   "@expo/app-integrity": "npm:@expo-rnoh/app-integrity@>=57.0.2-oh.1 <57.0.2",
-  "@expo/cli": "npm:@expo-rnoh/cli@>=57.0.35-oh.4 <57.0.35",
+  "@expo/cli": "npm:@expo-rnoh/cli@>=57.0.35-oh.5 <57.0.35",
   "@expo/config": "npm:@expo-rnoh/config@>=57.0.12-oh.2 <57.0.12",
   "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@>=57.0.13-oh.1 <57.0.13",
   "@expo/config-types": "npm:@expo-rnoh/config-types@>=57.0.2-oh.1 <57.0.2",
@@ -15,7 +15,7 @@
   "@expo/json-file": "npm:@expo-rnoh/json-file@>=11.0.1-oh.1 <11.0.1",
   "@expo/local-build-cache-provider": "npm:@expo-rnoh/local-build-cache-provider@>=57.0.10-oh.1 <57.0.10",
   "@expo/log-box": "npm:@expo-rnoh/log-box@>=57.0.5-oh.2 <57.0.5",
-  "@expo/metro-config": "npm:@expo-rnoh/metro-config@>=57.0.14-oh.3 <57.0.14",
+  "@expo/metro-config": "npm:@expo-rnoh/metro-config@>=57.0.14-oh.4 <57.0.14",
   "@expo/metro-file-map": "npm:@expo-rnoh/metro-file-map@>=57.0.5-oh.1 <57.0.5",
   "@expo/metro-runtime": "npm:@expo-rnoh/metro-runtime@>=57.0.19-oh.2 <57.0.19",
   "@expo/package-manager": "npm:@expo-rnoh/package-manager@>=1.13.1-oh.1 <1.13.1",
