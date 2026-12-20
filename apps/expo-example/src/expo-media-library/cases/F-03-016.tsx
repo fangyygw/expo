@@ -13,7 +13,9 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('该接口仅在 iOS 提供。');
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError('该 API（Asset.getOrientation）为 iOS 平台特有，HarmonyOS 不适用。');
+    }
     return withSample(async (asset) => {
       const value = await asset.getOrientation();
       assertResult(value === null || (Number.isInteger(value) && value >= 1 && value <= 8), '实际：' + JSON.stringify(value));

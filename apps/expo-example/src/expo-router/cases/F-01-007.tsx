@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "路由上下文与当前 Demo 的路由、焦点或主题相符。";
+const expected = "useRoute() 返回含非空 key 且 name 包含 case 的当前屏幕路由对象。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

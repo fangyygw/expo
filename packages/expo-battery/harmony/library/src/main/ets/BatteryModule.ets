@@ -1,27 +1,43 @@
-import { batteryInfo, power } from '@kit.BasicServicesKit';
+import { BusinessError, batteryInfo, commonEventManager, power } from '@kit.BasicServicesKit';
 import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
 
+const MODE_CUSTOM_POWER_SAVE: number = 650;
+
 function level(): number {
-  const percent = batteryInfo.batterySOC;
-  return percent >= 0 && percent <= 100 ? percent / 100 : -1;
+  try {
+    const percent = batteryInfo.batterySOC;
+    return percent >= 0 && percent <= 100 ? percent / 100 : -1;
+  } catch {
+    return -1;
+  }
 }
 
 function state(): number {
-  switch (batteryInfo.chargingStatus) {
-    case batteryInfo.BatteryChargeState.FULL:
-      return 3;
-    case batteryInfo.BatteryChargeState.ENABLE:
-      return 2;
-    case batteryInfo.BatteryChargeState.DISABLE:
-      return batteryInfo.pluggedType === batteryInfo.BatteryPluggedType.NONE ? 1 : 4;
-    default:
-      return batteryInfo.pluggedType === batteryInfo.BatteryPluggedType.NONE ? 1 : 0;
+  try {
+    switch (batteryInfo.chargingStatus) {
+      case batteryInfo.BatteryChargeState.FULL:
+        return 3;
+      case batteryInfo.BatteryChargeState.ENABLE:
+        return 2;
+      case batteryInfo.BatteryChargeState.DISABLE:
+        return batteryInfo.pluggedType === batteryInfo.BatteryPluggedType.NONE ? 1 : 4;
+      default:
+        return batteryInfo.pluggedType === batteryInfo.BatteryPluggedType.NONE ? 1 : 0;
+    }
+  } catch {
+    return 0;
   }
 }
 
 function saving(): boolean {
-  const mode = power.getPowerMode();
-  return mode === power.DevicePowerMode.MODE_POWER_SAVE || mode === power.DevicePowerMode.MODE_EXTREME_POWER_SAVE;
+  try {
+    const mode: number = power.getPowerMode();
+    return mode === power.DevicePowerMode.MODE_POWER_SAVE
+      || mode === power.DevicePowerMode.MODE_EXTREME_POWER_SAVE
+      || mode === MODE_CUSTOM_POWER_SAVE;
+  } catch {
+    return false;
+  }
 }
 
 class LevelEvent {
@@ -41,6 +57,7 @@ export class BatteryModule extends ExpoModule {
   private events: Set<string> = new Set();
   private last: Map<string, string> = new Map();
   private timer: number = -1;
+  private subscriber: commonEventManager.CommonEventSubscriber | null = null;
 
   constructor(context: ExpoModuleContext) {
     super(context);
@@ -72,13 +89,57 @@ export class BatteryModule extends ExpoModule {
     this.last.set(event, value);
   }
 
+  private sampleAll(): void {
+    this.events.forEach((key: string) => this.sample(key));
+  }
+
+  private startCommonEventSubscriber(): void {
+    if (this.subscriber !== null) {
+      return;
+    }
+    const subscribeInfo: commonEventManager.CommonEventSubscribeInfo = {
+      events: [
+        commonEventManager.Support.COMMON_EVENT_BATTERY_CHANGED,
+        commonEventManager.Support.COMMON_EVENT_CHARGING,
+        commonEventManager.Support.COMMON_EVENT_DISCHARGING,
+        commonEventManager.Support.COMMON_EVENT_POWER_SAVE_MODE_CHANGED,
+      ],
+    };
+    try {
+      const sub = commonEventManager.createSubscriberSync(subscribeInfo);
+      this.subscriber = sub;
+      commonEventManager.subscribe(sub, (err: BusinessError | null) => {
+        if (err) {
+          return;
+        }
+        this.sampleAll();
+      });
+    } catch {
+      // Fallback polling timer remains active if common event subscription is unavailable.
+      this.subscriber = null;
+    }
+  }
+
+  private stopCommonEventSubscriber(): void {
+    if (this.subscriber !== null) {
+      const sub = this.subscriber;
+      this.subscriber = null;
+      try {
+        commonEventManager.unsubscribe(sub);
+      } catch {
+        // Ignore unsubscribe failures during teardown.
+      }
+    }
+  }
+
   public override observe(event: string, active: boolean): void {
     if (active) {
       this.sample(event);
       this.events.add(event);
+      this.startCommonEventSubscriber();
       if (this.timer === -1) {
         this.timer = setInterval(() => {
-          this.events.forEach((key: string) => this.sample(key));
+          this.sampleAll();
         }, 2000);
       }
     } else {
@@ -91,8 +152,11 @@ export class BatteryModule extends ExpoModule {
   }
 
   public override destroy(): void {
-    clearInterval(this.timer);
-    this.timer = -1;
+    if (this.timer !== -1) {
+      clearInterval(this.timer);
+      this.timer = -1;
+    }
+    this.stopCommonEventSubscriber();
     this.events.clear();
     this.last.clear();
   }

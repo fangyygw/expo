@@ -1,21 +1,27 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useRef, useState } from 'react';
 import type { DomWebViewRef } from '@expo/dom-webview';
-import { FixtureWebView } from '../FixtureWebView';
+import { FixtureWebView, type FixtureMessageEvent } from '../FixtureWebView';
 import { assertResult } from '../../validation/publicTypes';
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette, DataRow } from '../../ui';
 
-const expected = '网页标题可见，onMessage 返回 fixture-ready。';
+const expected = '网页标题可见，onMessage 返回 fixture-ready 且包含 url / title 字段。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const view = useRef<DomWebViewRef>(null);
   const [message, setMessage] = useState('等待网页');
+  const [lastEvent, setLastEvent] = useState<FixtureMessageEvent | null>(null);
 
   async function verify() {
-    assertResult(message === 'fixture-ready', '尚未收到内置页面的加载消息');
-    return 'onMessage：' + message;
+    if (!lastEvent) {
+      throw new CaseConditionError('内置页面还未完成加载，请等待「消息」显示 fixture-ready 后重试。');
+    }
+    assertResult(message === 'fixture-ready', '收到的消息不是 fixture-ready：' + message);
+    assertResult(typeof lastEvent.url === 'string' && lastEvent.url.length > 0, 'nativeEvent.url 为空');
+    assertResult(typeof lastEvent.title === 'string', 'nativeEvent.title 缺失');
+    return `data=${lastEvent.data}\ntitle=${lastEvent.title || '(空)'}\nurl=${lastEvent.url.slice(0, 48)}...`;
   }
 
   return (
@@ -27,9 +33,9 @@ export default function TestCase() {
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>{'1. 点击「核对加载消息」。'}</Text>
-          <Text style={styles.text}>{'2. 先等到网页标题和「fixture-ready」消息出现。'}</Text>
-          <Text style={styles.text}>{'3. 核对 Result 返回的消息等于 fixture-ready。'}</Text>
+          <Text style={styles.text}>{'1. 等待下方预览渲染出网页标题且「消息」变为 fixture-ready。'}</Text>
+          <Text style={styles.text}>{'2. 点击「核对加载消息」。'}</Text>
+          <Text style={styles.text}>{'3. 核对 Result 自动判定 PASS 并输出 data / title / url。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
@@ -37,8 +43,9 @@ export default function TestCase() {
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title={'加载内置页面与消息'}>
-        <FixtureWebView view={view} onMessage={setMessage} />
+        <FixtureWebView view={view} onMessage={setMessage} onEvent={setLastEvent} />
         <DataRow label="消息" value={message} />
+        <DataRow label="页面标题" value={lastEvent?.title ?? '等待网页'} />
         <ActionButton
           label={'核对加载消息'}
           disabled={state.phase === 'running'}

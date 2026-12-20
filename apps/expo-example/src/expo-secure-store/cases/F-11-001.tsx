@@ -1,55 +1,66 @@
 import { randomUUID } from 'expo-crypto';
 import * as store from 'expo-secure-store';
 import { useRef } from 'react';
-import { Text } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { CaseConditionError } from '../../registry';
+import { SecureStoreCase } from '../SecureStoreCase';
+import { secureStoreCases } from '../config';
+import { verify } from '../testKey';
+
+const spec = secureStoreCases['F-11-001'];
 
 export default function ProtectedItem() {
-  const { run, state } = useCaseResult();
   const lock = useRef(false);
-  async function test() {
-    if (lock.current) throw new CaseConditionError('正在验证');
-    if (!store.canUseBiometricAuthentication())
-      throw new CaseConditionError('此设备没有录入满足安全级别的生物认证方式');
-    const key = 'expo-biometric-' + randomUUID(),
-      value = randomUUID();
-    const options = { requireAuthentication: true, authenticationPrompt: '验证示例安全存储' };
-    lock.current = true;
-    try {
-      await store.setItemAsync(key, value, options);
-      const returned = await store.getItemAsync(key, options);
-      if (returned !== value) throw new Error('读取结果不匹配');
-      return '临时数据通过认证并成功读回。没有显示或记录原文。';
-    } finally {
-      try {
-        await store.deleteItemAsync(key);
-      } finally {
-        lock.current = false;
-      }
-    }
-  }
+
   return (
-    <>
-      <Panel eyebrow="用例说明" title="生物认证保护">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>已开启锁屏密码并录入符合条件的指纹或面容。</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>1. 点击「运行认证读写」，按系统提示认证，查看「执行结果」。</Text>
-        <Text>2. 再次点击「运行认证读写」，取消系统弹窗，确认页面显示认证错误。</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>认证成功时读回匹配的测试值。取消时读写没有成功。结束后清理临时键。</Text>
-      </Panel>
-      <Panel eyebrow="交互测试">
-        <ActionButton
-          label="运行认证读写"
-          disabled={state.phase === 'running'}
-          onPress={() => void run(test)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult expected="实际读回值与随机样本相同" state={state} />
-      </Panel>
-    </>
+    <SecureStoreCase
+      spec={spec}
+      manual
+      execute={async () => {
+        if (lock.current) {
+          throw new CaseConditionError('已有生物认证流程正在进行，请完成后重试。');
+        }
+        if (!(await store.isAvailableAsync())) {
+          throw new CaseConditionError('当前宿主未提供安全存储能力。');
+        }
+        if (!store.canUseBiometricAuthentication()) {
+          throw new CaseConditionError('此设备未录入满足 ATL3 安全级别的指纹或面容，无法测试生物认证保护。');
+        }
+
+        const key = 'expo-biometric-' + randomUUID();
+        const value = randomUUID();
+        const options: store.SecureStoreOptions = {
+          requireAuthentication: true,
+          authenticationPrompt: '验证示例安全存储',
+        };
+        lock.current = true;
+        try {
+          await store.setItemAsync(key, value, options);
+          const returnedWithOpts = await store.getItemAsync(key, options);
+          verify(returnedWithOpts === value, '带 requireAuthentication 读回结果与随机样本不匹配');
+
+          const returnedAutoAuth = await store.getItemAsync(key, {
+            authenticationPrompt: '验证示例安全存储（自动触发）',
+          });
+          verify(returnedAutoAuth === value, '省略 requireAuthentication 时自动触发认证读回结果不匹配');
+
+          await store.deleteItemAsync(key);
+          const afterDelete = await store.getItemAsync(key);
+          verify(afterDelete === null, '删除认证保护项后应返回 null');
+
+          return [
+            `1. 临时键 ${key} 已通过生物认证写入（不打印明文）`,
+            '2. 显式传入 requireAuthentication: true 读回校验一致',
+            '3. 省略 requireAuthentication 时自动触发系统认证并读回一致',
+            '4. deleteItemAsync() 清理后 getItemAsync() === null；请核对系统弹窗标题体验并人工审核',
+          ].join('\n');
+        } finally {
+          try {
+            await store.deleteItemAsync(key);
+          } finally {
+            lock.current = false;
+          }
+        }
+      }}
+    />
   );
 }

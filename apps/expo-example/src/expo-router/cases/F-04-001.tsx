@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "导航事件开关或回调与合成样例的期望相符。";
+const expected = "注册监听后 emit 触发 1 次回调，调用 remove() 退订后再次 emit 不再触发（总计数保持 1）。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

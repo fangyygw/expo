@@ -44,6 +44,13 @@ export function getBlurNativeViewManager(): unknown {
   return requireNativeViewManager('ExpoBlur', 'ExpoBlurView');
 }
 
+export function getBlurViewConfig(): { validAttributes?: Record<string, boolean> } | null {
+  const expoGlobal = (globalThis as {
+    expo?: { getViewConfig?: (moduleName: string, viewName?: string) => { validAttributes?: Record<string, boolean> } | null };
+  }).expo;
+  return expoGlobal?.getViewConfig?.('ExpoBlur', 'ExpoBlurView') ?? null;
+}
+
 export function assertCondition(condition: boolean, message: string): asserts condition {
   if (!condition) {
     throw new Error(message);

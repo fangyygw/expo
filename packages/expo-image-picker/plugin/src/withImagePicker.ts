@@ -5,6 +5,7 @@ import {
   IOSConfig,
   withAndroidColors,
   withAndroidColorsNight,
+  withHarmonyPermissions,
 } from 'expo/config-plugins';
 
 const { Colors } = AndroidConfig;
@@ -155,6 +156,17 @@ const withImagePicker: ConfigPlugin<Props | void> = (
     config.modResults = setImagePickerColors(config.modResults, dark?.colors);
     return config;
   });
+
+  const harmonyPermissions: string[] = [];
+  if (cameraPermission !== false) {
+    harmonyPermissions.push('ohos.permission.CAMERA');
+  }
+  if (microphonePermission !== false) {
+    harmonyPermissions.push('ohos.permission.MICROPHONE');
+  }
+  if (harmonyPermissions.length > 0) {
+    config = withHarmonyPermissions(config, harmonyPermissions);
+  }
 
   return config;
 };

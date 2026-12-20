@@ -17,12 +17,45 @@ class VideoThumbnail extends Ref {
     }
 }
 const awake = requireOptionalNativeModule('ExpoKeepAwake');
+const VALID_MIXING_MODES = new Set([
+    'mixWithOthers',
+    'duckOthers',
+    'auto',
+    'doNotMix',
+]);
+const videoPlayers = new Set();
 class VideoPlayer extends HarmonyPlayer {
     keepAwake = true;
     active = false;
+    _audioMixingMode = 'auto';
+    allowsExternalPlayback = false;
+    isExternalPlaybackActive = false;
+    targetOffsetFromLive = 0;
+    bufferOptions = {};
+    seekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
+    scrubbingModeOptions = { scrubbingModeEnabled: false };
     constructor(source) {
         super('ExpoVideo', source);
+        videoPlayers.add(this);
         this.addListener('playingChange', () => this.syncAwake());
+    }
+    get audioMixingMode() {
+        return this._audioMixingMode;
+    }
+    set audioMixingMode(value) {
+        if (!VALID_MIXING_MODES.has(value)) {
+            throw new RangeError('Invalid audioMixingMode: ' + String(value));
+        }
+        this._audioMixingMode = value;
+    }
+    play() {
+        if (this._audioMixingMode === 'doNotMix') {
+            for (const other of videoPlayers) {
+                if (other !== this && other.playing)
+                    other.pause();
+            }
+        }
+        super.play();
     }
     syncAwake() {
         const next = this.keepAwake && this.playing;
@@ -41,6 +74,7 @@ class VideoPlayer extends HarmonyPlayer {
         this.syncAwake();
     }
     release() {
+        videoPlayers.delete(this);
         this.keepScreenOnWhilePlaying = false;
         super.release();
     }

@@ -28,10 +28,11 @@ export async function resolveAssetPaths(assets: string[], projectRoot: string) {
   return (await Promise.all(promises)).flat();
 }
 
-export function validateAssets(assets: string[], platform: 'android' | 'ios') {
+export function validateAssets(assets: string[], platform: 'android' | 'ios' | 'harmony') {
   return assets.filter((asset) => {
-    const ext = path.extname(asset);
-    const name = path.basename(asset, ext);
+    const rawExt = path.extname(asset);
+    const ext = platform === 'harmony' ? rawExt.toLowerCase() : rawExt;
+    const name = path.basename(asset, rawExt);
     const isNameValid = platform === 'android' ? isValidAndroidAssetName(name) : true;
     const accepted = ACCEPTED_TYPES.includes(ext);
     const isFont = FONT_TYPES.includes(ext);

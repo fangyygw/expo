@@ -7,19 +7,27 @@ const { OrientationLock } = Orientation;
 
 export async function verify() {
   const previous = await Orientation.getOrientationLockAsync();
+  const steps: string[] = [`初始策略: ${OrientationLock[previous]}`];
   try {
     for (const lock of [OrientationLock.PORTRAIT_UP, OrientationLock.LANDSCAPE_LEFT]) {
       await Orientation.lockAsync(lock);
       const actual = await Orientation.getOrientationLockAsync();
       if (actual !== lock) throw new Error(`预期 ${OrientationLock[lock]}，实际 ${OrientationLock[actual]}。`);
+      steps.push(`锁定 ${OrientationLock[lock]} → 读回 ${OrientationLock[actual]}`);
     }
     await Orientation.unlockAsync();
     const actual = await Orientation.getOrientationLockAsync();
     if (actual !== OrientationLock.DEFAULT) throw new Error(`解锁后策略为 ${OrientationLock[actual]}。`);
-    return '竖屏与横屏策略读回一致，解锁后恢复 DEFAULT。';
+    steps.push(`解锁 → 读回 ${OrientationLock[actual]}`);
+    return steps.join('\n');
   } finally {
-    if (previous === OrientationLock.DEFAULT) await Orientation.unlockAsync();
-    else if (await Orientation.supportsOrientationLockAsync(previous)) await Orientation.lockAsync(previous);
+    if (previous === OrientationLock.DEFAULT) {
+      await Orientation.unlockAsync();
+    } else if (await Orientation.supportsOrientationLockAsync(previous)) {
+      await Orientation.lockAsync(previous);
+    } else {
+      await Orientation.unlockAsync();
+    }
   }
 }
 

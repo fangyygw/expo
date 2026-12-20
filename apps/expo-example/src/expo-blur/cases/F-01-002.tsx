@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
 import { blurCases } from '../config';
@@ -11,16 +11,28 @@ export default function BlurBackdropContrastCase() {
   const spec = blurCases['F-01-002'];
   const { state, run } = useCaseResult();
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-  const [blurSize, setBlurSize] = useState<string>('待测量');
+  const [blurLayout, setBlurLayout] = useState<{ width: number; height: number } | null>(null);
+  const [clearLayout, setClearLayout] = useState<{ width: number; height: number } | null>(null);
+
+  const blurSize = blurLayout ? `${Math.round(blurLayout.width)}×${Math.round(blurLayout.height)}` : '待测量';
+  const clearSize = clearLayout ? `${Math.round(clearLayout.width)}×${Math.round(clearLayout.height)}` : '待测量';
 
   function switchTheme(nextTheme: 'dark' | 'light') {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 毛玻璃模糊效果。');
-      }
       assertCondition(getBlurNativeModule() !== null, '未检测到 ExpoBlur 原生模块。');
+      assertCondition(
+        blurLayout !== null && blurLayout.width > 0 && blurLayout.height > 0,
+        '上方默认 BlurView 尚未完成有效非零尺寸布局。'
+      );
+      assertCondition(
+        clearLayout !== null && clearLayout.width > 0 && clearLayout.height > 0,
+        '下方无模糊对照 BlurView 尚未完成有效非零尺寸布局。'
+      );
       setTheme(nextTheme);
-      return `已切换至${nextTheme === 'dark' ? '深色' : '浅色'}底景，BlurView 尺寸 ${blurSize}，请肉眼对比上下两张卡片。`;
+      return [
+        `[前置检查通过] 默认 BlurView 尺寸 ${blurSize}，无模糊对照层尺寸 ${clearSize}`,
+        `已切换至${nextTheme === 'dark' ? '深色' : '浅色'}高对比底景，请目视确认上方卡片毛玻璃柔化、下方卡片保持清晰锐利。`,
+      ].join('\n');
     });
   }
 
@@ -35,7 +47,7 @@ export default function BlurBackdropContrastCase() {
             style={[styles.card, styles.blurCard]}
             onLayout={(event) => {
               const { width, height } = event.nativeEvent.layout;
-              setBlurSize(`${Math.round(width)}×${Math.round(height)}`);
+              setBlurLayout({ width, height });
             }}
           >
             <Text style={[styles.eyebrow, theme === 'light' && styles.eyebrowLight]}>BLURVIEW · 默认</Text>
@@ -51,6 +63,10 @@ export default function BlurBackdropContrastCase() {
             intensity={0}
             tint="default"
             style={[styles.card, styles.clearCard]}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setClearLayout({ width, height });
+            }}
           >
             <Text style={[styles.eyebrow, theme === 'light' && styles.eyebrowLight]}>对照层 · 无模糊</Text>
             <Text style={[styles.cardTitle, theme === 'light' && styles.cardTitleLight]}>
@@ -76,7 +92,8 @@ export default function BlurBackdropContrastCase() {
         </ActionRow>
 
         <DataRow label="当前底景" value={theme === 'dark' ? '深色 (#1E2A36)' : '浅色 (#EEF2F8)'} />
-        <DataRow label="BlurView onLayout" value={blurSize} />
+        <DataRow label="默认 BlurView onLayout" value={blurSize} />
+        <DataRow label="无模糊对照 onLayout" value={clearSize} />
         <Note>上方卡片启用默认 50 强度模糊，下方卡片为 0 强度无模糊对照，用于在同屏背景上直观验证模糊效果。</Note>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">

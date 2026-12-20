@@ -131,11 +131,19 @@ export class MotionWatch {
     this.times = [];
     if (this.steps) {
       this.steps = false;
-      sensor.off(sensor.SensorId.PEDOMETER_DETECTION, this.onStep);
+      try {
+        sensor.off(sensor.SensorId.PEDOMETER_DETECTION, this.onStep);
+      } catch (_error) {
+        // Ignore teardown errors.
+      }
     }
     if (this.still) {
       this.still = false;
-      stationary.off('still', stationary.ActivityEvent.ENTER_EXIT, this.onStill);
+      try {
+        stationary.off('still', stationary.ActivityEvent.ENTER_EXIT, this.onStill);
+      } catch (_error) {
+        // Ignore teardown errors.
+      }
     }
   }
 
@@ -150,7 +158,11 @@ export class MotionWatch {
   public stop(): void {
     if (!this.attached) return;
     this.attached = false;
-    this.context.ability.getApplicationContext().off('applicationStateChange', this.life);
+    try {
+      this.context.ability.getApplicationContext().off('applicationStateChange', this.life);
+    } catch (_error) {
+      // Ignore teardown errors.
+    }
     this.onApplicationBackground();
   }
 }

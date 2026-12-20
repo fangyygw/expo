@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../registry';
+import { StyleSheet, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../registry';
 import { ActionButton, Panel } from '../ui';
 import type { FontCaseSpec } from './config';
 
 export type { FontCaseSpec };
 
-export function FontCase({ spec, execute, preview }: {
+export function FontCase({ spec, execute, preview, manual }: {
   spec: FontCaseSpec;
   execute: () => Promise<string> | string;
   preview?: ReactNode;
+  manual?: boolean;
 }) {
   const { state, run } = useCaseResult();
+  const isManual = manual ?? spec.manual ?? false;
   return (
     <>
       <Panel eyebrow="用例说明">
@@ -36,12 +38,7 @@ export function FontCase({ spec, execute, preview }: {
         <ActionButton
           label={spec.action}
           disabled={state.phase === 'running'}
-          onPress={() => void run(() => {
-            if (String(Platform.OS) !== 'harmony') {
-              throw new CaseConditionError('此用例用于验证 HarmonyOS 字体实现。');
-            }
-            return execute();
-          })}
+          onPress={() => void run(() => execute())}
         />
         {state.phase === 'success' ? preview : null}
       </Panel>
@@ -49,7 +46,7 @@ export function FontCase({ spec, execute, preview }: {
         <CaseResult
           state={state}
           expected={spec.expected}
-          manual={preview !== undefined}
+          manual={isManual}
           ready={state.phase === 'success'}
         />
       </Panel>

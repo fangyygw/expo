@@ -4,6 +4,7 @@ import {
   createRunOncePlugin,
   IOSConfig,
   withGradleProperties,
+  withHarmonyPermissions,
   withPodfileProperties,
 } from 'expo/config-plugins';
 
@@ -83,6 +84,17 @@ const withCamera: ConfigPlugin<Props | void> = (
       recordAudioAndroid && 'android.permission.RECORD_AUDIO',
     ].filter(Boolean) as string[]
   );
+
+  const harmonyPermissions: string[] = [];
+  if (cameraPermission !== false) {
+    harmonyPermissions.push('ohos.permission.CAMERA');
+  }
+  if (microphonePermission !== false && recordAudioAndroid !== false) {
+    harmonyPermissions.push('ohos.permission.MICROPHONE');
+  }
+  if (harmonyPermissions.length > 0) {
+    config = withHarmonyPermissions(config, harmonyPermissions);
+  }
 
   return config;
 };

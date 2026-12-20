@@ -1,41 +1,45 @@
-import { Platform, Text } from 'react-native';
+import { useState } from 'react';
+import { Platform } from 'react-native';
 import * as API from 'expo-linking';
 
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { CaseConditionError } from '../../registry';
+import { LinkingCase, StepLogBox } from '../LinkingCase';
+import { linkingCases } from '../config';
 
-const expected = "系统显示当前应用的设置页。";
+const spec = linkingCases['F-03-003']!;
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
-    if (Platform.OS === 'web') throw new CaseConditionError('浏览器没有应用详情设置页。');
+    const entries: string[] = [];
+
+    if (Platform.OS === 'web') {
+      let errInfo = '';
+      try {
+        await API.openSettings();
+      } catch (error) {
+        errInfo = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      }
+      entries.push(`[1] 当前平台: web`);
+      entries.push(`[2] 实际调用 openSettings() 捕获: ${errInfo || '未抛出异常'}`);
+      setLogs(entries);
+      throw new CaseConditionError(
+        `Web 浏览器没有系统应用详情设置页，预期不可用（实测已安全抛出: ${errInfo || '无'}）。`
+      );
+    }
+
+    entries.push(`[1] 当前平台: ${Platform.OS}，调用 Linking.openSettings()`);
     await API.openSettings();
-    return '系统设置启动请求已完成，等待确认设置界面。';
+    entries.push('[2] 原生 openSettings() 调用成功返回（无异常）');
+    entries.push('[3] 人工核对要点: 确认系统已显示当前应用（expo-example）的应用信息/设置页，返回后判定。');
+    setLogs(entries);
+    return 'openSettings() 调用无报错，已发起跳转至当前应用系统设置页，请目视确认。';
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"运行包含 expoexample scheme 的独立 Demo。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「打开当前应用设置」。"}</Text>
-        <Text>{"2. 系统应展示当前 Demo 的设置页。观察后返回应用。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"打开当前应用设置"}>
-        <ActionButton
-          label={"打开当前应用设置"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} manual ready={state.phase === "success"} />
-      </Panel>
-    </>
+    <LinkingCase spec={spec} execute={verify} manual>
+      <StepLogBox lines={logs} />
+    </LinkingCase>
   );
 }

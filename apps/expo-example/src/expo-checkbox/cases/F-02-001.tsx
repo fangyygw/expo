@@ -1,6 +1,6 @@
 import Checkbox from 'expo-checkbox';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Panel } from '../../ui';
 import { checkboxSpecStyles } from '../CheckboxCase';
@@ -15,9 +15,6 @@ export default function CheckboxControlledToggleCase() {
 
   function verifySequence() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 复选框受控切换。');
-      }
       if (history.length < 2) {
         throw new CaseConditionError(
           `当前仅记录到 ${String(history.length)} 次点击，请先连续点击上方复选框至少 2 次（false -> true -> false）再点击验证。`

@@ -1,7 +1,7 @@
 import { LinearGradient, type LinearGradientPoint } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { GradientSpecPanel } from '../LinearGradientCase';
 import { linearGradientCases } from '../config';
@@ -13,6 +13,7 @@ type SpanPreset = {
   start: LinearGradientPoint;
   end: LinearGradientPoint;
   summary: string;
+  visualHint: string;
 };
 
 const SPAN_PRESETS: readonly SpanPreset[] = [
@@ -22,6 +23,7 @@ const SPAN_PRESETS: readonly SpanPreset[] = [
     start: { x: -0.5, y: 0.5 },
     end: { x: 1.5, y: 0.5 },
     summary: '(-0.5, 0.5) → (1.5, 0.5)（2 倍视图宽度渐变轴）',
+    visualHint: '视图仅截取 25%~75% 色段，左右两端明显比标准条柔和',
   },
   {
     id: 'wide',
@@ -29,6 +31,7 @@ const SPAN_PRESETS: readonly SpanPreset[] = [
     start: { x: -1, y: 0.5 },
     end: { x: 2, y: 0.5 },
     summary: '(-1, 0.5) → (2, 0.5)（3 倍宽度，过渡更舒缓）',
+    visualHint: '视图仅截取 33%~67% 色段，左右边缘接近柔和过渡色',
   },
   {
     id: 'diagExt',
@@ -36,13 +39,15 @@ const SPAN_PRESETS: readonly SpanPreset[] = [
     start: [-0.3, -0.3],
     end: [1.3, 1.3],
     summary: '[-0.3, -0.3] → [1.3, 1.3]（视图外对角轴）',
+    visualHint: '对角方向截取 19%~81% 色段，角落柔和过渡',
   },
   {
     id: 'shifted',
     label: '偏心外推 (0.5 → 1.8)',
     start: { x: 0.5, y: 0.5 },
     end: { x: 1.8, y: 0.5 },
-    summary: '(0.5, 0.5) → (1.8, 0.5)（左半保持起点红，右半开始渐绿）',
+    summary: '(0.5, 0.5) → (1.8, 0.5)（左半纯红，右半开始渐绿）',
+    visualHint: '左半保持纯红，右半平滑过渡至约 38% 绿度（右缘仍偏暖非纯绿）',
   },
 ];
 
@@ -50,15 +55,26 @@ export default function LinearGradientOutOfBoundsPointsCase() {
   const spec = linearGradientCases['F-02-002'];
   const { state, run } = useCaseResult();
   const [preset, setPreset] = useState<SpanPreset>(SPAN_PRESETS[0]!);
+  const [refLayout, setRefLayout] = useState<{ width: number; height: number } | null>(null);
+  const [previewLayout, setPreviewLayout] = useState<{ width: number; height: number } | null>(null);
 
   function selectPreset(next: SpanPreset) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 线性渐变视图外端点坐标。');
-      }
       assertCondition(getLinearGradientNativeModule() !== null, '未检测到 ExpoLinearGradient 原生模块。');
+      assertCondition(
+        refLayout !== null && refLayout.width > 0 && refLayout.height > 0,
+        '标准对照渐变条尚未完成有效非零尺寸布局。'
+      );
+      assertCondition(
+        previewLayout !== null && previewLayout.width > 0 && previewLayout.height > 0,
+        '视图外端点测试卡片尚未完成有效非零尺寸布局。'
+      );
       setPreset(next);
-      return `已切换视图外端点「${next.label}」：${next.summary}，请与上方标准 (0, 0.5) → (1, 0.5) 渐变对照。`;
+      return [
+        `前置断言通过：对照条 ${Math.round(refLayout.width)}×${Math.round(refLayout.height)}，测试卡 ${Math.round(previewLayout.width)}×${Math.round(previewLayout.height)}`,
+        `已切换视图外端点「${next.label}」：${next.summary}`,
+        `目视核对要点：${next.visualHint}`,
+      ].join('\n');
     });
   }
 
@@ -71,8 +87,12 @@ export default function LinearGradientOutOfBoundsPointsCase() {
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
           style={styles.reference}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setRefLayout({ width, height });
+          }}
         >
-          <Text style={styles.cardLabel}>标准对照：(0, 0.5) → (1, 0.5)</Text>
+          <Text style={styles.cardLabel}>标准对照：(0, 0.5) → (1, 0.5)（纯红 → 纯绿）</Text>
         </LinearGradient>
 
         <LinearGradient
@@ -80,6 +100,10 @@ export default function LinearGradientOutOfBoundsPointsCase() {
           start={preset.start}
           end={preset.end}
           style={styles.preview}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setPreviewLayout({ width, height });
+          }}
         >
           <Text style={styles.cardLabel}>{preset.label}</Text>
           <Text style={styles.cardSub}>{preset.summary}</Text>
@@ -98,7 +122,7 @@ export default function LinearGradientOutOfBoundsPointsCase() {
 
         <DataRow label="当前端点" value={preset.summary} />
         <Note>
-          HarmonyOS 原生按 startPoint[0]*width / endPoint[0]*width 直接构建 Canvas 线性渐变轴，支持坐标超出 [0, 1] 范围。
+          HarmonyOS 原生将超出 [0, 1] 边界的渐变轴精确投影并按 RGBA 插值裁剪到视图区间，使视图准确显示对应中段色带，与 iOS/Android 行为一致。
         </Note>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">

@@ -7,16 +7,16 @@ export const sections: CaseSection[] = [
     data: [
       { id: 'F-01-001', title: '读取设备类型', desc: '异步结果是 DeviceType 枚举成员。鸿蒙同步与异步结果相同。' },
       { id: 'F-01-002', title: '读取应用内存上限', desc: '返回正的安全整数，或用 MAX_SAFE_INTEGER 表示无限制。鸿蒙 totalMemory 为正且按字节表示。' },
-      { id: 'F-01-003', title: '列出系统功能', desc: 'Android 功能列表非空且每项是非空字符串，iOS 和 Web 返回空数组。' },
-      { id: 'F-01-004', title: '查询实验性 Root 状态', desc: '返回布尔值；Web 返回 false。' },
-      { id: 'F-01-005', title: '读取外部应用安装权限', desc: '返回布尔值，并与系统对当前应用的授权开关一致。' },
+      { id: 'F-01-003', title: '列出系统功能', desc: '仅 Android 支持枚举全量功能清单，HarmonyOS 直接显示条件不满足。' },
+      { id: 'F-01-004', title: '查询实验性 Root 状态', desc: 'HarmonyOS 受沙箱系统限制未提供免授权本地 Root 检测，显示条件不满足。' },
+      { id: 'F-01-005', title: '读取外部应用安装权限', desc: '仅 Android 支持，HarmonyOS 直接显示条件不满足。' },
     ],
   },
   {
     id: 'F-02',
     title: 'F-02 系统字段',
     data: [
-      { id: 'F-02-001', title: '核对系统和设备字段', desc: 'API 等级为空或为正整数；鸿蒙 API 等级为正且系统名称为 HarmonyOS。' },
+      { id: 'F-02-001', title: '核对系统和设备字段', desc: '覆盖全部 16 个公开设备与系统常量，校验类型不为 undefined 及鸿蒙字段有效。' },
     ],
   },
   {

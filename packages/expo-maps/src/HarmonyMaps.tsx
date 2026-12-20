@@ -32,7 +32,7 @@ export type MapColorScheme = keyof typeof MapColorScheme;
 type Camera = CameraPosition & { bearing?: number; tilt?: number };
 export type SelectMarkerOptions = { zoom?: number; moveCamera?: boolean };
 export type MapView = {
-  setCameraPosition(options: { camera: Camera; animated?: boolean }): void;
+  setCameraPosition(options: { camera: Camera; animated?: boolean; duration?: number }): void;
   selectMarker(id?: string, options?: SelectMarkerOptions): Promise<void>;
 };
 export type MapProps = Omit<
@@ -95,6 +95,8 @@ export const View = forwardRef<MapView, MapProps>((props, ref) => {
         color: color(item.color),
         lineColor: color(item.lineColor),
       }))}
+      onMapReady={props.onMapReady ? () => props.onMapReady?.() : undefined}
+      onMapLoaded={props.onMapLoaded ? () => props.onMapLoaded?.() : undefined}
       onCameraMove={event(props.onCameraMove)}
       onCameraIdle={event(props.onCameraIdle)}
       onMapError={event(props.onMapError)}

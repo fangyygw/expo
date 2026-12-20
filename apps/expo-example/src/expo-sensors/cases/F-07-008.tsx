@@ -1,29 +1,33 @@
 import { Text } from 'react-native';
 import * as API from 'expo-sensors';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { requireSensor, timedCapture, verifySample } from '../sensorChecks';
+import { requireSensor, timedCapture, useAbortSignal, verifySample } from '../sensorChecks';
 
 const expected = "两种间隔均收到 3 个有效样本。较慢配置的回调跨度比快配置长。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
+  const { createSignal } = useAbortSignal();
 
   async function verify() {
     const sensor = API.Magnetometer;
+    const signal = createSignal();
 
     await requireSensor(sensor);
-    assertResult(sensor.getListenerCount() === 0, '请先关闭其他该传感器的监听。');
+    if (sensor.getListenerCount() !== 0) throw new CaseConditionError('请先退出其他使用该传感器的页面。');
     try {
       sensor.setUpdateInterval(100);
-      const fast = await timedCapture((receive) => sensor.addListener(receive));
+      const fast = await timedCapture((receive) => sensor.addListener(receive), { signal });
       sensor.setUpdateInterval(400);
-      const slow = await timedCapture((receive) => sensor.addListener(receive));
+      const slow = await timedCapture((receive) => sensor.addListener(receive), { signal });
       for (const { value } of [...fast, ...slow]) verifySample('Magnetometer', value);
-      assertResult(slow[2]!.at - slow[0]!.at > fast[2]!.at - fast[0]!.at, '慢配置未拉长回调时间跨度。');
-      return '100 ms：' + fast.map((item) => item.at).join(', ') + '; 400 ms：' + slow.map((item) => item.at).join(', ');
+      const fastSpan = fast[2]!.at - fast[0]!.at;
+      const slowSpan = slow[2]!.at - slow[0]!.at;
+      assertResult(slowSpan > fastSpan, `慢配置未拉长回调时间跨度（100ms 跨度 ${fastSpan}ms，400ms 跨度 ${slowSpan}ms）。`);
+      return `100 ms：${fast.map((item) => item.at).join(', ')}（跨度 ${fastSpan} ms）；400 ms：${slow.map((item) => item.at).join(', ')}（跨度 ${slowSpan} ms）`;
     } finally {
       sensor.setUpdateInterval(100);
     }

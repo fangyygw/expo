@@ -7,7 +7,7 @@ interface DynamicNameMatch {
 }
 
 // NOTE(@hassankhan): Should we retrieve these from a more central location?
-export const VALID_PLATFORMS = new Set(['android', 'ios', 'native', 'web']);
+export const VALID_PLATFORMS = new Set(['android', 'ios', 'native', 'web', 'harmony']);
 
 /** Match `[page]` -> `page` */
 export function matchDynamicName(name: string): DynamicNameMatch | undefined {

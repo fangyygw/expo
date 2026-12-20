@@ -7,9 +7,12 @@ import type {
   RecordingStartOptions,
   AudioMode,
   AudioPlaylistLoopMode,
+  AudioSource,
+  AudioSourceInfo,
 } from './Audio.types';
 import type { AudioStreamEvents } from './AudioStream.types';
 import type { RecordingEvents } from './AudioModule.types';
+import { resolveSource } from './utils/resolveSource';
 
 interface Recording {
   id: number;
@@ -40,6 +43,9 @@ class Player extends HarmonyPlayer {
     super('ExpoAudio', source, interval / 1000);
     this.staysActiveInBackground = mode.shouldPlayInBackground ?? false;
     players.add(this);
+  }
+  setAudioSamplingEnabled(_enabled: boolean) {
+    // Audio sampling is not supported on HarmonyOS AVPlayer (`isAudioSamplingSupported === false`).
   }
   override play() {
     if (!active) throw new Error('Audio is inactive');
@@ -207,13 +213,7 @@ class Stream extends SharedObject<AudioStreamEvents> {
   async start() {
     if (this.isStreaming) return;
     const version = ++this.version;
-    const handle = new Token(await native.startStream(this.options, this.id));
-    if (version !== this.version) {
-      handle.release();
-      return;
-    }
-    this.handle = handle;
-    this.sub = DeviceEventEmitter.addListener(
+    const sub = DeviceEventEmitter.addListener(
       'expo:audioBuffer:' + this.id,
       ({ bytes, timestamp }) => {
         this.emit('audioStreamBuffer', {
@@ -224,12 +224,26 @@ class Stream extends SharedObject<AudioStreamEvents> {
         });
       }
     );
-    this.isStreaming = true;
-    this.emit('audioStreamStatus', { isStreaming: true });
+    try {
+      const handle = new Token(await native.startStream(this.options, this.id));
+      if (version !== this.version) {
+        sub.remove();
+        handle.release();
+        return;
+      }
+      this.sub = sub;
+      this.handle = handle;
+      this.isStreaming = true;
+      this.emit('audioStreamStatus', { isStreaming: true });
+    } catch (error) {
+      sub.remove();
+      throw error;
+    }
   }
   stop() {
     this.version++;
     this.sub?.remove();
+    this.sub = undefined;
     this.handle?.release();
     this.handle = undefined;
     this.isStreaming = false;
@@ -244,39 +258,50 @@ class Stream extends SharedObject<AudioStreamEvents> {
 class Playlist extends SharedObject<Record<string, (value: unknown) => void>> {
   readonly id = uuid.v4();
   private player: Player;
+  private destroyed = false;
   currentIndex = 0;
-  private sources: PlayerSource[];
+  private items: PlayerSource[];
   constructor(
     items: PlayerSource[] = [],
     interval = 500,
     public loop: AudioPlaylistLoopMode = 'none'
   ) {
     super();
-    this.sources = items.slice();
-    this.player = new Player(this.sources[0] ?? null, interval);
+    this.items = items.slice();
+    this.player = new Player(this.items[0] ?? null, interval);
     this.player.addListener('playbackStatusUpdate', () =>
       this.emit('playlistStatusUpdate', this.currentStatus)
     );
     this.player.addListener('playToEnd', () => {
+      if (this.destroyed) return;
       if (this.loop === 'single') this.player.replay();
-      else if (this.currentIndex + 1 < this.sources.length || this.loop === 'all') {
+      else if (this.currentIndex + 1 < this.items.length || this.loop === 'all') {
         this.next();
         this.play();
       }
     });
+  }
+  private ensureActive() {
+    if (this.destroyed) throw new Error('AudioPlaylist has been released');
+  }
+  get sources(): AudioSourceInfo[] {
+    return this.items.map((item) => ({
+      uri: item?.uri,
+      name: (item as { name?: string } | null)?.name,
+    }));
   }
   get currentStatus() {
     return {
       ...this.player.currentStatus,
       id: this.id,
       currentIndex: this.currentIndex,
-      trackCount: this.sources.length,
+      trackCount: this.items.length,
       loop: this.loop,
       muted: this.player.muted,
     };
   }
   get trackCount() {
-    return this.sources.length;
+    return this.items.length;
   }
   get playing() {
     return this.player.playing;
@@ -297,63 +322,86 @@ class Playlist extends SharedObject<Record<string, (value: unknown) => void>> {
     return this.player.volume;
   }
   set volume(v: number) {
+    this.ensureActive();
     this.player.volume = v;
   }
   get muted() {
     return this.player.muted;
   }
   set muted(v: boolean) {
+    this.ensureActive();
     this.player.muted = v;
   }
   get playbackRate() {
     return this.player.playbackRate;
   }
   set playbackRate(v: number) {
+    this.ensureActive();
     this.player.playbackRate = v;
   }
   play() {
+    this.ensureActive();
     this.player.play();
   }
   pause() {
+    this.ensureActive();
     this.player.pause();
   }
   seekTo(value: number) {
+    this.ensureActive();
     return this.player.seekTo(value);
   }
   skipTo(index: number) {
-    if (!Number.isInteger(index) || index < 0 || index >= this.sources.length)
+    this.ensureActive();
+    if (!Number.isInteger(index) || index < 0 || index >= this.items.length)
       throw new RangeError('Invalid playlist index');
     const previousIndex = this.currentIndex;
     this.currentIndex = index;
-    this.player.replace(this.sources[index]!);
+    this.player.replace(this.items[index]!);
     this.emit('trackChanged', { previousIndex, currentIndex: index });
   }
   next() {
-    if (this.trackCount) this.skipTo((this.currentIndex + 1) % this.trackCount);
+    this.ensureActive();
+    if (!this.trackCount) return;
+    if (this.currentIndex + 1 < this.trackCount) {
+      this.skipTo(this.currentIndex + 1);
+    } else if (this.loop === 'all') {
+      this.skipTo(0);
+    }
   }
   previous() {
-    if (this.trackCount) this.skipTo((this.currentIndex + this.trackCount - 1) % this.trackCount);
+    this.ensureActive();
+    if (!this.trackCount) return;
+    if (this.currentIndex > 0) {
+      this.skipTo(this.currentIndex - 1);
+    } else if (this.loop === 'all') {
+      this.skipTo(this.trackCount - 1);
+    }
   }
-  add(source: PlayerSource) {
+  add(source: AudioSource) {
     this.insert(source, this.trackCount);
   }
-  insert(source: PlayerSource, index: number) {
+  insert(source: AudioSource, index: number) {
+    this.ensureActive();
     if (!Number.isInteger(index) || index < 0 || index > this.trackCount)
       throw new RangeError('Invalid playlist index');
-    this.sources.splice(index, 0, source);
+    const resolved = (resolveSource(source) ?? null) as PlayerSource;
+    this.items.splice(index, 0, resolved);
     if (this.trackCount === 1) this.skipTo(0);
     else if (index <= this.currentIndex) this.currentIndex++;
   }
   remove(index: number) {
+    this.ensureActive();
     if (!Number.isInteger(index) || index < 0 || index >= this.trackCount)
       throw new RangeError('Invalid playlist index');
-    this.sources.splice(index, 1);
+    this.items.splice(index, 1);
     if (!this.trackCount) this.clear();
     else if (index === this.currentIndex) this.skipTo(Math.min(index, this.trackCount - 1));
     else if (index < this.currentIndex) this.currentIndex--;
   }
   clear() {
-    this.sources = [];
+    this.ensureActive();
+    this.items = [];
     this.currentIndex = 0;
     this.player.replace(null);
   }
@@ -361,6 +409,8 @@ class Playlist extends SharedObject<Record<string, (value: unknown) => void>> {
     this.release();
   }
   override release() {
+    if (this.destroyed) return;
+    this.destroyed = true;
     this.player.release();
     super.release();
   }

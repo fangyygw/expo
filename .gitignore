@@ -146,4 +146,4 @@ tsconfig.tsbuildinfo
 /secrets/keys.json
 /secrets/expotools.env
 *.har
-build
+.agents

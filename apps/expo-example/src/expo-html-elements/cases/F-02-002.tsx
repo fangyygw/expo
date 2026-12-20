@@ -1,18 +1,23 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useState } from 'react';
 import { A } from '@expo/html-elements';
-import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel, palette, DataRow } from '../../ui';
+import { assertResult } from '../../validation/publicTypes';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, ActionRow, Panel, palette, DataRow } from '../../ui';
 
-const expected = '每次点按触发一次 onPress；计数可以归零。';
+const expected = '点按 A 组件触发 onPress 使点击次数 >= 1，且支持点击「重置点击计数」归零。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const [count, setCount] = useState(0);
 
   async function verify() {
-    setCount(0);
-    return '已重置，请重新点按链接验证。';
+    assertResult(typeof A === 'function', 'A 组件未正确导出');
+    if (count === 0) {
+      throw new CaseConditionError('请先点按下方蓝色「测试链接」至少 1 次，再点击「核对点击计数」。');
+    }
+    assertResult(count >= 1, '点击计数未递增');
+    return `A 组件 onPress 回调已触发 ${count} 次，本地点击验证通过。`;
   }
 
   return (
@@ -24,9 +29,9 @@ export default function TestCase() {
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>{'1. 点击「重置点击计数」。'}</Text>
-          <Text style={styles.text}>{'2. 点击预览里的「测试链接」。'}</Text>
-          <Text style={styles.text}>{'3. 核对点击计数加 1，再点「重置点击计数」确认归零。'}</Text>
+          <Text style={styles.text}>{'1. 点按下方蓝色「测试链接」至少 1 次，确认「点击次数」递增。'}</Text>
+          <Text style={styles.text}>{'2. 点击「核对点击计数」，确认 Result 自动判定 PASS。'}</Text>
+          <Text style={styles.text}>{'3. 可点击「重置点击计数」确认计数归零并重复验证。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
@@ -38,14 +43,22 @@ export default function TestCase() {
           测试链接
         </A>
         <DataRow label="点击次数" value={String(count)} />
-        <ActionButton
-          label={'重置点击计数'}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
+        <ActionRow>
+          <ActionButton
+            label={'核对点击计数'}
+            disabled={state.phase === 'running'}
+            onPress={() => void run(verify)}
+          />
+          <ActionButton
+            label={'重置点击计数'}
+            tone="secondary"
+            disabled={state.phase === 'running'}
+            onPress={() => setCount(0)}
+          />
+        </ActionRow>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult expected={expected} state={state} manual ready={count > 0} />
+        <CaseResult expected={expected} state={state} />
       </Panel>
     </>
   );

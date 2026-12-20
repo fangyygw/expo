@@ -1,11 +1,12 @@
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
+  assertCondition,
   assertHarmonyMeshGradient,
   GRID_2X3_OPAQUE_COLORS,
   GRID_2X3_POINTS,
@@ -18,17 +19,27 @@ export default function MeshGradientAlphaAndLifecycleCase() {
   const [transparent, setTransparent] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [mounted, setMounted] = useState(true);
+  const [layout, setLayout] = useState({ width: 0, height: 0 });
+
+  function handleLayout(event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    setLayout(prev => (prev.width === width && prev.height === height ? prev : { width, height }));
+  }
 
   function record(nextTransparent: boolean, nextExpanded: boolean, nextMounted: boolean) {
     void run(() => {
       assertHarmonyMeshGradient();
-      return `2×3 矩形网格：${nextTransparent ? '40% 半透明' : '100% 不透明'} · 高度 ${nextExpanded ? 250 : 150} dp · ${nextMounted ? '已挂载' : '已卸载'}。`;
+      assertCondition(
+        layout.width > 0 && layout.height > 0,
+        `容器尚未完成有效布局（${layout.width}×${layout.height}）。`
+      );
+      return `2×3 矩形网格：${nextTransparent ? '40% 半透明' : '100% 不透明'} · 目标高度 ${nextExpanded ? 250 : 150} dp（当前布局 ${Math.round(layout.width)}×${Math.round(layout.height)} dp）· ${nextMounted ? '已挂载' : '已卸载'}。`;
     });
   }
 
   return (
     <MeshGradientCaseLayout spec={spec} state={state} manual>
-      <View style={[styles.scene, { height: expanded ? 250 : 150 }]}>
+      <View onLayout={handleLayout} style={[styles.scene, { height: expanded ? 250 : 150 }]}>
         <View style={styles.darkHalf} />
         <Text style={styles.backdrop}>透明底图</Text>
         {mounted

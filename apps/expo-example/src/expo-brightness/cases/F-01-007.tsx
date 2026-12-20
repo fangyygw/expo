@@ -11,10 +11,13 @@ export default function TestCase() {
   async function verify() {
     return await withWindowBrightness(async () => {
       await Brightness.setBrightnessAsync(0.5);
+      const beforeRestore = await Brightness.isUsingSystemBrightnessAsync();
       await Brightness.restoreSystemBrightnessAsync();
-      if (!(await Brightness.isUsingSystemBrightnessAsync()))
-        throw new Error('窗口未恢复跟随系统。');
-      return '已验证窗口恢复跟随系统。';
+      const afterRestore = await Brightness.isUsingSystemBrightnessAsync();
+      if (beforeRestore !== false || afterRestore !== true) {
+        throw new Error(`窗口未恢复跟随系统（恢复前=${beforeRestore}，恢复后=${afterRestore}）。`);
+      }
+      return `1) 设 0.5 后跟随系统=${beforeRestore} → 2) 调用 restoreSystemBrightnessAsync 后跟随系统=${afterRestore}（已还原初始状态）`;
     });
   }
 

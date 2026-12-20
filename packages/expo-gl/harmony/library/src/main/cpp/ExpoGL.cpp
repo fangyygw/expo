@@ -84,6 +84,7 @@ class Context final : public HostObject {
  public:
   EXGLContextId id = EXGLContextCreate();
   void start(Runtime& rt, const std::string& surface) {
+    if (!id) throw JSError(rt, "Failed to create EXGLContext");
     std::promise<bool> initialized;
     auto ready=initialized.get_future();
     worker=std::thread([this,surface,&initialized]{

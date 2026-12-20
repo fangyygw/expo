@@ -21,6 +21,20 @@ export default {
     return true;
   },
 
-  canOpenURL: (url: string) => Linking.canOpenURL(url),
+  async canOpenURL(url: string): Promise<boolean> {
+    // HarmonyOS keeps inbound app schemes in ability skills instead of outbound
+    // querySchemes, so check our own ability skills before bundleManager.canOpenLink.
+    if (ExpoLinking.canOpenOwnURL?.(url)) {
+      return true;
+    }
+    try {
+      return await Linking.canOpenURL(url);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('querySchemes')) {
+        throw error;
+      }
+      return false;
+    }
+  },
   openSettings: () => Linking.openSettings(),
 };

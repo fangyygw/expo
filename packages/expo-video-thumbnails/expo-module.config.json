@@ -17,6 +17,9 @@
   "harmony": {
     "modules": [
       "VideoThumbnailsModule"
+    ],
+    "permissions": [
+      "ohos.permission.INTERNET"
     ]
   }
 }

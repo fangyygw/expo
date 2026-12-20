@@ -68,7 +68,7 @@ export default function PrintScenario() {
           dispose = undefined;
           setPdf({ ...preview, format });
         }
-        return `${format.label} · ${preview.size} B · 文件头 %PDF-`;
+        return `${format.label} · ${preview.size} B · ${preview.numberOfPages ?? '?'} 页 · 文件头 %PDF-`;
       } finally {
         if (dispose) clearPdf(dispose);
       }
@@ -113,9 +113,7 @@ export default function PrintScenario() {
             {'• 横向请求返回非空 Base64，内容与缓存文件一致；纵向显示 Base64 未请求。'}
           </Text>
           <Text style={styles.text}>
-            {
-              '• 鸿蒙若未返回 numberOfPages，页数栏显示「接口未返回」；如果出现渲染超时，应记录实际失败。'
-            }
+            {'• 返回正整数 numberOfPages 页数；如果出现渲染超时，应记录实际失败。'}
           </Text>
         </View>
       </Panel>

@@ -13,7 +13,11 @@ export default function TestCase() {
     if (Platform.OS === 'ios') void API.disableAppSwitcherProtectionAsync().catch(console.warn);
   }, []);
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('仅 iOS 提供应用切换器模糊接口。');
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError(
+        'enableAppSwitcherProtectionAsync 为 iOS 平台特有 API，HarmonyOS 不适用。在 HarmonyOS 上请使用 preventScreenCaptureAsync()（系统隐私窗口模式在多任务切换器中会自动显示隐私蒙层）。'
+      );
+    }
     await API.enableAppSwitcherProtectionAsync(0.75);
     return '模糊保护已设置，离开本用例时自动清除。';
   }

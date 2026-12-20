@@ -1,6 +1,6 @@
 import { abilityAccessCtrl } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
-import { settings } from '@kit.BasicServicesKit';
+import { BusinessError, settings } from '@kit.BasicServicesKit';
 import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
 
 class WritePermission {
@@ -10,9 +10,17 @@ class WritePermission {
   public expires: string = 'never';
 
   constructor(context: ExpoModuleContext) {
-    const token = context.ability.applicationInfo.accessTokenId;
-    const access = abilityAccessCtrl.createAtManager().checkAccessTokenSync(token, 'ohos.permission.MANAGE_SETTINGS');
-    this.granted = access === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
+    let granted = false;
+    try {
+      const token = context.ability.applicationInfo.accessTokenId;
+      const access = abilityAccessCtrl
+        .createAtManager()
+        .checkAccessTokenSync(token, 'ohos.permission.MANAGE_SETTINGS');
+      granted = access === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
+    } catch (_error) {
+      granted = false;
+    }
+    this.granted = granted;
     this.status = this.granted ? 'granted' : 'denied';
   }
 }
@@ -24,13 +32,26 @@ function normalized(value: Object): number {
   return Math.max(0, Math.min(value, 1));
 }
 
+function formatError(prefix: string, error: Object): string {
+  const err = error as BusinessError;
+  const code = err?.code;
+  const message = err?.message;
+  if (code !== undefined && message) {
+    return `${prefix} (${code}): ${message}`;
+  }
+  if (message) {
+    return `${prefix}: ${message}`;
+  }
+  return prefix;
+}
+
 export class BrightnessModule extends ExpoModule {
   public name: string = 'ExpoBrightness';
 
   constructor(context: ExpoModuleContext) {
     super(context);
     this.methods.set('getPermissionsAsync', async (): Promise<WritePermission> => new WritePermission(context));
-    // A normal application cannot prompt for the privileged system-settings capability.
+    // Normal third-party HarmonyOS apps cannot request the system-only MANAGE_SETTINGS permission.
     this.methods.set('requestPermissionsAsync', async (): Promise<WritePermission> => new WritePermission(context));
     this.methods.set('getBrightnessAsync', async (): Promise<number> => {
       const value = await this.windowValue();
@@ -40,18 +61,40 @@ export class BrightnessModule extends ExpoModule {
     this.methods.set('restoreSystemBrightnessAsync', () => this.setWindow(-1));
     this.methods.set('isUsingSystemBrightnessAsync', async (): Promise<boolean> => (await this.windowValue()) < 0);
     this.methods.set('getSystemBrightnessAsync', () => this.systemValue());
-    this.methods.set('setSystemBrightnessAsync', (args: Object[]) => {
-      return this.write(settings.display.SCREEN_BRIGHTNESS_STATUS, Math.round(normalized(args[0]) * 255));
+    this.methods.set('setSystemBrightnessAsync', async (args: Object[]): Promise<null> => {
+      const level = Math.round(normalized(args[0]) * 255);
+      // Match upstream behavior: setting system brightness switches mode to MANUAL first.
+      await this.write(
+        settings.display.AUTO_SCREEN_BRIGHTNESS,
+        settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE
+      );
+      return await this.write(settings.display.SCREEN_BRIGHTNESS_STATUS, level);
     });
     this.methods.set('getSystemBrightnessModeAsync', async (): Promise<number> => {
-      const mode = await settings.getValue(context.ability, settings.display.AUTO_SCREEN_BRIGHTNESS);
-      return mode === '1' ? 1 : mode === '0' ? 2 : 0;
+      try {
+        const mode = (
+          await settings.getValue(context.ability, settings.display.AUTO_SCREEN_BRIGHTNESS)
+        ).trim();
+        if (mode === String(settings.display.AUTO_SCREEN_BRIGHTNESS_MODE)) {
+          return 1;
+        }
+        if (mode === String(settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE)) {
+          return 2;
+        }
+        return 0;
+      } catch (_error) {
+        return 0;
+      }
     });
     this.methods.set('setSystemBrightnessModeAsync', (args: Object[]) => {
       if (args[0] !== 1 && args[0] !== 2) {
         throw new ExpoError('ERR_BRIGHTNESS_MODE', 'Invalid brightness mode');
       }
-      return this.write(settings.display.AUTO_SCREEN_BRIGHTNESS, args[0] === 1 ? 1 : 0);
+      const nativeMode =
+        args[0] === 1
+          ? settings.display.AUTO_SCREEN_BRIGHTNESS_MODE
+          : settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE;
+      return this.write(settings.display.AUTO_SCREEN_BRIGHTNESS, nativeMode);
     });
   }
 
@@ -59,25 +102,57 @@ export class BrightnessModule extends ExpoModule {
     if (!new WritePermission(this.context).granted) {
       throw new ExpoError('ERR_BRIGHTNESS_PERMISSION', 'System settings permission is required');
     }
-    if (!(await settings.setValue(this.context.ability, key, String(value)))) {
-      throw new ExpoError('ERR_BRIGHTNESS_WRITE', 'System declined brightness update');
+    try {
+      const ok = await settings.setValue(this.context.ability, key, String(value));
+      if (!ok) {
+        throw new ExpoError('ERR_BRIGHTNESS_WRITE', 'System declined brightness update');
+      }
+      return null;
+    } catch (error) {
+      if (error instanceof ExpoError) {
+        throw error;
+      }
+      throw new ExpoError('ERR_BRIGHTNESS_WRITE', formatError('Failed to write system brightness', error));
     }
-    return null;
   }
 
   private async systemValue(): Promise<number> {
-    const value = await settings.getValue(this.context.ability, settings.display.SCREEN_BRIGHTNESS_STATUS);
-    return normalized(Number(value) / 255);
+    try {
+      const raw = (
+        await settings.getValue(this.context.ability, settings.display.SCREEN_BRIGHTNESS_STATUS)
+      ).trim();
+      if (raw.length === 0) {
+        throw new ExpoError('ERR_BRIGHTNESS_SYSTEM', 'System brightness value is empty');
+      }
+      const parsed = Number.parseFloat(raw);
+      if (!Number.isFinite(parsed)) {
+        throw new ExpoError('ERR_BRIGHTNESS_SYSTEM', `Invalid system brightness value: ${raw}`);
+      }
+      return normalized(parsed / 255);
+    } catch (error) {
+      if (error instanceof ExpoError) {
+        throw error;
+      }
+      throw new ExpoError('ERR_BRIGHTNESS_SYSTEM', formatError('Failed to read system brightness', error));
+    }
   }
 
   private async setWindow(value: number): Promise<null> {
-    const host = await window.getLastWindow(this.context.ability);
-    await host.setWindowBrightness(value);
-    return null;
+    try {
+      const host = await window.getLastWindow(this.context.ability);
+      await host.setWindowBrightness(value);
+      return null;
+    } catch (error) {
+      throw new ExpoError('ERR_BRIGHTNESS', formatError('Failed to set window brightness', error));
+    }
   }
 
   private async windowValue(): Promise<number> {
-    const host = await window.getLastWindow(this.context.ability);
-    return host.getWindowProperties().brightness;
+    try {
+      const host = await window.getLastWindow(this.context.ability);
+      return host.getWindowProperties().brightness;
+    } catch (error) {
+      throw new ExpoError('ERR_BRIGHTNESS', formatError('Failed to get window brightness', error));
+    }
   }
 }

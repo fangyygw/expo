@@ -2,10 +2,11 @@ import { Camera, CameraView } from 'expo-camera';
 import { GLView } from 'expo-gl';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
-import { useCaseResult } from '../../registry';
+import { CaseConditionError, useCaseResult } from '../../registry';
 import { ActionButton, Note } from '../../ui';
 import { GLCaseLayout } from '../GLCase';
 import { glCases } from '../config';
+import { assertHarmonyGL } from '../helpers';
 
 export default function CameraTextureCase() {
   const { state, run } = useCaseResult();
@@ -29,7 +30,13 @@ export default function CameraTextureCase() {
     setError('');
     try {
       const permission = await Camera.requestCameraPermissionsAsync();
-      if (!permission.granted) throw new Error('需要相机权限才能读取预览');
+      if (!permission.granted) {
+        void run(() => {
+          throw new CaseConditionError('未授予相机权限，无法在当前环境下读取实时预览纹理。');
+        });
+        setError('需要相机权限才能读取预览');
+        return;
+      }
       setPreview(true);
     } catch (e) {
       setError(String(e));
@@ -37,10 +44,12 @@ export default function CameraTextureCase() {
   }
   function verify() {
     void run(async () => {
+      assertHarmonyGL();
       const target = view.current;
       if (!target || !camera.current) throw new Error('等待相机和 GL 视图就绪');
       try {
         const texture = await target.createCameraTextureAsync(camera.current);
+        let sampleRgba = '';
         try {
           const gl = (
             globalThis as typeof globalThis & {
@@ -65,7 +74,8 @@ export default function CameraTextureCase() {
             const pixel = new Uint8Array(4);
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
             if (gl.getError() !== gl.NO_ERROR || pixel[3] !== 255)
-              throw new Error('预览纹理像素回读失败');
+              throw new Error(`预览纹理像素回读失败（rgba=${pixel.join(',')}）`);
+            sampleRgba = pixel.join(',');
           } finally {
             gl.bindFramebuffer(gl.FRAMEBUFFER, old);
             gl.deleteFramebuffer(fb);
@@ -73,7 +83,7 @@ export default function CameraTextureCase() {
         } finally {
           if (!(await target.destroyObjectAsync(texture))) throw new Error('纹理释放失败');
         }
-        return '相机预览已写入 GL 纹理，帧缓冲完整，像素回读和释放通过。';
+        return `相机预览已写入 GL 纹理 #${texture.id}，帧缓冲完整，回读 rgba(${sampleRgba})，纹理释放返回 true。`;
       } finally {
         stop();
       }

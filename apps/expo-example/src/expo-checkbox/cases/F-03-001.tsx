@@ -1,7 +1,7 @@
 import Checkbox from 'expo-checkbox';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, Note, Panel } from '../../ui';
 import { checkboxSpecStyles } from '../CheckboxCase';
 import { checkboxCases } from '../config';
@@ -31,13 +31,13 @@ export default function CheckboxColorVisualCase() {
 
   function recordStatus() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 复选框颜色表现。');
-      }
       const checkedKeys = Object.entries(checkedMap)
         .filter(([, value]) => value)
         .map(([key]) => key);
-      return `已核对自定义 color 与默认配色示例，当前选中项：${checkedKeys.join(', ') || '无'}`;
+      if (typeof Checkbox !== 'function') {
+        throw new Error('Checkbox 组件导出异常。');
+      }
+      return `前置断言通过；已核对自定义 color 与默认 #009688 配色示例，当前选中项：${checkedKeys.join(', ') || '无'}`;
     });
   }
 
@@ -59,7 +59,7 @@ export default function CheckboxColorVisualCase() {
       </Panel>
       <Panel eyebrow="交互测试" title={spec.title}>
         <Note>
-          上游默认选中色仅定义了 ios / android 键，在 HarmonyOS 上为 undefined（选中后透明底+白勾）；显式传入 color 后可呈现清晰的彩色底框与白色对勾。
+          HarmonyOS 适配已在 ExpoCheckbox.tsx 中为默认选中色补充 default: #009688 兜底；未传 color 时呈现青绿色底框 + 白色对勾，显式传 color 时呈现对应自定义颜色。
         </Note>
         <View style={styles.swatchRow}>
           {COLOR_SWATCHES.map(item => (
@@ -84,7 +84,7 @@ export default function CheckboxColorVisualCase() {
               style={styles.checkbox}
               onValueChange={() => toggle('noColorLight')}
             />
-            <Text style={styles.lightLabel}>无 color（浅底）</Text>
+            <Text style={styles.lightLabel}>无 color（浅底 #009688）</Text>
           </View>
           <View style={styles.darkSurface}>
             <Checkbox
@@ -93,7 +93,7 @@ export default function CheckboxColorVisualCase() {
               style={styles.checkbox}
               onValueChange={() => toggle('noColorDark')}
             />
-            <Text style={styles.darkLabel}>无 color（深底显白勾）</Text>
+            <Text style={styles.darkLabel}>无 color（深底 #009688）</Text>
           </View>
         </View>
         <ActionRow>

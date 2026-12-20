@@ -352,7 +352,7 @@ const declarations = [
     'expo',
     'ExpoFetchModule _rawHeaders arrayBuffer bodyUsed cancel cancelStreaming redirected start startStreaming status statusText text unstable_createBlobData',
     '行为受限',
-    'fetch.harmony.ts 转交宿主 fetch，未提供 Expo 原生流式传输和完整取消语义',
+    'FetchModule.ets 基于 @ohos.net.http requestInStream 提供流式传输与取消；Blob 由 JS 侧构造，unstable_createBlobData 不适用',
   ],
 ];
 function declarationReview(name, unresolved) {

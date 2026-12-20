@@ -1,6 +1,6 @@
 import { SharedObject } from 'expo-modules-core';
 import { HarmonyPlayer, type PlayerSource } from 'expo-modules-core/src/HarmonyPlayer';
-import type { RecordingOptions, RecordingInput, RecordingStartOptions, AudioMode, AudioPlaylistLoopMode } from './Audio.types';
+import type { RecordingOptions, RecordingInput, RecordingStartOptions, AudioMode, AudioPlaylistLoopMode, AudioSource, AudioSourceInfo } from './Audio.types';
 import type { AudioStreamEvents } from './AudioStream.types';
 import type { RecordingEvents } from './AudioModule.types';
 interface StreamOptions {
@@ -10,6 +10,7 @@ interface StreamOptions {
 }
 declare class Player extends HarmonyPlayer {
     constructor(source: PlayerSource, interval?: number);
+    setAudioSamplingEnabled(_enabled: boolean): void;
     play(): void;
     release(): void;
 }
@@ -67,9 +68,12 @@ declare class Playlist extends SharedObject<Record<string, (value: unknown) => v
     loop: AudioPlaylistLoopMode;
     readonly id: string;
     private player;
+    private destroyed;
     currentIndex: number;
-    private sources;
+    private items;
     constructor(items?: PlayerSource[], interval?: number, loop?: AudioPlaylistLoopMode);
+    private ensureActive;
+    get sources(): AudioSourceInfo[];
     get currentStatus(): {
         id: string;
         currentIndex: number;
@@ -110,8 +114,8 @@ declare class Playlist extends SharedObject<Record<string, (value: unknown) => v
     skipTo(index: number): void;
     next(): void;
     previous(): void;
-    add(source: PlayerSource): void;
-    insert(source: PlayerSource, index: number): void;
+    add(source: AudioSource): void;
+    insert(source: AudioSource, index: number): void;
     remove(index: number): void;
     clear(): void;
     destroy(): void;

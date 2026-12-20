@@ -17,6 +17,7 @@ import {
   Div,
   P,
 } from '@expo/html-elements';
+import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette, DataRow } from '../../ui';
 
@@ -27,8 +28,17 @@ export default function TestCase() {
   const [variant, setVariant] = useState(false);
 
   async function verify() {
-    setVariant((value) => !value);
-    return variant ? '已切回初始样本，请核对预览。' : '已切到第二组样本，请核对预览。';
+    assertResult(
+      [H1, H2, H3, H4, H5, H6, Header, Main, Article, Section, Nav, Aside, Footer, Div, P].every(
+        (component) => typeof component === 'function'
+      ),
+      'H1–H6 或语义布局组件存在未导出的项'
+    );
+    const next = !variant;
+    setVariant(next);
+    return next
+      ? '前置断言通过（15 个标题与布局组件导出正常）；侧栏已切换为「侧栏已更新」，请目检六级标题字号递减与区域顺序。'
+      : '前置断言通过（15 个标题与布局组件导出正常）；侧栏已切回「侧栏内容」，请目检预览。';
   }
 
   return (

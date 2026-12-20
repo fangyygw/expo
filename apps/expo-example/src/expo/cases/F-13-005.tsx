@@ -14,7 +14,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'需要带有 react-native-worklets 的鸿蒙 Demo 宿主。'}</Text>
+          <Text style={styles.text}>{'当前平台的 Demo 宿主已集成 react-native-worklets（Android / iOS / HarmonyOS 均适用）。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>

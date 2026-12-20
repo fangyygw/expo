@@ -1,7 +1,7 @@
 import { LivePhotoView } from 'expo-live-photo';
 import type { LivePhotoAsset, LivePhotoViewType, PlaybackStyle } from 'expo-live-photo';
-import { useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel, Tag, palette } from '../../ui';
 import { LivePhotoSpecPanel } from '../LivePhotoCase';
@@ -20,11 +20,18 @@ export default function LivePhotoPlaybackControlCase() {
 
   const available = LivePhotoView.isAvailable();
 
+  useEffect(() => {
+    return () => {
+      try {
+        viewRef.current?.stopPlayback();
+      } catch {
+        // Ignore cleanup errors on unmount
+      }
+    };
+  }, []);
+
   function prepareAndLoad() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片播放控制。');
-      }
       if (!available) {
         throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
@@ -37,8 +44,8 @@ export default function LivePhotoPlaybackControlCase() {
 
   function invokePlay(style?: PlaybackStyle) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片播放控制。');
+      if (!available) {
+        throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
       viewRef.current?.startPlayback(style);
       const label = style ? `startPlayback('${style}')` : 'startPlayback()';
@@ -49,8 +56,8 @@ export default function LivePhotoPlaybackControlCase() {
 
   function invokeStop() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片播放控制。');
+      if (!available) {
+        throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
       viewRef.current?.stopPlayback();
       setLastAction('stopPlayback()');
@@ -106,7 +113,7 @@ export default function LivePhotoPlaybackControlCase() {
           <ActionButton label="停止播放" tone="secondary" onPress={invokeStop} />
         </ActionRow>
         <Note>
-          HarmonyOS 无 iOS 的短片段 hint 播放模式，传入 &apos;hint&apos; 会播放完整视频并仅在首次调用时打印控制台警告。
+          HarmonyOS 端支持 full（完整播放）与 hint（约 0.8s 短预览自动停止）；未加载完成前调用 startPlayback 为安全 no-op。
         </Note>
       </Panel>
       <Panel eyebrow="Result">
@@ -114,7 +121,7 @@ export default function LivePhotoPlaybackControlCase() {
           state={state}
           expected={spec.expected}
           manual
-          ready={state.phase === 'success'}
+          ready={state.phase === 'success' && playStartCount > 0}
         />
       </Panel>
     </>

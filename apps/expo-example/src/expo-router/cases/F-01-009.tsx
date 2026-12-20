@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "路由上下文与当前 Demo 的路由、焦点或主题相符。";
+const expected = "当前处于激活显示状态的用例页调用 useIsFocused() 返回 true。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

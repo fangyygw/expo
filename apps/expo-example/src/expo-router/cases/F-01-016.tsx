@@ -1,12 +1,13 @@
-import { useRef } from 'react';
-import { Text } from 'react-native';
 import * as API from 'expo-router';
+import { useRef, useState } from 'react';
 
-import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { useCaseResult } from '../../registry';
+import { DataRow } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
+import { RouterCase, formatStepLog } from '../RouterCase';
 
-const expected = "更新查询参数后，Hook 回读原样中文、空格和加号。";
+const expected =
+  '调用 router.setParams({ probe: "中文 a+b" }) 后，useGlobalSearchParams 回读原样中文、空格和加号，并在完成后自动清理测试参数。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -14,37 +15,47 @@ export default function TestCase() {
   const { probe } = API.useGlobalSearchParams<{ probe?: string }>();
   const latest = useRef(probe);
   latest.current = probe;
+  const [logs, setLogs] = useState<string[]>([]);
+
   async function verify() {
+    const stepLogs: string[] = [];
     const expectedValue = '中文 a+b';
-    router.setParams({ probe: expectedValue });
-    for (let tick = 0; tick < 20 && latest.current !== expectedValue; tick++) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
+    stepLogs.push(`[1] 初始 global probe = ${String(latest.current ?? 'undefined')}`);
+    try {
+      router.setParams({ probe: expectedValue });
+      stepLogs.push(`[2] 已调用 router.setParams({ probe: "${expectedValue}" })`);
+      for (let tick = 0; tick < 20 && latest.current !== expectedValue; tick++) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      assertResult(
+        latest.current === expectedValue,
+        `useGlobalSearchParams 未读到更新后的参数，期望="${expectedValue}"，实际="${String(latest.current)}"。`
+      );
+      stepLogs.push(`[3] 回读成功：probe = "${latest.current}"`);
+      return formatStepLog(stepLogs);
+    } finally {
+      router.setParams({ probe: undefined });
+      stepLogs.push('[4] finally 已清理临时查询参数 probe');
+      setLogs([...stepLogs]);
     }
-    assertResult(latest.current === expectedValue, 'Hook 没有读到更新后的参数。');
-    return 'probe：' + latest.current;
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用项目 Demo，从路由导航模块进入此用例。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「观察 useGlobalSearchParams」。"}</Text>
-        <Text>{"2. 查看「执行结果」中的路由状态或字段回显。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"观察 useGlobalSearchParams"}>
-        <ActionButton
-          label={"观察 useGlobalSearchParams"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <RouterCase
+      title="观察 useGlobalSearchParams"
+      precondition="使用项目 Demo，从「路由导航」模块进入本用例页面。"
+      steps={[
+        '1. 点击「观察 useGlobalSearchParams」。',
+        '2. 用例会自动写入包含中文、空格和加号的查询参数并校验全局 Hook 回读结果。',
+        '3. 查看「执行日志」与下方「Result」，确认自动判定为 PASS。',
+      ]}
+      expected={expected}
+      buttonLabel="观察 useGlobalSearchParams"
+      onRun={() => void run(verify)}
+      state={state}
+      logs={logs}
+    >
+      <DataRow label="当前 global probe" value={probe ?? '无'} />
+    </RouterCase>
   );
 }

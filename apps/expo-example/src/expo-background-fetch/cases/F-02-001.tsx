@@ -1,29 +1,57 @@
 import { Text } from 'react-native';
 import * as API from 'expo-background-fetch';
+import * as TaskManager from 'expo-task-manager';
 
+import { registrationProbes } from '../../backgroundTestTasks';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import * as TaskManager from 'expo-task-manager';
-import { registrationProbes } from '../../backgroundTestTasks';
 
-const expected = "注册时为 true，注销后为 false。";
+const expected = '注册后 isTaskRegisteredAsync 为 true，调用 unregisterTaskAsync 后变为 false 且任务参数清空。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (!(await TaskManager.isAvailableAsync())) throw new CaseConditionError('当前宿主不支持任务调度。');
+    if (!(await TaskManager.isAvailableAsync())) {
+      throw new CaseConditionError('当前宿主不支持任务调度。');
+    }
     const name = registrationProbes.fetch;
-    if (await TaskManager.isTaskRegisteredAsync(name)) throw new CaseConditionError('该测试任务正在使用中。');
+    if (await TaskManager.isTaskRegisteredAsync(name)) {
+      throw new CaseConditionError('专用测试任务当前正在使用中，请先注销后再执行。');
+    }
     try {
       await API.registerTaskAsync(name, { minimumInterval: 7200 });
-      assertResult(await TaskManager.isTaskRegisteredAsync(name), '测试任务没有成功注册。');
+      const registered = await TaskManager.isTaskRegisteredAsync(name);
+      assertResult(registered === true, '测试任务未能成功注册。');
+
       await API.unregisterTaskAsync(name);
-      assertResult(!(await TaskManager.isTaskRegisteredAsync(name)), '注销后仍显示已注册。');
-      return '注册：true；注销：false';
+      const afterUnregister = await TaskManager.isTaskRegisteredAsync(name);
+      assertResult(afterUnregister === false, '注销后仍显示已注册。');
+
+      const optionsAfter = await TaskManager.getTaskOptionsAsync<Record<string, unknown> | null>(name);
+      assertResult(optionsAfter === null, '注销后仍残留任务参数。');
+
+      // 重复注销已移除任务应保持幂等不崩溃
+      await API.unregisterTaskAsync(name);
+
+      return [
+        `1. registerTaskAsync("${name}", { minimumInterval: 7200 }) => isTaskRegisteredAsync=${registered}`,
+        `2. unregisterTaskAsync("${name}") => isTaskRegisteredAsync=${afterUnregister}`,
+        '3. getTaskOptionsAsync => null，重复注销幂等无异常',
+      ].join('\n');
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.includes('Background Fetch has not been configured')
+      ) {
+        throw new CaseConditionError('当前 iOS 宿主未启用 Background Fetch 能力配置。');
+      }
+      throw error;
     } finally {
-      if (await TaskManager.isTaskRegisteredAsync(name)) await API.unregisterTaskAsync(name);
+      if (await TaskManager.isTaskRegisteredAsync(name)) {
+        await API.unregisterTaskAsync(name);
+      }
     }
   }
 
@@ -31,16 +59,16 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用启用对应原生后台模块的独立开发版 Demo。"}</Text>
+        <Text>{'已安装启用 expo-background-fetch 原生模块的示例应用，且专用测试任务未被占用。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「注销指定测试任务」。"}</Text>
-        <Text>{"2. 查看「执行结果」中的调度状态、选项或事件。"}</Text>
+        <Text>{'1. 点击下方「注销指定测试任务」按钮。'}</Text>
+        <Text>{'2. 查看「执行结果」中的状态流转（true → false）日志，确认 Result 自动判定为 PASS。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"注销指定测试任务"}>
+      <Panel eyebrow="交互测试" title="注销指定测试任务">
         <ActionButton
-          label={"注销指定测试任务"}
+          label="注销指定测试任务"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

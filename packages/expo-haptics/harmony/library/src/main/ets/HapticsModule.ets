@@ -1,25 +1,127 @@
+import { BusinessError } from '@kit.BasicServicesKit';
 import { vibrator } from '@kit.SensorServiceKit';
 import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
 
-const IMPACT: Record<string, number> = { 'soft': 8, 'light': 12, 'rigid': 15, 'medium': 24, 'heavy': 40 };
-const NOTICE: Record<string, number> = { 'success': 35, 'warning': 60, 'error': 90 };
-const ANDROID: Record<string, number> = {
-  'no-haptics': 0, 'confirm': 35, 'reject': 90, 'gesture-start': 12, 'gesture-end': 8,
-  'toggle-on': 15, 'toggle-off': 8, 'clock-tick': 10, 'context-click': 15, 'drag-start': 24,
-  'keyboard-tap': 10, 'keyboard-press': 12, 'keyboard-release': 8, 'long-press': 40,
-  'virtual-key': 12, 'virtual-key-release': 8, 'segment-tick': 10, 'segment-frequent-tick': 5,
-  'text-handle-move': 10
+interface HapticSpec {
+  duration: number;
+  effectId: string;
+  intensity: number;
+  usage: vibrator.Usage;
+}
+
+const ERR_PERMISSION_DENIED = 201;
+const ERR_CAPABILITY_NOT_SUPPORTED = 801;
+
+const IMPACT_SPECS: Map<string, HapticSpec> = new Map<string, HapticSpec>([
+  ['soft', { duration: 8, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 40, usage: 'touch' }],
+  ['light', { duration: 12, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 60, usage: 'touch' }],
+  ['medium', { duration: 24, effectId: vibrator.HapticFeedback.EFFECT_HARD, intensity: 75, usage: 'touch' }],
+  ['heavy', { duration: 40, effectId: vibrator.HapticFeedback.EFFECT_HARD, intensity: 100, usage: 'touch' }],
+  ['rigid', { duration: 15, effectId: vibrator.HapticFeedback.EFFECT_SHARP, intensity: 85, usage: 'touch' }],
+]);
+
+const NOTICE_SPECS: Map<string, HapticSpec> = new Map<string, HapticSpec>([
+  ['success', { duration: 35, effectId: vibrator.HapticFeedback.EFFECT_NOTICE_SUCCESS, intensity: 100, usage: 'notification' }],
+  ['warning', { duration: 60, effectId: vibrator.HapticFeedback.EFFECT_NOTICE_WARNING, intensity: 100, usage: 'notification' }],
+  ['error', { duration: 90, effectId: vibrator.HapticFeedback.EFFECT_NOTICE_FAILURE, intensity: 100, usage: 'notification' }],
+]);
+
+const SELECTION_SPEC: HapticSpec = {
+  duration: 10,
+  effectId: vibrator.EffectId.EFFECT_CLOCK_TIMER,
+  intensity: 60,
+  usage: 'touch',
 };
 
-async function play(styles: Record<string, number>, value: Object): Promise<null> {
-  if (typeof value !== 'string' || typeof styles[value] !== 'number') {
+const ANDROID_SPECS: Map<string, HapticSpec> = new Map<string, HapticSpec>([
+  ['no-haptics', { duration: 0, effectId: '', intensity: 0, usage: 'touch' }],
+  ['confirm', { duration: 35, effectId: vibrator.HapticFeedback.EFFECT_NOTICE_SUCCESS, intensity: 100, usage: 'touch' }],
+  ['reject', { duration: 90, effectId: vibrator.HapticFeedback.EFFECT_NOTICE_FAILURE, intensity: 100, usage: 'touch' }],
+  ['gesture-start', { duration: 12, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 60, usage: 'touch' }],
+  ['gesture-end', { duration: 8, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 40, usage: 'touch' }],
+  ['toggle-on', { duration: 15, effectId: vibrator.HapticFeedback.EFFECT_SHARP, intensity: 80, usage: 'touch' }],
+  ['toggle-off', { duration: 8, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 50, usage: 'touch' }],
+  ['clock-tick', { duration: 10, effectId: vibrator.EffectId.EFFECT_CLOCK_TIMER, intensity: 60, usage: 'touch' }],
+  ['context-click', { duration: 15, effectId: vibrator.HapticFeedback.EFFECT_SHARP, intensity: 75, usage: 'touch' }],
+  ['drag-start', { duration: 24, effectId: vibrator.HapticFeedback.EFFECT_HARD, intensity: 75, usage: 'touch' }],
+  ['keyboard-tap', { duration: 10, effectId: vibrator.EffectId.EFFECT_CLOCK_TIMER, intensity: 60, usage: 'touch' }],
+  ['keyboard-press', { duration: 12, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 60, usage: 'touch' }],
+  ['keyboard-release', { duration: 8, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 40, usage: 'touch' }],
+  ['long-press', { duration: 40, effectId: vibrator.HapticFeedback.EFFECT_HARD, intensity: 100, usage: 'touch' }],
+  ['virtual-key', { duration: 12, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 60, usage: 'touch' }],
+  ['virtual-key-release', { duration: 8, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 40, usage: 'touch' }],
+  ['segment-tick', { duration: 10, effectId: vibrator.EffectId.EFFECT_CLOCK_TIMER, intensity: 60, usage: 'touch' }],
+  ['segment-frequent-tick', { duration: 5, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 30, usage: 'touch' }],
+  ['text-handle-move', { duration: 10, effectId: vibrator.HapticFeedback.EFFECT_SOFT, intensity: 50, usage: 'touch' }],
+]);
+
+async function triggerSpec(spec: HapticSpec): Promise<null> {
+  if (spec.duration <= 0 && spec.effectId.length === 0) {
+    return null;
+  }
+
+  const attribute: vibrator.VibrateAttribute = { usage: spec.usage };
+
+  if (spec.effectId.length > 0) {
+    let isPresetSupported = false;
+    try {
+      isPresetSupported = await vibrator.isSupportEffect(spec.effectId);
+    } catch (_) {
+      isPresetSupported = false;
+    }
+
+    if (isPresetSupported) {
+      try {
+        const preset: vibrator.VibratePreset = {
+          type: 'preset',
+          effectId: spec.effectId,
+          count: 1,
+          intensity: spec.intensity,
+        };
+        await vibrator.startVibration(preset, attribute);
+        return null;
+      } catch (error) {
+        const err = error as BusinessError;
+        if (err.code === ERR_PERMISSION_DENIED) {
+          throw new ExpoError('ERR_HAPTICS_PERMISSION_DENIED', 'Missing ohos.permission.VIBRATE permission');
+        }
+        // Fall back to time-based vibration when preset execution fails on specific hardware.
+      }
+    }
+  }
+
+  if (spec.duration > 0) {
+    try {
+      const timeEffect: vibrator.VibrateTime = {
+        type: 'time',
+        duration: spec.duration,
+      };
+      await vibrator.startVibration(timeEffect, attribute);
+    } catch (error) {
+      const err = error as BusinessError;
+      if (err.code === ERR_CAPABILITY_NOT_SUPPORTED) {
+        return null;
+      }
+      if (err.code === ERR_PERMISSION_DENIED) {
+        throw new ExpoError('ERR_HAPTICS_PERMISSION_DENIED', 'Missing ohos.permission.VIBRATE permission');
+      }
+      throw new ExpoError('ERR_HAPTICS_FAILED', `Failed to trigger haptics (code ${err.code}): ${err.message}`);
+    }
+  }
+
+  return null;
+}
+
+async function playFromMap(styles: Map<string, HapticSpec>, args: Object[]): Promise<null> {
+  const value: Object | undefined = args.length > 0 ? args[0] : undefined;
+  if (typeof value !== 'string') {
     throw new ExpoError('ERR_HAPTICS_INVALID_ARGUMENT', 'Invalid haptic feedback style');
   }
-  const duration = styles[value];
-  if (duration > 0) {
-    await vibrator.startVibration({ type: 'time', duration: duration }, { usage: 'touch' });
+  const spec = styles.get(value);
+  if (!spec) {
+    throw new ExpoError('ERR_HAPTICS_INVALID_ARGUMENT', `Invalid haptic feedback style: ${value}`);
   }
-  return null;
+  return await triggerSpec(spec);
 }
 
 export class HapticsModule extends ExpoModule {
@@ -27,9 +129,9 @@ export class HapticsModule extends ExpoModule {
 
   constructor(context: ExpoModuleContext) {
     super(context);
-    this.methods.set('impactAsync', (args: Object[]) => play(IMPACT, args[0]));
-    this.methods.set('notificationAsync', (args: Object[]) => play(NOTICE, args[0]));
-    this.methods.set('selectionAsync', () => play(ANDROID, 'clock-tick'));
-    this.methods.set('performHapticsAsync', (args: Object[]) => play(ANDROID, args[0]));
+    this.methods.set('impactAsync', (args: Object[]) => playFromMap(IMPACT_SPECS, args));
+    this.methods.set('notificationAsync', (args: Object[]) => playFromMap(NOTICE_SPECS, args));
+    this.methods.set('selectionAsync', () => triggerSpec(SELECTION_SPEC));
+    this.methods.set('performHapticsAsync', (args: Object[]) => playFromMap(ANDROID_SPECS, args));
   }
 }

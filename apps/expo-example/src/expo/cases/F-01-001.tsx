@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { execute, checks } from '../../validation/checks';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
-const expected = '运行平台为 harmony，主入口 main 已注册。';
+const expected = '运行平台有效，主入口 main 已注册。';
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
@@ -14,13 +14,13 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'使用鸿蒙 Demo 独立宿主。'}</Text>
+          <Text style={styles.text}>{'使用当前平台 Demo 独立宿主。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>{'1. 点击「核对宿主入口」。'}</Text>
           <Text style={styles.text}>
-            {'2. 读回运行平台和注册入口，核对 Result 中的 harmony · main。'}
+            {'2. 读回运行平台和注册入口，核对 Result 中的 <平台> · main。'}
           </Text>
         </View>
         <View style={styles.block}>

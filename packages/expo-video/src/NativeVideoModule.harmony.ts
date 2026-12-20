@@ -1,6 +1,12 @@
 import { SharedRef, requireNativeModule, requireOptionalNativeModule } from 'expo-modules-core';
 import { HarmonyPlayer, type PlayerSource } from 'expo-modules-core/src/HarmonyPlayer';
-import type { VideoThumbnailOptions } from './VideoPlayer.types';
+import type {
+  AudioMixingMode,
+  BufferOptions,
+  ScrubbingModeOptions,
+  SeekTolerance,
+  VideoThumbnailOptions,
+} from './VideoPlayer.types';
 
 interface Frame {
   id: number;
@@ -33,12 +39,44 @@ const awake = requireOptionalNativeModule<{
   activate(tag: string): Promise<void>;
   deactivate(tag: string): Promise<void>;
 }>('ExpoKeepAwake');
+const VALID_MIXING_MODES: ReadonlySet<AudioMixingMode> = new Set([
+  'mixWithOthers',
+  'duckOthers',
+  'auto',
+  'doNotMix',
+]);
+const videoPlayers = new Set<VideoPlayer>();
 class VideoPlayer extends HarmonyPlayer {
   private keepAwake = true;
   private active = false;
+  private _audioMixingMode: AudioMixingMode = 'auto';
+  allowsExternalPlayback = false;
+  readonly isExternalPlaybackActive = false;
+  targetOffsetFromLive = 0;
+  bufferOptions: BufferOptions = {};
+  seekTolerance: SeekTolerance = { toleranceBefore: 0, toleranceAfter: 0 };
+  scrubbingModeOptions: ScrubbingModeOptions = { scrubbingModeEnabled: false };
   constructor(source: PlayerSource) {
     super('ExpoVideo', source);
+    videoPlayers.add(this);
     this.addListener('playingChange', () => this.syncAwake());
+  }
+  get audioMixingMode(): AudioMixingMode {
+    return this._audioMixingMode;
+  }
+  set audioMixingMode(value: AudioMixingMode) {
+    if (!VALID_MIXING_MODES.has(value)) {
+      throw new RangeError('Invalid audioMixingMode: ' + String(value));
+    }
+    this._audioMixingMode = value;
+  }
+  override play() {
+    if (this._audioMixingMode === 'doNotMix') {
+      for (const other of videoPlayers) {
+        if (other !== this && other.playing) other.pause();
+      }
+    }
+    super.play();
   }
   private syncAwake() {
     const next = this.keepAwake && this.playing;
@@ -56,6 +94,7 @@ class VideoPlayer extends HarmonyPlayer {
     this.syncAwake();
   }
   override release() {
+    videoPlayers.delete(this);
     this.keepScreenOnWhilePlaying = false;
     super.release();
   }

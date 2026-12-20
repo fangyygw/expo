@@ -1,7 +1,7 @@
 import Checkbox from 'expo-checkbox';
 import { useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { checkboxSpecStyles } from '../CheckboxCase';
 import { checkboxCases } from '../config';
@@ -30,9 +30,6 @@ export default function CheckboxSizeAndStyleVisualCase() {
 
   function inspectLayouts() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 复选框尺寸与样式覆盖。');
-      }
       const results = SIZE_SPECS.map(item => assertMeasuredSize(item.id, sizesRef.current[item.id], item.size));
       const summary = results.join(', ');
       setLayoutText(summary);

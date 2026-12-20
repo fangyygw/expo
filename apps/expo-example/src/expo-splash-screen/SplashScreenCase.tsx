@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../registry';
-import { ActionButton, Panel } from '../ui';
+import { StyleSheet, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../registry';
+import { ActionButton, Panel, palette } from '../ui';
 import type { SplashScreenCaseSpec } from './config';
 
 export type { SplashScreenCaseSpec };
@@ -24,15 +24,11 @@ export function SplashScreenCase({
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
-          <Text style={styles.specText}>
-            {spec.precondition ?? '已安装包含 expo-splash-screen 原生模块的 HarmonyOS 示例应用。'}
-          </Text>
+          <Text style={styles.specText}>{spec.precondition}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>
-            {spec.steps ?? `点击「${spec.action}」，查看 Result。`}
-          </Text>
+          <Text style={styles.specText}>{spec.steps}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
@@ -43,14 +39,15 @@ export function SplashScreenCase({
         <ActionButton
           label={spec.action}
           disabled={state.phase === 'running'}
-          onPress={() => void run(() => {
-            if (String(Platform.OS) !== 'harmony') {
-              throw new CaseConditionError('此用例用于验证 HarmonyOS 启动画面实现。');
-            }
-            return execute();
-          })}
+          onPress={() => void run(() => execute())}
         />
         {extraContent}
+        {state.output ? (
+          <View style={styles.logBox}>
+            <Text style={styles.logHeading}>步骤日志</Text>
+            <Text selectable style={styles.logText}>{state.output}</Text>
+          </View>
+        ) : null}
       </Panel>
       <Panel eyebrow="Result">
         <CaseResult
@@ -69,7 +66,7 @@ export const splashSpecStyles = StyleSheet.create({
     gap: 4,
   },
   specHeading: {
-    color: '#111827',
+    color: palette.text,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -77,6 +74,24 @@ export const splashSpecStyles = StyleSheet.create({
     color: '#4B5563',
     fontSize: 13,
     lineHeight: 20,
+  },
+  logBox: {
+    backgroundColor: palette.surfaceRaised,
+    borderColor: palette.line,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 6,
+    padding: 12,
+  },
+  logHeading: {
+    color: palette.muted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  logText: {
+    color: palette.text,
+    fontSize: 12,
+    lineHeight: 19,
   },
 });
 

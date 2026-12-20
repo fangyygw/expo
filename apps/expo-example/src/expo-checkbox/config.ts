@@ -25,9 +25,9 @@ export const checkboxCases = {
   'F-01-002': {
     id: 'F-01-002',
     title: '默认尺寸、样式覆盖与四态布局',
-    desc: '通过 onLayout 实测默认 20×20、自定义 style 44×44 及四态组合渲染，并复核 HarmonyOS 默认配色边界。',
+    desc: '通过 onLayout 实测默认 20×20、自定义 style 44×44 及四态组合渲染，并复核 HarmonyOS 默认配色兜底。',
     action: '验证布局与尺寸',
-    expected: '默认复选框及四态（未选中/禁用未选中/选中/禁用选中）onLayout 尺寸均为 20×20（±1 dp）；自定义 style 覆盖为 44×44（±1 dp）；Platform.select({ ios, android }) 在 HarmonyOS 返回 undefined。',
+    expected: '默认复选框及四态（未选中/禁用未选中/选中/禁用选中）onLayout 尺寸均为 20×20（±1 dp）；自定义 style 覆盖为 44×44（±1 dp）；HarmonyOS 默认选中色经 default 兜底为 #009688。',
   },
   'F-02-001': {
     id: 'F-02-001',
@@ -59,11 +59,11 @@ export const checkboxCases = {
   'F-03-001': {
     id: 'F-03-001',
     title: '自定义颜色与默认配色对比（目检）',
-    desc: '对比多种自定义 color 在选中/未选中态的边框与填充表现，以及无 color 时在浅/深底上的默认配色边界。',
+    desc: '对比多种自定义 color 在选中/未选中态的边框与填充表现，以及无 color 时在浅/深底上的默认 #009688 配色效果。',
     action: '记录目检状态',
     precondition: '在 HarmonyOS 真机上运行示例应用。',
-    steps: '1. 依次点击蓝色、绿色、红色、紫色复选框，观察选中态背景色与边框色随 color 生效、白色对勾清晰。\n2. 对比「无 color」示例在浅色卡片与深色衬底上的表现（因 HarmonyOS 下 Platform.select({ ios, android }) 为 undefined，无 color 选中态为透明底+白勾，业务应显式传 color）。\n3. 点击「记录目检状态」。',
-    expected: '显式传入 color 时，未选中显示对应色边框，选中显示对应色填充与清晰白色对勾；无 color 时在深色衬底上可见白色对勾，验证默认配色边界与文档一致。',
+    steps: '1. 依次点击蓝色、绿色、红色、紫色复选框，观察选中态背景色与边框色随 color 生效、白色对勾清晰。\n2. 对比「无 color」示例在浅色卡片与深色衬底上的表现（HarmonyOS 通过 default 兜底为 #009688 青绿色底框 + 清晰白色对勾）。\n3. 点击「记录目检状态」。',
+    expected: '显式传入 color 时，未选中显示对应色边框，选中显示对应色填充与清晰白色对勾；无 color 时在浅底与深底上均呈现 #009688 青绿色底框与清晰白色对勾。',
   },
   'F-03-002': {
     id: 'F-03-002',

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Text } from 'react-native';
 import * as API from 'expo-screen-capture';
 
@@ -5,16 +6,24 @@ import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
 const expected = "保护标签释放后系统截图能显示测试页标题。";
+const CASE_KEY = 'expo-demo-capture-release';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
+  useEffect(() => () => {
+    void API.allowScreenCaptureAsync(CASE_KEY).catch(console.warn);
+  }, []);
+
   async function verify() {
     if (!(await API.isAvailableAsync())) throw new CaseConditionError('当前平台没有截图保护。');
-    const key = 'expo-demo-capture-release';
-    await API.preventScreenCaptureAsync(key);
-    await API.allowScreenCaptureAsync(key);
-    return '已执行当前用例标签的保护与解除，待核对系统截图。';
+    await API.preventScreenCaptureAsync(CASE_KEY);
+    try {
+      // 立即通过 allowScreenCaptureAsync 释放同一标签，验证恢复截屏能力
+    } finally {
+      await API.allowScreenCaptureAsync(CASE_KEY);
+    }
+    return `已执行标签 ${CASE_KEY} 的 preventScreenCaptureAsync → allowScreenCaptureAsync 闭环，待核对系统截图。`;
   }
 
   return (

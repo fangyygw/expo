@@ -18,8 +18,8 @@ export default function GlassInteractiveTouchCase() {
     const nextTap = tapCount + 1;
     setTapCount(nextTap);
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS GlassView 交互属性与子组件触控透传。');
+      if (Platform.OS !== 'ios' && String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError('expo-glass-effect 原生玻璃视图仅支持 iOS 与 HarmonyOS，Android / Web 为普通 View 回退。');
       }
       assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
       assertCondition(

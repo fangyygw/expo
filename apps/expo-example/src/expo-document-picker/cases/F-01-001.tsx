@@ -17,6 +17,13 @@ const presets: { label: string; options?: DocumentPickerOptions }[] = [
 ];
 const expected = '成功时显示文件信息。取消时返回 canceled=true、assets=null，并能再次打开选择器。';
 
+function formatTimestamp(ms: number): string {
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return String(ms);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
 function clearCopies(disposals: (() => void)[]) {
   for (const dispose of disposals.splice(0)) {
     try {
@@ -140,7 +147,7 @@ export default function DocumentPickerScenario() {
                     />
                     <DataRow
                       label="最后修改时间"
-                      value={new Date(asset.lastModified).toLocaleString()}
+                      value={formatTimestamp(asset.lastModified)}
                     />
                     <DataRow label="URI" value={asset.uri} />
                   </View>

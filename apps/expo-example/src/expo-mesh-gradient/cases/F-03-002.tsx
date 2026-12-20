@@ -1,11 +1,12 @@
 import { MeshGradientView, type MeshGradientViewProps } from 'expo-mesh-gradient';
-import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { useCaseResult } from '../../registry';
+import { useEffect, useRef, useState } from 'react';
+import { type LayoutChangeEvent, Platform, StyleSheet, Text } from 'react-native';
+import { CaseConditionError, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
+  assertCondition,
   assertHarmonyMeshGradient,
   GRID_2X2_COLORS,
   GRID_2X2_POINTS,
@@ -69,33 +70,68 @@ export default function MeshGradientMismatchAndRecoveryCase() {
   const spec = meshGradientCases['F-03-002'];
   const { state, run } = useCaseResult();
   const [mode, setMode] = useState<DataBoundaryMode>('valid');
+  const [layout, setLayout] = useState({ width: 0, height: 0 });
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const current = DATA_CONFIGS[mode];
 
+  function handleLayout(event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    setLayout(prev => (prev.width === width && prev.height === height ? prev : { width, height }));
+  }
+
   function selectMode(next: DataBoundaryMode) {
-    setMode(next);
     void run(() => {
+      if (String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError(
+          '上游 Android MeshGradientPointData.kt 在点色数组不匹配时可能原生崩溃，且原生属性转换器会拒绝非法颜色字符串；此异常容错巡检仅在 HarmonyOS 端执行。'
+        );
+      }
       assertHarmonyMeshGradient();
-      return `已切换至「${DATA_CONFIGS[next].label}」，未触发崩溃，子内容保持可见。`;
+      assertCondition(
+        layout.width > 0 && layout.height > 0,
+        `MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
+      );
+      setMode(next);
+      return `已切换至「${DATA_CONFIGS[next].label}」，未触发崩溃，布局保持 ${Math.round(layout.width)}×${Math.round(layout.height)} dp。`;
     });
   }
 
   function runRecoverySweep() {
     void run(async () => {
+      if (String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError(
+          '上游 Android MeshGradientPointData.kt 在点色数组不匹配时可能原生崩溃，且原生属性转换器会拒绝非法颜色字符串；此异常容错巡检仅在 HarmonyOS 端执行。'
+        );
+      }
       assertHarmonyMeshGradient();
+      assertCondition(
+        layout.width > 0 && layout.height > 0,
+        `MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
+      );
       const steps: string[] = [];
       for (const nextMode of RECOVERY_ORDER) {
+        if (!mountedRef.current) {
+          return '页面已卸载，巡检已安全中止。';
+        }
         setMode(nextMode);
         steps.push(DATA_CONFIGS[nextMode].label);
         await waitMs(400);
       }
-      return `异常容错与恢复完成：${steps.join(' → ')}。`;
+      return `异常容错与恢复完成（${Math.round(layout.width)}×${Math.round(layout.height)} dp）：${steps.join(' → ')}。`;
     });
   }
 
   return (
     <MeshGradientCaseLayout spec={spec} state={state} manual>
-      <MeshGradientView {...current.props} style={styles.preview}>
+      <MeshGradientView {...current.props} onLayout={handleLayout} style={styles.preview}>
         <Text style={styles.label}>{current.label}</Text>
       </MeshGradientView>
 

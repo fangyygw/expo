@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useState } from 'react';
 import { Table, Caption, THead, TBody, TFoot, TR, TH, TD } from '@expo/html-elements';
+import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette, DataRow } from '../../ui';
 
@@ -11,8 +12,17 @@ export default function TestCase() {
   const [variant, setVariant] = useState(false);
 
   async function verify() {
-    setVariant((value) => !value);
-    return variant ? '已切回初始样本，请核对预览。' : '已切到第二组样本，请核对预览。';
+    assertResult(
+      [Table, Caption, THead, TBody, TFoot, TR, TH, TD].every(
+        (component) => typeof component === 'function'
+      ),
+      'Table 相关组件存在未导出的项'
+    );
+    const next = !variant;
+    setVariant(next);
+    return next
+      ? '前置断言通过（8 个表格组件导出正常）；数据已切为照片=3、视频=1、合计=4，请目检列对齐。'
+      : '前置断言通过（8 个表格组件导出正常）；数据已切回照片=2、视频=1、合计=3，请目检列对齐。';
   }
 
   return (

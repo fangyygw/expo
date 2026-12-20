@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "路由上下文与当前 Demo 的路由、焦点或主题相符。";
+const expected = "useNavigation().getState() 返回有效导航栈状态且包含当前 case 路由。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

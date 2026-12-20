@@ -51,7 +51,7 @@ export const livePhotoCases = {
     steps:
       '1. 先在未加载状态下点击「未就绪调用 startPlayback」，确认无报错无播放。\n2. 点击「准备并加载样例」，待状态变为「可播放」后依次点击「播放 full」「播放 hint」「停止播放」。',
     expected:
-      '未加载完成前调用 startPlayback 为安全 no-op；就绪后 full 与 hint 均在 HarmonyOS 上播放完整视频并触发 onPlaybackStart，停止或播完触发 onPlaybackStop。',
+      '未加载完成前调用 startPlayback 为安全 no-op；就绪后 full 播放完整视频、hint 播放约 0.8s 短预览并均触发 onPlaybackStart，停止或播完触发 onPlaybackStop。',
   },
   'F-03-002': {
     id: 'F-03-002',

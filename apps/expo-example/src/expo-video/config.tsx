@@ -46,6 +46,11 @@ export const expoVideoSections: { id: string; title: string; data: Item[] }[] = 
         desc: '切换原生控制栏及 contain、cover、fill，观察画面。',
       },
       { id: 'F-03-002', title: '进入与退出全屏', desc: '调用全屏方法，并显示原生全屏事件。' },
+      {
+        id: 'F-03-003',
+        title: '画中画启动与停止',
+        desc: '调用 startPictureInPicture 与 stopPictureInPicture，核对画中画事件。',
+      },
     ],
   },
   {
@@ -64,6 +69,11 @@ export const expoVideoSections: { id: string; title: string; data: Item[] }[] = 
     title: 'F-12 设备能力',
     data: [
       { id: 'F-12-001', title: '查询画中画支持', desc: '读取设备的画中画支持标记，核对布尔结果。' },
+      {
+        id: 'F-12-002',
+        title: 'VideoAirPlayButton（iOS 专用）',
+        desc: '验证 iOS 专用 AirPlay 按钮在 HarmonyOS 上明确提示条件不满足。',
+      },
     ],
   },
   {
@@ -81,6 +91,7 @@ export const expoVideoSections: { id: string; title: string; data: Item[] }[] = 
     data: [
       { id: 'F-14-001', title: 'getCurrentVideoCacheSize', desc: '返回非负整数，单位为字节。' },
       { id: 'F-14-002', title: 'setVideoCacheSizeAsync', desc: '负数和小数均返回 RangeError，缓存大小未改变。' },
+      { id: 'F-14-003', title: 'clearVideoCacheAsync', desc: '清空视频缓存并核对清空后占用为 0 字节。' },
     ],
   },
 ];
@@ -96,10 +107,13 @@ export const methodCases: Readonly<Record<string, string>> = {
   'VideoPlayer#seekBy': 'F-02-001',
   'VideoView#enterFullscreen': 'F-03-002',
   'VideoView#exitFullscreen': 'F-03-002',
+  'VideoView#startPictureInPicture': 'F-03-003',
+  'VideoView#stopPictureInPicture': 'F-03-003',
   'VideoThumbnail#release': 'F-04-001',
   'createVideoPlayer': 'F-13-001',
   'VideoPlayer#replace': 'F-13-002',
   'VideoPlayer#release': 'F-13-003',
   'getCurrentVideoCacheSize': 'F-14-001',
   'setVideoCacheSizeAsync': 'F-14-002',
+  'clearVideoCacheAsync': 'F-14-003',
 };

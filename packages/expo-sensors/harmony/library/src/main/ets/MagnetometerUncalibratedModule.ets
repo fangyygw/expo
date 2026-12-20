@@ -5,7 +5,7 @@ import { SensorBase, Vector } from './SensorBase';
 export class MagnetometerUncalibratedModule extends SensorBase {
   public name: string = 'ExponentMagnetometerUncalibrated';
   private reading = (data: sensor.MagneticFieldUncalibratedResponse): void => {
-    this.sendEvent(this.event, new Vector(data.x, data.y, data.z, data.timestamp));
+    this.emitReading(new Vector(data.x, data.y, data.z, data.timestamp));
   };
 
   constructor(context: ExpoModuleContext) {
@@ -17,6 +17,10 @@ export class MagnetometerUncalibratedModule extends SensorBase {
   }
 
   protected override stop(): void {
-    sensor.off(sensor.SensorId.MAGNETIC_FIELD_UNCALIBRATED, this.reading);
+    try {
+      sensor.off(sensor.SensorId.MAGNETIC_FIELD_UNCALIBRATED, this.reading);
+    } catch (_error) {
+      // Ignore teardown errors when sensor is already stopped or unavailable.
+    }
   }
 }

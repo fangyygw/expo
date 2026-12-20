@@ -2,9 +2,44 @@ import { requireNativeModule, SharedObject, UnavailabilityError } from 'expo-mod
 import { MediaType } from './types/MediaType';
 const native = requireNativeModule('ExpoMediaLibraryNext');
 function normalize(data) {
+    const mediaType = String(data.mediaType) === 'photo' ? MediaType.IMAGE : data.mediaType;
+    const duration = mediaType === MediaType.IMAGE
+        ? null
+        : typeof data.duration === 'number' && Number.isFinite(data.duration) && data.duration > 0
+            ? data.duration
+            : null;
+    const creationTime = typeof data.creationTime === 'number' && Number.isFinite(data.creationTime) && data.creationTime > 0
+        ? data.creationTime
+        : null;
+    const modificationTime = typeof data.modificationTime === 'number' &&
+        Number.isFinite(data.modificationTime) &&
+        data.modificationTime > 0
+        ? data.modificationTime
+        : null;
     return {
-        ...data,
-        mediaType: String(data.mediaType) === 'photo' ? MediaType.IMAGE : data.mediaType,
+        id: data.id,
+        uri: data.uri,
+        filename: data.filename,
+        mediaType,
+        width: typeof data.width === 'number' && Number.isFinite(data.width) ? data.width : 0,
+        height: typeof data.height === 'number' && Number.isFinite(data.height) ? data.height : 0,
+        duration,
+        creationTime,
+        modificationTime,
+        isFavorite: Boolean(data.isFavorite),
+    };
+}
+function toMetadata(row) {
+    return {
+        id: row.id,
+        filename: row.filename ?? null,
+        mediaType: row.mediaType,
+        width: row.width ?? null,
+        height: row.height ?? null,
+        duration: row.duration,
+        creationTime: row.creationTime,
+        modificationTime: row.modificationTime,
+        isFavorite: row.isFavorite,
     };
 }
 class Asset extends SharedObject {
@@ -32,12 +67,19 @@ class Asset extends SharedObject {
     }
     static async delete(assets) {
         await native.deleteAssetsAsync(assets.map((item) => item.id));
+        for (const item of assets) {
+            item.record = undefined;
+        }
     }
     async getInfo() {
-        const row = this.record ?? (await native.getAssetInfoAsync(this.id));
+        if (this.record) {
+            return { ...this.record };
+        }
+        const row = await native.getAssetInfoAsync(this.id);
         if (!row)
             throw new Error('Asset not found');
-        return normalize(row);
+        this.record = normalize(row);
+        return { ...this.record };
     }
     async getUri() {
         return (await this.getInfo()).uri;
@@ -86,6 +128,7 @@ class Asset extends SharedObject {
         return latitude === null || longitude === null ? null : { latitude, longitude };
     }
     async getAlbums() {
+        await this.getInfo();
         const matches = [];
         for (const album of await Album.getAll()) {
             if ((await new Query()
@@ -99,7 +142,6 @@ class Asset extends SharedObject {
     }
     async delete() {
         await Asset.delete([this]);
-        this.record = undefined;
     }
 }
 // ImageKit returns decimal degrees or EXIF rational degrees/minutes/seconds.
@@ -131,6 +173,8 @@ class Album extends SharedObject {
     constructor(id) {
         super();
         this.id = id;
+        if (typeof id !== 'string' || !id.trim())
+            throw new TypeError('Expected an album ID');
     }
     static async getAll() {
         return (await native.getAlbumsAsync()).map((row) => new this(row.id));
@@ -169,7 +213,7 @@ class Query extends SharedObject {
     start = 0;
     count = Infinity;
     albumId;
-    sort;
+    sorts = [];
     eq(field, value) {
         this.filters.push((row) => row[field] === value);
         return this;
@@ -179,19 +223,19 @@ class Query extends SharedObject {
         return this;
     }
     gt(field, n) {
-        this.filters.push((row) => Number(row[field]) > n);
+        this.filters.push((row) => row[field] != null && Number(row[field]) > n);
         return this;
     }
     gte(field, n) {
-        this.filters.push((row) => Number(row[field]) >= n);
+        this.filters.push((row) => row[field] != null && Number(row[field]) >= n);
         return this;
     }
     lt(field, n) {
-        this.filters.push((row) => Number(row[field]) < n);
+        this.filters.push((row) => row[field] != null && Number(row[field]) < n);
         return this;
     }
     lte(field, n) {
-        this.filters.push((row) => Number(row[field]) <= n);
+        this.filters.push((row) => row[field] != null && Number(row[field]) <= n);
         return this;
     }
     limit(n) {
@@ -210,11 +254,19 @@ class Query extends SharedObject {
         this.albumId = album.id;
         return this;
     }
-    orderBy(field) {
-        this.sort = typeof field === 'string' ? { field, ascending: true } : field;
+    orderBy(sortDescriptor) {
+        if (typeof sortDescriptor === 'string') {
+            this.sorts.push({ key: sortDescriptor, ascending: true });
+        }
+        else {
+            this.sorts.push({
+                key: sortDescriptor.key,
+                ascending: sortDescriptor.ascending ?? true,
+            });
+        }
         return this;
     }
-    async exeForMetadata() {
+    async fetchRows() {
         let after = '0';
         const rows = [];
         if (this.count === 0)
@@ -228,19 +280,34 @@ class Query extends SharedObject {
             }
             if (!page.hasNextPage ||
                 after === page.endCursor ||
-                (!this.sort && rows.length >= this.start + this.count))
+                (this.sorts.length === 0 && rows.length >= this.start + this.count))
                 break;
             after = page.endCursor;
         } while (true);
-        if (this.sort) {
-            const { field, ascending } = this.sort;
-            rows.sort((a, b) => ((a[field] ?? 0) < (b[field] ?? 0) ? -1 : a[field] === b[field] ? 0 : 1) *
-                (ascending ? 1 : -1));
+        if (this.sorts.length > 0) {
+            rows.sort((a, b) => {
+                for (const { key, ascending } of this.sorts) {
+                    const av = a[key];
+                    const bv = b[key];
+                    if (av === bv)
+                        continue;
+                    const aVal = av ?? -Infinity;
+                    const bVal = bv ?? -Infinity;
+                    if (aVal < bVal)
+                        return ascending ? -1 : 1;
+                    if (aVal > bVal)
+                        return ascending ? 1 : -1;
+                }
+                return 0;
+            });
         }
         return rows.slice(this.start, this.start + this.count);
     }
+    async exeForMetadata() {
+        return (await this.fetchRows()).map(toMetadata);
+    }
     async exe() {
-        return (await this.exeForMetadata()).map((row) => Asset.from(row));
+        return (await this.fetchRows()).map((row) => Asset.from(row));
     }
 }
 export default Object.assign(native, { Asset, Album, Query });

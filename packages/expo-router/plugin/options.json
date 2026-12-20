@@ -63,6 +63,9 @@
                 "web": {
                   "$ref": "#/definitions/AsyncRouteOption"
                 },
+                "harmony": {
+                  "$ref": "#/definitions/AsyncRouteOption"
+                },
                 "default": {
                   "$ref": "#/definitions/AsyncRouteOption"
                 }

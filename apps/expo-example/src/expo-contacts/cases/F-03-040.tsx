@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withContact, requireMember } from '../contactFixtures';
 
-const expected = "临时记录中的显示名、投影字段或图片状态符合预期。";
+const expected = '新建无头像临时联系人的缩略图 URI 为 null，结束后自动删除临时联系人。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

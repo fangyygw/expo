@@ -107,15 +107,17 @@ export default function F03007() {
       height: event.source.height,
       width: event.source.width,
     };
+    const valid = info.width > 0 && info.height > 0;
     setLoadInfo(info);
     setResult({
-      phase: 'success',
+      phase: valid ? 'success' : 'error',
       output: JSON.stringify(
         {
           allowDownscaling,
           decodeFormat,
           event: 'onLoad',
           source: currentSource.label,
+          note: 'decodeFormat 为 Android 专属建议项，HarmonyOS / iOS 端安全忽略并正常解码显示。',
           ...info,
         },
         null,
@@ -176,7 +178,10 @@ export default function F03007() {
             • allowDownscaling 与 decodeFormat 四种组合均可正常加载显示，无 OOM 或花屏。
           </Text>
           <Text style={styles.specText}>
-            • 底部 Result 准确回传 onLoad 的 width / height、cacheType 及本次加载耗时。
+            • 说明：decodeFormat 为 Android 专属解码格式提示（@platform android），HarmonyOS 端安全忽略该参数且画面与回调均正常。
+          </Text>
+          <Text style={styles.specText}>
+            • 底部 Result 准确回传 onLoad 的 width / height（均大于 0）、cacheType 及本次加载耗时。
           </Text>
         </View>
       </Panel>

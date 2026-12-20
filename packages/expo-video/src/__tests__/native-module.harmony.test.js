@@ -101,3 +101,23 @@ it('reports current track before sourceLoad and drops stale metadata on replacem
   expect(player.bufferedPosition).toBe(-1);
   player.release();
 });
+
+it('exposes default playback options and enforces doNotMix audioMixingMode', () => {
+  const first = new video.VideoPlayer(null);
+  const second = new video.VideoPlayer(null);
+  expect(first.audioMixingMode).toBe('auto');
+  expect(first.bufferOptions).toEqual({});
+  expect(first.seekTolerance).toEqual({ toleranceBefore: 0, toleranceAfter: 0 });
+  expect(first.scrubbingModeOptions).toEqual({ scrubbingModeEnabled: false });
+  expect(first.isExternalPlaybackActive).toBe(false);
+  expect(() => {
+    first.audioMixingMode = 'invalid';
+  }).toThrow(RangeError);
+
+  first.playing = true;
+  second.audioMixingMode = 'doNotMix';
+  second.play();
+  expect(native.command).toHaveBeenCalledWith(57, 'pause', 0);
+  first.release();
+  second.release();
+});

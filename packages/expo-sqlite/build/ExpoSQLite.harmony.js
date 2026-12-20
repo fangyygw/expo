@@ -240,8 +240,12 @@ class NativeSession {
         return this.createInvertedChangesetSync(db);
     }
     applyChangesetSync(db, changes) {
-        call('session.apply', db.handle, this.handle, buffer(changes));
-        db.changes();
+        try {
+            call('session.apply', db.handle, this.handle, buffer(changes));
+        }
+        finally {
+            db.changes();
+        }
     }
     async applyChangesetAsync(db, changes) {
         this.applyChangesetSync(db, changes);

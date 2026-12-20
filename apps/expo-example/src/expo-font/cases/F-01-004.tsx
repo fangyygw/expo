@@ -1,6 +1,6 @@
 import * as Font from 'expo-font';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseResult, type CaseResultState } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { fontCases } from '../config';
@@ -34,15 +34,6 @@ function HookResult({ family }: { family: string }) {
 
 export default function FontHookCase() {
   const [family, setFamily] = useState<string>();
-  const harmony = String(Platform.OS) === 'harmony';
-
-  const fallbackState: CaseResultState | undefined = family
-    ? {
-        phase: 'error',
-        conditionUnmet: true,
-        output: '此用例用于验证 HarmonyOS 字体实现。',
-      }
-    : undefined;
 
   return (
     <>
@@ -67,9 +58,9 @@ export default function FontHookCase() {
         />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        {family && harmony
+        {family
           ? <HookResult key={family} family={family} />
-          : <CaseResult expected={spec.expected} state={fallbackState} />}
+          : <CaseResult expected={spec.expected} state={undefined} />}
       </Panel>
     </>
   );

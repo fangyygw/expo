@@ -1,8 +1,8 @@
 import * as SplashScreen from 'expo-splash-screen';
 import type { SplashScreenOptions } from 'expo-splash-screen';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { splashSpecStyles } from '../SplashScreenCase';
 import { splashScreenCases } from '../config';
@@ -44,16 +44,17 @@ export default function SplashReloadFadeCase() {
   const spec = splashScreenCases['F-03-002'];
   const { state, run } = useCaseResult();
   const [applied, setApplied] = useState<string>('duration=400ms, fade=true（默认）');
+  const [history, setHistory] = useState<string[]>([]);
 
   function applyPreset(preset: Preset) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 启动画面淡出过渡效果。');
-      }
       assertCondition(getSplashNativeModule() !== null, '未检测到 ExpoSplashScreen 原生模块。');
       SplashScreen.setOptions(preset.options);
       setApplied(preset.summary);
-      return `已设置 ${preset.summary}。请打开开发菜单触发 Reload 观察启动画面过渡效果。`;
+      const entry = `已应用 ${preset.label}（${preset.summary}）`;
+      const nextHistory = [...history, `[${history.length + 1}] ${entry}`];
+      setHistory(nextHistory);
+      return `${nextHistory.join('\n')}\n请打开开发菜单触发 Reload，观察启动画面隐藏动画差异。`;
     });
   }
 
@@ -75,7 +76,7 @@ export default function SplashReloadFadeCase() {
       </Panel>
       <Panel eyebrow="交互测试" title={spec.title}>
         <Note>
-          HarmonyOS 端 setOptions 存储在当前 UIAbility 的启动画面控制器上，在开发菜单触发 Reload 重现启动画面后会按最新选项执行隐藏动画。
+          HarmonyOS 端 SplashScreenModule 会将 setOptions 的 duration/fade 持久化在模块静态状态中，开发菜单触发 Reload 重建 JS 实例后仍会按最新选项执行隐藏动画。
         </Note>
         <ActionRow>
           {PRESETS.map(preset => (
@@ -89,6 +90,12 @@ export default function SplashReloadFadeCase() {
           ))}
         </ActionRow>
         <DataRow label="最近一次应用的选项" value={applied} />
+        {state.output ? (
+          <View style={splashSpecStyles.logBox}>
+            <Text style={splashSpecStyles.logHeading}>操作日志</Text>
+            <Text selectable style={splashSpecStyles.logText}>{state.output}</Text>
+          </View>
+        ) : null}
       </Panel>
       <Panel eyebrow="Result">
         <CaseResult

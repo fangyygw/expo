@@ -19,20 +19,21 @@ import type {
 type Person = {
   id: string;
   fullName?: string;
-  birthday?: ContactDate;
-  givenName?: string;
-  familyName?: string;
-  middleName?: string;
-  phoneticGivenName?: string;
-  phoneticFamilyName?: string;
-  phoneticMiddleName?: string;
-  nickname?: string;
-  prefix?: string;
-  suffix?: string;
-  company?: string;
-  jobTitle?: string;
-  note?: string;
-  image?: string;
+  birthday?: ContactDate | null;
+  givenName?: string | null;
+  familyName?: string | null;
+  middleName?: string | null;
+  phoneticGivenName?: string | null;
+  phoneticFamilyName?: string | null;
+  phoneticMiddleName?: string | null;
+  nickname?: string | null;
+  prefix?: string | null;
+  suffix?: string | null;
+  company?: string | null;
+  jobTitle?: string | null;
+  note?: string | null;
+  image?: string | null;
+  thumbnail?: string | null;
   emails?: ExistingEmail[];
   phones?: ExistingPhone[];
   addresses?: ExistingAddress[];
@@ -42,10 +43,31 @@ type Person = {
 };
 type ListField = 'emails' | 'phones' | 'addresses' | 'relations' | 'urlAddresses' | 'dates';
 
+function textOrNull(value?: string | null): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
 // Contacts Kit returns rows without child IDs. Locate a row by its content and
 // duplicate ordinal, never by a stale array index after an external edit.
 function identify(person: Person): Person {
-  const out = { ...person };
+  const image = textOrNull(person.image);
+  const out: Person = {
+    ...person,
+    givenName: textOrNull(person.givenName),
+    familyName: textOrNull(person.familyName),
+    middleName: textOrNull(person.middleName),
+    phoneticGivenName: textOrNull(person.phoneticGivenName),
+    phoneticFamilyName: textOrNull(person.phoneticFamilyName),
+    phoneticMiddleName: textOrNull(person.phoneticMiddleName),
+    nickname: textOrNull(person.nickname),
+    prefix: textOrNull(person.prefix),
+    suffix: textOrNull(person.suffix),
+    company: textOrNull(person.company),
+    jobTitle: textOrNull(person.jobTitle),
+    note: textOrNull(person.note),
+    image,
+    thumbnail: textOrNull(person.thumbnail) ?? image,
+  };
   for (const field of [
     'emails',
     'phones',
@@ -85,12 +107,15 @@ interface Query {
   id?: string;
   limit?: number;
   offset?: number;
+  sortOrder?: string;
 }
 const native = requireNativeModule<
   ExpoContactsModule & {
     getContactsAsync(opts: object): Promise<{ data: Person[]; total: number }>;
     presentContactPickerAsync(): Promise<Person | null>;
     selectContacts(): Promise<Person[]>;
+    presentCreateFormAsync(input?: object): Promise<boolean>;
+    editWithFormAsync(id: string): Promise<boolean>;
     addContactAsync(input: object): Promise<string>;
     updateContactAsync(input: object): Promise<string>;
     removeContactAsync(id: string): Promise<boolean>;
@@ -111,6 +136,7 @@ class Contact extends SharedObject {
     return (await this.getAllDetails([], options)).map((item) => this.from(item));
   }
   static async getAllDetails(fields: string[], options: Query = {}) {
+    if (options.limit === 0) return [];
     const { data } = await native.getContactsAsync({
       ...options,
       pageSize: options.limit,
@@ -127,12 +153,20 @@ class Contact extends SharedObject {
   static async create(input: object) {
     return new this(await native.addContactAsync(input));
   }
+  static async presentCreateForm(input?: object) {
+    return await native.presentCreateFormAsync(input);
+  }
   static async presentPicker() {
     const selected = await native.presentContactPickerAsync();
     return selected ? this.from(selected) : null;
   }
   static async presentAccessPicker() {
     return (await native.selectContacts()).map((row) => this.from(row));
+  }
+  async editWithForm() {
+    const saved = await native.editWithFormAsync(this.id);
+    if (saved) this.snapshot = undefined;
+    return saved;
   }
   async getDetails(fields?: string[]) {
     const row = this.snapshot ?? (await native.getContactsAsync({ id: this.id })).data[0];
@@ -143,95 +177,98 @@ class Contact extends SharedObject {
     return (await this.getDetails()).fullName ?? '';
   }
   async getGivenName() {
-    return (await this.getDetails()).givenName ?? null;
+    return textOrNull((await this.getDetails()).givenName);
   }
   async setGivenName(value: string | null) {
     await this.patch({ givenName: value });
     return true;
   }
   async getFamilyName() {
-    return (await this.getDetails()).familyName ?? null;
+    return textOrNull((await this.getDetails()).familyName);
   }
   async setFamilyName(value: string | null) {
     await this.patch({ familyName: value });
     return true;
   }
   async getMiddleName() {
-    return (await this.getDetails()).middleName ?? null;
+    return textOrNull((await this.getDetails()).middleName);
   }
   async setMiddleName(value: string | null) {
     await this.patch({ middleName: value });
     return true;
   }
   async getPhoneticGivenName() {
-    return (await this.getDetails()).phoneticGivenName ?? null;
+    return textOrNull((await this.getDetails()).phoneticGivenName);
   }
   async setPhoneticGivenName(value: string | null) {
     await this.patch({ phoneticGivenName: value });
     return true;
   }
   async getPhoneticFamilyName() {
-    return (await this.getDetails()).phoneticFamilyName ?? null;
+    return textOrNull((await this.getDetails()).phoneticFamilyName);
   }
   async setPhoneticFamilyName(value: string | null) {
     await this.patch({ phoneticFamilyName: value });
     return true;
   }
   async getPhoneticMiddleName() {
-    return (await this.getDetails()).phoneticMiddleName ?? null;
+    return textOrNull((await this.getDetails()).phoneticMiddleName);
   }
   async setPhoneticMiddleName(value: string | null) {
     await this.patch({ phoneticMiddleName: value });
     return true;
   }
   async getNickname() {
-    return (await this.getDetails()).nickname ?? null;
+    return textOrNull((await this.getDetails()).nickname);
   }
   async setNickname(value: string | null) {
     await this.patch({ nickname: value });
     return true;
   }
   async getPrefix() {
-    return (await this.getDetails()).prefix ?? null;
+    return textOrNull((await this.getDetails()).prefix);
   }
   async setPrefix(value: string | null) {
     await this.patch({ prefix: value });
     return true;
   }
   async getSuffix() {
-    return (await this.getDetails()).suffix ?? null;
+    return textOrNull((await this.getDetails()).suffix);
   }
   async setSuffix(value: string | null) {
     await this.patch({ suffix: value });
     return true;
   }
   async getCompany() {
-    return (await this.getDetails()).company ?? null;
+    return textOrNull((await this.getDetails()).company);
   }
   async setCompany(value: string | null) {
     await this.patch({ company: value });
     return true;
   }
   async getJobTitle() {
-    return (await this.getDetails()).jobTitle ?? null;
+    return textOrNull((await this.getDetails()).jobTitle);
   }
   async setJobTitle(value: string | null) {
     await this.patch({ jobTitle: value });
     return true;
   }
   async getNote() {
-    return (await this.getDetails()).note ?? null;
+    return textOrNull((await this.getDetails()).note);
   }
   async setNote(value: string | null) {
     await this.patch({ note: value });
     return true;
   }
   async getImage() {
-    return (await this.getDetails()).image ?? null;
+    return textOrNull((await this.getDetails()).image);
   }
   async setImage(value: string | null) {
     await this.patch({ image: value });
     return true;
+  }
+  async getThumbnail() {
+    return textOrNull((await this.getDetails()).thumbnail);
   }
   async getBirthday() {
     return (await this.getDetails()).birthday ?? null;
@@ -334,7 +371,29 @@ class Contact extends SharedObject {
     await this.change('dates', 'delete', item);
   }
   async update(input: object) {
-    return this.patch(input);
+    return this.patch({
+      givenName: null,
+      familyName: null,
+      middleName: null,
+      nickname: null,
+      prefix: null,
+      suffix: null,
+      phoneticGivenName: null,
+      phoneticFamilyName: null,
+      phoneticMiddleName: null,
+      company: null,
+      jobTitle: null,
+      note: null,
+      image: null,
+      birthday: null,
+      dates: [],
+      addresses: [],
+      relations: [],
+      urlAddresses: [],
+      emails: [],
+      phones: [],
+      ...input,
+    });
   }
   async patch(input: object) {
     await native.updateContactAsync({ ...input, id: this.id });

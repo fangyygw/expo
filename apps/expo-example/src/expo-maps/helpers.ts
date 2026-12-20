@@ -2,6 +2,8 @@ import type { HarmonyMaps as HarmonyMapsNamespace } from 'expo-maps';
 import * as ExpoMaps from 'expo-maps';
 import type { CameraMoveEvent, Coordinates } from 'expo-maps';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
+import { CaseConditionError } from '../registry';
 
 export type { HarmonyMapsNamespace };
 
@@ -89,4 +91,27 @@ export function formatCameraMove(event: CameraMoveEvent | null): string {
     return '等待 onCameraMove';
   }
   return `${formatCoords(event.coordinates)} · z=${event.zoom.toFixed(2)} · Δ(${event.latitudeDelta.toFixed(3)}, ${event.longitudeDelta.toFixed(3)})`;
+}
+
+const MAP_SERVICE_ERROR_PATTERN =
+  /100260000[2345]|authentication|permission is not enabled|connect to the map kit|network is unavailable/i;
+
+export function assertMapReadyOrCondition(ready: boolean, mapError: string): void {
+  if (mapError) {
+    if (MAP_SERVICE_ERROR_PATTERN.test(mapError)) {
+      throw new CaseConditionError(
+        Platform.OS === 'android'
+          ? `Google Maps 服务不可用（${mapError}）：请确认设备具备 GMS 服务、已配置 Google Maps API Key 且网络连接正常。`
+          : `HarmonyOS Map Kit 服务不可用（${mapError}）：请在 AGC 开通地图服务、配置 client_id 与签名指纹并确保网络连接正常。`
+      );
+    }
+    throw new Error(`地图触发 onMapError：${mapError}`);
+  }
+  if (!ready) {
+    throw new CaseConditionError(
+      Platform.OS === 'android'
+        ? '地图尚未触发 onMapReady / onMapLoaded，请稍候片刻重试或确认当前设备具备 GMS 服务并已配置 Google Maps API Key。'
+        : '地图尚未触发 onMapReady，请稍候片刻重试或确认当前设备支持 HMS Map Kit。'
+    );
+  }
 }

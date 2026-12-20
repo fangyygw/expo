@@ -15,14 +15,18 @@ class RecorderInput {
     this.name = device.displayName || device.name || this.type;
   }
 }
+
 function inputs(): audio.AudioDeviceDescriptors {
   return audio.getAudioManager().getRoutingManager().getDevicesSync(audio.DeviceFlag.INPUT_DEVICES_FLAG);
 }
+
 interface Options {
+  directory?: string;
   numberOfChannels?: number;
   bitRate?: number;
   sampleRate?: number;
 }
+
 class Capture {
   public id: number;
   public uri: string;
@@ -39,8 +43,17 @@ export function bindRecorder(module: ExpoModule, context: ExpoModuleContext): vo
   });
   module.methods.set('getCurrentInput', async (args: Object[]) => {
     const recorder = context.resources.get(args[0] as number, 'recorder') as media.AVRecorder;
-    const info = await recorder.getCurrentAudioCapturerInfo();
-    const input = info.deviceDescriptors[0];
+    let input: audio.AudioDeviceDescriptor | undefined = undefined;
+    try {
+      const info = await recorder.getCurrentAudioCapturerInfo();
+      input = info.deviceDescriptors[0];
+    } catch (error) {
+      console.warn('getCurrentAudioCapturerInfo fallback: ' + (error as Error).message);
+    }
+    if (!input) {
+      const available = inputs();
+      input = available[0];
+    }
     if (!input) throw new ExpoError('ERR_AUDIO_INPUT', 'No active audio input');
     return new RecorderInput(input);
   });
@@ -55,8 +68,9 @@ export function bindRecorder(module: ExpoModule, context: ExpoModuleContext): vo
     return undefined;
   });
   module.methods.set('prepareRecorder', async (args: Object[]) => {
-    const opts = args[0] as Options;
-    const path = context.ability.cacheDir + '/' + util.generateRandomUUID(true) + '.m4a';
+    const opts: Options = (args[0] as Options | undefined) ?? {};
+    const baseDir = opts.directory === 'document' ? context.ability.filesDir : context.ability.cacheDir;
+    const path = baseDir + '/' + util.generateRandomUUID(true) + '.m4a';
     const recorder = await media.createAVRecorder();
     const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
     try {
@@ -69,28 +83,63 @@ export function bindRecorder(module: ExpoModule, context: ExpoModuleContext): vo
       };
       await recorder.prepare({
         audioSourceType: media.AudioSourceType.AUDIO_SOURCE_TYPE_MIC,
-        profile: profile, url: 'fd://' + file.fd
+        profile: profile,
+        url: 'fd://' + file.fd
       });
     } catch (error) {
-      await recorder.release();
-      fs.closeSync(file);
-      fs.unlinkSync(path);
+      try {
+        await recorder.release();
+      } catch (releaseError) {
+        console.warn((releaseError as Error).message);
+      }
+      try {
+        fs.closeSync(file);
+      } catch (closeError) {
+        console.warn((closeError as Error).message);
+      }
+      try {
+        fs.unlinkSync(path);
+      } catch (unlinkError) {
+        console.warn((unlinkError as Error).message);
+      }
       throw error as Error;
     }
     const id = context.resources.retain('recorder', recorder, () => {
-      recorder.release().finally(() => fs.closeSync(file)).catch((err: Error) => console.warn(err.message));
+      recorder.release().finally(() => {
+        try {
+          fs.closeSync(file);
+        } catch (closeError) {
+          console.warn((closeError as Error).message);
+        }
+      }).catch((err: Error) => console.warn(err.message));
     });
     return new Capture(id, path);
   });
   module.methods.set('recordingCommand', async (args: Object[]): Promise<null> => {
     const id = args[0] as number;
     const recorder = context.resources.get(id, 'recorder') as media.AVRecorder;
-    switch (args[1]) {
-      case 'start': await recorder.start(); break;
-      case 'pause': await recorder.pause(); break;
-      case 'resume': await recorder.resume(); break;
-      case 'stop': await recorder.stop(); break;
-      default: throw new ExpoError('ERR_AUDIO_OPERATION', 'Unknown recorder command');
+    const cmd = args[1] as string;
+    switch (cmd) {
+      case 'start':
+        await recorder.start();
+        break;
+      case 'pause':
+        if (recorder.state === 'started') {
+          await recorder.pause();
+        }
+        break;
+      case 'resume':
+        if (recorder.state === 'paused') {
+          await recorder.resume();
+        }
+        break;
+      case 'stop':
+        if (recorder.state === 'started' || recorder.state === 'paused') {
+          await recorder.stop();
+        }
+        break;
+      default:
+        throw new ExpoError('ERR_AUDIO_OPERATION', 'Unknown recorder command');
     }
     return null;
   });

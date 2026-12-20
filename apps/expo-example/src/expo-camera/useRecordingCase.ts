@@ -49,7 +49,8 @@ export function useRecordingCase(camera: RefObject<CameraView | null>, ready: bo
         removeCameraOutput(result?.uri);
         throw new CaseConditionError('录制页面已关闭。');
       }
-      if (!result?.uri || !new File(result.uri).size) {
+      const fileSize = result?.uri ? new File(result.uri).size : 0;
+      if (!result?.uri || !fileSize) {
         removeCameraOutput(result?.uri);
         throw new Error('录制未返回非空视频文件。');
       }
@@ -59,7 +60,7 @@ export function useRecordingCase(camera: RefObject<CameraView | null>, ready: bo
       if (mode === 'toggle' && toggleCount.current < 2) {
         throw new CaseConditionError('请在录制过程中分别暂停和继续至少一次。');
       }
-      return '已生成可供预览的视频文件：' + result.uri;
+      return `已生成可供预览的视频文件（${fileSize} 字节）：${result.uri}`;
     } finally {
       clearTimeout(delay);
       if (current.current === view) {

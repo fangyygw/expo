@@ -48,6 +48,12 @@ async function resolveDependencies(
   if (packageJson.dependencies != null && typeof packageJson.dependencies === 'object') {
     Object.assign(dependencies, packageJson.dependencies);
   }
+  if (
+    packageJson.optionalDependencies != null &&
+    typeof packageJson.optionalDependencies === 'object'
+  ) {
+    Object.assign(dependencies, packageJson.optionalDependencies);
+  }
   // NOTE(@kitten): Also traverse devDependencies for top-level package.json
   if (
     depth === 0 &&

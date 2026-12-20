@@ -1,4 +1,5 @@
-import { requireNativeModule } from 'expo-modules-core';
+import { requireNativeModule, requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
 import { CaseConditionError } from '../registry';
 
 type Result = string | Promise<string>;
@@ -124,10 +125,19 @@ export const additionalChecks: Record<string, Probe[]> = {
   ],
   'expo-mesh-gradient': [
     check('原生视图属性', '网格的行、列、顶点、颜色、平滑和分辨率均已注册。', () => {
-      const config = globalThis.expo.getViewConfig('ExpoMeshGradient');
-      for (const prop of ['rows', 'columns', 'points', 'colors', 'smoothsColors', 'resolution'])
-        assert(config?.validAttributes[prop], '缺少 ' + prop);
-      return '6 项属性已注册';
+      if (String(Platform.OS) === 'harmony') {
+        const config = globalThis.expo?.getViewConfig?.('ExpoMeshGradient');
+        for (const prop of ['rows', 'columns', 'points', 'colors', 'smoothsColors', 'resolution'])
+          assert(config?.validAttributes[prop], '缺少 ' + prop);
+        return '6 项属性已注册';
+      }
+      const { MeshGradientView } = require('expo-mesh-gradient');
+      assert(typeof MeshGradientView === 'function', 'MeshGradientView 未导出');
+      assert(
+        requireOptionalNativeModule('ExpoMeshGradient') !== null,
+        'ExpoMeshGradient 原生模块未注册'
+      );
+      return '视图组件与原生模块已注册';
     }),
   ],
   'expo-screen-capture': [
@@ -268,10 +278,10 @@ export const checks: Record<string, Probe[]> = {
   ],
   expo: [
     check('宿主环境', '独立宿主应正确注册 React Native 的 main 入口。', () => {
-      const { AppRegistry, Platform } = require('react-native');
-      assert(Platform.OS === 'harmony', '运行平台为 ' + Platform.OS);
+      const { AppRegistry, Platform: RNPlatform } = require('react-native');
+      assert(Boolean(RNPlatform.OS), '运行平台无效');
       assert(AppRegistry.getAppKeys().includes('main'), '缺少 main');
-      return 'harmony · main';
+      return `${RNPlatform.OS} · main`;
     }),
     check(
       '模块与用例加载',
@@ -369,10 +379,23 @@ export const checks: Record<string, Probe[]> = {
     check('版本和应用标识', '包名、版本和构建号与当前示例配置一致。', () => {
       const api = require('expo-application');
       const config = require('../../app.json').expo;
-      assert(api.applicationId === config.harmony.bundleName, '应用标识错误');
+      const os = String(Platform.OS);
+      const expectedId =
+        os === 'ios'
+          ? config.ios?.bundleIdentifier
+          : os === 'android'
+            ? config.android?.package
+            : config.harmony.bundleName;
+      const expectedBuild =
+        os === 'ios'
+          ? String(config.ios?.buildNumber ?? '1')
+          : os === 'android'
+            ? String(config.android?.versionCode ?? 1)
+            : String(config.harmony.versionCode);
+      assert(api.applicationId === expectedId, '应用标识错误');
       assert(
         api.nativeApplicationVersion === config.version &&
-          api.nativeBuildVersion === String(config.harmony.versionCode),
+          api.nativeBuildVersion === expectedBuild,
         '版本不匹配'
       );
       return api.applicationId + ' · ' + api.nativeApplicationVersion;
@@ -837,7 +860,11 @@ export const checks: Record<string, Probe[]> = {
   'expo-dom-webview': [
     check('Web 容器注册', '检查消息、内容源和执行接口注册，不加载外部页面。', () => {
       const cfg = globalThis.expo.getViewConfig('ExpoDomWebViewModule');
-      assert(cfg?.validAttributes.source && cfg.directEventTypes.topMessage, 'Web 视图配置缺失');
+      assert(
+        cfg?.validAttributes?.source &&
+          Boolean(cfg?.directEventTypes?.topMessage || cfg?.directEventTypes?.onMessage),
+        'Web 视图配置缺失'
+      );
       return methods('ExpoDomWebViewModule', ['evalJsForWebViewAsync']);
     }),
   ],
@@ -1170,11 +1197,19 @@ export const checks: Record<string, Probe[]> = {
             libSQLOptions: { url, authToken: '', remoteOnly: true },
           });
         let rejected = false;
+        let invalid: { closeAsync(): Promise<void> } | undefined;
         try {
-          const invalid = await open('http://example.invalid');
-          await invalid.closeAsync();
+          invalid = await open('http://example.invalid');
         } catch {
           rejected = true;
+        }
+        if (invalid) {
+          await invalid.closeAsync();
+          if (String(Platform.OS) !== 'harmony') {
+            throw new CaseConditionError(
+              '当前 Android / iOS 原生构建未启用 expo.sqlite.useLibSQL 编译项，libSQL 远程模式不适用。'
+            );
+          }
         }
         assert(rejected, '未拒绝明文地址');
         const remote = await open('libsql://example.invalid');

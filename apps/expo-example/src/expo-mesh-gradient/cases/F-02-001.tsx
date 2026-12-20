@@ -1,11 +1,12 @@
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Note, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
+  assertCondition,
   assertHarmonyMeshGradient,
   GRID_3X3_COLORS,
   GRID_3X3_CONTRAST_COLORS,
@@ -16,15 +17,27 @@ export default function MeshGradientSmoothsColorsCase() {
   const spec = meshGradientCases['F-02-001'];
   const { state, run } = useCaseResult();
   const [highContrast, setHighContrast] = useState(false);
+  const [leftSize, setLeftSize] = useState({ width: 0, height: 0 });
+  const [rightSize, setRightSize] = useState({ width: 0, height: 0 });
 
   const colors = highContrast ? GRID_3X3_CONTRAST_COLORS : GRID_3X3_COLORS;
+
+  function onSideLayout(side: 'left' | 'right', event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    const setter = side === 'left' ? setLeftSize : setRightSize;
+    setter(prev => (prev.width === width && prev.height === height ? prev : { width, height }));
+  }
 
   function togglePalette() {
     void run(() => {
       assertHarmonyMeshGradient();
+      assertCondition(
+        leftSize.width > 0 && leftSize.height > 0 && rightSize.width > 0 && rightSize.height > 0,
+        `对照网格尚未完成布局（左 ${leftSize.width}×${leftSize.height}，右 ${rightSize.width}×${rightSize.height}）。`
+      );
       const next = !highContrast;
       setHighContrast(next);
-      return `已切换为${next ? '高对比暖冷配色' : '默认柔和多色'}对照（左侧 smoothsColors=true，右侧 smoothsColors=false）。`;
+      return `已切换为${next ? '高对比暖冷配色' : '默认柔和多色'}对照（左 smoothsColors=true ${Math.round(leftSize.width)}×${Math.round(leftSize.height)} dp，右 smoothsColors=false ${Math.round(rightSize.width)}×${Math.round(rightSize.height)} dp）。`;
     });
   }
 
@@ -37,6 +50,7 @@ export default function MeshGradientSmoothsColorsCase() {
           points={GRID_3X3_SHIFTED_POINTS}
           colors={colors}
           smoothsColors
+          onLayout={(event) => onSideLayout('left', event)}
           style={styles.sample}
         >
           <Text style={styles.label}>smoothsColors = true</Text>
@@ -47,6 +61,7 @@ export default function MeshGradientSmoothsColorsCase() {
           points={GRID_3X3_SHIFTED_POINTS}
           colors={colors}
           smoothsColors={false}
+          onLayout={(event) => onSideLayout('right', event)}
           style={styles.sample}
         >
           <Text style={styles.label}>smoothsColors = false</Text>

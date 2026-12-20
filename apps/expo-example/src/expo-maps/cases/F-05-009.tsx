@@ -20,9 +20,11 @@ export default function TestCase() {
 
   async function verify() {
     if (!supported) throw new CaseConditionError('此命令需要 Android 或鸿蒙地图实现。');
-    if (!ref.current || !mapReady) throw new CaseConditionError('地图尚未就绪。');
+    if (!ref.current || !mapReady) {
+      throw new CaseConditionError('地图尚未就绪，请等待地图初始化完成或检查设备是否支持 HMS Map Kit。');
+    }
     await ref.current.selectMarker('sample', { zoom: 15, moveCamera: true });
-    return 'selectMarker() 已调用，请观察地图显示。';
+    return 'selectMarker("sample", { zoom: 15, moveCamera: true }) 已调用，请观察地图标记选中状态。';
   }
 
   return (
@@ -53,6 +55,7 @@ export default function TestCase() {
             style={{ height: 240 }}
             cameraPosition={{ coordinates: initial, zoom: 12 }}
             onMapLoaded={() => setMapReady(true)}
+            onCameraMove={() => setMapReady(true)}
             markers={[{ id: 'sample', coordinates: destination, title: '测试点' }]}
           />
         )}

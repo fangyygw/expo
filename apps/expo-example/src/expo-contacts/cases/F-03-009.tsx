@@ -1,21 +1,23 @@
 import { Text } from 'react-native';
-import * as API from 'expo-contacts';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withContact, requireMember, fieldMatches } from '../contactFixtures';
+import { withContact, requireMember, fieldMatches, requireHarmonyUnsupported } from '../contactFixtures';
 
-const expected = "临时联系人的字段与本次写入的样本一致。";
+const expected = 'iOS/Android 返回写入的部门名称；HarmonyOS 上 Contacts Kit 不支持 department 字段，返回「条件不满足」。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    return withContact(async (contact, name, markDeleted) => {
+    requireHarmonyUnsupported(
+      'HarmonyOS Contacts Kit 的 Organization 模型仅支持单位名称（company）和职位（jobTitle），系统不支持部门（department）字段。'
+    );
+    return withContact(async (contact) => {
       requireMember(contact, 'setDepartment');
       requireMember(contact, 'getDepartment');
-      const sample = "示例部门";
+      const sample = '示例部门';
       const changed = await contact.setDepartment(sample);
       const actual = await contact.getDepartment();
       assertResult(changed && fieldMatches(actual, sample), '样例字段读回不一致。');
@@ -27,16 +29,15 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"授权通讯录。涉及写入时只使用程序本次创建的样例记录。"}</Text>
+        <Text>{'HarmonyOS Contacts Kit 的 Organization 仅含 name/title，不含 department 字段，本用例在 HarmonyOS 上应报告「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「Contact.getDepartment」，程序创建联系人并准备字段样本 \"示例部门\"。"}</Text>
-        <Text>{"2. 在「执行结果」核对读回。程序结束后清理临时记录。"}</Text>
+        <Text>{'1. 点击「Contact.getDepartment」。\n2. 在「执行结果」确认 HarmonyOS 显示「条件不满足」及系统限制说明（iOS/Android 上会写入并回读「示例部门」）。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"Contact.getDepartment"}>
+      <Panel eyebrow="交互测试" title={'Contact.getDepartment'}>
         <ActionButton
-          label={"Contact.getDepartment"}
+          label={'Contact.getDepartment'}
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

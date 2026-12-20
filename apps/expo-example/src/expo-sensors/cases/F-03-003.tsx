@@ -3,18 +3,20 @@ import * as API from 'expo-sensors';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { requireSensor, capture, verifySample } from '../sensorChecks';
+import { requireSensor, capture, useAbortSignal, verifySample } from '../sensorChecks';
 
 const expected = "在等待窗口内收到读数。pressure 为正，timestamp 有限。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
+  const { createSignal } = useAbortSignal();
 
   async function verify() {
     const sensor = API.Barometer;
+    const signal = createSignal();
 
     await requireSensor(sensor);
-    const [sample] = await capture((receive) => sensor.addListener(receive), 1);
+    const [sample] = await capture((receive) => sensor.addListener(receive), 1, 5000, signal);
     return verifySample('Barometer', sample);
   }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { imageLoaderProbe } from '../../modules/image-loader-probe';
 import { CaseConditionError, CaseResult, useCaseResult } from '../registry';
 import { ActionButton, Panel, palette } from '../ui';
@@ -55,7 +55,11 @@ export function ImageLoaderCase({ spec }: { spec: ImageLoaderCaseSpec }) {
             setPreviewUri(undefined);
             void run(async () => {
               if (!imageLoaderProbe) {
-                throw new CaseConditionError('原生探针未注册，请重新构建并安装 HarmonyOS HAP。');
+                throw new CaseConditionError(
+                  String(Platform.OS) !== 'harmony'
+                    ? 'expo-image-loader 为原生内部图片加载服务接口（无公开 JS API）；本用例依赖的 ExpoExampleImageLoaderProbe 原生探针仅在 HarmonyOS 宿主提供（Android / iOS 请通过 expo-image 与 expo-image-manipulator 用例验证原生解码能力）。'
+                    : '原生探针未注册，请重新构建并安装 HarmonyOS HAP。'
+                );
               }
               const parsed = parseProbeResult(await imageLoaderProbe.runCase(spec.id));
               setPreviewUri(parsed.preview);

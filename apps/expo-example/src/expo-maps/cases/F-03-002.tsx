@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { MapsCase } from '../MapsCase';
 import { mapsCases } from '../config';
@@ -13,6 +14,7 @@ import {
   PALACE,
   TOWER,
   assertCondition,
+  assertMapReadyOrCondition,
   getHarmonyMaps,
 } from '../helpers';
 
@@ -59,6 +61,7 @@ export default function MapsOverlaysCase() {
   const [includeInvalid, setIncludeInvalid] = useState(false);
   const [lastClick, setLastClick] = useState('尚未点击覆盖物');
   const [clickCounts, setClickCounts] = useState({ polyline: 0, polygon: 0, circle: 0 });
+  const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState('');
 
   const polylines: HarmonyMapsNamespace.Polyline[] | undefined = visible
@@ -83,8 +86,11 @@ export default function MapsOverlaysCase() {
     : undefined;
 
   function execute() {
+    if (String(Platform.OS) !== 'harmony') {
+      throw new CaseConditionError('HarmonyMaps.View 为 HarmonyOS（HMS Map Kit）平台特有视图；Android 请测 GoogleMaps.View（F-04-001 / F-05-008 / F-05-009），iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。');
+    }
     assertCondition(HarmonyMaps !== null, '未检测到 HarmonyMaps 命名空间。');
-    assertCondition(!mapError, `覆盖物渲染出错：${mapError}`);
+    assertMapReadyOrCondition(ready, mapError);
     return `visible=${String(visible)}，altStyle=${String(altStyle)}，includeInvalid=${String(includeInvalid)}\n点击计数(line/poly/circle)=${clickCounts.polyline}/${clickCounts.polygon}/${clickCounts.circle}\n最近点击=${lastClick}`;
   }
 
@@ -105,6 +111,7 @@ export default function MapsOverlaysCase() {
                     polylines={polylines}
                     polygons={polygons}
                     circles={circles}
+                    onMapReady={() => setReady(true)}
                     onMapError={event => setMapError(event.message)}
                     onPolylineClick={(item) => {
                       setClickCounts(c => ({ ...c, polyline: c.polyline + 1 }));

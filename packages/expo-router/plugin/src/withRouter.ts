@@ -74,6 +74,7 @@ export type Props = {
         android?: AsyncRouteOption;
         ios?: AsyncRouteOption;
         web?: AsyncRouteOption;
+        harmony?: AsyncRouteOption;
         default?: AsyncRouteOption;
       };
   /** Enable or disable partial route type generation. Defaults to `true`. */

@@ -1,43 +1,49 @@
-import { Text } from 'react-native';
+import { useState } from 'react';
 import * as API from 'expo-linking';
 
-import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
+import { LinkingCase, StepLogBox } from '../LinkingCase';
+import { linkingCases } from '../config';
 
-const expected = "创建 URL 可逆解析，保留空格、加号和中文。";
+const spec = linkingCases['F-01-002']!;
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
+    const entries: string[] = [];
     const value = '中文 a+b';
-    const url = API.createURL('verification', { scheme: 'expoexample', queryParams: { value } });
-    assertResult(API.parse(url).queryParams?.value === value, '参数丢失或转义不符。');
-    return url;
+
+    const doubleSlash = API.createURL('verification', {
+      scheme: 'expoexample',
+      queryParams: { value, empty: '', skipped: undefined },
+    });
+    const parsedDouble = API.parse(doubleSlash);
+    entries.push(`[1] 双斜杠生成: ${doubleSlash}`);
+    entries.push(`    反向解析: scheme=${parsedDouble.scheme}, value="${parsedDouble.queryParams?.value}", empty="${parsedDouble.queryParams?.empty}"`);
+    assertResult(doubleSlash.startsWith('expoexample://'), `未生成双斜杠协议头: ${doubleSlash}`);
+    assertResult(!doubleSlash.includes('skipped='), 'undefined 参数未被过滤。');
+    assertResult(parsedDouble.queryParams?.value === value, `参数丢失或转义不符: ${parsedDouble.queryParams?.value}`);
+    assertResult(parsedDouble.queryParams?.empty === '', '空字符串参数未保留。');
+
+    const tripleSlash = API.createURL('nested/page', {
+      scheme: 'expoexample',
+      isTripleSlashed: true,
+      queryParams: { from: 'qa' },
+    });
+    const parsedTriple = API.parse(tripleSlash);
+    entries.push(`[2] 三斜杠生成: ${tripleSlash}`);
+    entries.push(`    反向解析: scheme=${parsedTriple.scheme}, path=${parsedTriple.path}, from=${parsedTriple.queryParams?.from}`);
+    assertResult(tripleSlash.startsWith('expoexample:///'), `未生成三斜杠协议头: ${tripleSlash}`);
+    assertResult(parsedTriple.path === 'nested/page' && parsedTriple.queryParams?.from === 'qa', '三斜杠路径或参数不符。');
+
+    setLogs(entries);
+    return `双斜杠(${doubleSlash}) 与三斜杠(${tripleSlash}) 均通过往返解析校验`;
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"运行包含 expoexample scheme 的独立 Demo。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「创建多参数深链」，程序调用 createURL。"}</Text>
-        <Text>{"2. 在「执行结果」核对返回。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"创建多参数深链"}>
-        <ActionButton
-          label={"创建多参数深链"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <LinkingCase spec={spec} execute={verify}>
+      <StepLogBox lines={logs} />
+    </LinkingCase>
   );
 }

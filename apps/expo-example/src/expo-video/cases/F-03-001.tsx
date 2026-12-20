@@ -4,7 +4,7 @@ import type { VideoContentFit } from 'expo-video';
 import { useState } from 'react';
 
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
-import { loadSample, useCasePlayer, VideoPreview } from '../fixture';
+import { loadSample, useCasePlayer, VideoPreview, waitFor } from '../fixture';
 
 const FITS = ['contain', 'cover', 'fill'] as const;
 
@@ -53,8 +53,12 @@ export default function VideoLayoutCase() {
             onPress={() =>
               void run(async () => {
                 await loadSample(player);
+                if (player.status !== 'readyToPlay' || player.duration <= 0) {
+                  throw new Error(`视频未进入就绪状态：status=${player.status}, duration=${player.duration}`);
+                }
                 player.play();
-                return '视频已加载。可在预览中观察画面及首帧事件。';
+                await waitFor(() => player.playing, '视频未开始播放。');
+                return `前置断言通过（status=${player.status}，playing=true，duration=${player.duration.toFixed(2)}s，contentFit=${fit}，nativeControls=${controls}）。请切换控制栏与适配模式并人工核对画面。`;
               })
             }
           />

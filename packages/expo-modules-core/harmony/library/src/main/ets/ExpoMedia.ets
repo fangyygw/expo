@@ -1,6 +1,6 @@
 import { media } from '@kit.MediaKit';
 import { PlaybackSession, PlaybackInfo, Controls } from './PlaybackSession';
-import { fileIo as fs } from '@kit.CoreFileKit';
+import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { ExpoModuleContext, ExpoModule, ExpoError, rawAssetPath } from './ExpoModule';
 
 export class MediaSource {
@@ -247,7 +247,8 @@ export class ExpoPlayer {
       return null;
     }
     if (source.drm) throw new ExpoError('ERR_VIDEO_DRM', 'A DRM session is required for this source');
-    if (!/^(?:https?:|asset:|rawfile:|resource:|file:|datashare:|\/)/i.test(this.uri)) {
+    const supportedUriPattern = new RegExp('^(?:https?:|asset:|rawfile:|resource:|file:|datashare:|/)', 'i');
+    if (!supportedUriPattern.test(this.uri)) {
       throw new ExpoError('ERR_MEDIA_SOURCE', 'Unsupported media URI');
     }
     const player = await media.createAVPlayer();
@@ -306,20 +307,60 @@ export class ExpoPlayer {
     });
     const cached = this.cache?.resolve(this.id, source);
     if (cached) this.uri = cached;
-    if (/^https?:\/\//i.test(this.uri)) {
+    if (new RegExp('^https?://', 'i').test(this.uri)) {
       if (source.headers) {
         const remote = media.createMediaSourceWithUrl(this.uri, source.headers);
         await player.setMediaSource(remote);
       } else {
         player.url = this.uri;
       }
-    } else if (/^(asset:|rawfile:|resource:)/.test(this.uri)) {
+    } else if (new RegExp('^(asset:|rawfile:|resource:)', 'i').test(this.uri)) {
       this.raw = rawAssetPath(this.uri);
       const fd = this.context.ability.resourceManager.getRawFdSync(this.raw);
       player.fdSrc = {fd: fd.fd, offset: fd.offset, length: fd.length};
     } else {
-      this.file = fs.openSync(this.uri, fs.OpenMode.READ_ONLY);
-      player.fdSrc = {fd: this.file.fd, offset: 0, length: fs.statSync(this.file.fd).size};
+      let target = this.uri;
+      if (!new RegExp('^datashare:', 'i').test(target)) {
+        const cleanUri = target.split(new RegExp('[?#]'))[0];
+        if (new RegExp('^file://', 'i').test(cleanUri)) {
+          try {
+            target = new fileUri.FileUri(cleanUri).path;
+          } catch (error) {
+            throw new ExpoError('ERR_MEDIA_SOURCE', 'Invalid media file URI: ' + (error as Error).message);
+          }
+        } else {
+          target = cleanUri;
+        }
+      }
+      let opened: fs.File;
+      try {
+        opened = fs.openSync(target, fs.OpenMode.READ_ONLY);
+      } catch (error) {
+        throw new ExpoError('ERR_MEDIA_SOURCE', 'Failed to open media source: ' + (error as Error).message);
+      }
+      this.file = opened;
+      let stat: fs.Stat;
+      try {
+        stat = fs.statSync(opened.fd);
+      } catch (error) {
+        this.file = undefined;
+        try {
+          fs.closeSync(opened);
+        } catch (closeError) {
+          console.warn((closeError as Error).message);
+        }
+        throw new ExpoError('ERR_MEDIA_SOURCE', 'Failed to inspect media source: ' + (error as Error).message);
+      }
+      if (!stat.isFile() || stat.size <= 0) {
+        this.file = undefined;
+        try {
+          fs.closeSync(opened);
+        } catch (closeError) {
+          console.warn((closeError as Error).message);
+        }
+        throw new ExpoError('ERR_MEDIA_SOURCE', 'Media source must be a non-empty file');
+      }
+      player.fdSrc = { fd: opened.fd, offset: 0, length: stat.size };
     }
     return null;
   }

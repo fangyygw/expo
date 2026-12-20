@@ -1,5 +1,7 @@
 import * as Widgets from 'expo-widgets';
 import type { PushToStartTokenEvent, UserInteractionEvent } from 'expo-widgets';
+import { Platform } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import { SAMPLE_WIDGET_NAME, sampleCounterWidget } from '../SampleCounterWidget';
 import { WidgetsCase } from '../WidgetsCase';
 import { widgetsCases } from '../config';
@@ -58,6 +60,9 @@ function waitForPushToStartToken(
 }
 
 async function execute(): Promise<string> {
+  if (String(Platform.OS) !== 'harmony') {
+    throw new CaseConditionError('此用例依赖 HarmonyOS FormExtension 原生调试探针（simulateUserInteraction / simulatePushToStartToken），仅适用于 HarmonyOS。');
+  }
   const nativeModule = assertWidgetsRuntimeReady();
   assertCondition(
     typeof nativeModule.simulateUserInteraction === 'function',

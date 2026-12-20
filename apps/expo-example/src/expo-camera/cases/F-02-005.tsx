@@ -14,13 +14,18 @@ export default function CameraCase() {
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [resumed, setResumed] = useState(false);
   useEffect(() => {
-    if (!visible) setPaused(false);
+    if (!visible) {
+      setPaused(false);
+      setResumed(false);
+    }
   }, [visible]);
   async function verify() {
     await requirePreview(camera, ready).resumePreview();
     setPaused(false);
-    return '已调用恢复预览；请移动手机核对画面。';
+    setResumed(true);
+    return '已调用恢复预览；请移动手机核对画面是否重新实时更新。';
   }
 
   return (
@@ -64,7 +69,8 @@ export default function CameraCase() {
             void run(async () => {
               await requirePreview(camera, ready).pausePreview();
               setPaused(true);
-              return '已暂停，请观察画面后继续验证恢复。';
+              setResumed(false);
+              return '已暂停，请观察画面后继续点击「恢复预览」。';
             })
           }
         />
@@ -75,7 +81,12 @@ export default function CameraCase() {
         />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult expected={expected} state={state} manual ready={state.phase === 'success'} />
+        <CaseResult
+          expected={expected}
+          state={state}
+          manual
+          ready={state.phase === 'success' && resumed}
+        />
       </Panel>
     </>
   );

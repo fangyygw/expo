@@ -21,9 +21,9 @@ export default function TestCase() {
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
         <Text>{"使用项目 Demo，从路由导航模块进入此用例。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「打开 push 测试栈」。"}</Text>
-        <Text>{"2. 如显示「准备栈」，依次打开 first 和 second。"}</Text>
-        <Text>{"3. 点击「执行 push」。导航完成后点击「核对路径与栈」，查看目标位置。"}</Text>
+        <Text>{"1. 点击「打开 push 测试栈」，进入 /router-lab/base。"}</Text>
+        <Text>{"2. 点击「执行 push」压入 /router-lab/first。"}</Text>
+        <Text>{"3. 跳转完成后点击「核对路径与栈」，确认 Result 为 PASS。"}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>

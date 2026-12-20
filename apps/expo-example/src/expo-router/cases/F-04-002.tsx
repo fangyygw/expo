@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "导航事件开关或回调与合成样例的期望相符。";
+const expected = "emit('pageFocused', payload) 将 pathname='/router-lab/event-sample' 准确派发给监听回调。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

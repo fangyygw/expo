@@ -1,15 +1,17 @@
 import { useRouter } from 'expo-router';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { normalizeCaseSections, type DisplayCaseCard } from '../validation/SectionedCaseList';
 import { expoGLSections, type GLCaseSpec } from './config';
 import meta from './meta';
 
 export default function ExpoGL() {
   const router = useRouter();
+  const normalizedSections = normalizeCaseSections(expoGLSections);
 
-  function itemClick(cell: GLCaseSpec) {
+  function itemClick(cell: DisplayCaseCard<GLCaseSpec>) {
     router.navigate({
       pathname: '/case/[id]',
-      params: { id: cell.id, title: cell.title, module: meta.id },
+      params: { id: cell.id, displayId: cell.displayId, title: cell.title, module: meta.id },
     });
   }
 
@@ -17,12 +19,12 @@ export default function ExpoGL() {
     <View style={styles.container}>
       <SectionList
         style={styles.list}
-        sections={expoGLSections}
+        sections={normalizedSections}
         keyExtractor={row => row.id}
         scrollEnabled={false}
         renderSectionHeader={({ section }) => (
           <View style={styles.header}>
-            <Text style={styles.headerText}>{section.title}</Text>
+            <Text style={styles.headerText}>{section.displayTitle}</Text>
           </View>
         )}
         renderSectionFooter={() => <View style={styles.sectionFooter} />}
@@ -35,7 +37,7 @@ export default function ExpoGL() {
               ]}
               onPress={() => itemClick(row)}
             >
-              <Text style={styles.text}>{row.id} {row.title}</Text>
+              <Text style={styles.text}>{row.displayId} {row.title}</Text>
               <Text style={styles.desc}>{row.desc}</Text>
             </Pressable>
           </View>

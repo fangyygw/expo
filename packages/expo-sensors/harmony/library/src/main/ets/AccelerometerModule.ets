@@ -5,7 +5,7 @@ import { GRAVITY, SensorBase, Vector } from './SensorBase';
 export class AccelerometerModule extends SensorBase {
   public name: string = 'ExponentAccelerometer';
   private reading = (data: sensor.AccelerometerResponse): void => {
-    this.sendEvent(this.event, new Vector(data.x, data.y, data.z, data.timestamp, GRAVITY));
+    this.emitReading(new Vector(data.x, data.y, data.z, data.timestamp, GRAVITY));
   };
 
   constructor(context: ExpoModuleContext) {
@@ -17,6 +17,10 @@ export class AccelerometerModule extends SensorBase {
   }
 
   protected override stop(): void {
-    sensor.off(sensor.SensorId.ACCELEROMETER, this.reading);
+    try {
+      sensor.off(sensor.SensorId.ACCELEROMETER, this.reading);
+    } catch (_error) {
+      // Ignore teardown errors when sensor is already stopped or unavailable.
+    }
   }
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
+import { waitFor } from '../fixtures';
 
 const expected = '页面播放状态和进度可读，系统媒体卡片显示对应标题，移除后卡片消失。';
 
@@ -48,6 +49,7 @@ export default function SessionCheck() {
               setFinished(false);
               player.muted = true;
               player.loop = true;
+              await waitFor(() => player.isLoaded, '加载内置音轨');
               player.setActiveForLockScreen(
                 true,
                 { title: 'Expo 试听 A', artist: 'SDK 57' },
@@ -55,7 +57,8 @@ export default function SessionCheck() {
               );
               setTitle('Expo 试听 A');
               player.play();
-              return '已启用媒体控制，当前标题为 Expo 试听 A。';
+              await waitFor(() => player.playing, '开始播放');
+              return '已启用媒体控制（playing=true），当前标题为 Expo 试听 A。';
             })
           }
         />

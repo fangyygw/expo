@@ -35,7 +35,16 @@
           "resizeMode": "contain"
         }
       ],
-      "expo-system-ui"
+      "expo-system-ui",
+      [
+        "expo-asset",
+        {
+          "assets": [
+            "./assets/app-icon.png"
+          ]
+        }
+      ],
+      "expo-file-system"
     ],
     "harmony": {
       "bundleName": "cn.baoshuo.expoexample",
@@ -56,6 +65,11 @@
     },
     "android": {
       "package": "cn.baoshuo.expoharmony.example"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "00000000-0000-4000-8000-000000000000"
+      }
     }
   }
 }

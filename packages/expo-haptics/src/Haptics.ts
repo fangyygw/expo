@@ -57,7 +57,7 @@ export async function selectionAsync(): Promise<void> {
  * @platform android
  */
 export async function performAndroidHapticsAsync(type: AndroidHaptics) {
-  if (Platform.OS !== 'android' && Platform.OS !== 'harmony') {
+  if (Platform.OS !== 'android') {
     return;
   }
   await ExpoHaptics.performHapticsAsync(type);

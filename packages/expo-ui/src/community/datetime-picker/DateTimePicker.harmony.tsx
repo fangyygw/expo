@@ -1,6 +1,6 @@
 import { requireNativeView } from 'expo';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, View, useColorScheme } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 
 import { buildEvent, buildChangeEvent, type DateTimePickerProps } from './types';
 
@@ -86,7 +86,7 @@ export function DateTimePicker({
       <View style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: '#0006' }}>
         <Pressable
           accessibilityLabel="Dismiss"
-          style={{ position: 'absolute', inset: 0 }}
+          style={StyleSheet.absoluteFill}
           onPress={dismiss}
         />
         <View style={{ padding: 16, borderRadius: 20, backgroundColor: dark ? '#222' : 'white' }}>

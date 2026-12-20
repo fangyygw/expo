@@ -993,4 +993,33 @@ describe(scanDependenciesRecursively, () => {
 
     expect(result['shared-dep']?.version).toBe('6.0.0');
   });
+
+  itWithMemoize('discovers installed optionalDependencies and skips missing ones', async () => {
+    vol.fromNestedJSON(
+      {
+        ...mockedNodeModule('root', {
+          pkgDependencies: { 'expo-modules-core': '*' },
+        }),
+        node_modules: {
+          'expo-modules-core': mockedNodeModule('expo-modules-core', {
+            pkgExtra: {
+              optionalDependencies: {
+                'expo-modules-jsi': '57.1.3',
+                'missing-optional-dep': '1.0.0',
+              },
+            },
+          }),
+          'expo-modules-jsi': mockedNodeModule('expo-modules-jsi', {
+            pkgVersion: '57.1.3',
+          }),
+        },
+      },
+      projectRoot
+    );
+
+    const result = await scanDependenciesRecursively(projectRoot);
+
+    expect(result['expo-modules-jsi']?.version).toBe('57.1.3');
+    expect(result['missing-optional-dep']).toBeUndefined();
+  });
 });

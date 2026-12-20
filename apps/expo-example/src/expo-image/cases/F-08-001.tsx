@@ -60,11 +60,28 @@ export default function F08001() {
     if (!imageRef) {
       return;
     }
+    const expectAnimated = selected === 'animatedGif';
+    const actualAnimated = imageRef.isAnimated ?? false;
+    const failures: string[] = [];
+    if (!(imageRef.width > 0 && imageRef.height > 0)) {
+      failures.push(`尺寸无效 (${imageRef.width} × ${imageRef.height})`);
+    }
+    if (!(imageRef.scale > 0)) {
+      failures.push(`scale 无效 (${imageRef.scale})`);
+    }
+    if (imageRef.nativeRefType !== 'image') {
+      failures.push(`nativeRefType 应为 "image"，实得 ${String(imageRef.nativeRefType)}`);
+    }
+    if (actualAnimated !== expectAnimated) {
+      failures.push(`isAnimated 预期 ${String(expectAnimated)}，实得 ${String(actualAnimated)}`);
+    }
     setResult({
-      phase: 'success',
+      phase: failures.length === 0 ? 'success' : 'error',
       output: JSON.stringify(
         {
           asset: current.label,
+          assertionsPassed: failures.length === 0,
+          ...(failures.length > 0 ? { assertionErrors: failures } : {}),
           metadata: {
             width: imageRef.width,
             height: imageRef.height,
@@ -72,7 +89,7 @@ export default function F08001() {
             pixelWidth: Math.round(imageRef.width * imageRef.scale),
             pixelHeight: Math.round(imageRef.height * imageRef.scale),
             mediaType: imageRef.mediaType,
-            isAnimated: imageRef.isAnimated ?? false,
+            isAnimated: actualAnimated,
             nativeRefType: imageRef.nativeRefType,
           },
         },
@@ -80,7 +97,7 @@ export default function F08001() {
         2
       ),
     });
-  }, [imageRef, current.label]);
+  }, [imageRef, current.label, selected]);
 
   const handleSelect = (key: AssetKey) => {
     setSelected(key);

@@ -1,9 +1,14 @@
 import { Text } from 'react-native';
 import * as API from 'expo-location';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { requireMotion, motionSummary } from '../locationChecks';
+import { errorCode, requireMotion, motionSummary, withTimeout } from '../locationChecks';
+
+const MOTION_UNAVAILABLE_CODES = new Set([
+  'ERR_LOCATION_MOTION_UNAVAILABLE',
+  'ERR_MOTION_ACTIVITY_UNAVAILABLE',
+]);
 
 const expected = "样本时间有效，每项活动有布尔 detected 和有效置信度。";
 
@@ -12,7 +17,20 @@ export default function TestCase() {
 
   async function verify() {
     await requireMotion();
-    return motionSummary(await API.getMotionActivityAsync());
+    try {
+      const sample = await withTimeout(
+        API.getMotionActivityAsync(),
+        30000,
+        '30 秒内未收到运动活动识别事件。'
+      );
+      return motionSummary(sample);
+    } catch (err) {
+      const code = errorCode(err);
+      if (code && MOTION_UNAVAILABLE_CODES.has(code)) {
+        throw new CaseConditionError(`当前设备不支持运动活动识别传感器（${code}）。`);
+      }
+      throw err;
+    }
   }
 
   return (

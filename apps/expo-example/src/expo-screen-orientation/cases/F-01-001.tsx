@@ -7,16 +7,41 @@ import { ActionButton, ActionRow, DataRow, Panel, json } from '../../ui';
 export default function ReadOrientationCase() {
   const { width, height } = useWindowDimensions();
   const { state, run } = useCaseResult();
-  const caseActions = [{ label: '查询', run: async () => {
+  const caseActions = [
+    {
+      label: '查询',
+      run: async () => {
         const [orientation, lock, platformLock] = await Promise.all([
-          Orientation.getOrientationAsync(), Orientation.getOrientationLockAsync(), Orientation.getPlatformOrientationLockAsync(),
+          Orientation.getOrientationAsync(),
+          Orientation.getOrientationLockAsync(),
+          Orientation.getPlatformOrientationLockAsync(),
         ]);
-        const actual = { orientation: Orientation.Orientation[orientation], lock: Orientation.OrientationLock[lock], platformLock };
-        if (typeof actual.orientation !== 'string' || typeof actual.lock !== 'string' || !platformLock) {
-          throw new Error(`方向接口返回无效数据：${json({ orientation, lock, platformLock })}`);
+        const enums = {
+          Orientation: Object.keys(Orientation.Orientation).length > 0,
+          OrientationLock: Object.keys(Orientation.OrientationLock).length > 0,
+          SizeClassIOS: Object.keys(Orientation.SizeClassIOS).length > 0,
+          WebOrientation: Object.keys(Orientation.WebOrientation).length > 0,
+          WebOrientationLock: Object.keys(Orientation.WebOrientationLock).length > 0,
+        };
+        const actual = {
+          orientation: Orientation.Orientation[orientation],
+          lock: Orientation.OrientationLock[lock],
+          platformLock,
+          window: `${Math.round(width)}×${Math.round(height)}`,
+          enums,
+        };
+        if (
+          typeof actual.orientation !== 'string' ||
+          typeof actual.lock !== 'string' ||
+          !platformLock ||
+          !Object.values(enums).every(Boolean)
+        ) {
+          throw new Error(`方向接口返回无效数据：${json({ orientation, lock, platformLock, enums })}`);
         }
         return json(actual);
-      } }];
+      },
+    },
+  ];
 
   return (
     <>
@@ -27,11 +52,13 @@ export default function ReadOrientationCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>点击「查询」，对照页面的窗口尺寸与方向回读。</Text>
+          <Text style={styles.specText}>
+            {'1. 点击「查询」。\n2. 对照页面的窗口尺寸、当前方向、锁定策略、平台参数及导出枚举校验结果。'}
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>返回屏幕方向、锁定策略及平台参数。</Text>
+          <Text style={styles.specText}>返回有效的屏幕方向、锁定策略、平台参数与全部导出枚举，Result 自动判定 PASS。</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="方向与锁定策略">

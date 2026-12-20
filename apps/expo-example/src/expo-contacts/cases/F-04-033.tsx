@@ -1,19 +1,20 @@
-import { Text } from 'react-native';
-import * as API from 'expo-contacts';
+import { Platform, Text } from 'react-native';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withContact, requireMember, fieldMatches } from '../contactFixtures';
 
-const expected = "集合字段回读符合本次追加、更新或删除的预期。";
+const expected = '该 API 为 iOS 平台特有（@platform ios）；HarmonyOS 上显示「条件不满足」。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    return withContact(async (contact, name, markDeleted) => {
-      requireMember(contact, 'addSocialProfile');
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError('社交资料（SocialProfiles）为 iOS 平台特有接口，HarmonyOS 不适用。');
+    }
+    return withContact(async (contact) => {
       requireMember(contact, 'addSocialProfile');
       const sample = { username: 'expo-demo', url: 'https://example.invalid/profile' };
       const id = await contact.addSocialProfile(sample);
@@ -27,16 +28,15 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"授权通讯录。涉及写入时只使用程序本次创建的样例记录。"}</Text>
+        <Text>{'本接口为 iOS 平台特有（@platform ios），HarmonyOS 无需授权，直接判定为「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「Contact.addSocialProfile」，使用固定样本 { username: 'expo-demo', url: 'https://example.invalid/profile' }。"}</Text>
-        <Text>{"2. 核对「执行结果」中的字段匹配，程序将清理临时联系人。"}</Text>
+        <Text>{'1. 点击「Contact.addSocialProfile」。\n2. 在「执行结果」核对 HarmonyOS 是否显示「条件不满足」及清晰说明。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"Contact.addSocialProfile"}>
+      <Panel eyebrow="交互测试" title={'Contact.addSocialProfile'}>
         <ActionButton
-          label={"Contact.addSocialProfile"}
+          label={'Contact.addSocialProfile'}
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

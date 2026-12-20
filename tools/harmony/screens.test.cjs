@@ -1,19 +1,29 @@
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { test } = require('node:test');
 const {
   createHarmonyResolver,
 } = require('../../packages/@expo/metro-config/build/harmonyResolver');
 
-const app = path.resolve(__dirname, '../../apps/expo-example');
-const screens = path.dirname(
-  require.resolve('@react-native-ohos/react-native-screens/package.json', { paths: [app] })
+const fixture = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'expo-harmony-screens-')));
+const screens = path.join(fixture, 'node_modules/@react-native-ohos/react-native-screens');
+const original = path.join(fixture, 'node_modules/react-native-screens');
+fs.mkdirSync(path.join(screens, 'src/specs'), { recursive: true });
+fs.mkdirSync(path.join(original, 'src/components'), { recursive: true });
+fs.writeFileSync(
+  path.join(screens, 'package.json'),
+  JSON.stringify({ name: '@react-native-ohos/react-native-screens', version: '4.9.1' })
 );
-const original = path.dirname(
-  require.resolve('react-native-screens/package.json', { paths: [app] })
+fs.writeFileSync(
+  path.join(original, 'package.json'),
+  JSON.stringify({ name: 'react-native-screens', version: '4.26.2' })
 );
+process.on('exit', () => fs.rmSync(fixture, { recursive: true, force: true }));
+
 const fallback = { type: 'empty' };
-const resolve = createHarmonyResolver(app, () => fallback);
+const resolve = createHarmonyResolver(fixture, () => fallback);
 function from(root, file) {
   return { originModulePath: path.join(root, 'src', file) };
 }

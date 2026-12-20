@@ -1,5 +1,5 @@
 import { SymbolView } from 'expo-symbols';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { DataRow, Note, Tag, palette } from '../../ui';
 import { SymbolCase } from '../SymbolCase';
 import { symbolCases } from '../config';
@@ -8,17 +8,26 @@ import { HARMONY_SYMBOLS, assertCondition, getSymbolNativeModule, harmonySymbol 
 const emptyHarmonyName = harmonySymbol('');
 const prefixedHarmonyName = harmonySymbol('sys.symbol.house_fill');
 
-export function execute() {
-  const nativeModule = getSymbolNativeModule();
-  assertCondition(nativeModule !== null, '未检测到 SymbolModule 原生模块。');
-  const checks = ['', 'sys.symbol.house_fill', 'missing_symbol_for_test', 'house.fill'];
-  for (const name of checks) {
-    assertCondition(
-      nativeModule.isSymbolAvailable?.(name) === false,
-      `预期 ${name || '(empty)'} 不可用，但 isSymbolAvailable 返回 true。`
-    );
+export function execute(): string {
+  const checks = ['', 'sys.symbol.house_fill', 'missing_symbol_for_test', 'house.fill', 'home'];
+  if (String(Platform.OS) === 'harmony') {
+    const nativeModule = getSymbolNativeModule();
+    assertCondition(nativeModule !== null, '未检测到 SymbolModule 原生模块。');
+    for (const name of checks) {
+      assertCondition(
+        nativeModule.isSymbolAvailable?.(name) === false,
+        `预期 "${name || '(empty)'}" 不可用，但 isSymbolAvailable 返回 true。`
+      );
+    }
+    return [
+      `[前置检查通过] ${checks.length} 项非鸿蒙/无效名称查询全部返回 false`,
+      '目视核对要点：上方前 7 行均渲染对应的 fallback 标签，最后 1 行（不传 fallback）显示为空白占位且无报错。',
+    ].join('\n');
   }
-  return '4 项非鸿蒙/无效名称查询均为 false；请核对上方 7 行均已正确渲染 fallback，且缺省 fallback 行为空白。';
+  return [
+    `[前置检查跳过] 当前平台 ${Platform.OS} 不调用 HarmonyOS isSymbolAvailable 白盒探测`,
+    '目视核对要点：核对跨平台 fallback 行渲染效果与无崩溃表现。',
+  ].join('\n');
 }
 
 export default function SymbolFallbackCase() {

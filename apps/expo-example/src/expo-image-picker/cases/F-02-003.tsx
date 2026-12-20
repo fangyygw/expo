@@ -13,8 +13,12 @@ export default function TestCase() {
     show(undefined);
     const pending = await ImagePicker.getPendingResultAsync();
     if (pending === null) {
-      if (String(Platform.OS) === 'harmony')
-        throw new CaseConditionError('鸿蒙桥固定返回 null，待恢复结果需在 Android 验证。');
+      if (Platform.OS !== 'android')
+        throw new CaseConditionError(
+          String(Platform.OS) === 'harmony'
+            ? 'getPendingResultAsync() 为 Android 平台特有 API（用于 Activity 被系统回收后恢复选择结果），HarmonyOS 不适用（固定返回 null）。'
+            : `getPendingResultAsync() 为 Android 平台特有 API（用于 Activity 被系统回收后恢复选择结果），${String(Platform.OS)} 不适用（固定返回 null）。`
+        );
       return '当前没有待恢复结果（null）。';
     }
     if ('code' in pending) return '待恢复任务返回错误码：' + pending.code;

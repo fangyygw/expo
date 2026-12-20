@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../registry';
+import { StyleSheet, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../registry';
 import { ActionButton, Panel } from '../ui';
 import type { GlassEffectCaseSpec } from './config';
 
@@ -49,12 +49,7 @@ export function GlassEffectCase({
         <ActionButton
           label={spec.action}
           disabled={state.phase === 'running'}
-          onPress={() => void run(() => {
-            if (String(Platform.OS) !== 'harmony') {
-              throw new CaseConditionError('此用例用于验证 HarmonyOS 液态玻璃实现。');
-            }
-            return execute();
-          })}
+          onPress={() => void run(() => execute())}
         />
         {extraContent}
       </Panel>

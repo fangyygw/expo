@@ -34,17 +34,26 @@ const groupedScenarioModules = new Set([
   'expo-video',
 ]);
 
+const scenarioSectionNumber: Readonly<Record<string, number>> = {
+  'expo-updates': 3,
+  'expo-keep-awake': 4,
+  'expo-local-authentication': 5,
+  'expo-screen-capture': 5,
+};
+
 export function ScenarioList({ moduleId }: { moduleId: string }) {
   const list = scenarios[moduleId];
   const router = useRouter();
   if (!list || groupedScenarioModules.has(moduleId)) return null;
+  const sectionCode = `F-${String(scenarioSectionNumber[moduleId] ?? 2).padStart(2, '0')}`;
   return (
     <View style={{ gap: 8, marginVertical: 12 }}>
       <Text style={{ fontSize: 18, fontWeight: '600', color: '#687482' }}>
-        F-12 公开接口断言（{list.length}）
+        {sectionCode} 公开接口断言（{list.length}）
       </Text>
       {list.map((item, i) => {
         const id = caseId(i);
+        const displayId = `${sectionCode}-${String(i + 1).padStart(3, '0')}`;
         return (
           <Pressable
             key={id}
@@ -59,11 +68,11 @@ export function ScenarioList({ moduleId }: { moduleId: string }) {
             onPress={() =>
               router.navigate({
                 pathname: '/case/[id]',
-                params: { id, title: item.name, module: moduleId },
+                params: { id, displayId, title: item.name, module: moduleId },
               })
             }>
             <Text style={{ fontSize: 15, color: '#333' }}>
-              {id} {item.name}
+              {displayId} {item.name}
             </Text>
             <Text style={{ color: '#636E7D', fontSize: 13, marginTop: 5 }}>{item.api}</Text>
           </Pressable>

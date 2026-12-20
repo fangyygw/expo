@@ -14,11 +14,13 @@ export default function TestCase() {
   const [ref] = useState(() => createSnapshotFriendlyRef<Views>());
   const [step, setStep] = useState<Step>('initial');
   const [observed, setObserved] = useState<Partial<Record<Step, boolean>>>({});
+  const [log, setLog] = useState<string[]>([]);
   const { state, run } = useCaseResult();
 
   useLayoutEffect(() => {
     const hasView = ref.current != null;
     setObserved((previous) => ({ ...previous, [step]: hasView }));
+    setLog((previous) => [...previous, `${step}: ref.current = ${hasView ? '视图实例' : 'null'}`]);
   }, [step, ref]);
 
   async function verify() {
@@ -26,7 +28,11 @@ export default function TestCase() {
       observed.initial === false && observed.mounted === true && observed.unmounted === false,
       '引用生命周期与预期不一致。'
     );
-    return 'null → 视图实例 → null';
+    return [
+      `1. initial -> ${describe(observed.initial)}`,
+      `2. mounted -> ${describe(observed.mounted)}`,
+      `3. unmounted -> ${describe(observed.unmounted)}`,
+    ].join('\n');
   }
 
   function describe(value: boolean | undefined) {
@@ -48,16 +54,29 @@ export default function TestCase() {
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
-          <Text style={styles.text}>{expected} 三项一致时显示 PASS。</Text>
+          <Text style={styles.text}>• {expected}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="检查 React 视图引用">
         <DataRow label="初始引用" value={describe(observed.initial)} />
         <ActionButton label="挂载视图" disabled={step !== 'initial'} onPress={() => setStep('mounted')} />
-        {step === 'mounted' && <View ref={ref} collapsable={false}><Text>测试视图</Text></View>}
+        {step === 'mounted' && (
+          <View ref={ref} collapsable={false} style={styles.previewBox}>
+            <Text style={styles.text}>测试视图</Text>
+          </View>
+        )}
         <DataRow label="挂载后引用" value={describe(observed.mounted)} />
         <ActionButton label="卸载视图" disabled={step !== 'mounted'} onPress={() => setStep('unmounted')} />
         <DataRow label="卸载后引用" value={describe(observed.unmounted)} />
+        {log.length > 0 ? (
+          <View style={styles.logBox}>
+            {log.map((line, index) => (
+              <Text key={`${index}-${line}`} selectable style={styles.logText}>
+                {line}
+              </Text>
+            ))}
+          </View>
+        ) : null}
         <ActionButton
           label="核对引用"
           disabled={observed.unmounted === undefined || state.phase === 'running'}
@@ -75,4 +94,20 @@ const styles = StyleSheet.create({
   block: { gap: 4 },
   heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
   text: { color: palette.text, fontSize: 13, lineHeight: 20 },
+  previewBox: {
+    backgroundColor: palette.signalSoft,
+    borderColor: palette.line,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 10,
+  },
+  logBox: {
+    backgroundColor: palette.surfaceRaised,
+    borderColor: palette.line,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+    padding: 10,
+  },
+  logText: { color: palette.text, fontFamily: 'monospace', fontSize: 11, lineHeight: 16 },
 });

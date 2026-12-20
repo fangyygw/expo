@@ -15,7 +15,7 @@ export default function TestCase() {
       await Brightness.restoreSystemBrightnessAsync();
       const following = await Brightness.isUsingSystemBrightnessAsync();
       if (overridden !== false || following !== true) throw new Error('窗口跟随状态未按预期切换。');
-      return '设置覆盖：false；移除覆盖：true。';
+      return `1) setBrightnessAsync(0.5) 后 isUsingSystemBrightnessAsync=${overridden} → 2) restoreSystemBrightnessAsync() 后=${following}（已还原初始状态）`;
     });
   }
 

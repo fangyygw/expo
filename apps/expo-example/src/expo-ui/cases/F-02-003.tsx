@@ -3,23 +3,28 @@ import { Icon } from '@expo/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { assertResult } from '../../validation/publicTypes';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
-const expected = '鸿蒙选择对应的 star_fill 图标名称。';
+const appIcon = require('../../../assets/app-icon.png');
+const expected = '各平台选择对应的图标资源（HarmonyOS: star_fill，iOS: star.fill，Android: app-icon）。';
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const [source, setSource] = useState<ReturnType<typeof Icon.select> | null>(null);
   async function verify() {
-    if (String(Platform.OS) !== 'harmony')
-      throw new CaseConditionError('本用例检查鸿蒙图标选择分支。');
     const name = Icon.select({
       harmony: 'star_fill',
       ios: 'star.fill',
-      android: require('../../../assets/app-icon.png'),
+      android: appIcon,
     });
-    assertResult(String(name) === 'star_fill', '返回值与鸿蒙图标不符');
+    if (Platform.OS === 'ios') {
+      assertResult(String(name) === 'star.fill', '返回值与 iOS 图标不符');
+    } else if (Platform.OS === 'android') {
+      assertResult(name === appIcon, '返回值与 Android 图标资源不符');
+    } else {
+      assertResult(String(name) === 'star_fill', '返回值与鸿蒙图标不符');
+    }
     setSource(name);
-    return '图标名称：' + name;
+    return '图标资源：' + String(name);
   }
   return (
     <>

@@ -44,6 +44,19 @@ const withMediaLibrary = (config, { photosPermission, savePhotosPermission, isAc
             return config;
         });
     }
+    const harmonyPermissions = [];
+    if (photosPermission !== false) {
+        harmonyPermissions.push('ohos.permission.READ_IMAGEVIDEO');
+    }
+    if (savePhotosPermission !== false) {
+        harmonyPermissions.push('ohos.permission.WRITE_IMAGEVIDEO');
+    }
+    if (isAccessMediaLocationEnabled) {
+        harmonyPermissions.push('ohos.permission.MEDIA_LOCATION');
+    }
+    if (harmonyPermissions.length > 0) {
+        config = (0, config_plugins_1.withHarmonyPermissions)(config, harmonyPermissions);
+    }
     return withMediaLibraryExternalStorage(config);
 };
 exports.default = (0, config_plugins_1.createRunOncePlugin)(withMediaLibrary, pkg.name, pkg.version);

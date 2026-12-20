@@ -3,6 +3,7 @@ import {
   IOSConfig,
   createRunOncePlugin,
   withAndroidManifest,
+  withHarmonyPermissions,
   AndroidConfig,
 } from 'expo/config-plugins';
 
@@ -65,6 +66,11 @@ const withSecureStore: ConfigPlugin<Props | void> = (
     );
     return config;
   });
+
+  if (faceIDPermission !== false) {
+    config = withHarmonyPermissions(config, ['ohos.permission.ACCESS_BIOMETRIC']);
+  }
+
   return config;
 };
 

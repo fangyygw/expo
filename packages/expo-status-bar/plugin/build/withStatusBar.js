@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.setIOSStatusBarInfoPlist = exports.setAndroidStatusBarStyles = void 0;
 exports.resolveProps = resolveProps;
 const config_plugins_1 = require("expo/config-plugins");
+const withStatusBarHarmony_1 = require("./withStatusBarHarmony");
 const pkg = require('../../package.json');
 const IOS_BAR_STYLE_MAP = {
     dark: 'UIStatusBarStyleDarkContent',
@@ -69,6 +70,7 @@ const withStatusBar = (config, _props) => {
     config.extra ??= {};
     config.extra[pkg.name] = props;
     config = withAndroidStatusBarStyles(config, props);
-    return withIOSStatusBarInfoPlist(config, props);
+    config = withIOSStatusBarInfoPlist(config, props);
+    return (0, withStatusBarHarmony_1.withHarmonyStatusBar)(config, props);
 };
 exports.default = (0, config_plugins_1.createRunOncePlugin)(withStatusBar, pkg.name, pkg.version);

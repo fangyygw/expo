@@ -11,6 +11,10 @@
     {
       "name": "expo_location_motion",
       "value": "用户启用活动识别时检测静止和行走状态"
+    },
+    {
+      "name": "expo_background_location",
+      "value": "在用户开启持续定位后，应用在后台继续获取位置"
     }
   ]
 }

@@ -12,10 +12,16 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (String(Platform.OS) !== 'harmony') throw new CaseConditionError('需要鸿蒙的本地诊断记录检查入口。');
+    if (Platform.OS === 'ios') {
+      await API.default.clearStoredEntries();
+      throw new CaseConditionError(
+        'iOS 原生 clearStoredEntries 当前为上游空操作（no-op），不支持清空本地会话日志。'
+      );
+    }
     const session = API.default.getMainSession();
     const [logs, metrics, crashes] = await Promise.all([session.getLogs(), session.getMetrics(), API.default.getAllCrashReports?.()]);
-    if (!crashes || metrics.length || crashes.length || logs.some((log) => !log.name.startsWith('expo-demo-metrics-'))) {
+    const unexpectedMetrics = metrics.filter((metric) => metric.category !== 'appStartup');
+    if (!crashes || unexpectedMetrics.length || crashes.length || logs.some((log) => !log.name.startsWith('expo-demo-metrics-'))) {
       throw new CaseConditionError('当前 Demo 含其他指标、日志或崩溃记录，请在新的独立测试进程运行。');
     }
     const name = demoEventName();
@@ -32,7 +38,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用配备 ExpoAppMetrics 原生模块的独立 Demo。请勿在生产应用运行。 仅在鸿蒙运行。先重新启动 Demo，避免同会话里混有其他指标或崩溃数据。"}</Text>
+        <Text>{"使用配备 ExpoAppMetrics 原生模块的独立 Demo。请勿在生产应用运行。先重新启动 Demo，避免同会话里混有其他指标或崩溃数据。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{"1. 点击「清理独立 Demo 测试日志」。程序先检查没有非本用例日志、指标或崩溃记录，再写一条测试日志并执行清理。"}</Text>
         <Text>{"2. 查看「执行结果」中的清理前后记录数。"}</Text>

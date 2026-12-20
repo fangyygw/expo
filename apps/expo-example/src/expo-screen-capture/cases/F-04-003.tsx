@@ -10,7 +10,11 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('仅 iOS 提供应用切换器模糊接口。');
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError(
+        'disableAppSwitcherProtectionAsync 为 iOS 平台特有 API，HarmonyOS 不适用。在 HarmonyOS 上请使用 allowScreenCaptureAsync() 解除隐私窗口保护。'
+      );
+    }
     await API.enableAppSwitcherProtectionAsync();
     await API.disableAppSwitcherProtectionAsync();
     return '已先开启再关闭保护，等待观察系统预览。';

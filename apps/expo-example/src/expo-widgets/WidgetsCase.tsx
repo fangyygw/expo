@@ -44,8 +44,8 @@ export function WidgetsCase({
           label={spec.action}
           disabled={state.phase === 'running'}
           onPress={() => void run(() => {
-            if (String(Platform.OS) !== 'harmony') {
-              throw new CaseConditionError('此用例用于验证 HarmonyOS 桌面组件实现。');
+            if (Platform.OS === 'android') {
+              throw new CaseConditionError('expo-widgets 在 Android 平台为上游空桩（WidgetStub），Android 不支持该模块。');
             }
             return execute();
           })}

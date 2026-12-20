@@ -1,4 +1,4 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import { GLLoggingOption, GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCaseResult } from '../../registry';
 import { ActionButton, Note } from '../../ui';
 import { GLCaseLayout } from '../GLCase';
@@ -6,6 +6,7 @@ import { glCases } from '../config';
 import {
   assertCondition,
   assertHarmonyGL,
+  deleteFileQuietly,
   isRgbaClose,
   readPixelAt,
 } from '../helpers';
@@ -22,16 +23,26 @@ export default function GLHeadlessContextCase() {
       assertHarmonyGL();
       let gl: ExpoWebGLRenderingContext | null = null;
       let destroyed = false;
+      let snapshotUri: string | null = null;
 
       try {
         gl = await GLView.createContextAsync();
         const ctxId = gl.contextId;
         assertCondition(typeof ctxId === 'number' && ctxId > 0, `无头上下文 contextId 无效：${String(ctxId)}`);
+        assertCondition(typeof gl.flushEXP === 'function', '缺少 gl.flushEXP 方法。');
+        assertCondition(typeof gl.__expoSetLogging === 'function', '缺少 gl.__expoSetLogging 方法。');
+        gl.__expoSetLogging(GLLoggingOption.DISABLED);
 
         const texture = gl.createTexture();
         const framebuffer = gl.createFramebuffer();
-        assertCondition(texture !== null && framebuffer !== null, '离屏 FBO 或纹理对象创建失败。');
+        const loadedTexture = gl.createTexture();
+        const loadedFramebuffer = gl.createFramebuffer();
+        assertCondition(
+          texture !== null && framebuffer !== null && loadedTexture !== null && loadedFramebuffer !== null,
+          '离屏 FBO 或纹理对象创建失败。'
+        );
 
+        let reloadedPixel: [number, number, number, number] = [0, 0, 0, 0];
         try {
           gl.bindTexture(gl.TEXTURE_2D, texture);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -66,6 +77,7 @@ export default function GLHeadlessContextCase() {
           gl.viewport(0, 0, FBO_SIZE, FBO_SIZE);
           gl.clearColor(TARGET_RGBA[0] / 255, TARGET_RGBA[1] / 255, TARGET_RGBA[2] / 255, 1);
           gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.flushEXP();
 
           const pixel = readPixelAt(gl, FBO_SIZE / 2, FBO_SIZE / 2);
           const glError = gl.getError();
@@ -75,11 +87,56 @@ export default function GLHeadlessContextCase() {
             `离屏 FBO 回读 rgba(${pixel.join(',')}) 与预期 rgba(${TARGET_RGBA.join(',')}) 不一致。`
           );
 
+          // 静态 takeSnapshotAsync + texImage2D(localUri) 回环验证
+          const shot = await GLView.takeSnapshotAsync(gl, {
+            framebuffer,
+            rect: { x: 0, y: 0, width: FBO_SIZE, height: FBO_SIZE },
+            format: 'png',
+          });
+          snapshotUri = shot.localUri;
+          assertCondition(
+            shot.width === FBO_SIZE && shot.height === FBO_SIZE && shot.localUri.startsWith('file://'),
+            `离屏快照返回值异常：${shot.width}×${shot.height}, uri=${String(shot.localUri)}`
+          );
+
+          gl.bindTexture(gl.TEXTURE_2D, loadedTexture);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            shot as unknown as TexImageSource
+          );
+          gl.bindFramebuffer(gl.FRAMEBUFFER, loadedFramebuffer);
+          gl.framebufferTexture2D(
+            gl.FRAMEBUFFER,
+            gl.COLOR_ATTACHMENT0,
+            gl.TEXTURE_2D,
+            loadedTexture,
+            0
+          );
+          assertCondition(
+            gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE,
+            'texImage2D(localUri) 载入后的纹理帧缓冲不完整。'
+          );
+          reloadedPixel = readPixelAt(gl, FBO_SIZE / 2, FBO_SIZE / 2);
+          assertCondition(
+            gl.getError() === gl.NO_ERROR && isRgbaClose(reloadedPixel, TARGET_RGBA, 3),
+            `texImage2D(localUri) 回读 rgba(${reloadedPixel.join(',')}) 与预期 rgba(${TARGET_RGBA.join(',')}) 不一致。`
+          );
+
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           gl.bindTexture(gl.TEXTURE_2D, null);
         } finally {
+          gl.deleteFramebuffer(loadedFramebuffer);
+          gl.deleteTexture(loadedTexture);
           gl.deleteFramebuffer(framebuffer);
           gl.deleteTexture(texture);
+          deleteFileQuietly(snapshotUri);
+          snapshotUri = null;
         }
 
         const firstDestroy = await GLView.destroyContextAsync(gl);
@@ -92,8 +149,9 @@ export default function GLHeadlessContextCase() {
         const unknownDestroy = await GLView.destroyContextAsync(999999);
         assertCondition(unknownDestroy === false, `不存在 ID 销毁预期 false，实际 ${String(unknownDestroy)}。`);
 
-        return `离屏上下文 #${ctxId} 创建成功，${FBO_SIZE}×${FBO_SIZE} FBO 清屏回读吻合 rgba(${TARGET_RGBA.join(',')})，首次销毁=true，重复销毁=false，未知 ID=false。`;
+        return `离屏上下文 #${ctxId} 创建成功，${FBO_SIZE}×${FBO_SIZE} FBO 清屏与 texImage2D(localUri) 回读均吻合 rgba(${reloadedPixel.join(',')})，首次销毁=true，重复销毁=false，未知 ID=false。`;
       } finally {
+        deleteFileQuietly(snapshotUri);
         if (gl !== null && !destroyed) {
           await GLView.destroyContextAsync(gl).catch(() => false);
         }

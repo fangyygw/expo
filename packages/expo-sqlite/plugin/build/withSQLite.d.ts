@@ -20,6 +20,17 @@ export interface Props {
         useLibSQL?: boolean;
         withSQLiteVecExtension?: boolean;
     };
+    harmony?: {
+        customBuildFlags?: string;
+        enableFTS?: boolean;
+        useSQLCipher?: boolean;
+        useLibSQL?: boolean;
+        withSQLiteVecExtension?: boolean;
+    };
 }
+export declare function applyHarmonySQLiteCMakeFlags(contents: string, options: {
+    enableFTS?: boolean;
+    customBuildFlags?: string;
+}): string;
 declare const _default: ConfigPlugin<Props>;
 export default _default;

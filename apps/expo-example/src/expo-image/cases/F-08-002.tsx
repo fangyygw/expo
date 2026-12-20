@@ -93,13 +93,25 @@ export default function F08002() {
     }
     setLoadSeq((n) => {
       const nextSeq = n + 1;
+      const failures: string[] = [];
+      if (!(imageRef.width > 0 && imageRef.height > 0)) {
+        failures.push(`尺寸无效 (${imageRef.width} × ${imageRef.height})`);
+      }
+      if (currentSize.maxWidth !== undefined && imageRef.width > currentSize.maxWidth) {
+        failures.push(`width=${imageRef.width} 超出 maxWidth=${currentSize.maxWidth}`);
+      }
+      if (currentSize.maxHeight !== undefined && imageRef.height > currentSize.maxHeight) {
+        failures.push(`height=${imageRef.height} 超出 maxHeight=${currentSize.maxHeight}`);
+      }
       setResult({
-        phase: 'success',
+        phase: failures.length === 0 ? 'success' : 'error',
         output: JSON.stringify(
           {
             loadSeq: nextSeq,
             depVersion,
             trigger: lastTriggerRef.current,
+            assertionsPassed: failures.length === 0,
+            ...(failures.length > 0 ? { assertionErrors: failures } : {}),
             source: currentSource.label,
             options: {
               maxWidth: currentSize.maxWidth ?? null,

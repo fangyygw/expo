@@ -1,10 +1,17 @@
 import { Text } from 'react-native';
 import * as API from 'expo-location';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { requireLocation } from '../locationChecks';
+import { errorCode, requireLocation } from '../locationChecks';
+
+const GEOCODE_UNAVAILABLE_CODES = new Set([
+  'ERR_NO_GEOCODER',
+  'ERR_NO_GEOCODE',
+  'ERR_GEOCODING_NETWORK',
+  'ERR_GEOCODING_FAILED',
+]);
 
 const expected = "返回至少一条带可读地址字段的结果。";
 
@@ -13,10 +20,25 @@ export default function TestCase() {
 
   async function verify() {
     await requireLocation();
-    const results = await API.reverseGeocodeAsync({ latitude: 51.5237, longitude: -0.1585 });
-    const match = results.find((item) => item.city || item.region || item.street);
+    let results: API.LocationGeocodedAddress[];
+    try {
+      results = await API.reverseGeocodeAsync({ latitude: 51.5237, longitude: -0.1585 });
+    } catch (err) {
+      const code = errorCode(err);
+      if (code && GEOCODE_UNAVAILABLE_CODES.has(code)) {
+        throw new CaseConditionError(`当前设备系统逆地理编码服务不可用（${code}）。`);
+      }
+      throw err;
+    }
+    const match = results.find((item) => item.city || item.region || item.street || item.formattedAddress);
     assertResult(match, '没有返回可读的地址字段。');
-    return JSON.stringify({ city: match.city, region: match.region, street: match.street, isoCountryCode: match.isoCountryCode });
+    return JSON.stringify({
+      city: match.city,
+      region: match.region,
+      street: match.street,
+      isoCountryCode: match.isoCountryCode,
+      formattedAddress: match.formattedAddress,
+    });
   }
 
   return (

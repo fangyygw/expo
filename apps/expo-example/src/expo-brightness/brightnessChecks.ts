@@ -43,11 +43,18 @@ export async function withWindowBrightness<T>(action: (old: number) => Promise<T
 }
 
 export async function requireSystemWrite() {
-  if (
-    !['android', 'harmony'].includes(String(Platform.OS)) ||
-    !(await Brightness.getPermissionsAsync()).granted
-  ) {
-    throw new CaseConditionError('系统亮度写入未获授权。');
+  const os = String(Platform.OS);
+  if (os !== 'android' && os !== 'harmony') {
+    throw new CaseConditionError('该 API 为 Android 平台特有，当前平台不适用。');
+  }
+  const permission = await Brightness.getPermissionsAsync();
+  if (!permission.granted) {
+    if (os === 'harmony') {
+      throw new CaseConditionError(
+        'HarmonyOS 系统限制：修改全局系统亮度需要系统级权限 ohos.permission.MANAGE_SETTINGS（仅系统应用可用），普通三方应用无法获取。如需调整当前应用窗口亮度，请使用 setBrightnessAsync / restoreSystemBrightnessAsync。'
+      );
+    }
+    throw new CaseConditionError('系统亮度写入未获授权（需要 WRITE_SETTINGS 权限）。');
   }
 }
 

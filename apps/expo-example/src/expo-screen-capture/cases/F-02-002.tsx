@@ -5,8 +5,8 @@ import { UnavailabilityError } from 'expo-modules-core';
 import * as ScreenCapture from 'expo-screen-capture';
 
 export async function verify() {
-  if (String(Platform.OS) !== 'harmony') {
-    throw new CaseConditionError(`当前平台为 ${Platform.OS}，请在 HarmonyOS 上执行。`);
+  if (Platform.OS === 'ios') {
+    throw new CaseConditionError('iOS 原生支持应用切换器保护，请执行 F-04-002 / F-04-003 验证。');
   }
   const methods = [ScreenCapture.enableAppSwitcherProtectionAsync, ScreenCapture.disableAppSwitcherProtectionAsync];
   const messages: string[] = [];
@@ -35,11 +35,13 @@ export default function CapturePlatformCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>点击「检查平台边界」。</Text>
+          <Text style={styles.specText}>
+            {'1. 点击「检查平台边界」。\n2. 查看 Result，确认 iOS 特有的 enableAppSwitcherProtectionAsync 与 disableAppSwitcherProtectionAsync 均以 UnavailabilityError 拒绝。'}
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>两个应用切换器保护方法均以 UnavailabilityError 拒绝。</Text>
+          <Text style={styles.specText}>两个 iOS 专属应用切换器保护方法在 HarmonyOS 上均抛出 UnavailabilityError，不崩溃且 Result 自动判定 PASS。</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="平台专属接口">

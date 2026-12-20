@@ -9,6 +9,9 @@ const withLocalAuthentication = (config, { faceIDPermission } = {}) => {
     })(config, {
         NSFaceIDUsageDescription: faceIDPermission,
     });
+    if (faceIDPermission !== false) {
+        config = (0, config_plugins_1.withHarmonyPermissions)(config, ['ohos.permission.ACCESS_BIOMETRIC']);
+    }
     return config_plugins_1.AndroidConfig.Permissions.withPermissions(config, [
         'android.permission.USE_BIOMETRIC',
         'android.permission.USE_FINGERPRINT',

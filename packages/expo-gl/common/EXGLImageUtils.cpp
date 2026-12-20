@@ -1,4 +1,7 @@
 #include "EXGLImageUtils.h"
+#ifdef __OHOS__
+#include <cstring>
+#endif
 
 #define STBI_ONLY_JPEG
 #define STBI_ONLY_PNG
@@ -129,8 +132,18 @@ std::shared_ptr<uint8_t> loadImage(
     if (strncmp(localUri.c_str(), "file://", 7) != 0) {
       return std::shared_ptr<uint8_t>(nullptr);
     }
+    const char *pathStart = localUri.c_str() + 7;
+#ifdef __OHOS__
+    // HarmonyOS fileUri.getUriFromPath() returns file://<bundleName>/data/...
+    if (pathStart[0] != '/') {
+      const char *slash = std::strchr(pathStart, '/');
+      if (slash != nullptr) {
+        pathStart = slash;
+      }
+    }
+#endif
     char localPath[localUri.size()];
-    decodeURI(localPath, localUri.c_str() + 7);
+    decodeURI(localPath, pathStart);
 
     return std::shared_ptr<uint8_t>(
       stbi_load(localPath, fileWidth, fileHeight, fileComp, STBI_rgb_alpha),

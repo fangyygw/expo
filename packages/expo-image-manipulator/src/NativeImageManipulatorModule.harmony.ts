@@ -22,7 +22,7 @@ class ImageRef extends Base {
   }
   async saveAsync(options: SaveOptions = {}) {
     const id = this.__expo_shared_object_id__;
-    if (!id) throw new Error('Image has been released');
+    if (id === undefined) throw new Error('Image has been released');
     return native.saveAsync(id, options);
   }
 }
@@ -59,7 +59,7 @@ class Context extends SharedObject {
     if (!source) throw new Error('Context has been released');
     if (
       typeof source !== 'string' &&
-      (source.nativeRefType !== 'image' || !source.__expo_shared_object_id__)
+      (source.nativeRefType !== 'image' || source.__expo_shared_object_id__ === undefined)
     )
       throw new Error('Invalid image reference');
     const input =

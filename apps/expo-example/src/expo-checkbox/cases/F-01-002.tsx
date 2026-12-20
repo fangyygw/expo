@@ -27,13 +27,15 @@ export default function CheckboxLayoutBaselineCase() {
     const platformDefaultColor = Platform.select({
       ios: '#007AFF',
       android: '#009688',
+      default: '#009688',
     });
+    const expectedDefaultColor = Platform.OS === 'ios' ? '#007AFF' : '#009688';
     assertCondition(
-      platformDefaultColor === undefined,
-      `HarmonyOS 上 Platform.select({ ios, android }) 预期返回 undefined，实际 ${String(platformDefaultColor)}。`
+      platformDefaultColor === expectedDefaultColor,
+      `${String(Platform.OS)} 上默认选中色预期返回 ${expectedDefaultColor}，实际 ${String(platformDefaultColor)}。`
     );
 
-    return `${checks.join('，')}；HarmonyOS 默认选中色缺省为 undefined（需显式传 color）`;
+    return `${checks.join('，')}；${String(Platform.OS)} 默认选中色为 ${expectedDefaultColor}`;
   }
 
   return (

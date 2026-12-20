@@ -9,146 +9,364 @@ interface Options {
   keychainService?: string;
   requireAuthentication?: boolean;
   authenticationPrompt?: string;
+  keychainAccessible?: number;
+  accessGroup?: string;
 }
 
-function query(key: string, options: Options): asset.AssetMap {
+const AFTER_FIRST_UNLOCK = 0;
+const AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY = 1;
+const ALWAYS = 2;
+const WHEN_PASSCODE_SET_THIS_DEVICE_ONLY = 3;
+const ALWAYS_THIS_DEVICE_ONLY = 4;
+const WHEN_UNLOCKED = 5;
+const WHEN_UNLOCKED_THIS_DEVICE_ONLY = 6;
+
+const MAX_SECRET_BYTES = 1024;
+const MAX_TITLE_LENGTH = 500;
+const BIOMETRIC_TRUST = userAuth.AuthTrustLevel.ATL3;
+
+function readOptions(raw: Object | undefined): Options {
+  if (raw !== undefined && raw !== null) {
+    return raw as Options;
+  }
+  return {};
+}
+
+function buildQuery(key: string, options: Options): asset.AssetMap {
   const enc = new util.TextEncoder();
   const digest = cryptoFramework.createMd('SHA256');
-  digest.updateSync({ data: enc.encodeInto(JSON.stringify(['expo-secure-store', options?.keychainService ?? '', key])) });
+  const service = options.keychainService ?? '';
+  digest.updateSync({ data: enc.encodeInto(JSON.stringify(['expo-secure-store', service, key])) });
   const map: asset.AssetMap = new Map();
   map.set(asset.Tag.ALIAS, digest.digestSync().data);
   return map;
 }
 
-function remove(key: string, options: Options): null {
-  const map = query(key, options);
+function resolveAccessibility(accessible?: number): asset.Accessibility {
+  if (accessible === AFTER_FIRST_UNLOCK || accessible === AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY) {
+    return asset.Accessibility.DEVICE_FIRST_UNLOCKED;
+  }
+  if (accessible === ALWAYS || accessible === ALWAYS_THIS_DEVICE_ONLY) {
+    return asset.Accessibility.DEVICE_POWERED_ON;
+  }
+  return asset.Accessibility.DEVICE_UNLOCKED;
+}
+
+function wrapAssetError(code: string, action: string, error: BusinessError): ExpoError {
+  if (error.code === asset.ErrorCode.STATUS_MISMATCH) {
+    return new ExpoError(
+      'ERR_SECURESTORE_STATUS_MISMATCH',
+      `Failed to ${action} item: device lock or passcode requirement not satisfied (${error.code})`
+    );
+  }
+  if (error.code === asset.ErrorCode.ACCESS_DENIED) {
+    return new ExpoError(
+      'ERR_SECURESTORE_ACCESS_DENIED',
+      `Failed to ${action} item: authentication required or access denied (${error.code})`
+    );
+  }
+  const detail = error.message ? `${error.message} (${error.code})` : `code ${error.code}`;
+  return new ExpoError(code, `Failed to ${action} item in SecureStore: ${detail}`);
+}
+
+function removeAsset(key: string, options: Options): null {
+  const map = buildQuery(key, options);
   try {
     asset.removeSync(map);
   } catch (error) {
-    if ((error as BusinessError).code !== asset.ErrorCode.NOT_FOUND) throw error as Error;
+    const err = error as BusinessError;
+    if (err.code !== asset.ErrorCode.NOT_FOUND) {
+      throw wrapAssetError('ERR_SECURESTORE_DELETE_FAILED', 'delete', err);
+    }
   }
   return null;
 }
 
-function set(args: Object[]): null {
-  const key = args[1] as string;
-  const options = args[2] as Options;
-  if (args[0] === null) return remove(key, options);
-  const map = query(key, options);
-  const value = new util.TextEncoder().encodeInto(JSON.stringify(args[0]));
-  map.set(asset.Tag.SECRET, value);
-  map.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_UNLOCKED);
-  if (options?.requireAuthentication) {
+function writeAsset(rawValue: Object | null, key: string, options: Options): null {
+  if (rawValue === null) {
+    return removeAsset(key, options);
+  }
+  const encoded = new util.TextEncoder().encodeInto(JSON.stringify(rawValue));
+  if (encoded.byteLength > MAX_SECRET_BYTES) {
+    throw new ExpoError(
+      'ERR_SECURESTORE_VALUE_TOO_LARGE',
+      `Value size (${encoded.byteLength} bytes) exceeds HarmonyOS AssetStore 1024-byte limit`
+    );
+  }
+
+  const map = buildQuery(key, options);
+  map.set(asset.Tag.SECRET, encoded);
+  map.set(asset.Tag.ACCESSIBILITY, resolveAccessibility(options.keychainAccessible));
+  if (options.requireAuthentication) {
     map.set(asset.Tag.AUTH_TYPE, asset.AuthType.ANY);
+    map.set(asset.Tag.REQUIRE_PASSWORD_SET, true);
+  } else if (options.keychainAccessible === WHEN_PASSCODE_SET_THIS_DEVICE_ONLY) {
     map.set(asset.Tag.REQUIRE_PASSWORD_SET, true);
   }
   map.set(asset.Tag.CONFLICT_RESOLUTION, asset.ConflictResolution.OVERWRITE);
-  asset.addSync(map);
+  try {
+    asset.addSync(map);
+  } catch (error) {
+    throw wrapAssetError('ERR_SECURESTORE_WRITE_FAILED', 'write', error as BusinessError);
+  }
   return null;
 }
 
-function get(args: Object[], challenge?: Uint8Array, token?: Uint8Array): string | null {
-  const map = query(args[0] as string, args[1] as Options);
-  if (challenge && token) {
+function readAsset(key: string, options: Options, challenge?: Uint8Array, token?: Uint8Array): string | null {
+  const map = buildQuery(key, options);
+  if (challenge !== undefined && token !== undefined) {
     map.set(asset.Tag.AUTH_CHALLENGE, challenge);
     map.set(asset.Tag.AUTH_TOKEN, token);
   }
   map.set(asset.Tag.RETURN_TYPE, asset.ReturnType.ALL);
   try {
     const rows = asset.querySync(map);
-    if (rows.length === 0) return null;
+    if (rows.length === 0) {
+      return null;
+    }
     const data = rows[0].get(asset.Tag.SECRET) as Uint8Array;
-    return JSON.parse(util.TextDecoder.create('utf-8').decodeToString(data)) as string;
+    const decoder = util.TextDecoder.create('utf-8', { ignoreBOM: true });
+    return JSON.parse(decoder.decodeToString(data, { stream: false })) as string;
   } catch (error) {
-    if ((error as BusinessError).code === asset.ErrorCode.NOT_FOUND) return null;
+    const err = error as BusinessError;
+    if (err.code === asset.ErrorCode.NOT_FOUND) {
+      return null;
+    }
     throw error as Error;
   }
 }
 
-const trust = userAuth.AuthTrustLevel.ATL3;
-
-function enrolled(): userAuth.UserAuthType[] {
+function enrolledBiometrics(): userAuth.UserAuthType[] {
   const types: userAuth.UserAuthType[] = [userAuth.UserAuthType.FACE, userAuth.UserAuthType.FINGERPRINT];
   return types.filter((type: userAuth.UserAuthType) => {
     try {
-      userAuth.getAvailableStatus(type, trust);
+      userAuth.getAvailableStatus(type, BIOMETRIC_TRUST);
       return true;
-    } catch (error) {
+    } catch (_error) {
       return false;
     }
   });
 }
 
-function requireAsync(options?: Options): void {
-  if (options?.requireAuthentication) {
-    throw new ExpoError('ERR_SECURESTORE_ASYNC_REQUIRED', 'Use the async API for biometric prompts on HarmonyOS');
+function createChallenge(): Uint8Array {
+  try {
+    return cryptoFramework.createRandom().generateRandomSync(32).data;
+  } catch (_err) {
+    return new Uint8Array(0);
+  }
+}
+
+function resolvePromptTitle(prompt?: string): string {
+  const trimmed = (prompt ?? '').trim();
+  if (trimmed.length === 0) {
+    return '验证后访问安全存储';
+  }
+  return trimmed.length > MAX_TITLE_LENGTH ? trimmed.slice(0, MAX_TITLE_LENGTH) : trimmed;
+}
+
+function assertSyncAllowed(options: Options): void {
+  if (options.requireAuthentication) {
+    throw new ExpoError(
+      'ERR_SECURESTORE_ASYNC_REQUIRED',
+      'Use the async API for biometric prompts on HarmonyOS'
+    );
   }
 }
 
 export class SecureStoreModule extends ExpoModule {
   public name: string = 'ExpoSecureStore';
-  private active?: userAuth.UserAuthInstance;
+  private active: userAuth.UserAuthInstance | undefined = undefined;
+
   constructor(context: ExpoModuleContext) {
     super(context);
+
+    this.constants['AFTER_FIRST_UNLOCK'] = AFTER_FIRST_UNLOCK;
+    this.constants['AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY'] = AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY;
+    this.constants['ALWAYS'] = ALWAYS;
+    this.constants['WHEN_PASSCODE_SET_THIS_DEVICE_ONLY'] = WHEN_PASSCODE_SET_THIS_DEVICE_ONLY;
+    this.constants['ALWAYS_THIS_DEVICE_ONLY'] = ALWAYS_THIS_DEVICE_ONLY;
+    this.constants['WHEN_UNLOCKED'] = WHEN_UNLOCKED;
+    this.constants['WHEN_UNLOCKED_THIS_DEVICE_ONLY'] = WHEN_UNLOCKED_THIS_DEVICE_ONLY;
+
     this.syncMethods.set('setValueWithKeySync', (args: Object[]) => {
-      requireAsync(args[2] as Options);
-      return set(args);
+      const options = readOptions(args.length > 2 ? args[2] : undefined);
+      assertSyncAllowed(options);
+      return writeAsset(args[0] as Object | null, args[1] as string, options);
     });
+
     this.syncMethods.set('getValueWithKeySync', (args: Object[]) => {
-      requireAsync(args[1] as Options);
-      return get(args);
-    });
-    this.syncMethods.set('canUseBiometricAuthentication', () => enrolled().length > 0);
-    this.methods.set('setValueWithKeyAsync', async (args: Object[]) => {
-      const options = args[2] as Options;
-      if (options?.requireAuthentication) {
-        await this.authenticate(cryptoFramework.createRandom().generateRandomSync(32).data, options);
-      }
-      return set(args);
-    });
-    this.methods.set('getValueWithKeyAsync', async (args: Object[]) => {
-      const options = args[1] as Options;
-      if (!options?.requireAuthentication) return get(args);
-      let challenge: Uint8Array;
+      const options = readOptions(args.length > 1 ? args[1] : undefined);
+      assertSyncAllowed(options);
       try {
-        challenge = await asset.preQuery(query(args[0] as string, options));
+        return readAsset(args[0] as string, options);
       } catch (error) {
-        if ((error as BusinessError).code === asset.ErrorCode.NOT_FOUND) return null;
-        throw error as Error;
-      }
-      const handle: asset.AssetMap = new Map();
-      handle.set(asset.Tag.AUTH_CHALLENGE, challenge);
-      try {
-        const token = await this.authenticate(challenge, options);
-        return get(args, challenge, token);
-      } finally {
-        await asset.postQuery(handle);
+        const err = error as BusinessError;
+        if (err.code === asset.ErrorCode.ACCESS_DENIED) {
+          throw new ExpoError(
+            'ERR_SECURESTORE_ASYNC_REQUIRED',
+            'This item requires authentication; use getItemAsync on HarmonyOS'
+          );
+        }
+        throw wrapAssetError('ERR_SECURESTORE_READ_FAILED', 'read', err);
       }
     });
-    this.methods.set('deleteValueWithKeyAsync', async (args: Object[]) => remove(args[0] as string, args[1] as Options));
+
+    this.syncMethods.set('canUseBiometricAuthentication', () => enrolledBiometrics().length > 0);
+
+    this.methods.set('setValueWithKeyAsync', async (args: Object[]) => {
+      const options = readOptions(args.length > 2 ? args[2] : undefined);
+      if (options.requireAuthentication) {
+        await this.authenticate(createChallenge(), options);
+      }
+      return writeAsset(args[0] as Object | null, args[1] as string, options);
+    });
+
+    this.methods.set('getValueWithKeyAsync', async (args: Object[]) => {
+      const key = args[0] as string;
+      const options = readOptions(args.length > 1 ? args[1] : undefined);
+      if (options.requireAuthentication) {
+        return await this.queryWithAuth(key, options);
+      }
+      try {
+        return readAsset(key, options);
+      } catch (error) {
+        const err = error as BusinessError;
+        if (err.code === asset.ErrorCode.ACCESS_DENIED) {
+          return await this.queryWithAuth(key, options);
+        }
+        throw wrapAssetError('ERR_SECURESTORE_READ_FAILED', 'read', err);
+      }
+    });
+
+    this.methods.set('deleteValueWithKeyAsync', async (args: Object[]) => {
+      const options = readOptions(args.length > 1 ? args[1] : undefined);
+      return removeAsset(args[0] as string, options);
+    });
   }
+
+  private async queryWithAuth(key: string, options: Options): Promise<string | null> {
+    let challenge: Uint8Array;
+    try {
+      challenge = await asset.preQuery(buildQuery(key, options));
+    } catch (error) {
+      const err = error as BusinessError;
+      if (err.code === asset.ErrorCode.NOT_FOUND) {
+        try {
+          return readAsset(key, options);
+        } catch (fallbackErr) {
+          throw wrapAssetError('ERR_SECURESTORE_READ_FAILED', 'read', fallbackErr as BusinessError);
+        }
+      }
+      throw wrapAssetError('ERR_SECURESTORE_READ_FAILED', 'preQuery', err);
+    }
+
+    const handle: asset.AssetMap = new Map();
+    handle.set(asset.Tag.AUTH_CHALLENGE, challenge);
+    try {
+      const token = await this.authenticate(challenge, options);
+      try {
+        return readAsset(key, options, challenge, token);
+      } catch (readErr) {
+        throw wrapAssetError('ERR_SECURESTORE_READ_FAILED', 'read', readErr as BusinessError);
+      }
+    } finally {
+      try {
+        await asset.postQuery(handle);
+      } catch (_postErr) {
+        // Ignore postQuery cleanup errors so primary errors are preserved.
+      }
+    }
+  }
+
   private async authenticate(challenge: Uint8Array, options: Options): Promise<Uint8Array> {
-    if (this.active) throw new ExpoError('ERR_SECURESTORE_BUSY', 'Authentication in progress');
-    const types = enrolled();
-    if (!types.length) throw new ExpoError('ERR_SECURESTORE_AUTH_UNAVAILABLE', 'No suitable biometric enrollment');
-    const params: userAuth.AuthParam = { challenge: challenge, authType: types, authTrustLevel: trust };
-    const widget: userAuth.WidgetParam = { title: options.authenticationPrompt || '验证后访问安全存储' };
-    const instance = userAuth.getUserAuthInstance(params, widget);
+    if (this.active !== undefined) {
+      throw new ExpoError('ERR_SECURESTORE_BUSY', 'Authentication in progress');
+    }
+    const types = enrolledBiometrics();
+    if (types.length === 0) {
+      throw new ExpoError('ERR_SECURESTORE_AUTH_UNAVAILABLE', 'No suitable biometric enrollment');
+    }
+
+    const params: userAuth.AuthParam = {
+      challenge: challenge,
+      authType: types,
+      authTrustLevel: BIOMETRIC_TRUST,
+    };
+    const widget: userAuth.WidgetParam = {
+      title: resolvePromptTitle(options.authenticationPrompt),
+    };
+
+    let instance: userAuth.UserAuthInstance;
+    try {
+      instance = userAuth.getUserAuthInstance(params, widget);
+    } catch (error) {
+      const err = error as BusinessError;
+      throw new ExpoError(
+        'ERR_SECURESTORE_AUTH_FAILED',
+        `Unable to start biometric authentication (${err.code})`
+      );
+    }
+
     this.active = instance;
     try {
-      return await new Promise<Uint8Array>((resolve,reject) => {
-        instance.on('result', { onResult: (result: userAuth.UserAuthResult) => {
-          if (result.result === userAuth.UserAuthResultCode.SUCCESS && result.token) resolve(result.token);
-          else reject(new ExpoError('ERR_SECURESTORE_AUTH_FAILED', 'Biometric authentication failed or cancelled'));
-        }});
-        instance.start();
+      return await new Promise<Uint8Array>((resolve, reject) => {
+        let settled = false;
+        const resolveOnce = (token: Uint8Array): void => {
+          if (!settled) {
+            settled = true;
+            resolve(token);
+          }
+        };
+        const rejectOnce = (err: ExpoError): void => {
+          if (!settled) {
+            settled = true;
+            reject(err);
+          }
+        };
+
+        try {
+          instance.on('result', {
+            onResult: (result: userAuth.UserAuthResult) => {
+              if (result.result === userAuth.UserAuthResultCode.SUCCESS && result.token !== undefined) {
+                resolveOnce(result.token);
+              } else if (result.result === userAuth.UserAuthResultCode.CANCELED) {
+                rejectOnce(new ExpoError('ERR_SECURESTORE_AUTH_CANCELED', 'Biometric authentication canceled'));
+              } else {
+                rejectOnce(
+                  new ExpoError(
+                    'ERR_SECURESTORE_AUTH_FAILED',
+                    `Biometric authentication failed (${result.result})`
+                  )
+                );
+              }
+            },
+          });
+          instance.start();
+        } catch (error) {
+          const err = error as BusinessError;
+          rejectOnce(
+            new ExpoError('ERR_SECURESTORE_AUTH_FAILED', `Biometric authentication failed (${err.code})`)
+          );
+        }
       });
     } finally {
       this.active = undefined;
-      instance.off('result');
+      try {
+        instance.off('result');
+      } catch (_err) {
+        // Ignore cleanup errors if the session was already released.
+      }
     }
   }
+
   public override destroy(): void {
-    this.active?.cancel();
+    if (this.active !== undefined) {
+      try {
+        this.active.cancel();
+      } catch (_err) {
+        // Ignore cleanup errors on module teardown.
+      }
+      this.active = undefined;
+    }
   }
 }

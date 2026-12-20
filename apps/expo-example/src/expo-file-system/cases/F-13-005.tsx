@@ -1,51 +1,36 @@
-import { Platform, Text } from 'react-native';
 import * as API from 'expo-file-system';
 
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
-import { assertResult } from '../../validation/publicTypes';
+import { check, FileApiCase, withTempDirectory } from '../FileCaseLayout';
 
-const expected = '目录信息包含正确 URI。';
+const expected = '目录信息包含正确 URI、文件列表与递归大小；不存在的目录返回 exists=false。';
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
-
-  async function verify() {
-    if (Platform.OS === 'web') {
-      throw new CaseConditionError('需要支持沙箱文件系统的原生设备。');
-    }
-    const root = new API.Directory(API.Paths.cache, 'expo-example-f-13-005-' + Date.now());
-    try {
-      root.create();
-      const info = root.info();
-      assertResult(info.exists && info.uri === root.uri, expected);
-      return expected;
-    } finally {
-      if (root.exists) root.delete();
-    }
-  }
-
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>示例应用可读写沙箱缓存目录。</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>1. 点击「Directory.info」，页面自动读取本次创建的临时目录信息。</Text>
-        <Text>2. 在 Result 中核对：目录信息包含正确 URI。</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title="Directory.info">
-        <ActionButton
-          label="Directory.info"
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <FileApiCase
+      title="Directory.info"
+      actionLabel="Directory.info"
+      precondition={'示例应用可读写沙箱缓存目录（Paths.cache），无需任何权限；HarmonyOS / Android / iOS 真机或模拟器均可。'}
+      steps={[
+        '1. 点击「Directory.info」，页面向临时目录写入 a.txt（3 字节）与 sub/b.txt（2 字节）。',
+        '2. 查看日志中 info() 返回的 exists / uri / size / files。',
+        '3. 再对不存在的目录调用 info()，核对 exists=false。',
+      ]}
+      expected={expected}
+      verify={(log) =>
+        withTempDirectory('F-13-005', log, async (root) => {
+          root.createFile('a.txt', null).write('abc');
+          root.createDirectory('sub').createFile('b.txt', null).write('de');
+          const info = root.info();
+          log(`info() → exists=${info.exists}，size=${info.size}，files=${JSON.stringify(info.files)}`);
+          check(info.exists && info.uri === root.uri, '目录信息应包含正确 URI');
+          check((info.files ?? []).slice().sort().join(',') === 'a.txt,sub', 'files 应为 a.txt,sub');
+          check(info.size === 5, `递归大小应为 5 字节，实际 ${info.size}`);
+          const missing = new API.Directory(root, 'missing').info();
+          log(`不存在目录 info() → ${JSON.stringify(missing)}`);
+          check(missing.exists === false, '不存在的目录应返回 exists=false');
+          return expected;
+        })
+      }
+    />
   );
 }

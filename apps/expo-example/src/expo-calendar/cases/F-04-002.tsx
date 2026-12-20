@@ -1,23 +1,27 @@
 import { Platform, Text } from 'react-native';
-import * as API from 'expo-calendar';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withEvent, sampleAttendee } from '../calendarFixtures';
+import { isHarmony, sampleAttendee, withEvent } from '../calendarFixtures';
 
-const expected = "仅使用保留域名样例邮箱，记录变更可通过对应日程验证。";
+const expected = 'event.getAttendees() 返回包含保留域名样例邮箱的参会人数组，结束后自动清理。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'android' && String(Platform.OS) !== 'harmony') throw new CaseConditionError('此参会人写入场景使用 Android 与鸿蒙接口。');
+    if (Platform.OS !== 'android' && !isHarmony) {
+      throw new CaseConditionError(
+        '该测试依赖写入合成参会人（仅 Android 与 HarmonyOS 支持），当前平台不适用。'
+      );
+    }
     return withEvent(async ({ event }) => {
       await event.createAttendee(sampleAttendee);
       const rows = await event.getAttendees();
-      assertResult(rows.some((row) => row.email === sampleAttendee.email), '未读到保留域名的样例。');
-      return '已读回合成参会人。';
+      const matched = rows.find((row) => row.email === sampleAttendee.email);
+      assertResult(Boolean(matched), '未读到保留域名的样例参会人。');
+      return `回读参会人总数 = ${rows.length}；命中 email=${matched!.email}，name=${matched!.name}，role=${matched!.role}`;
     });
   }
 
@@ -25,16 +29,21 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"授权日历访问。此用例仅写入本次创建的临时数据。"}</Text>
+        <Text>
+          已授予日历读写权限。本用例在临时日程添加保留域名样例参会人后查询回读，结束时自动删除临时记录。
+        </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「读取合成参会人」。程序执行 ExpoCalendarEvent.getAttendees 并读取结果。"}</Text>
-        <Text>{"2. 在「执行结果」核对字段。临时日历及事件会在本次测试结束时删除。"}</Text>
+        <Text>
+          {
+            '1. 点击「读取合成参会人」。程序调用 event.getAttendees() 并核对邮箱字段。\n2. 在「执行结果」查看返回的参会人数量与字段。'
+          }
+        </Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"读取合成参会人"}>
+      <Panel eyebrow="交互测试" title="读取合成参会人">
         <ActionButton
-          label={"读取合成参会人"}
+          label="读取合成参会人"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

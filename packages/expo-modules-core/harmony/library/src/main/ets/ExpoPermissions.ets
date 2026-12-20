@@ -30,10 +30,20 @@ export class ExpoPermissions {
   }
 
   public async request(names: Permissions[]): Promise<ExpoPermission> {
+    if (names.length === 0) {
+      return new ExpoPermission(true, true, false);
+    }
     const result = await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(this.context.ability, names);
     names.forEach((name: Permissions, index: number) => {
       this.previous.set(name, result.dialogShownResults?.[index] ?? false);
     });
-    return this.check(names[0]);
+    let firstDenied: ExpoPermission | null = null;
+    for (let i = 0; i < names.length; i++) {
+      const checked = this.check(names[i]);
+      if (!checked.granted && firstDenied === null) {
+        firstDenied = checked;
+      }
+    }
+    return firstDenied ?? this.check(names[0]);
   }
 }

@@ -13,9 +13,15 @@ export function demoEventName() {
 }
 
 export async function readDemoLog(name: string) {
-  const row = (await AppMetrics.getMainSession().getLogs()).find((entry) => entry.name === name);
-  assertResult(row && Number.isFinite(Date.parse(row.timestamp)), '没有读回对应的合成日志。');
-  return row;
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const row = (await AppMetrics.getMainSession().getLogs()).find((entry) => entry.name === name);
+    if (row) {
+      assertResult(Number.isFinite(Date.parse(row.timestamp)), '没有读回对应的合成日志。');
+      return row;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assertResult(false, '没有读回对应的合成日志。');
 }
 
 export function testUrl(value: string) {

@@ -1,6 +1,7 @@
 import { type ConfigPlugin, createRunOncePlugin } from 'expo/config-plugins';
 
 import { withFontsAndroid } from './withFontsAndroid';
+import { withFontsHarmony } from './withFontsHarmony';
 import { withFontsIos } from './withFontsIos';
 
 const pkg = require('../../package.json');
@@ -33,6 +34,12 @@ export type FontProps = {
      */
     fonts?: string[];
   };
+  harmony?: {
+    /**
+     * An array of font file paths or font family definitions to bundle on HarmonyOS.
+     */
+    fonts?: Font[];
+  };
 };
 
 const withFonts: ConfigPlugin<FontProps> = (config, props) => {
@@ -50,6 +57,12 @@ const withFonts: ConfigPlugin<FontProps> = (config, props) => {
 
   if (androidFonts.length > 0) {
     config = withFontsAndroid(config, androidFonts);
+  }
+
+  const harmonyFonts = [...(props.fonts ?? []), ...(props.harmony?.fonts ?? [])];
+
+  if (harmonyFonts.length > 0) {
+    config = withFontsHarmony(config, harmonyFonts);
   }
 
   return config;

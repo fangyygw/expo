@@ -20,6 +20,7 @@ declare class Event extends Entry {
     calendarId: string;
     attendees?: Data[];
     constructor(data: Data);
+    getOccurrenceSync(): never;
     getAttendees(): Promise<Attendee[]>;
     createAttendee(input: object): Promise<Attendee>;
     editInCalendar(options?: object): Promise<object>;
@@ -31,13 +32,13 @@ declare class Reminder extends Entry {
     constructor(data: Data);
 }
 declare function getEventById(id: string): Promise<Event>;
-declare function listEvents(ids: string[], start: string, end: string): Promise<Event[]>;
+declare function listEvents(ids: string[], start: string | Date, end: string | Date): Promise<Event[]>;
 declare class Calendar extends Entry {
     createEvent(input: object): Promise<Event>;
-    listEvents(start: string, end: string): Promise<Event[]>;
+    listEvents(start: string | Date, end: string | Date): Promise<Event[]>;
     update(data: object): Promise<void>;
     delete(): Promise<void>;
-    addEventWithForm(input: object): Promise<object>;
+    addEventWithForm(input?: object): Promise<object>;
 }
 declare function getCalendars(): Promise<Calendar[]>;
 declare function getCalendarById(id: string): Promise<Calendar>;

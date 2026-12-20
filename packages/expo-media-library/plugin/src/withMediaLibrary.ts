@@ -4,6 +4,7 @@ import {
   AndroidConfig,
   createRunOncePlugin,
   IOSConfig,
+  withHarmonyPermissions,
   withInfoPlist,
 } from 'expo/config-plugins';
 
@@ -102,6 +103,20 @@ const withMediaLibrary: ConfigPlugin<Props | void> = (
       config.modResults.PHPhotoLibraryPreventAutomaticLimitedAccessAlert = true;
       return config;
     });
+  }
+
+  const harmonyPermissions: string[] = [];
+  if (photosPermission !== false) {
+    harmonyPermissions.push('ohos.permission.READ_IMAGEVIDEO');
+  }
+  if (savePhotosPermission !== false) {
+    harmonyPermissions.push('ohos.permission.WRITE_IMAGEVIDEO');
+  }
+  if (isAccessMediaLocationEnabled) {
+    harmonyPermissions.push('ohos.permission.MEDIA_LOCATION');
+  }
+  if (harmonyPermissions.length > 0) {
+    config = withHarmonyPermissions(config, harmonyPermissions);
   }
 
   return withMediaLibraryExternalStorage(config);

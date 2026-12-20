@@ -83,7 +83,10 @@ const styles = StyleSheet.create({
   },
   code: {
     fontFamily: Platform.select({
-      default: `SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace`,
+      default:
+        String(Platform.OS) === 'harmony'
+          ? 'monospace'
+          : `SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace`,
       ios: 'ui-monospace',
       android: 'monospace',
     }),

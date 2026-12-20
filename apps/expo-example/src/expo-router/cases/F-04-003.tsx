@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "导航事件开关或回调与合成样例的期望相符。";
+const expected = "调用 unstable_navigationEvents.enable() 后，isEnabled() 返回 true。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

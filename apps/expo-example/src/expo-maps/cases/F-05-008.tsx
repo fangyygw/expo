@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { GoogleMaps } from 'expo-maps';
+import type { CameraMoveEvent } from 'expo-maps';
 import { useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { CaseConditionError } from '../../registry';
-import { SHANGHAI } from '../helpers';
+import { SHANGHAI, formatCameraMove } from '../helpers';
 const LUJIAZUI = { latitude: 31.2397, longitude: 121.5055 };
 const initial = SHANGHAI;
 const destination = LUJIAZUI;
@@ -16,13 +17,16 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   const ref = useRef<GoogleMaps.MapView>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [lastCamera, setLastCamera] = useState<CameraMoveEvent | null>(null);
   const supported = Platform.OS === 'android' || String(Platform.OS) === 'harmony';
 
   async function verify() {
     if (!supported) throw new CaseConditionError('此命令需要 Android 或鸿蒙地图实现。');
-    if (!ref.current || !mapReady) throw new CaseConditionError('地图尚未就绪。');
+    if (!ref.current || !mapReady) {
+      throw new CaseConditionError('地图尚未就绪，请等待地图初始化完成或检查设备是否支持 HMS Map Kit。');
+    }
     ref.current.setCameraPosition({ coordinates: destination, zoom: 15, duration: 300 });
-    return 'setCameraPosition() 已调用，请观察地图显示。';
+    return `setCameraPosition({ latitude: ${destination.latitude}, longitude: ${destination.longitude}, zoom: 15, duration: 300 }) 已调用；当前相机：${formatCameraMove(lastCamera)}`;
   }
 
   return (
@@ -51,12 +55,17 @@ export default function TestCase() {
             style={{ height: 240 }}
             cameraPosition={{ coordinates: initial, zoom: 12 }}
             onMapLoaded={() => setMapReady(true)}
+            onCameraMove={(event) => {
+              setMapReady(true);
+              setLastCamera(event);
+            }}
           />
         )}
         <DataRow
           label="地图状态"
           value={supported ? (mapReady ? '已就绪' : '等待加载') : '当前平台不支持'}
         />
+        <DataRow label="最近相机" value={formatCameraMove(lastCamera)} />
         <ActionButton
           label={'移动相机到目标'}
           disabled={state.phase === 'running'}

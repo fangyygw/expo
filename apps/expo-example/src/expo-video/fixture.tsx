@@ -47,9 +47,17 @@ type PreviewProps = Pick<
   | 'player'
   | 'contentFit'
   | 'nativeControls'
+  | 'allowsPictureInPicture'
+  | 'startsPictureInPictureAutomatically'
+  | 'fullscreenOptions'
+  | 'buttonOptions'
+  | 'requiresLinearPlayback'
+  | 'contentPosition'
   | 'onFirstFrameRender'
   | 'onFullscreenEnter'
   | 'onFullscreenExit'
+  | 'onPictureInPictureStart'
+  | 'onPictureInPictureStop'
 > & { player: Player; viewRef?: Ref<VideoView> };
 
 export function VideoPreview({ player, viewRef, ...props }: PreviewProps) {

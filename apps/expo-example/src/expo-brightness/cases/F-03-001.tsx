@@ -33,7 +33,11 @@ export default function TestCase() {
     });
   }
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('官网标注亮度变化事件仅 iOS 发送。');
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError(
+        '该 API（addBrightnessListener）为 iOS 平台特有（@platform ios），HarmonyOS 不适用。如需获取亮度变化，请按需调用 getBrightnessAsync() 或 getSystemBrightnessAsync()。'
+      );
+    }
     const value = await waitForBrightness();
     checkLevel(value);
     return '收到亮度事件：' + value;

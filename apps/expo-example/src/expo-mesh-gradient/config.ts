@@ -49,11 +49,11 @@ export const meshGradientCases = {
   },
   'F-02-002': {
     id: 'F-02-002',
-    title: 'ignoresSafeArea 与 mask 属性兼容',
-    desc: '验证 iOS 专属属性 ignoresSafeArea 与 mask 在 HarmonyOS 下安全接收且不阻断子视图交互。',
-    action: '校验兼容状态',
-    steps: '1. 依次切换「ignoresSafeArea」与「mask」开关，确认组件无报错或崩溃。\n2. 在 mask=true 状态下点击渐变区域内的「子视图交互按钮」，确认点击计数正常增加。\n3. 点击「校验兼容状态」记录当前属性与交互状态。',
-    expected: 'ignoresSafeArea 与 mask 切换均不抛出异常；HarmonyOS 上按 React Native 布局边界绘制，mask=true 不产生 alpha 蒙版裁剪，子视图始终可见并可正常点击。',
+    title: 'ignoresSafeArea 与 mask（iOS 平台特有属性）',
+    desc: '验证 iOS（SwiftUI）专属属性 ignoresSafeArea 与 mask 在 HarmonyOS 上的平台适配结论（条件不满足，但安全传参不崩溃）。',
+    action: '校验平台适用性',
+    steps: '1. 可选切换「ignoresSafeArea」与「mask」开关并点击渐变内子按钮，确认传参不会导致崩溃且子视图保持可交互。\n2. 点击「校验平台适用性」，查看 Result 结论。',
+    expected: 'ignoresSafeArea 与 mask 为 iOS（SwiftUI）特有属性（@platform ios），HarmonyOS 上 Result 进入「条件不满足」并清晰说明原因；组件传参不崩溃且子视图正常响应点击。',
   },
   'F-03-001': {
     id: 'F-03-001',

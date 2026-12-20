@@ -16,17 +16,23 @@ const locks: window.Orientation[] = [
 const android: number[] = [-1, 10, 7, 1, 9, 6, 8, 0];
 
 function rotation(): number {
-  switch (display.getDefaultDisplaySync().orientation) {
-    case display.Orientation.PORTRAIT:
-      return 1;
-    case display.Orientation.PORTRAIT_INVERTED:
-      return 2;
-    case display.Orientation.LANDSCAPE_INVERTED:
-      return 3;
-    case display.Orientation.LANDSCAPE:
-      return 4;
-    default:
-      return 0;
+  try {
+    switch (display.getDefaultDisplaySync().orientation) {
+      case display.Orientation.PORTRAIT:
+        return 1;
+      case display.Orientation.PORTRAIT_INVERTED:
+        return 2;
+      case display.Orientation.LANDSCAPE_INVERTED:
+        return 3;
+      case display.Orientation.LANDSCAPE:
+        return 4;
+      default:
+        return 0;
+    }
+  } catch (error) {
+    const err = error as Error;
+    console.warn(err.message);
+    return 0;
   }
 }
 
@@ -36,6 +42,7 @@ function supports(value: number): boolean {
 
 export class ScreenOrientationModule extends ExpoModule {
   public name: string = 'ExpoScreenOrientation';
+  private initialOrientation: window.Orientation | undefined = undefined;
 
   constructor(context: ExpoModuleContext) {
     super(context);
@@ -65,7 +72,20 @@ export class ScreenOrientationModule extends ExpoModule {
       throw new ExpoError('ERR_INVALID_ORIENTATION_LOCK', 'Unsupported orientation lock');
     }
     const host = await window.getLastWindow(this.context.ability);
+    if (this.initialOrientation === undefined) {
+      this.initialOrientation = host.getPreferredOrientation();
+    }
     await host.setPreferredOrientation(locks[index]);
     return null;
+  }
+
+  public override destroy(): void {
+    const previous = this.initialOrientation;
+    this.initialOrientation = undefined;
+    if (previous !== undefined) {
+      window.getLastWindow(this.context.ability)
+        .then((host: window.Window) => host.setPreferredOrientation(previous))
+        .catch((error: Error) => console.warn(error.message));
+    }
   }
 }

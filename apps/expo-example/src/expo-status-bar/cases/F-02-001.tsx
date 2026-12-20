@@ -13,10 +13,11 @@ const STYLES: readonly StatusBarStyle[] = ['light', 'dark', 'auto', 'inverted'];
 
 export function execute(): string {
   const scheme = Appearance.getColorScheme() ?? 'light';
+  const logs: string[] = [`[0] 当前系统色系 Appearance.getColorScheme() = ${scheme}`];
   const mappings: string[] = [];
 
   try {
-    for (const style of STYLES) {
+    for (const [i, style] of STYLES.entries()) {
       const expected = expectedBarStyleFor(style);
 
       StatusBar.setStyle(style);
@@ -34,12 +35,24 @@ export function execute(): string {
       );
 
       mappings.push(`${style}->${viaAlias}`);
+      logs.push(
+        `[${String(i + 1)}] style="${style}"：setStyle -> ${viaStatic}，setStatusBarStyle(animated=true) -> ${viaAlias}（预期 ${expected}，通过）`
+      );
     }
   } finally {
     restoreDefaultStatusBar();
   }
 
-  return `scheme=${scheme}，四值折算全部通过（${mappings.join(', ')}），已恢复默认 auto`;
+  const afterReset = readRNBarStyle();
+  const expectedAuto = expectedBarStyleFor('auto');
+  assertCondition(
+    afterReset === expectedAuto,
+    `复位后 barStyle="${afterReset}"，预期 "${expectedAuto}"。`
+  );
+  logs.push(`[5] 清理复位：restoreDefaultStatusBar() -> barStyle=${afterReset}`);
+  logs.push(`结论：scheme=${scheme}，四值折算全部通过（${mappings.join(', ')}）。`);
+
+  return logs.join('\n');
 }
 
 export default function StatusBarStyleMappingCase() {

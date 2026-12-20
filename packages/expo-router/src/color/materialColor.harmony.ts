@@ -120,17 +120,26 @@ function fallbackColor(name: string, scheme: SchemeName): string | null {
   if (Object.prototype.hasOwnProperty.call(palette, name)) {
     return palette[name as AndroidMaterialColorName];
   }
+  const normalized = name.toLowerCase();
+  if (normalized === 'background') {
+    return scheme === 'dark' ? '#1C1B1F' : '#FFFBFE';
+  }
+  for (const key of Object.keys(palette) as AndroidMaterialColorName[]) {
+    if (key.toLowerCase() === normalized) {
+      return palette[key];
+    }
+  }
   return null;
 }
 
 export function Material3DynamicColor(name: string): string | null {
   const scheme: SchemeName = Appearance.getColorScheme() ?? 'unspecified';
   const native = getNativeModule()?.Material3DynamicColor?.(name, scheme);
-  return native ?? fallbackColor(name, scheme);
+  return typeof native === 'string' && native.length > 0 ? native : fallbackColor(name, scheme);
 }
 
 export function Material3Color(name: string): string | null {
   const scheme: SchemeName = Appearance.getColorScheme() ?? 'unspecified';
   const native = getNativeModule()?.Material3Color?.(name, scheme);
-  return native ?? fallbackColor(name, scheme);
+  return typeof native === 'string' && native.length > 0 ? native : fallbackColor(name, scheme);
 }

@@ -1,0 +1,1 @@
+{"version":3,"file":"HarmonyAuthSession.d.ts","sourceRoot":"","sources":["../src/HarmonyAuthSession.ts"],"names":[],"mappings":"AAGA,OAAO,EAEL,KAAK,2BAA2B,EAChC,KAAK,gBAAgB,EAEtB,MAAM,oBAAoB,CAAC;AAwB5B,wBAAgB,yBAAyB,IAAI,IAAI,CAGhD;AAED,wBAAsB,sBAAsB,CAC1C,SAAS,EAAE,MAAM,GAAG,IAAI,GAAG,SAAS,EACpC,IAAI,EAAE,MAAM,OAAO,CAAC,gBAAgB,CAAC,GACpC,OAAO,CAAC,2BAA2B,CAAC,CA4CtC"}

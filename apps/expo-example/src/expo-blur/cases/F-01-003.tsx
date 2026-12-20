@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { DataRow, Note, Panel } from '../../ui';
 import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
 import { blurCases } from '../config';
@@ -18,22 +18,20 @@ export default function BlurTouchAndRefCase() {
     const nextCount = tapCount + 1;
     setTapCount(nextCount);
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 毛玻璃子组件触控透传。');
-      }
       assertCondition(getBlurNativeModule() !== null, '未检测到 ExpoBlur 原生模块。');
       assertCondition(
         layout !== null && layout.width > 0 && layout.height > 0,
         'BlurView 尚未完成有效非零尺寸布局。'
       );
+      assertCondition(nextCount >= 1, '内部子按钮点击计数未递增。');
       assertCondition(blurRef.current !== null, 'BlurView ref 为空。');
       const animatableRef = blurRef.current.getAnimatableRef();
       assertCondition(animatableRef != null, 'BlurView.getAnimatableRef() 返回空引用。');
 
       return [
-        `BlurView 内子按钮触控透传成功（第 ${nextCount} 次点击）`,
-        `BlurView 布局尺寸：${Math.round(layout.width)}×${Math.round(layout.height)}`,
-        'getAnimatableRef() 返回非空原生视图引用',
+        `[1/3] 触控透传通过：BlurView 内部按钮响应点击（累计 ${nextCount} 次）`,
+        `[2/3] 布局检查通过：BlurView 尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}`,
+        '[3/3] Ref 检查通过：BlurView ref 与 getAnimatableRef() 均返回非空引用',
       ].join('\n');
     });
   }

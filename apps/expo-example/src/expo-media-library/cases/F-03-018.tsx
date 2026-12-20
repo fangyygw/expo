@@ -13,7 +13,9 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('该接口仅在 iOS 提供。');
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError('该 API（Asset.getMediaSubtypes）为 iOS 平台特有，HarmonyOS 不适用。');
+    }
     return withSample(async (asset) => {
       const value = await asset.getMediaSubtypes();
       assertResult(Array.isArray(value) && value.length === 0, '实际：' + JSON.stringify(value));

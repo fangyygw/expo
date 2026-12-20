@@ -5,15 +5,14 @@ import {
   type ImageErrorEventData,
   type ImageLoadEventData,
 } from 'expo-image';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import samplePng from '../../../assets/image/sample.png';
 
 import {
   ActionButton,
   ActionRow,
-  type AsyncResultState,
   DataRow,
   Field,
   Panel,
@@ -74,13 +73,14 @@ const PRESETS: Record<PresetKey, { label: string; config: ImageCacheConfig; expe
   },
 };
 
-function getStatusMeta(phase: AsyncResultState['phase']): {
+function getStatusMeta(result: CaseResultState): {
   tone: 'neutral' | 'signal' | 'success' | 'danger';
   text: string;
 } {
-  if (phase === 'success') return { tone: 'success', text: '校验通过' };
-  if (phase === 'error') return { tone: 'danger', text: '异常 / 失败' };
-  if (phase === 'running') return { tone: 'signal', text: '执行中' };
+  if (result.conditionUnmet) return { tone: 'neutral', text: '条件不满足' };
+  if (result.phase === 'success') return { tone: 'success', text: '校验通过' };
+  if (result.phase === 'error') return { tone: 'danger', text: '异常 / 失败' };
+  if (result.phase === 'running') return { tone: 'signal', text: '执行中' };
   return { tone: 'neutral', text: '待触发' };
 }
 
@@ -97,15 +97,34 @@ export default function F09006() {
     phase: 'idle',
   });
 
+  useEffect(() => {
+    return () => {
+      try {
+        Image.configureCache({ maxDiskSize: 0, maxMemoryCost: 0, maxMemoryCount: 0 });
+      } catch {
+        // Ignore cleanup errors on unmount.
+      }
+    };
+  }, []);
+
   const applyConfig = (label: string, config: ImageCacheConfig, expectThrow: boolean) => {
     setActiveLabel(label);
     setLastConfigText(JSON.stringify(config));
+    if (Platform.OS !== 'ios' && String(Platform.OS) !== 'harmony') {
+      setCaughtError('无');
+      setResult({
+        phase: 'error',
+        conditionUnmet: true,
+        output: 'Image.configureCache 仅支持 iOS 与 HarmonyOS 平台，Android 平台不适用。',
+      });
+      return;
+    }
     try {
       Image.configureCache(config);
       setCaughtError('无');
       setReloadKey(n => n + 1);
       setResult({
-        phase: 'success',
+        phase: expectThrow ? 'error' : 'success',
         output: JSON.stringify(
           {
             action: 'configureCache',
@@ -114,7 +133,7 @@ export default function F09006() {
             threw: false,
             expectThrow,
             note: expectThrow
-              ? '负数配置未抛出异常。请确认重载后图片仍可正常显示。'
+              ? '预期抛出非法负数参数异常，但实际未抛出。'
               : '配置已成功下发至原生缓存层',
           },
           null,
@@ -190,7 +209,7 @@ export default function F09006() {
     setImageHealth(`失败 (${event.error})`);
   };
 
-  const status = getStatusMeta(result.phase);
+  const status = getStatusMeta(result);
 
   return (
     <>

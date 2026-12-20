@@ -48,7 +48,12 @@ export class GLModule extends ExpoModule {
       if (typeof chunk !== 'string' || !chunk.length || chunk.length > MAX_CHUNK_CHARS) {
         throw new ExpoError('ERR_GL_FRAME_DATA', 'Invalid snapshot chunk');
       }
-      const pixels = this.decoder.decodeSync(chunk);
+      let pixels: Uint8Array;
+      try {
+        pixels = this.decoder.decodeSync(chunk);
+      } catch (error) {
+        throw new ExpoError('ERR_GL_FRAME_DATA', 'Invalid base64 snapshot chunk');
+      }
       if (frame.used + pixels.byteLength > frame.data.byteLength) {
         throw new ExpoError('ERR_GL_FRAME_DATA', 'Unexpected extra pixels');
       }
@@ -75,10 +80,15 @@ export class GLModule extends ExpoModule {
         srcPixelFormat: image.PixelMapFormat.RGBA_8888,
         pixelFormat: image.PixelMapFormat.RGBA_8888
       });
+      const options: SaveOptions = args.length > 1 && args[1] ? args[1] as SaveOptions : {};
       try {
-        return await ImageLoader.save(context, pixels, args[1] as SaveOptions);
+        return await ImageLoader.save(context, pixels, options);
       } finally {
-        await pixels.release();
+        try {
+          await pixels.release();
+        } catch (releaseError) {
+          console.warn((releaseError as Error).message);
+        }
       }
     });
   }

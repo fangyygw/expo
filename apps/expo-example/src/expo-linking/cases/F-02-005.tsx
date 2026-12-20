@@ -1,47 +1,53 @@
-import { Text } from 'react-native';
+import { useState } from 'react';
 import * as API from 'expo-linking';
 
-import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
+import { LinkingCase, StepLogBox } from '../LinkingCase';
+import { linkingCases } from '../config';
 
-const expected = "冷启动地址有值时，解析后协议相同。无地址时所有字段为 null。";
+const spec = linkingCases['F-02-005']!;
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
+    const entries: string[] = [];
     const url = await API.getInitialURL();
-    const value = await API.parseInitialURLAsync();
+    const parsedInitial = await API.parseInitialURLAsync();
+
+    entries.push(`[1] getInitialURL() => ${url === null ? 'null' : url}`);
+    entries.push(
+      `[2] parseInitialURLAsync() => scheme=${String(parsedInitial.scheme)}, hostname=${String(parsedInitial.hostname)}, path=${String(parsedInitial.path)}, queryParams=${JSON.stringify(parsedInitial.queryParams)}`
+    );
+
     if (url === null) {
-      assertResult([value.path, value.scheme, value.hostname, value.queryParams].every((item) => item === null), '没有初始地址却返回非空字段。');
-    } else {
-      assertResult(typeof value.scheme === 'string' && url.startsWith(value.scheme + ':'), '启动协议解析不一致。');
+      assertResult(
+        [parsedInitial.scheme, parsedInitial.hostname, parsedInitial.path, parsedInitial.queryParams].every(
+          (item) => item === null
+        ),
+        `没有初始地址却返回非空字段: ${JSON.stringify(parsedInitial)}`
+      );
+      entries.push('[3] 校验: 初始地址为空时，四个字段均为 null');
+      setLogs(entries);
+      return '无初始地址，scheme/hostname/path/queryParams 均为 null';
     }
-    return '协议：' + value.scheme + '；路径：' + value.path;
+
+    const expectedParsed = API.parse(url);
+    entries.push(`[3] 参照 parse(url) => scheme=${String(expectedParsed.scheme)}, path=${String(expectedParsed.path)}`);
+    assertResult(
+      typeof parsedInitial.scheme === 'string' &&
+        url.startsWith(`${parsedInitial.scheme}:`) &&
+        parsedInitial.scheme === expectedParsed.scheme &&
+        parsedInitial.path === expectedParsed.path,
+      `启动地址解析与 parse(url) 不一致: ${JSON.stringify(parsedInitial)}`
+    );
+    setLogs(entries);
+    return `协议=${parsedInitial.scheme}，主机=${parsedInitial.hostname ?? 'null'}，路径=${parsedInitial.path ?? 'null'}`;
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"运行包含 expoexample scheme 的独立 Demo。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「解析首次启动地址」，程序调用 parseInitialURLAsync。"}</Text>
-        <Text>{"2. 在「执行结果」核对返回。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"解析首次启动地址"}>
-        <ActionButton
-          label={"解析首次启动地址"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <LinkingCase spec={spec} execute={verify}>
+      <StepLogBox lines={logs} />
+    </LinkingCase>
   );
 }

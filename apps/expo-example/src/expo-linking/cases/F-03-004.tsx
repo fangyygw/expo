@@ -1,41 +1,61 @@
-import { Platform, Text } from 'react-native';
+import { useState } from 'react';
+import { Platform } from 'react-native';
 import * as API from 'expo-linking';
 
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { CaseConditionError } from '../../registry';
+import { LinkingCase, StepLogBox } from '../LinkingCase';
+import { linkingCases } from '../config';
 
-const expected = "Android 打开系统应用管理设置界面。";
+const spec = linkingCases['F-03-004']!;
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
-    if (Platform.OS !== 'android') throw new CaseConditionError('sendIntent 仅 Android 提供。');
+    const entries: string[] = [];
+
+    if (Platform.OS !== 'android') {
+      entries.push(`[1] 当前平台: ${Platform.OS}（sendIntent 为 Android 专属 API）`);
+      entries.push('[2] 实测调用 sendIntent("android.settings.APPLICATION_SETTINGS", []) 验证安全降级...');
+      let caughtError: unknown = null;
+      try {
+        await API.sendIntent('android.settings.APPLICATION_SETTINGS', []);
+      } catch (error) {
+        caughtError = error;
+      }
+
+      if (!caughtError) {
+        entries.push('[3] 异常: 非 Android 平台静默成功，未按预期抛出 UnavailabilityError！');
+        setLogs(entries);
+        throw new Error('sendIntent 在非 Android 平台上未抛出 UnavailabilityError。');
+      }
+
+      const code =
+        typeof caughtError === 'object' && caughtError !== null && 'code' in caughtError
+          ? String((caughtError as { code?: unknown }).code)
+          : '';
+      const message = caughtError instanceof Error ? caughtError.message : String(caughtError);
+      const summary = code ? `${code}: ${message}` : message;
+
+      entries.push(`[3] 安全捕获预期异常: ${summary}`);
+      entries.push('[4] 结论: 平台限制不可鸿蒙化，行为与上游 iOS/Web 一致（未崩溃、未静默通过）。');
+      setLogs(entries);
+
+      throw new CaseConditionError(
+        `不可鸿蒙化（Android 专属 API）：Linking.sendIntent 依赖 Android Intent，当前平台(${Platform.OS})无对应系统能力；实测已按上游预期安全抛出 ${summary}。鸿蒙端请使用 openURL / openSettings 或 expo-intent-launcher。`
+      );
+    }
+
+    entries.push('[1] 当前平台: android，发送 android.settings.APPLICATION_SETTINGS Intent');
     await API.sendIntent('android.settings.APPLICATION_SETTINGS', []);
-    return '已发出应用管理设置 Intent。';
+    entries.push('[2] sendIntent 调用完成，请目视确认系统应用管理设置页已打开后返回。');
+    setLogs(entries);
+    return '已发出 Android 应用管理设置 Intent，请人工核对系统页面。';
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"运行包含 expoexample scheme 的独立 Demo。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「打开 Android 应用管理设置」。"}</Text>
-        <Text>{"2. 在系统界面核对应用管理页已打开，然后直接返回。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"打开 Android 应用管理设置"}>
-        <ActionButton
-          label={"打开 Android 应用管理设置"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} manual ready={state.phase === "success"} />
-      </Panel>
-    </>
+    <LinkingCase spec={spec} execute={verify} manual={Platform.OS === 'android'}>
+      <StepLogBox lines={logs} />
+    </LinkingCase>
   );
 }

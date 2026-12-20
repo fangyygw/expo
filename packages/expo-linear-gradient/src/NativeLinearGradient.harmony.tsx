@@ -1,13 +1,41 @@
-import { useState } from 'react';
 import { requireNativeViewManager } from 'expo-modules-core';
-import { processColor, type ViewProps } from 'react-native';
+import { I18nManager, processColor, StyleSheet, type ViewProps } from 'react-native';
 
-import type { NativeLinearGradientProps } from './NativeLinearGradient.types';
-import { gradientGeometry } from './harmonyGradient';
+import {
+  extractHarmonyBorderRadii,
+  type HarmonyBorderRadii,
+} from './harmonyGradient';
+import type {
+  NativeLinearGradientPoint,
+  NativeLinearGradientProps,
+} from './NativeLinearGradient.types';
 
 const Gradient = requireNativeViewManager<
-  ViewProps & { angle?: string; stops: [string, number][] }
+  ViewProps & {
+    colors: number[];
+    locations: readonly number[] | null;
+    startPoint: NativeLinearGradientPoint;
+    endPoint: NativeLinearGradientPoint;
+    borderRadii: HarmonyBorderRadii;
+  }
 >('ExpoLinearGradient');
+
+function resolvePoint(
+  point: NativeLinearGradientPoint | null | undefined,
+  fallback: NativeLinearGradientPoint
+): NativeLinearGradientPoint {
+  if (
+    Array.isArray(point) &&
+    point.length === 2 &&
+    typeof point[0] === 'number' &&
+    typeof point[1] === 'number' &&
+    Number.isFinite(point[0]) &&
+    Number.isFinite(point[1])
+  ) {
+    return point;
+  }
+  return fallback;
+}
 
 export default function NativeLinearGradient({
   colors,
@@ -16,37 +44,27 @@ export default function NativeLinearGradient({
   endPoint,
   dither: _dither,
   style,
-  onLayout,
   ...props
 }: NativeLinearGradientProps) {
-  const [size, setSize] = useState({ width: 1, height: 1 });
-  const geometry = gradientGeometry(
-    size.width,
-    size.height,
-    startPoint ?? [0.5, 0],
-    endPoint ?? [0.5, 1]
-  );
-  const stops = colors.map((color, index): [string, number] => {
-    const processed = processColor(color);
-    const argb = typeof processed === 'number' ? processed >>> 0 : 0;
-    const fraction = locations?.[index] ?? index / Math.max(1, colors.length - 1);
-    return ['#' + argb.toString(16).padStart(8, '0'), geometry?.position(fraction) ?? 0];
-  });
-  if (!geometry || stops.length < 2) {
-    const last = stops[stops.length - 1]?.[0] ?? '#00000000';
-    stops.splice(0, stops.length, [last, 0], [last, 1]);
-  }
+  const parsedColors = Array.isArray(colors)
+    ? colors.map((color) => {
+        const processed = processColor(color);
+        return typeof processed === 'number' && Number.isFinite(processed) ? processed >>> 0 : 0;
+      })
+    : [];
+  const resolvedStart = resolvePoint(startPoint, [0.5, 0]);
+  const resolvedEnd = resolvePoint(endPoint, [0.5, 1]);
+  const borderRadii = extractHarmonyBorderRadii(StyleSheet.flatten(style), I18nManager.isRTL);
+
   return (
     <Gradient
       {...props}
-      angle={geometry?.direction}
-      stops={stops}
+      colors={parsedColors}
+      locations={locations ?? null}
+      startPoint={resolvedStart}
+      endPoint={resolvedEnd}
+      borderRadii={borderRadii}
       style={style}
-      onLayout={(event) => {
-        const { width, height } = event.nativeEvent.layout;
-        if (width !== size.width || height !== size.height) setSize({ width, height });
-        onLayout?.(event);
-      }}
     />
   );
 }

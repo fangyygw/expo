@@ -16,6 +16,9 @@ import { ActionButton, Panel, palette } from '../../ui';
 const expected =
   '普通模式生成非空的本地照片和可加载预览。 支持引用的平台返回 nativeRefType=image 及正数宽高，引用使用后会释放。';
 
+const isCameraUnavailable = (error: unknown) =>
+  /simulator|camera.*unavailable/i.test(error instanceof Error ? error.message : String(error));
+
 export default function CameraCase() {
   const { state, run } = useCaseResult();
   const [permission, request] = useCameraPermissions();
@@ -30,9 +33,17 @@ export default function CameraCase() {
   async function verify() {
     setPhotoState({ phase: 'waiting' });
     show(undefined);
-    const photo = inspectImage(
-      await requirePreview(camera, ready).takePictureAsync({ quality: 0.85 })
-    );
+    let photo;
+    try {
+      photo = inspectImage(
+        await requirePreview(camera, ready).takePictureAsync({ quality: 0.85 })
+      );
+    } catch (error) {
+      if (isCameraUnavailable(error)) {
+        throw new CaseConditionError('当前模拟器或设备无可用相机（camera unavailable）。');
+      }
+      throw error;
+    }
     show(photo.uri);
     return `普通照片：${photo.width} × ${photo.height}`;
   }
@@ -90,11 +101,19 @@ export default function CameraCase() {
             void run(async () => {
               setPhotoState({ phase: 'idle' });
               show(undefined);
-              if (!['ios', 'harmony'].includes(String(Platform.OS)))
+              if (!['android', 'ios', 'harmony'].includes(String(Platform.OS)))
                 throw new CaseConditionError('此平台未提供照片引用拍摄路径。');
-              const photo = await requirePreview(camera, ready).takePictureAsync({
-                pictureRef: true,
-              });
+              let photo;
+              try {
+                photo = await requirePreview(camera, ready).takePictureAsync({
+                  pictureRef: true,
+                });
+              } catch (error) {
+                if (isCameraUnavailable(error)) {
+                  throw new CaseConditionError('当前模拟器或设备无可用相机（camera unavailable）。');
+                }
+                throw error;
+              }
               if (!photo) throw new Error('未返回照片引用。');
               try {
                 if (photo.nativeRefType !== 'image' || !(photo.width > 0 && photo.height > 0))

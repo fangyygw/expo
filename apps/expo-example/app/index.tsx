@@ -4,7 +4,7 @@ import { VerificationVideo } from '../src/validation/videoChecks';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import { useState, useEffect } from 'react';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MODULE_CATEGORIES, MODULES } from '../src/registry';
@@ -48,7 +48,15 @@ export default function HomeScreen() {
       )}
       <View style={styles.header}>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>HARMONYOS · SDK 57</Text>
+          <Text style={styles.badgeText}>
+            {String(Platform.OS) === 'harmony'
+              ? 'HARMONYOS · SDK 57'
+              : Platform.OS === 'ios'
+                ? 'IOS · SDK 57'
+                : Platform.OS === 'android'
+                  ? 'ANDROID · SDK 57'
+                  : `${String(Platform.OS).toUpperCase()} · SDK 57`}
+          </Text>
         </View>
         <Text style={styles.title}>模块实验室</Text>
         <Text style={styles.subtitle}>
@@ -57,14 +65,6 @@ export default function HomeScreen() {
         <Text style={styles.count}>共收录 {MODULES.length} 个测试入口</Text>
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        testID="open-verification"
-        onPress={() => router.push('/verification')}>
-        <Text style={[styles.itemTitle, { color: palette.signal, marginBottom: 18 }]}>
-          真机验证 →
-        </Text>
-      </Pressable>
       <TextInput
         value={search}
         onChangeText={setSearch}
@@ -78,13 +78,14 @@ export default function HomeScreen() {
           borderRadius: 12,
           paddingHorizontal: 14,
           paddingVertical: 12,
+          marginBottom: search.length > 0 ? 4 : 20,
           color: palette.text,
           fontSize: 15,
         }}
       />
       {search.length > 0 && (
         <Pressable onPress={() => setSearch('')}>
-          <Text style={{ color: palette.signal, paddingVertical: 8 }}>
+          <Text style={{ color: palette.signal, paddingVertical: 8, marginBottom: 12 }}>
             找到 {filtered.length} 个入口 · 清空筛选
           </Text>
         </Pressable>

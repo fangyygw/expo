@@ -4,8 +4,8 @@ import { ImageHandle, ImageInput, ImageLoader, SaveOptions } from '@expo-rnoh/ex
 
 interface Operation {
   kind: string;
-  width?: number;
-  height?: number;
+  width?: number | null;
+  height?: number | null;
   originX?: number;
   originY?: number;
   degrees?: number;
@@ -15,30 +15,64 @@ interface Operation {
 async function apply(map: image.PixelMap, action: Operation): Promise<void> {
   const size = (await map.getImageInfo()).size;
   switch (action.kind) {
-    case 'rotate':
-      await map.rotate(action.degrees ?? 0);
+    case 'rotate': {
+      const degrees = action.degrees ?? 0;
+      if (!Number.isFinite(degrees)) {
+        throw new ExpoError('ERR_IMAGE_MANIPULATOR_ROTATE', 'Invalid rotation angle');
+      }
+      if (degrees % 360 !== 0) {
+        await map.rotate(degrees);
+      }
       break;
-    case 'flip':
+    }
+    case 'flip': {
+      if (action.direction !== 'horizontal' && action.direction !== 'vertical') {
+        throw new ExpoError('ERR_IMAGE_MANIPULATOR_FLIP', 'Unsupported flip type');
+      }
       await map.flip(action.direction === 'horizontal', action.direction === 'vertical');
       break;
+    }
     case 'crop': {
       const x = action.originX ?? 0;
       const y = action.originY ?? 0;
       const width = action.width ?? 0;
       const height = action.height ?? 0;
-      if (x < 0 || y < 0 || width < 1 || height < 1 || x + width > size.width || y + height > size.height) {
+      if (
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        !Number.isFinite(width) ||
+        !Number.isFinite(height) ||
+        x < 0 ||
+        y < 0 ||
+        width < 1 ||
+        height < 1 ||
+        x + width > size.width ||
+        y + height > size.height
+      ) {
         throw new ExpoError('ERR_IMAGE_MANIPULATOR_CROP', 'Crop rectangle is outside the image');
       }
       await map.crop({ x: x, y: y, size: { width: width, height: height } });
       break;
     }
     case 'resize': {
-      const width = action.width ?? Math.round(size.width * (action.height ?? size.height) / size.height);
-      const height = action.height ?? Math.round(size.height * width / size.width);
-      if (width <= 0 || height <= 0) {
+      const hasWidth = action.width !== undefined && action.width !== null;
+      const hasHeight = action.height !== undefined && action.height !== null;
+      const rawWidth = hasWidth ? (action.width as number) : undefined;
+      const rawHeight = hasHeight ? (action.height as number) : undefined;
+      if (rawWidth !== undefined && (!Number.isFinite(rawWidth) || rawWidth <= 0)) {
+        throw new ExpoError('ERR_IMAGE_MANIPULATOR_SIZE', 'Expected positive width');
+      }
+      if (rawHeight !== undefined && (!Number.isFinite(rawHeight) || rawHeight <= 0)) {
+        throw new ExpoError('ERR_IMAGE_MANIPULATOR_SIZE', 'Expected positive height');
+      }
+      const targetHeight = rawHeight ?? (rawWidth !== undefined ? Math.round(size.height * rawWidth / size.width) : size.height);
+      const targetWidth = rawWidth ?? (rawHeight !== undefined ? Math.round(size.width * rawHeight / size.height) : size.width);
+      if (!Number.isFinite(targetWidth) || !Number.isFinite(targetHeight) || targetWidth <= 0 || targetHeight <= 0) {
         throw new ExpoError('ERR_IMAGE_MANIPULATOR_SIZE', 'Expected positive dimensions');
       }
-      await map.scale(width / size.width, height / size.height);
+      if (targetWidth !== size.width || targetHeight !== size.height) {
+        await map.scale(targetWidth / size.width, targetHeight / size.height);
+      }
       break;
     }
     default:
@@ -53,18 +87,24 @@ export class ImageManipulatorModule extends ExpoModule {
     this.methods.set('renderAsync', async (args: Object[]): Promise<ImageHandle> => {
       const map = await ImageLoader.load(context, args[0] as ImageInput);
       try {
-        for (const action of args[1] as Operation[]) {
+        const operations = (args[1] as Operation[] | undefined) ?? [];
+        for (const action of operations) {
           await apply(map, action);
         }
         return new ImageHandle(context, map, (await map.getImageInfo()).size);
       } catch (error) {
-        await map.release();
+        try {
+          await map.release();
+        } catch (releaseError) {
+          console.warn((releaseError as Error).message);
+        }
         throw error as Error;
       }
     });
     this.methods.set('saveAsync', async (args: Object[]) => {
       const map = context.resources.get(args[0] as number, 'image') as image.PixelMap;
-      return ImageLoader.save(context, map, args[1] as SaveOptions);
+      const options: SaveOptions = (args[1] as SaveOptions | undefined) ?? {};
+      return ImageLoader.save(context, map, options);
     });
   }
 }

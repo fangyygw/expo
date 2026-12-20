@@ -9,7 +9,7 @@ const expected = '选中时显示照片及有效宽高，取消时返回空资�
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const { result, show, observe, previewState } = usePickerPreview();
-  async function verify() {
+  async function capture(withMeta: boolean) {
     show(undefined);
     let permission: ImagePicker.CameraPermissionResponse;
     try {
@@ -26,13 +26,27 @@ export default function TestCase() {
       next = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
         cameraType: ImagePicker.CameraType.back,
+        ...(withMeta ? { quality: 0.7, base64: true, exif: true } : {}),
       });
     } catch (error) {
+      if (/simulator/i.test(error instanceof Error ? error.message : String(error))) {
+        throw new CaseConditionError('当前 iOS 模拟器无可用相机，请在真机上测试。');
+      }
       throw new Error(`调用系统相机失败（已获权限）：${String(error)}`);
     }
     const summary = describePickerResult(next);
     show(next);
+    if (withMeta && !next.canceled) {
+      const asset = next.assets[0];
+      if (!asset?.base64?.length) {
+        throw new Error('启用 base64 后未返回 Base64 数据。');
+      }
+    }
     return summary;
+  }
+
+  async function verify() {
+    return await capture(false);
   }
 
   return (
@@ -63,6 +77,11 @@ export default function TestCase() {
           label="打开相机"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
+        />
+        <ActionButton
+          label="拍照并读取 Base64 / EXIF"
+          disabled={state.phase === 'running'}
+          onPress={() => void run(() => capture(true))}
         />
         {result && !result.canceled && <AssetPreview assets={result.assets} onPreview={observe} />}
       </Panel>

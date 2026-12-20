@@ -16,18 +16,28 @@ import {
   BR,
   HR,
 } from '@expo/html-elements';
+import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette, DataRow } from '../../ui';
 
-const expected = '两种删除线、强调、引述、分隔线与代码块可辨认，引语切换时其余内容保留。';
+const expected = '两种删除线、强调、引述、分隔线与等宽代码块可辨认，引语切换时其余内容保留。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const [variant, setVariant] = useState(false);
 
   async function verify() {
-    setVariant((value) => !value);
-    return variant ? '已切回初始样本，请核对预览。' : '已切到第二组样本，请核对预览。';
+    assertResult(
+      [P, B, I, S, Del, Mark, Span, Time, Code, Pre, Q, BlockQuote, BR, HR].every(
+        (component) => typeof component === 'function'
+      ),
+      '内联文本 / 引述 / 分隔组件存在未导出的项'
+    );
+    const next = !variant;
+    setVariant(next);
+    return next
+      ? '前置断言通过（14 个内联与块级组件导出正常）；引语已切为「第二段引语」，请目检删除线、黄底 Mark、等宽 Code/Pre 与 HR 分隔线。'
+      : '前置断言通过（14 个内联与块级组件导出正常）；引语已切回「第一段引语」，请目检预览。';
   }
 
   return (

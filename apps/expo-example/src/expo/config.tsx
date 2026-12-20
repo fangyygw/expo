@@ -74,8 +74,8 @@ export const sections: CaseSection[] = [
       },
       {
         id: 'F-13-008',
-        title: '请求固定长度的 HTTP 响应',
-        desc: '发送一次 GET 请求，核对状态码与响应字节数。',
+        title: 'expo/fetch 请求与流式读取',
+        desc: 'GET、POST Uint8Array、bytes()、getReader() 流式读取、clone()、blob() 与中止。',
       },
     ],
   },
@@ -146,6 +146,95 @@ export const sections: CaseSection[] = [
       },
     ],
   },
+  {
+    id: 'F-16',
+    title: 'F-16 核心类重导出',
+    data: [
+      {
+        id: 'F-16-001',
+        title: 'NativeModule 重导出',
+        desc: '继承 NativeModule，核对自定义方法与事件收发。',
+      },
+      {
+        id: 'F-16-002',
+        title: 'SharedObject 重导出',
+        desc: '继承 SharedObject，核对事件与 release()。',
+      },
+      {
+        id: 'F-16-003',
+        title: 'SharedRef 重导出',
+        desc: '继承 SharedRef，核对 nativeRefType 与 release()。',
+      },
+    ],
+  },
+  {
+    id: 'F-17',
+    title: 'F-17 expo/dom',
+    data: [
+      {
+        id: 'F-17-001',
+        title: '读取 IS_DOM',
+        desc: '在原生页面读取 IS_DOM，核对为 false。',
+      },
+      {
+        id: 'F-17-002',
+        title: 'useDOMImperativeHandle 句柄',
+        desc: '挂载组件后通过 ref 调用句柄方法，卸载后核对释放。',
+      },
+    ],
+  },
+  {
+    id: 'F-18',
+    title: 'F-18 expo/devtools',
+    data: [
+      {
+        id: 'F-18-001',
+        title: '切换 DevTools 日志',
+        desc: '调用 setEnableLogging(true/false)，并读取连接信息。',
+      },
+      {
+        id: 'F-18-002',
+        title: '获取 DevTools 插件客户端',
+        desc: '连接开发服务器 DevTools 端点，发送消息后关闭；无端点时条件不满足。',
+      },
+      {
+        id: 'F-18-003',
+        title: 'useDevToolsPluginClient Hook',
+        desc: '挂载 Hook 组件，核对 null → 已连接客户端；无端点时条件不满足。',
+      },
+    ],
+  },
+  {
+    id: 'F-19',
+    title: 'F-19 WinterCG 全局对象',
+    data: [
+      {
+        id: 'F-19-001',
+        title: 'TextDecoder 与文本流',
+        desc: '解码 UTF-8、fatal 模式，以及 TextEncoderStream/TextDecoderStream 往返。',
+      },
+      {
+        id: 'F-19-002',
+        title: 'URL 与 URLSearchParams',
+        desc: '解析 URL 各字段与相对地址，核对查询参数方法。',
+      },
+      {
+        id: 'F-19-003',
+        title: 'DOMException 与 structuredClone',
+        desc: '核对异常名称与代码，深拷贝 Map/Set/Date/循环引用。',
+      },
+      {
+        id: 'F-19-004',
+        title: 'FormData 方法',
+        desc: '核对 append/get/getAll/has/set/delete 与迭代方法。',
+      },
+      {
+        id: 'F-19-005',
+        title: 'AbortSignal 静态方法',
+        desc: '核对 AbortSignal.abort/timeout/any 的中止行为。',
+      },
+    ],
+  },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
@@ -169,4 +258,27 @@ export const methodCases: Readonly<Record<string, string>> = {
   'EventEmitterType#startObserving': 'F-15-006',
   'EventEmitterType#stopObserving': 'F-15-007',
   'SharedObjectType#release': 'F-15-008',
+  NativeModule: 'F-16-001',
+  SharedObject: 'F-16-002',
+  SharedRef: 'F-16-003',
+  IS_DOM: 'F-17-001',
+  useDOMImperativeHandle: 'F-17-002',
+  setEnableLogging: 'F-18-001',
+  unstable_getConnectionInfo: 'F-18-001',
+  getDevToolsPluginClientAsync: 'F-18-002',
+  'DevToolsPluginClient#isConnected': 'F-18-002',
+  'DevToolsPluginClient#sendMessage': 'F-18-002',
+  'DevToolsPluginClient#addMessageListener': 'F-18-002',
+  'DevToolsPluginClient#closeAsync': 'F-18-002',
+  'DevToolsPluginClient#connectionInfo': 'F-18-002',
+  useDevToolsPluginClient: 'F-18-003',
+  TextDecoder: 'F-19-001',
+  TextDecoderStream: 'F-19-001',
+  TextEncoderStream: 'F-19-001',
+  URL: 'F-19-002',
+  URLSearchParams: 'F-19-002',
+  DOMException: 'F-19-003',
+  structuredClone: 'F-19-003',
+  FormData: 'F-19-004',
+  AbortSignal: 'F-19-005',
 };

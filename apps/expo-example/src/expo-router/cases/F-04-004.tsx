@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "导航事件开关或回调与合成样例的期望相符。";
+const expected = "isEnabled() 返回布尔值，调用 enable() 后状态确认为 true（显示变化前后状态）。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, type ColorValue } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text, type ColorValue } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { GradientSpecPanel } from '../LinearGradientCase';
 import { linearGradientCases } from '../config';
@@ -50,15 +50,27 @@ export default function LinearGradientLocationsCase() {
   const spec = linearGradientCases['F-02-001'];
   const { state, run } = useCaseResult();
   const [preset, setPreset] = useState<LocationPreset>(LOCATION_PRESETS[2]!);
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   function selectPreset(next: LocationPreset) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 线性渐变 locations 停靠点与硬过渡。');
-      }
       assertCondition(getLinearGradientNativeModule() !== null, '未检测到 ExpoLinearGradient 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'LinearGradient 尚未完成有效非零尺寸布局。'
+      );
+      if (next.locations !== null) {
+        assertCondition(
+          next.locations.length === next.colors.length,
+          '预设 locations 与 colors 长度不一致。'
+        );
+      }
       setPreset(next);
-      return `已切换「${next.label}」：${next.summary}，请核对停靠位置与过渡锐度。`;
+      return [
+        `前置断言通过：卡片尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}，颜色数 ${next.colors.length}`,
+        `已切换停靠模式「${next.label}」：${next.summary}`,
+        '目视核对要点：检查停靠点位置、首尾纯色延伸区及重复停靠值处的锐利分界线。',
+      ].join('\n');
     });
   }
 
@@ -72,6 +84,10 @@ export default function LinearGradientLocationsCase() {
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
           style={styles.preview}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setLayout({ width, height });
+          }}
         >
           <Text style={styles.previewLabel}>{preset.label}</Text>
           <Text style={styles.previewSub}>{preset.summary}</Text>

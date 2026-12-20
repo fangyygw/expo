@@ -1,12 +1,14 @@
 import type { CameraMoveEvent } from 'expo-maps';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import { ActionButton, DataRow, Note, palette } from '../../ui';
 import { MapsCase } from '../MapsCase';
 import { mapsCases } from '../config';
 import {
   BEIJING,
   assertCondition,
+  assertMapReadyOrCondition,
   formatCameraMove,
   formatCoords,
   getHarmonyMaps,
@@ -23,6 +25,8 @@ const INITIAL_COUNTS = {
 
 export default function MapsEventsCase() {
   const HarmonyMaps = getHarmonyMaps();
+  const [ready, setReady] = useState(false);
+  const [lastError, setLastError] = useState('');
   const [counts, setCounts] = useState(INITIAL_COUNTS);
   const [lastCamera, setLastCamera] = useState<CameraMoveEvent | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
@@ -32,7 +36,11 @@ export default function MapsEventsCase() {
   }
 
   function execute() {
+    if (String(Platform.OS) !== 'harmony') {
+      throw new CaseConditionError('HarmonyMaps.View 为 HarmonyOS（HMS Map Kit）平台特有视图；Android 请测 GoogleMaps.View（F-04-001 / F-05-008 / F-05-009），iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。');
+    }
     assertCondition(HarmonyMaps !== null, '未检测到 HarmonyMaps 命名空间。');
+    assertMapReadyOrCondition(ready, lastError);
     return `click=${counts.mapClick}, longClick=${counts.mapLongClick}, poi=${counts.poiClick}, move=${counts.cameraMove}, idle=${counts.cameraIdle}, error=${counts.mapError}\n最近日志：${logs[0] ?? '无'}`;
   }
 
@@ -50,6 +58,7 @@ export default function MapsEventsCase() {
                     style={styles.map}
                     mapType={HarmonyMaps.MapType.STANDARD}
                     initialCamera={{ coordinates: BEIJING, zoom: 14 }}
+                    onMapReady={() => setReady(true)}
                     onMapClick={(event) => {
                       setCounts(c => ({ ...c, mapClick: c.mapClick + 1 }));
                       pushLog(`onMapClick(${formatCoords(event.coordinates)})`);
@@ -71,6 +80,7 @@ export default function MapsEventsCase() {
                       pushLog('onCameraIdle');
                     }}
                     onMapError={(event) => {
+                      setLastError(event.message);
                       setCounts(c => ({ ...c, mapError: c.mapError + 1 }));
                       pushLog(`onMapError(${event.message})`);
                     }}

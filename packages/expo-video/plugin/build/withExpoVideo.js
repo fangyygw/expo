@@ -68,6 +68,21 @@ const withExpoVideo = (config, { supportsBackgroundPlayback, supportsPictureInPi
         }
         return config;
     });
+    if (supportsBackgroundPlayback) {
+        config = (0, config_plugins_1.withHarmonyPermissions)(config, ['ohos.permission.KEEP_BACKGROUND_RUNNING']);
+        config = (0, config_plugins_1.withHarmonyModuleJson5)(config, (config) => {
+            const abilities = config.modResults?.module?.abilities ?? [];
+            const mainElement = config.modResults?.module?.mainElement;
+            const entryAbility = abilities.find((a) => a.name === mainElement) ?? abilities[0];
+            if (entryAbility) {
+                const modes = (entryAbility.backgroundModes ??= []);
+                if (!modes.includes('audioPlayback')) {
+                    modes.push('audioPlayback');
+                }
+            }
+            return config;
+        });
+    }
     return config;
 };
 exports.default = withExpoVideo;

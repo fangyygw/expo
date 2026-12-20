@@ -1,4 +1,5 @@
 import { methodCases as expo } from '../expo/config';
+import { methodCases as asset } from '../expo-asset/config';
 import { methodCases as blob } from '../expo-blob/config';
 import { methodCases as brightness } from '../expo-brightness/config';
 import { methodCases as camera } from '../expo-camera/config';
@@ -54,6 +55,7 @@ import { methodCases as secureStore } from '../expo-secure-store/config';
 
 export const methodScenarios: Partial<Record<string, Readonly<Record<string, string>>>> = {
   expo,
+  'expo-asset': asset,
   'expo-font': font,
   'expo-video': video,
   'expo-file-system': fileSystem,

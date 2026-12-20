@@ -33,7 +33,7 @@ export function ensureNativeModulesAreInstalled(): void {
     uuidv5: uuid.v5,
     cacheDir: cache,
     documentsDir: documents,
-    expoModulesCoreVersion: undefined,
+    expoModulesCoreVersion: { version: '57.0.26-oh.3', major: 57, minor: 0, patch: 26 },
     getViewConfig: (name, view) => views[view ? name + '_' + view : name] ?? null,
     reloadAppAsync: async () => DevSettings.reload(),
     installOnUIRuntime: installHarmonyUIRuntime,

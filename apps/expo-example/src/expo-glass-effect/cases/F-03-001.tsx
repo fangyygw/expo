@@ -20,8 +20,8 @@ export default function GlassContainerSpacingCase() {
 
   function verifyContainer(targetIndex?: number) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS GlassContainer 容器与 spacing 兼容性。');
+      if (Platform.OS !== 'ios' && String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError('expo-glass-effect 原生玻璃视图仅支持 iOS 与 HarmonyOS，Android / Web 为普通 View 回退。');
       }
       assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
       assertCondition(

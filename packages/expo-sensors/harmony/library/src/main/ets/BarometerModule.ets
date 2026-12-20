@@ -15,7 +15,7 @@ class Reading {
 export class BarometerModule extends SensorBase {
   public name: string = 'ExpoBarometer';
   private reading = (data: sensor.BarometerResponse): void => {
-    this.sendEvent(this.event, new Reading(data));
+    this.emitReading(new Reading(data));
   };
 
   constructor(context: ExpoModuleContext) {
@@ -27,6 +27,10 @@ export class BarometerModule extends SensorBase {
   }
 
   protected override stop(): void {
-    sensor.off(sensor.SensorId.BAROMETER, this.reading);
+    try {
+      sensor.off(sensor.SensorId.BAROMETER, this.reading);
+    } catch (_error) {
+      // Ignore teardown errors when sensor is already stopped or unavailable.
+    }
   }
 }

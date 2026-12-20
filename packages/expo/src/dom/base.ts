@@ -26,6 +26,8 @@ export function getBaseURL(): string {
       cachedBaseUrl = 'file:///android_asset/www.bundle';
     } else if (process.env.EXPO_OS === 'ios') {
       cachedBaseUrl = 'www.bundle';
+    } else if (process.env.EXPO_OS === 'harmony') {
+      cachedBaseUrl = 'resource://rawfile/www.bundle';
     } else {
       cachedBaseUrl = process.env.EXPO_BASE_URL ?? '';
     }
@@ -54,7 +56,10 @@ function getUpdatesBaseURL(): string | null {
     const localAssets = ExpoUpdates?.localAssets ?? {};
     const anyLocalAsset = Object.values(localAssets).find(
       (asset) =>
-        !asset.startsWith('file:///android_res/') && !asset.startsWith('file:///android_asset/')
+        !asset.startsWith('file:///android_res/') &&
+        !asset.startsWith('file:///android_asset/') &&
+        !asset.startsWith('resource://rawfile/') &&
+        !asset.startsWith('rawfile://')
     );
     if (anyLocalAsset) {
       // Try to get the `.expo-internal` directory from the first local asset

@@ -102,7 +102,66 @@ function removeForegroundServiceIconImageFiles(projectRoot) {
         }
     });
 }
-const withLocation = (config, { locationAlwaysAndWhenInUsePermission, locationAlwaysPermission, locationWhenInUsePermission, motionUsagePermission, isIosBackgroundLocationEnabled, isAndroidBackgroundLocationEnabled, isAndroidForegroundServiceEnabled, isAndroidMotionActivityEnabled, androidForegroundServiceIcon, } = {}) => {
+function upsertHarmonyPermission(requests, entry) {
+    const existing = requests.find((item) => item.name === entry.name);
+    if (!existing) {
+        requests.push(entry);
+        return;
+    }
+    if (entry.reason && !existing.reason) {
+        existing.reason = entry.reason;
+    }
+    if (entry.usedScene && !existing.usedScene) {
+        existing.usedScene = entry.usedScene;
+    }
+}
+const withHarmonyLocation = (config, { isHarmonyBackgroundLocationEnabled, isHarmonyMotionActivityEnabled }) => {
+    const enableBackgroundLocation = isHarmonyBackgroundLocationEnabled === true ||
+        Boolean(config.harmony?.backgroundLocation);
+    return (0, config_plugins_1.withHarmonyModuleJson5)(config, (config) => {
+        const moduleConfig = (config.modResults.module ??= {});
+        const abilities = (moduleConfig.abilities ??= []);
+        const mainElement = moduleConfig.mainElement ?? abilities[0]?.name ?? 'EntryAbility';
+        const entryAbility = abilities.find((a) => a.name === mainElement) ?? abilities[0];
+        const abilityName = entryAbility?.name ?? mainElement;
+        const requests = (moduleConfig.requestPermissions ??= []);
+        upsertHarmonyPermission(requests, {
+            name: 'ohos.permission.APPROXIMATELY_LOCATION',
+            reason: '$string:expo_approximately_location',
+            usedScene: { abilities: [abilityName], when: 'inuse' },
+        });
+        upsertHarmonyPermission(requests, {
+            name: 'ohos.permission.LOCATION',
+            reason: '$string:expo_location',
+            usedScene: { abilities: [abilityName], when: 'inuse' },
+        });
+        if (isHarmonyMotionActivityEnabled) {
+            upsertHarmonyPermission(requests, {
+                name: 'ohos.permission.ACTIVITY_MOTION',
+                reason: '$string:expo_location_motion',
+                usedScene: { abilities: [abilityName], when: 'inuse' },
+            });
+        }
+        if (enableBackgroundLocation) {
+            upsertHarmonyPermission(requests, {
+                name: 'ohos.permission.KEEP_BACKGROUND_RUNNING',
+            });
+            upsertHarmonyPermission(requests, {
+                name: 'ohos.permission.LOCATION_IN_BACKGROUND',
+                reason: '$string:expo_background_location',
+                usedScene: { abilities: [abilityName], when: 'always' },
+            });
+            if (entryAbility) {
+                const modes = (entryAbility.backgroundModes ??= []);
+                if (!modes.includes('location')) {
+                    modes.push('location');
+                }
+            }
+        }
+        return config;
+    });
+};
+const withLocation = (config, { locationAlwaysAndWhenInUsePermission, locationAlwaysPermission, locationWhenInUsePermission, motionUsagePermission, isIosBackgroundLocationEnabled, isAndroidBackgroundLocationEnabled, isAndroidForegroundServiceEnabled, isAndroidMotionActivityEnabled, androidForegroundServiceIcon, isHarmonyBackgroundLocationEnabled, isHarmonyMotionActivityEnabled, } = {}) => {
     if (isIosBackgroundLocationEnabled) {
         config = withBackgroundLocation(config);
     }
@@ -124,7 +183,7 @@ const withLocation = (config, { locationAlwaysAndWhenInUsePermission, locationAl
     const enableAndroidForegroundService = typeof isAndroidForegroundServiceEnabled === 'undefined'
         ? isAndroidBackgroundLocationEnabled
         : isAndroidForegroundServiceEnabled;
-    return config_plugins_1.AndroidConfig.Permissions.withPermissions(config, [
+    config = config_plugins_1.AndroidConfig.Permissions.withPermissions(config, [
         // Note: these are already added in the library AndroidManifest.xml and so
         // are not required here, we may want to remove them in the future.
         'android.permission.ACCESS_COARSE_LOCATION',
@@ -136,5 +195,9 @@ const withLocation = (config, { locationAlwaysAndWhenInUsePermission, locationAl
         isAndroidMotionActivityEnabled && 'android.permission.ACTIVITY_RECOGNITION',
         isAndroidMotionActivityEnabled && 'com.google.android.gms.permission.ACTIVITY_RECOGNITION',
     ].filter(Boolean));
+    return withHarmonyLocation(config, {
+        isHarmonyBackgroundLocationEnabled,
+        isHarmonyMotionActivityEnabled,
+    });
 };
 exports.default = (0, config_plugins_1.createRunOncePlugin)(withLocation, pkg.name, pkg.version);

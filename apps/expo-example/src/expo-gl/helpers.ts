@@ -69,8 +69,8 @@ export function getGLNativeModule(): HarmonyGLNativeModule | null {
 }
 
 export function assertHarmonyGL(): void {
-  if (String(Platform.OS) !== 'harmony') {
-    throw new CaseConditionError('此用例用于验证 HarmonyOS WebGL（expo-gl）实现。');
+  if (Platform.OS === 'web') {
+    throw new CaseConditionError('此用例用于验证原生 WebGL（expo-gl）实现，Web 端不适用。');
   }
 }
 

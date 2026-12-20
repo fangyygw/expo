@@ -10,7 +10,8 @@ export default function TestCase() {
   async function verify() {
     const available = await Brightness.isAvailableAsync();
     if (typeof available !== 'boolean') throw new Error('未返回布尔值。');
-    return '亮度模块可用：' + available;
+    if (!available) throw new Error('当前设备返回 isAvailableAsync() === false，预期为 true。');
+    return `isAvailableAsync() → ${available}`;
   }
 
   return (

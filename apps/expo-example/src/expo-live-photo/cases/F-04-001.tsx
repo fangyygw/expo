@@ -1,7 +1,8 @@
+import { File, Paths } from 'expo-file-system';
 import { LivePhotoView } from 'expo-live-photo';
 import type { LivePhotoAsset } from 'expo-live-photo';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Field, Note, Panel, Tag, palette } from '../../ui';
 import { LivePhotoSpecPanel } from '../LivePhotoCase';
@@ -23,9 +24,6 @@ export default function LivePhotoInvalidSourceCase() {
 
   function prepareBaseline() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片非法资源错误处理。');
-      }
       if (!available) {
         throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
@@ -38,9 +36,6 @@ export default function LivePhotoInvalidSourceCase() {
 
   function triggerSource(label: string, nextSource: LivePhotoAsset) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片非法资源错误处理。');
-      }
       if (!available) {
         throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
@@ -50,8 +45,8 @@ export default function LivePhotoInvalidSourceCase() {
     });
   }
 
-  const fallbackVideo = videoUri || 'file:///data/storage/el2/base/haps/entry/cache/missing.mp4';
-  const fallbackPhoto = photoUri || 'file:///data/storage/el2/base/haps/entry/cache/missing.jpg';
+  const fallbackVideo = videoUri || new File(Paths.cache, 'missing.mp4').uri;
+  const fallbackPhoto = photoUri || new File(Paths.cache, 'missing.jpg').uri;
 
   return (
     <>
@@ -135,7 +130,7 @@ export default function LivePhotoInvalidSourceCase() {
           state={state}
           expected={spec.expected}
           manual
-          ready={state.phase === 'success'}
+          ready={state.phase === 'success' && errorCount > 0 && completeCount === 0}
         />
       </Panel>
     </>

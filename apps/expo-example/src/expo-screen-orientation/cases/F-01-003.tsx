@@ -1,5 +1,5 @@
 import { CaseResult, useCaseResult } from '@/src/registry';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, Panel } from '../../ui';
 import * as Orientation from 'expo-screen-orientation';
 
@@ -8,32 +8,58 @@ const { OrientationLock } = Orientation;
 export async function verify() {
   const expected = [
     [OrientationLock.DEFAULT, true],
+    [OrientationLock.ALL, true],
+    [OrientationLock.PORTRAIT, true],
     [OrientationLock.PORTRAIT_UP, true],
+    [OrientationLock.PORTRAIT_DOWN, true],
+    [OrientationLock.LANDSCAPE, true],
     [OrientationLock.LANDSCAPE_LEFT, true],
+    [OrientationLock.LANDSCAPE_RIGHT, true],
     [OrientationLock.OTHER, false],
     [OrientationLock.UNKNOWN, false],
   ] as const;
+  const isIOS = Platform.OS === 'ios';
+  const supportResults = new Map<Orientation.OrientationLock, boolean>();
   for (const [lock, supported] of expected) {
-    if (await Orientation.supportsOrientationLockAsync(lock) !== supported) {
-      throw new Error(`${OrientationLock[lock]} 支持情况与预期不符。`);
+    const actual = await Orientation.supportsOrientationLockAsync(lock);
+    supportResults.set(lock, actual);
+    if (isIOS && (lock === OrientationLock.PORTRAIT_DOWN || lock === OrientationLock.ALL)) {
+      if (typeof actual !== 'boolean') {
+        throw new Error(`${OrientationLock[lock]} 返回非布尔值（实际 ${String(actual)}）。`);
+      }
+      continue;
+    }
+    if (actual !== supported) {
+      throw new Error(`${OrientationLock[lock]} 支持情况与预期不符（预期 ${supported}，实际 ${actual}）。`);
     }
   }
+  if (isIOS && supportResults.get(OrientationLock.ALL) !== supportResults.get(OrientationLock.PORTRAIT_DOWN)) {
+    throw new Error(
+      `iOS 平台 ALL(${String(supportResults.get(OrientationLock.ALL))}) 与 PORTRAIT_DOWN(${String(supportResults.get(OrientationLock.PORTRAIT_DOWN))}) 支持判定不一致。`
+    );
+  }
   const previous = await Orientation.getOrientationLockAsync();
-  for (const lock of [-1, 0.5, NaN, OrientationLock.UNKNOWN]) {
-    let rejected = false;
-    try {
-      await Orientation.lockAsync(lock);
-    } catch {
-      rejected = true;
+  try {
+    for (const lock of [-1, 0.5, NaN, OrientationLock.UNKNOWN]) {
+      let rejected = false;
+      try {
+        await Orientation.lockAsync(lock);
+      } catch {
+        rejected = true;
+      }
+      if (await Orientation.getOrientationLockAsync() !== previous) {
+        throw new Error(`非法策略 ${lock} 改变了当前锁定。`);
+      }
+      if (!rejected) throw new Error(`非法策略 ${lock} 未被拒绝。`);
     }
+  } finally {
     if (await Orientation.getOrientationLockAsync() !== previous) {
       if (previous === OrientationLock.DEFAULT) await Orientation.unlockAsync();
       else if (await Orientation.supportsOrientationLockAsync(previous)) await Orientation.lockAsync(previous);
-      throw new Error(`非法策略 ${lock} 改变了当前锁定。`);
+      else await Orientation.unlockAsync();
     }
-    if (!rejected) throw new Error(`非法策略 ${lock} 未被拒绝。`);
   }
-  return '支持范围与预期一致，四个非法值均被拒绝且保留原策略。';
+  return `全部 ${expected.length} 项 OrientationLock 支持判定一致，4 个非法值均被拒绝且保留原策略 ${OrientationLock[previous]}。`;
 }
 
 export default function OrientationSupportCase() {

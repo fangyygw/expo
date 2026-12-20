@@ -1,6 +1,7 @@
 import type { CameraMoveEvent, CameraPosition } from 'expo-maps';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { MapsCase } from '../MapsCase';
 import { mapsCases } from '../config';
@@ -10,6 +11,7 @@ import {
   SHANGHAI,
   SHENZHEN,
   assertCondition,
+  assertMapReadyOrCondition,
   formatCameraMove,
   getHarmonyMaps,
 } from '../helpers';
@@ -19,12 +21,18 @@ export default function MapsCameraZoomCase() {
   const mapRef = useRef<HarmonyMapsNamespace.MapView>(null);
   const [cameraProp, setCameraProp] = useState<CameraPosition | undefined>(undefined);
   const [zoomLimited, setZoomLimited] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [mapError, setMapError] = useState('');
   const [lastCamera, setLastCamera] = useState<CameraMoveEvent | null>(null);
   const [idleCount, setIdleCount] = useState(0);
   const [lastAction, setLastAction] = useState('初始北京 (zoom=12)');
 
   function execute() {
+    if (String(Platform.OS) !== 'harmony') {
+      throw new CaseConditionError('HarmonyMaps.View 为 HarmonyOS（HMS Map Kit）平台特有视图；Android 请测 GoogleMaps.View（F-04-001 / F-05-008 / F-05-009），iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。');
+    }
     assertCondition(HarmonyMaps !== null, '未检测到 HarmonyMaps 命名空间。');
+    assertMapReadyOrCondition(ready, mapError);
     return `最近操作=${lastAction}\n缩放限制=${zoomLimited ? '10–14' : '默认 (2–20)'}\nonCameraIdle=${idleCount} 次\n当前相机=${formatCameraMove(lastCamera)}`;
   }
 
@@ -46,6 +54,8 @@ export default function MapsCameraZoomCase() {
                     camera={cameraProp}
                     properties={zoomLimited ? { minZoomPreference: 10, maxZoomPreference: 14 } : {}}
                     uiSettings={{ zoomControlsEnabled: true, scaleBarEnabled: true }}
+                    onMapReady={() => setReady(true)}
+                    onMapError={event => setMapError(event.message)}
                     onCameraMove={event => setLastCamera(event)}
                     onCameraIdle={() => setIdleCount(c => c + 1)}
                   />

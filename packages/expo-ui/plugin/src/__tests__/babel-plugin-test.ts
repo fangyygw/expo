@@ -35,6 +35,26 @@ describe('expo-ui babel plugin', () => {
     ).toContain("const image = 'heart.fill';");
   });
 
+  it('rewrites namespace Icon.select for HarmonyOS and ignores harmony on iOS/Android', () => {
+    const input = `import * as ExpoUI from '@expo/ui';
+const icon = ExpoUI.Icon.select({ ios: 'star.fill', android: import('star.xml'), harmony: 'star_fill' });`;
+
+    const harmonyOut = transform(input, 'harmony');
+    expect(harmonyOut).toContain("const icon = 'star_fill';");
+    expect(harmonyOut).not.toContain('star.xml');
+
+    const iosOut = transform(input, 'ios');
+    expect(iosOut).toContain("const icon = 'star.fill';");
+    expect(iosOut).not.toContain('star_fill');
+
+    const androidOut = transform(input, 'android');
+    expect(androidOut).toContain("const icon = require('star.xml');");
+    expect(androidOut).not.toContain('star_fill');
+
+    const fallbackOut = transform(input);
+    expect(fallbackOut).toContain(`process.env.EXPO_OS === "harmony" ? 'star_fill' : undefined`);
+  });
+
   it('should rewrite Icon.select into a Platform.OS ternary', () => {
     expect(
       transform(`

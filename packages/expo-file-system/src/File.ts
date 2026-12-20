@@ -25,6 +25,7 @@ import {
 } from './NetworkTasks.types';
 import { Paths } from './Paths';
 import { FileSystemWatcher } from './internal/FileSystemWatcher';
+import { HarmonyBlob, parseHarmonyFormData } from './internal/HarmonyBlob';
 import { FileSystemReadableStreamSource, FileSystemWritableSink } from './internal/streams';
 
 /**
@@ -193,6 +194,15 @@ export class File extends ExpoFileSystem.FileSystemFile implements Blob {
   }
 
   async formData(): ReturnType<Response['formData']> {
+    if (process.env.EXPO_OS === 'harmony') {
+      const buffer = await this.arrayBuffer();
+      const contentType = this.type;
+      return parseHarmonyFormData(
+        new Uint8Array(buffer),
+        contentType,
+        undefined
+      ) as unknown as Awaited<ReturnType<Response['formData']>>;
+    }
     return new Response(await this.arrayBuffer(), {
       headers: this.type ? { 'Content-Type': this.type } : undefined,
     }).formData();
@@ -203,6 +213,9 @@ export class File extends ExpoFileSystem.FileSystemFile implements Blob {
   }
 
   slice(start?: number, end?: number, contentType?: string): Blob {
+    if (process.env.EXPO_OS === 'harmony') {
+      return new HarmonyBlob([this.bytesSync().slice(start, end)], { type: contentType });
+    }
     return new Blob([this.bytesSync().slice(start, end)], { type: contentType });
   }
 

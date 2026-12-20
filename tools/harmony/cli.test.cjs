@@ -932,3 +932,176 @@ test('prebuild evaluates Expo plugins on the generated Harmony project and prese
   );
   assert.equal(json(path.join(host, 'build-profile.json5')).testMod, 'withHarmonyBuildProfile');
 });
+
+test('rnoh-packages links legacy @react-native-ohos packages and custom harmony.autolinking packages without regression', (t) => {
+  const linkRnoh = require('../../packages/@expo/cli/src/run/harmony/rnoh-packages.cjs');
+
+  function createHost(app) {
+    const dest = path.join(app, 'harmony');
+    write(
+      path.join(dest, 'entry/src/main/cpp/PackageProvider.cpp'),
+      [
+        '#include "RNOH/PackageProvider.h"',
+        '#include "ExpoPackage.h"',
+        'namespace rnoh {',
+        'std::vector<std::shared_ptr<Package>> PackageProvider::getPackages(Package::Context ctx) {',
+        '  return {std::make_shared<ExpoPackage>(ctx)};',
+        '}',
+        '} // namespace rnoh',
+        '',
+      ].join('\n')
+    );
+    fs.mkdirSync(path.join(dest, 'entry/src/main/ets'), { recursive: true });
+    return dest;
+  }
+
+  // Case 1: Legacy packages (including screens 4.9.1 adapter + safe-area with harmony.autolinking)
+  {
+    const app = tempProject(t);
+    const dest = createHost(app);
+    write(path.join(app, 'package.json'), {
+      dependencies: {
+        '@react-native-ohos/react-native-worklets': '1.0.1',
+        '@react-native-ohos/react-native-reanimated': '4.0.2',
+        '@react-native-ohos/react-native-gesture-handler': '2.30.2',
+        '@react-native-ohos/react-native-safe-area-context': '5.6.5',
+        '@react-native-ohos/react-native-screens': '4.9.1',
+      },
+    });
+    const addLegacy = (name, harName, extraPkg = {}) => {
+      const dir = path.join(app, 'node_modules', name);
+      write(path.join(dir, 'package.json'), { name, ...extraPkg });
+      write(path.join(dir, 'harmony', harName + '.har'), 'har');
+    };
+    addLegacy('@react-native-ohos/react-native-worklets', 'worklets');
+    addLegacy('@react-native-ohos/react-native-reanimated', 'reanimated');
+    addLegacy('@react-native-ohos/react-native-gesture-handler', 'gesture_handler');
+    addLegacy('@react-native-ohos/react-native-safe-area-context', 'safe_area', {
+      harmony: {
+        alias: 'react-native-safe-area-context',
+        autolinking: {
+          ohPackageName: '@react-native-ohos/react-native-safe-area-context',
+          cppPackageClassName: 'SafeAreaViewPackage',
+          etsPackageClassName: 'SafeAreaViewPackage',
+          cmakeLibraryTargetName: 'rnoh_safe_area',
+        },
+      },
+    });
+    addLegacy('@react-native-ohos/react-native-screens', 'screens');
+
+    const modules = linkRnoh(app, dest);
+    assert.deepEqual(Object.keys(modules), [
+      '@react-native-ohos/react-native-worklets',
+      '@react-native-ohos/react-native-reanimated',
+      '@react-native-ohos/react-native-gesture-handler',
+      '@react-native-ohos/react-native-safe-area-context',
+      '@react-native-ohos/react-native-screens',
+    ]);
+    const ets = fs.readFileSync(path.join(dest, 'entry/src/main/ets/Extras.ets'), 'utf8');
+    assert.match(ets, /class ExpoScreensPackage extends ScreensPackage/);
+    assert.match(ets, /RNSScreenContentWrapper/);
+    assert.match(ets, /import \{ ReanimatedWorkletPackage \} from '@react-native-ohos\/react-native-worklets';/);
+    assert.match(ets, /new SafeAreaViewPackage\(ctx\)/);
+    // Deduplication: SafeAreaViewPackage appears only once
+    assert.equal(ets.match(/SafeAreaViewPackage/g).length, 2); // 1 import + 1 new
+    const cmake = fs.readFileSync(path.join(dest, 'entry/src/main/cpp/Extras.cmake'), 'utf8');
+    assert.match(cmake, /target_link_libraries\(rnoh_app PUBLIC rnoh_screens\)/);
+    assert.match(cmake, /target_link_libraries\(rnoh_app PUBLIC rnoh_safe_area\)/);
+  }
+
+  // Case 2: Custom harmony.autolinking packages (@oh-rn/react-native-screens, default-config package, npm alias, and ignored Expo module)
+  {
+    const app = tempProject(t);
+    const dest = createHost(app);
+    write(path.join(app, 'package.json'), {
+      dependencies: {
+        '@oh-rn/react-native-screens': '4.26.2-oh.1',
+        '@custom/my-widget': '1.0.0',
+        'aliased-native-lib': 'npm:@acme/harmony-lib@1.0.0',
+        'expo-sample': '1.0.0',
+        'not-installed-dep': '1.0.0',
+      },
+    });
+
+    const screensDir = path.join(app, 'node_modules/@oh-rn/react-native-screens');
+    write(path.join(screensDir, 'package.json'), {
+      name: '@oh-rn/react-native-screens',
+      version: '4.26.2-oh.1',
+      harmony: {
+        alias: 'react-native-screens',
+        autolinking: {
+          ohPackageName: '@oh-rn/react-native-screens',
+          cppPackageClassName: 'ScreensPackage',
+          etsPackageClassName: 'ScreensPackage',
+          cmakeLibraryTargetName: 'screens',
+        },
+      },
+    });
+    write(path.join(screensDir, 'harmony/screens.har'), 'har');
+
+    const customDir = path.join(app, 'node_modules/@custom/my-widget');
+    write(path.join(customDir, 'package.json'), {
+      name: '@custom/my-widget',
+      harmony: { autolinking: true },
+    });
+    write(path.join(customDir, 'harmony/my_widget.har'), 'har');
+
+    const aliasDir = path.join(app, 'node_modules/aliased-native-lib');
+    write(path.join(aliasDir, 'package.json'), {
+      name: '@acme/harmony-lib',
+      harmony: {
+        alias: 'aliased-native-lib',
+        autolinking: {
+          ohPackageName: '@acme/harmony-lib',
+          cppPackageClassName: 'HarmonyLibPackage',
+          etsPackageClassName: 'HarmonyLibPackage',
+          cmakeLibraryTargetName: 'acme_harmony_lib',
+          mainHarPath: 'dist/lib.har',
+        },
+      },
+    });
+    write(path.join(aliasDir, 'dist/lib.har'), 'har');
+
+    // Expo module should be skipped even if it has a HAR
+    const expoDir = path.join(app, 'node_modules/expo-sample');
+    write(path.join(expoDir, 'package.json'), {
+      name: 'expo-sample',
+      harmony: { autolinking: true },
+    });
+    write(path.join(expoDir, 'expo-module.config.json'), { platforms: ['harmony'] });
+    write(path.join(expoDir, 'harmony/library.har'), 'har');
+
+    const modules = linkRnoh(app, dest);
+    assert.deepEqual(Object.keys(modules).sort(), [
+      '@acme/harmony-lib',
+      '@oh-rn/react-native-screens',
+      '@rnoh/custom--my-widget',
+    ]);
+    assert.equal(
+      fs.realpathSync(modules['@oh-rn/react-native-screens']),
+      fs.realpathSync(path.join(screensDir, 'harmony/screens.har'))
+    );
+    assert.equal(
+      fs.realpathSync(modules['@acme/harmony-lib']),
+      fs.realpathSync(path.join(aliasDir, 'dist/lib.har'))
+    );
+
+    const ets = fs.readFileSync(path.join(dest, 'entry/src/main/ets/Extras.ets'), 'utf8');
+    assert.doesNotMatch(ets, /ExpoScreensPackage/);
+    assert.match(ets, /import ScreensPackage from '@oh-rn\/react-native-screens';/);
+    assert.match(ets, /import CustomMyWidgetPackage from '@rnoh\/custom--my-widget';/);
+    assert.match(ets, /import HarmonyLibPackage from '@acme\/harmony-lib';/);
+    assert.match(ets, /new ScreensPackage\(ctx\)/);
+
+    const cpp = fs.readFileSync(path.join(dest, 'entry/src/main/cpp/PackageProvider.cpp'), 'utf8');
+    assert.match(cpp, /#include "ScreensPackage\.h"/);
+    assert.match(cpp, /#include "CustomMyWidgetPackage\.h"/);
+    assert.match(cpp, /#include "HarmonyLibPackage\.h"/);
+    assert.match(cpp, /std::make_shared<ScreensPackage>\(ctx\)/);
+
+    const cmake = fs.readFileSync(path.join(dest, 'entry/src/main/cpp/Extras.cmake'), 'utf8');
+    assert.match(cmake, /target_link_libraries\(rnoh_app PUBLIC screens\)/);
+    assert.match(cmake, /target_link_libraries\(rnoh_app PUBLIC rnoh__custom__my_widget\)/);
+    assert.match(cmake, /target_link_libraries\(rnoh_app PUBLIC acme_harmony_lib\)/);
+  }
+});

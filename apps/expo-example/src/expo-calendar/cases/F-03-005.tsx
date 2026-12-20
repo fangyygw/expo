@@ -1,21 +1,25 @@
-import { Text } from 'react-native';
 import * as API from 'expo-calendar';
+import { Text } from 'react-native';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withEvent } from '../calendarFixtures';
 
-const expected = "读回相同标题，日期精确到分钟。";
+const expected = '创建的测试日程可被回读，标题一致且开始时间戳精确匹配到分钟，结束后自动清理。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    return withEvent(async ({ calendar, event, start, title, from, to }) => {
+    return withEvent(async ({ event, start, title }) => {
       const saved = await API.ExpoCalendarEvent.get(event.id);
-      assertResult(saved.title === title && new Date(saved.startDate).getTime() === start.getTime(), '日期或标题错误。');
-      return '标题已读回，开始时间：' + saved.startDate;
+      const savedStartMs = new Date(saved.startDate).getTime();
+      assertResult(
+        saved.title === title && savedStartMs === start.getTime(),
+        `日期或标题错误：期望 ${title}/${start.toISOString()}，实际 ${saved.title}/${saved.startDate}`
+      );
+      return `日程创建并回读一致：id=${saved.id}，title=${saved.title}，startDate=${new Date(saved.startDate).toISOString()}`;
     });
   }
 
@@ -23,16 +27,19 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"授权日历访问。此用例仅写入本次创建的临时数据。"}</Text>
+        <Text>已授予日历读写权限。此用例仅写入临时日历与临时日程，结束时自动删除。</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「创建测试日程」。程序执行 ExpoCalendar.createEvent 并读取结果。"}</Text>
-        <Text>{"2. 在「执行结果」核对字段。临时日历及事件会在本次测试结束时删除。"}</Text>
+        <Text>
+          {
+            '1. 点击「创建测试日程」。程序调用 calendar.createEvent 写入测试日程后按 ID 回读校验。\n2. 在「执行结果」核对日程 ID、标题与 ISO 开始时间。'
+          }
+        </Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"创建测试日程"}>
+      <Panel eyebrow="交互测试" title="创建测试日程">
         <ActionButton
-          label={"创建测试日程"}
+          label="创建测试日程"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

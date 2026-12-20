@@ -20,6 +20,16 @@ export const sections: CaseSection[] = [
         title: '检查控件注册',
         desc: '查询鸿蒙控件的 value 属性和变更事件注册。',
       },
+      {
+        id: 'F-01-004',
+        title: '通用基础控件组合交互',
+        desc: '联动预览 Button、Switch、Checkbox、Slider、Collapsible、List、FieldGroup、RNHostView 等通用控件。',
+      },
+      {
+        id: 'F-01-005',
+        title: '社区兼容控件交互验证',
+        desc: '在 HarmonyOS 上预览 community 的 Slider、Picker、SegmentedControl、Menu、PagerView 与 DateTimePicker。',
+      },
     ],
   },
   {
@@ -40,6 +50,11 @@ export const sections: CaseSection[] = [
         id: 'F-02-003',
         title: '选择并预览系统图标',
         desc: '传入多平台图标定义，在鸿蒙核对实际选中的名称和图标。',
+      },
+      {
+        id: 'F-02-004',
+        title: 'SwiftUI 与 Jetpack Compose 平台限定入口',
+        desc: '核对 iOS SwiftUI 与 Android Jetpack Compose 专属入口在 HarmonyOS 返回条件不满足。',
       },
     ],
   },

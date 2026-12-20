@@ -10,6 +10,7 @@
     "clean": "expo-module clean",
     "lint": "expo-module lint",
     "test": "expo-module test",
+    "test:plugin": "expo-module test plugin",
     "prepublishOnly": "expo-module prepublishOnly",
     "expo-module": "expo-module",
     "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-camera",

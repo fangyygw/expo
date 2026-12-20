@@ -5,6 +5,9 @@ export class LinearGradientModule extends ExpoModule {
 
   constructor(context: ExpoModuleContext) {
     super(context);
-    this.views['default'] = new ExpoViewConfig(['angle', 'stops'], []);
+    this.views['default'] = new ExpoViewConfig(
+      ['colors', 'locations', 'startPoint', 'endPoint', 'borderRadii', 'angle', 'stops'],
+      []
+    );
   }
 }

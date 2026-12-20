@@ -1,53 +1,35 @@
-import { Platform, Text } from 'react-native';
 import * as API from 'expo-file-system';
 
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
-import { assertResult } from '../../validation/publicTypes';
+import { check, FileApiCase, withTempDirectory } from '../FileCaseLayout';
 
 const expected = '列出新建的文件和子目录。';
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
-
-  async function verify() {
-    if (Platform.OS === 'web') {
-      throw new CaseConditionError('需要支持沙箱文件系统的原生设备。');
-    }
-    const root = new API.Directory(API.Paths.cache, 'expo-example-f-13-006-' + Date.now());
-    try {
-      root.create();
-      root.createFile('first.txt', null);
-      root.createDirectory('second');
-      const names = root.list().map((entry) => entry.name).sort();
-      assertResult(names.join(',') === 'first.txt,second', expected);
-      return expected;
-    } finally {
-      if (root.exists) root.delete();
-    }
-  }
-
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>示例应用可读写沙箱缓存目录。</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>1. 点击「Directory.list」，页面自动列出包含 first.txt 和 second 的临时目录。</Text>
-        <Text>2. 在 Result 中核对：列出新建的文件和子目录。</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title="Directory.list">
-        <ActionButton
-          label="Directory.list"
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <FileApiCase
+      title="Directory.list"
+      actionLabel="Directory.list"
+      precondition={'示例应用可读写沙箱缓存目录（Paths.cache），无需任何权限；HarmonyOS / Android / iOS 真机或模拟器均可。'}
+      steps={[
+        '1. 点击「Directory.list」，页面在临时目录中创建 first.txt 和 second 子目录。',
+        '2. 查看日志中 list() 返回的每一项名称与类型。',
+        '3. 在 Result 中核对自动判定结果。',
+      ]}
+      expected={expected}
+      verify={(log) =>
+        withTempDirectory('F-13-006', log, async (root) => {
+          root.createFile('first.txt', null);
+          root.createDirectory('second');
+          const entries = root.list();
+          for (const entry of entries) {
+            log(`list 项：${entry.name}（${entry instanceof API.Directory ? 'Directory' : 'File'}）`);
+          }
+          const names = entries.map((entry) => entry.name).sort();
+          check(names.join(',') === 'first.txt,second', `应列出 first.txt,second，实际 ${names.join(',')}`);
+          check(entries.some((entry) => entry instanceof API.Directory && entry.name === 'second'), 'second 应为 Directory 实例');
+          return expected;
+        })
+      }
+    />
   );
 }

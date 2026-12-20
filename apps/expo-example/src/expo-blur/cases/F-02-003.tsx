@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
 import { blurCases } from '../config';
@@ -14,6 +14,7 @@ export default function BlurTintCoverageCase() {
   const { state, run } = useCaseResult();
   const [selectedIndex, setSelectedIndex] = useState<number>(8);
   const [visited, setVisited] = useState<Set<string>>(() => new Set(['default']));
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   const current = ALL_BLUR_TINTS[selectedIndex] ?? ALL_BLUR_TINTS[0]!;
 
@@ -21,15 +22,19 @@ export default function BlurTintCoverageCase() {
     const target = ALL_BLUR_TINTS[index];
     if (!target) return;
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 毛玻璃 21 种 tint 枚举。');
-      }
       assertCondition(getBlurNativeModule() !== null, '未检测到 ExpoBlur 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'BlurView 尚未完成有效非零尺寸布局。'
+      );
       setSelectedIndex(index);
       const nextVisited = new Set(visited);
       nextVisited.add(target.tint);
       setVisited(nextVisited);
-      return `已切换 tint="${target.tint}"（${target.tier} / ${target.arkStyle} / ${target.colorMode}），已核对 ${nextVisited.size}/${ALL_BLUR_TINTS.length} 种。`;
+      return [
+        `[前置检查通过] BlurView 尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}，已覆盖 ${nextVisited.size}/${ALL_BLUR_TINTS.length} 种`,
+        `当前 tint="${target.tint}"（${target.tier} / ${target.arkStyle} / ${target.colorMode}），请目视核对材质厚度与明暗色调。`,
+      ].join('\n');
     });
   }
 
@@ -42,6 +47,10 @@ export default function BlurTintCoverageCase() {
             intensity={80}
             tint={current.tint}
             style={styles.blurCard}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setLayout({ width, height });
+            }}
           >
             <Text style={[styles.cardLabel, current.colorMode === 'LIGHT' && styles.cardLabelLight]}>
               {current.tier}材质 · {current.colorMode}

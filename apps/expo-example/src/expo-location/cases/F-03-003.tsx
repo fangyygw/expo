@@ -3,16 +3,27 @@ import * as API from 'expo-location';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { permissionSummary } from '../locationChecks';
+import { errorCode, permissionSummary } from '../locationChecks';
 
-const expected = "授权状态字段有效且相互一致。";
+const expected = "授权状态字段有效且相互一致；若当前测试包未声明后台定位权限则显示「条件不满足」。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (!(await API.getForegroundPermissionsAsync()).granted) throw new CaseConditionError('请先授予前台定位权限。');
-    return permissionSummary(await API.requestBackgroundPermissionsAsync());
+    if (!(await API.getForegroundPermissionsAsync()).granted) {
+      throw new CaseConditionError('请先授予前台定位权限。');
+    }
+    try {
+      return permissionSummary(await API.requestBackgroundPermissionsAsync());
+    } catch (err) {
+      if (errorCode(err) === 'ERR_LOCATION_NO_PERMISSION_IN_MANIFEST') {
+        throw new CaseConditionError(
+          '当前测试包未声明 ohos.permission.LOCATION_IN_BACKGROUND 后台定位权限（需在 app.json 启用 isHarmonyBackgroundLocationEnabled 或 expo.harmony.backgroundLocation 后重新构建 HAP）。'
+        );
+      }
+      throw err;
+    }
   }
 
   return (

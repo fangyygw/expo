@@ -2,6 +2,7 @@ import {
   AndroidConfig,
   ConfigPlugin,
   createRunOncePlugin,
+  withHarmonyPermissions,
   withInfoPlist,
 } from 'expo/config-plugins';
 
@@ -27,6 +28,9 @@ const withFileSystem: ConfigPlugin<FileSystemProps> = (config, options = {}) => 
     'android.permission.WRITE_EXTERNAL_STORAGE',
     'android.permission.INTERNET',
   ]);
+
+  // Apply HarmonyOS permissions
+  config = withHarmonyPermissions(config, ['ohos.permission.INTERNET']);
 
   // Apply iOS modifications
   return withInfoPlist(config, (config) => {

@@ -26,7 +26,6 @@ export default function RootLayout() {
   const showWindowObservation = isHarmony && pathname === '/root-view';
   const [fontsLoaded, fontError] = useFonts({
     ...AntDesign.font,
-    AntDesign: AntDesign.font.anticon,
   });
 
   useEffect(() => {
@@ -51,13 +50,13 @@ export default function RootLayout() {
             style={showWindowObservation ? { flex: 1, opacity: 0 } : { flex: 1 }}>
             <Stack
               screenOptions={{
-                contentStyle: { backgroundColor: palette.canvas },
+                contentStyle: { backgroundColor: palette.surface },
                 headerBackButtonDisplayMode: 'minimal',
                 headerShadowVisible: false,
-                headerStyle: { backgroundColor: palette.surface },
+                headerStyle: { backgroundColor: palette.canvas },
                 headerTintColor: palette.signal,
                 headerTitleStyle: { color: palette.text, fontWeight: '700' },
-                statusBarBackgroundColor: isHarmony ? palette.canvas : undefined,
+                statusBarTranslucent: true,
                 statusBarStyle: 'dark',
               }}>
               <Stack.Screen name="index" options={{ headerShown: false }} />

@@ -18,7 +18,7 @@ export default function TestCase() {
     );
     if (String(Platform.OS) === 'harmony')
       assertResult(values[0] === false, '鸿蒙返回了意外的能力标记');
-    return values.join(', ');
+    return `连续 3 次查询 isLiquidGlassAvailable()：${values.join(', ')}（平台：${String(Platform.OS)}）`;
   }
 
   return (

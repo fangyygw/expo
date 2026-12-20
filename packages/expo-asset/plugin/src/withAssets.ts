@@ -1,6 +1,7 @@
 import { type ConfigPlugin, createRunOncePlugin } from 'expo/config-plugins';
 
 import { withAssetsAndroid } from './withAssetsAndroid';
+import { withAssetsHarmony } from './withAssetsHarmony';
 import { withAssetsIos } from './withAssetsIos';
 
 const pkg = require('../../package.json');
@@ -21,6 +22,7 @@ const withAssets: ConfigPlugin<AssetProps | null> = (config, props) => {
 
   config = withAssetsIos(config, props.assets ?? []);
   config = withAssetsAndroid(config, props.assets ?? []);
+  config = withAssetsHarmony(config, props.assets ?? []);
 
   return config;
 };

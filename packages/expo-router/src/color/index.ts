@@ -86,7 +86,7 @@ const androidAttrColor = new Proxy({} as ColorType['android']['attr'], {
 
 const androidMaterialColor = new Proxy({} as ColorType['android']['material'], {
   get(_, prop: string) {
-    if (process.env.EXPO_OS === 'android') {
+    if (process.env.EXPO_OS === 'android' || process.env.EXPO_OS === 'harmony') {
       return Material3Color(prop);
     }
     return null;
@@ -95,7 +95,7 @@ const androidMaterialColor = new Proxy({} as ColorType['android']['material'], {
 
 const androidDynamicColor = new Proxy({} as ColorType['android']['dynamic'], {
   get(_, prop: string) {
-    if (process.env.EXPO_OS === 'android') {
+    if (process.env.EXPO_OS === 'android' || process.env.EXPO_OS === 'harmony') {
       return Material3DynamicColor(prop);
     }
     return null;

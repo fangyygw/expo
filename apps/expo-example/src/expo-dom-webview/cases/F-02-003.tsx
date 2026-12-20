@@ -2,11 +2,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRef, useState } from 'react';
 import type { DomWebViewRef } from '@expo/dom-webview';
 import { FixtureWebView } from '../FixtureWebView';
-import { CaseConditionError } from '../../registry';
-import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel, palette, DataRow } from '../../ui';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { ActionButton, ActionRow, Panel, palette, DataRow } from '../../ui';
 
-const expected = '预览从页首滚至目标附近，「滚动目标」在容器内可见。';
+const expected = '预览从页首滚至目标附近，「滚动目标」绿色区域在容器内可见。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -16,7 +15,7 @@ export default function TestCase() {
   async function verify() {
     if (!view.current || loads === 0) throw new CaseConditionError('内置页面还未完成加载。');
     view.current.scrollTo({ x: 0, y: 660, animated: false });
-    return '已请求滚到 y = 660，请目检「滚动目标」是否出现。';
+    return '前置检查通过：已调用 scrollTo({ x: 0, y: 660, animated: false })，请目检绿色「滚动目标」区域是否可见。';
   }
 
   return (
@@ -32,7 +31,7 @@ export default function TestCase() {
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>{'1. 点击「滚到目标位置」。'}</Text>
           <Text style={styles.text}>
-            {'2. 核对预览出现「滚动目标」；可手动往回滚动，然后再次点击。'}
+            {'2. 核对预览出现绿色「滚动目标」；可点击「平滑回到顶部」再测带动画滚动。'}
           </Text>
         </View>
         <View style={styles.block}>
@@ -48,12 +47,19 @@ export default function TestCase() {
           }}
         />
         <DataRow label="加载回传次数" value={String(loads)} />
-
-        <ActionButton
-          label={'滚到目标位置'}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
+        <ActionRow>
+          <ActionButton
+            label={'滚到目标位置'}
+            disabled={state.phase === 'running'}
+            onPress={() => void run(verify)}
+          />
+          <ActionButton
+            label={'平滑回到顶部'}
+            tone="secondary"
+            disabled={loads === 0}
+            onPress={() => view.current?.scrollTo({ x: 0, y: 0, animated: true })}
+          />
+        </ActionRow>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected={expected} state={state} manual ready={state.phase === 'success'} />

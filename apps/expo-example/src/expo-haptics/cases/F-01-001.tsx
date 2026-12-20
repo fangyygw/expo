@@ -1,51 +1,65 @@
 import { CaseResult, useCaseResult } from '@/src/registry';
+import * as Haptics from 'expo-haptics';
 import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton, ActionRow, Panel } from '../../ui';
+import { assertResult } from '../../validation/publicTypes';
 import { HAPTICS_MANUAL_CASES } from '../probe';
 
-const actions = HAPTICS_MANUAL_CASES.filter(item => item.id === 'selection').map(item => ({
-  label: item.label,
-  run: async () => {
-    await item.run();
-    return `${item.label}调用完成。请根据设备实际触感确认。
-${item.detail}`;
-  },
-}));
+const selectionCase = HAPTICS_MANUAL_CASES.find(item => item.id === 'selection')!;
 
 export default function FeedbackCase() {
   const { state, run } = useCaseResult();
-  const caseActions = actions;
+
+  async function triggerSelection() {
+    assertResult(typeof Haptics.selectionAsync === 'function', 'selectionAsync 未导出为函数。');
+    const started = Date.now();
+    const ret = await Haptics.selectionAsync();
+    const elapsedMs = Date.now() - started;
+    assertResult(ret === undefined, `selectionAsync 应返回 undefined，实际返回 ${String(ret)}。`);
+
+    return [
+      '1. 前置校验：selectionAsync 函数导出正常',
+      `2. 调用完成：Haptics.selectionAsync() 返回 undefined（耗时 ${elapsedMs}ms）`,
+      `3. 体感核对：${selectionCase.detail}`,
+    ].join('\n');
+  }
 
   return (
     <>
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
-          <Text style={styles.specText}>设备已开启触感反馈。</Text>
+          <Text style={styles.specText}>使用带线性马达/振动器的真机，并在系统设置中开启触感反馈与系统振动。</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>点击「选择」，感受一次选择反馈。</Text>
+          <Text style={styles.specText}>
+            {'1. 手持设备，点击下方「选择」按钮。\n2. 查看 Result 面板日志，确认接口前置校验通过且进入「待人工审核」。\n3. 感受手部是否收到一次短促、清脆的选择切换振动脉冲。'}
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>记录是否感受到短促脉冲。接口结果只记录调用是否完成。</Text>
+          <Text style={styles.specText}>
+            selectionAsync() 正常 resolve 返回 undefined（无异常），且手持设备可感受到一次短促选择脉冲。
+          </Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="选择反馈">
         <ActionRow>
-          {caseActions.map(action => (
-            <ActionButton
-              key={action.label}
-              label={action.label}
-              disabled={state.phase === 'running'}
-              onPress={() => void run(action.run)}
-            />
-          ))}
+          <ActionButton
+            label={selectionCase.label}
+            disabled={state.phase === 'running'}
+            onPress={() => void run(triggerSelection)}
+          />
         </ActionRow>
       </Panel>
       <Panel eyebrow="Result">
-        <CaseResult expected="记录是否感受到短促脉冲。接口结果只记录调用是否完成。" state={state} manual ready={state.phase === 'success'} />
+        <CaseResult
+          expected="selectionAsync() 返回 undefined 且手持设备感受到短促选择脉冲。"
+          state={state}
+          manual
+          ready={state.phase === 'success'}
+        />
       </Panel>
     </>
   );

@@ -1,10 +1,10 @@
 import { SharedObject } from 'expo-modules-core';
-import type { AssetMetadata } from './types/AssetMetadata';
 import type { AssetField } from './types/AssetField';
+import type { AssetInfo } from './types/AssetInfo';
+import type { AssetMetadata } from './types/AssetMetadata';
 import { MediaType } from './types/MediaType';
-type Row = AssetMetadata & {
-    uri: string;
-};
+import type { SortDescriptor } from './types/SortDescriptor';
+type Row = AssetInfo;
 type Listing = {
     assets: Row[];
     hasNextPage: boolean;
@@ -22,11 +22,11 @@ declare class Asset extends SharedObject {
     static from(row: Row): Asset;
     static create(uri: string, album?: Album): Promise<Asset>;
     static delete(assets: Asset[]): Promise<void>;
-    getInfo(): Promise<Row>;
+    getInfo(): Promise<AssetInfo>;
     getUri(): Promise<string>;
-    getFilename(): Promise<string | null>;
-    getWidth(): Promise<number | null>;
-    getHeight(): Promise<number | null>;
+    getFilename(): Promise<string>;
+    getWidth(): Promise<number>;
+    getHeight(): Promise<number>;
     getMediaType(): Promise<MediaType>;
     getDuration(): Promise<number | null>;
     getModificationTime(): Promise<number | null>;
@@ -63,7 +63,7 @@ declare class Query extends SharedObject {
     private start;
     private count;
     private albumId?;
-    private sort?;
+    private sorts;
     eq(field: AssetField | 'id', value: unknown): this;
     within(field: AssetField, values: unknown[]): this;
     gt(field: AssetField, n: number): this;
@@ -73,11 +73,9 @@ declare class Query extends SharedObject {
     limit(n: number): this;
     offset(n: number): this;
     album(album: Album): this;
-    orderBy(field: AssetField | {
-        field: AssetField;
-        ascending: boolean;
-    }): this;
-    exeForMetadata(): Promise<Row[]>;
+    orderBy(sortDescriptor: AssetField | SortDescriptor): this;
+    private fetchRows;
+    exeForMetadata(): Promise<AssetMetadata[]>;
     exe(): Promise<Asset[]>;
 }
 declare const _default: {

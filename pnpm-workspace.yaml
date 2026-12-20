@@ -43,6 +43,7 @@ minimumReleaseAge: 1440
 
 minimumReleaseAgeExclude:
   - '@expo/*'
+  - '@oh-rn/*'
   - '@react-native/*'
   - 'react-native'
   - multitars

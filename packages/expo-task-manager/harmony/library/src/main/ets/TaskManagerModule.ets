@@ -18,8 +18,12 @@ export class TaskManagerModule extends ExpoModule {
       return null;
     });
     this.methods.set('notifyTaskFinishedAsync', async (args: Object[]): Promise<null> => {
-      const result = args[1] as Record<string, Object>;
-      this.tasks.finish(args[0] as string, result['eventId'] as string);
+      const result: Record<string, Object> =
+        args.length > 1 && args[1] ? (args[1] as Record<string, Object>) : {};
+      const eventId = result['eventId'];
+      if (typeof eventId === 'string') {
+        this.tasks.finish(args[0] as string, eventId);
+      }
       this.context.emit('expo:ExpoTaskManager:taskFinished', result);
       return null;
     });

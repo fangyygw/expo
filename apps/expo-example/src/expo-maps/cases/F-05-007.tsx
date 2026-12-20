@@ -18,7 +18,11 @@ export default function TestCase() {
   const supported = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 18;
 
   async function verify() {
-    if (!supported) throw new CaseConditionError('此命令需要 iOS 18 或更新系统。');
+    if (!supported) {
+      throw new CaseConditionError(
+        '该 API 为 iOS 18+ 平台特有（Apple MapKit Annotation），HarmonyOS 不适用；鸿蒙端请使用 HarmonyMaps.View 或 GoogleMaps.View 的 markers 与 selectMarker。'
+      );
+    }
     if (!ref.current || !mapReady) throw new CaseConditionError('地图尚未就绪。');
     ref.current.selectAnnotation('sample', { zoom: 15, moveCamera: true });
     return 'selectAnnotation() 已调用，请观察地图显示。';

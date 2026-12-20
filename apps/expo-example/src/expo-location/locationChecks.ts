@@ -23,13 +23,48 @@ export async function requireMotion() {
   }
 }
 
+export function errorCode(error: unknown): string | undefined {
+  if (error && typeof error === 'object' && 'code' in error) {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' ? code : undefined;
+  }
+  return undefined;
+}
+
+export function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
+function formatClock(timestamp: number) {
+  const date = new Date(timestamp);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
 export function fixSummary(value: Location.LocationObject) {
   const { latitude, longitude, accuracy } = value.coords;
   assertResult(Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
     Number.isFinite(longitude) && Math.abs(longitude) <= 180 &&
     Number.isFinite(value.timestamp) && value.timestamp > 0, '坐标或采样时间错误。');
   assertResult(accuracy === null || (Number.isFinite(accuracy) && accuracy >= 0), '定位精度错误。');
-  return '经纬度范围有效，精度 ' + accuracy + ' m，采样于 ' + new Date(value.timestamp).toLocaleTimeString();
+  return (
+    '坐标 (' +
+    latitude.toFixed(4) +
+    ', ' +
+    longitude.toFixed(4) +
+    ')，精度 ' +
+    accuracy +
+    ' m，采样于 ' +
+    formatClock(value.timestamp)
+  );
 }
 
 export function headingSummary(value: Location.LocationHeadingObject) {
@@ -90,6 +125,15 @@ export async function checkLocationRemoval() {
   return fixSummary(fix) + '；退订后回调累计增量：0';
 }
 
+const BACKGROUND_CONDITION_CODES = new Set([
+  'ERR_NO_PERMISSION_IN_MANIFEST',
+  'ERR_FOREGROUND_SERVICE_PERMISSIONS',
+  'ERR_GEOFENCING',
+  'ERR_LOCATION_INFO_PLIST',
+  'ERR_LOCATION_UPDATES_UNAVAILABLE',
+  'ERR_GEOFENCING_UNAVAILABLE',
+]);
+
 export async function checkTaskLifecycle(kind: 'location' | 'fence', testStop: boolean) {
   await requireLocation();
   if (!(await Location.isBackgroundLocationAvailableAsync()) || !(await Location.getBackgroundPermissionsAsync()).granted) {
@@ -104,18 +148,29 @@ export async function checkTaskLifecycle(kind: 'location' | 'fence', testStop: b
     : Location.stopGeofencingAsync(name);
   if (await active()) throw new CaseConditionError('手动用例正在使用此任务。请先停止再测试。');
   try {
-    if (kind === 'location') {
-      await Location.startLocationUpdatesAsync(name, { accuracy: Location.Accuracy.Balanced, distanceInterval: 25 });
-    } else {
-      const fix = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      await Location.startGeofencingAsync(name, [{
-        identifier: regionId,
-        latitude: fix.coords.latitude,
-        longitude: fix.coords.longitude,
-        radius: 100,
-        notifyOnEnter: true,
-        notifyOnExit: true,
-      }]);
+    try {
+      if (kind === 'location') {
+        await Location.startLocationUpdatesAsync(name, { accuracy: Location.Accuracy.Balanced, distanceInterval: 25 });
+      } else {
+        const fix = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        await Location.startGeofencingAsync(name, [{
+          identifier: regionId,
+          latitude: fix.coords.latitude,
+          longitude: fix.coords.longitude,
+          radius: 100,
+          notifyOnEnter: true,
+          notifyOnExit: true,
+        }]);
+      }
+    } catch (err) {
+      const code = errorCode(err);
+      if (code === 'ERR_LOCATION_UNAVAILABLE') {
+        throw new CaseConditionError('当前设备 GNSS 芯片不支持硬件地理围栏（ERR_LOCATION_UNAVAILABLE）。');
+      }
+      if (code && BACKGROUND_CONDITION_CODES.has(code)) {
+        throw new CaseConditionError(`当前设备或测试包不满足后台定位/地理围栏条件（${code}）。`);
+      }
+      throw err;
     }
     assertResult(await active(), '开始后任务没有注册。');
     if (!testStop) return '启动后的查询状态为 true，随后自动停止。';

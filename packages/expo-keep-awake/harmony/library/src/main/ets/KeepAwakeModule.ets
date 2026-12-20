@@ -1,5 +1,19 @@
 import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+
+function formatError(prefix: string, error: Object): string {
+  const err = error as BusinessError;
+  const code = err?.code;
+  const message = err?.message;
+  if (code !== undefined && message) {
+    return `${prefix} (${code}): ${message}`;
+  }
+  if (message) {
+    return `${prefix}: ${message}`;
+  }
+  return prefix;
+}
 
 export class KeepAwakeModule extends ExpoModule {
   public name: string = 'ExpoKeepAwake';
@@ -32,26 +46,51 @@ export class KeepAwakeModule extends ExpoModule {
   private async update(tag: string, active: boolean): Promise<void> {
     if (active) {
       if (this.tags.size === 0) {
-        const host = await window.getLastWindow(this.context.ability);
-        this.wasActive = host.getWindowProperties().isKeepScreenOn;
-        await host.setWindowKeepScreenOn(true);
-        this.owner = host;
+        try {
+          const host = await window.getLastWindow(this.context.ability);
+          this.wasActive = host.getWindowProperties().isKeepScreenOn;
+          await host.setWindowKeepScreenOn(true);
+          this.owner = host;
+        } catch (error) {
+          throw new ExpoError('ERR_KEEP_AWAKE', formatError('Failed to activate keep awake', error));
+        }
       }
       this.tags.add(tag);
     } else if (this.tags.has(tag)) {
-      if (this.tags.size === 1 && this.owner) {
-        await this.owner.setWindowKeepScreenOn(this.wasActive);
+      if (this.tags.size === 1) {
+        const target = this.owner;
+        const restoreState = this.wasActive;
         this.owner = undefined;
+        this.tags.delete(tag);
+        if (target) {
+          try {
+            await target.setWindowKeepScreenOn(restoreState);
+          } catch (_error) {
+            try {
+              const fallback = await window.getLastWindow(this.context.ability);
+              await fallback.setWindowKeepScreenOn(restoreState);
+            } catch (_fallbackError) {
+              // Window is already gone; internal state has been cleaned up.
+            }
+          }
+        }
+      } else {
+        this.tags.delete(tag);
       }
-      this.tags.delete(tag);
     }
   }
 
   public override destroy(): void {
-    this.pending.then(async () => {
-      if (this.owner) {
-        await this.owner.setWindowKeepScreenOn(this.wasActive);
-      }
-    }).catch((error: Error) => console.warn(error.message));
+    this.pending
+      .then(async () => {
+        const target = this.owner;
+        const restoreState = this.wasActive;
+        this.owner = undefined;
+        this.tags.clear();
+        if (target) {
+          await target.setWindowKeepScreenOn(restoreState);
+        }
+      })
+      .catch((error: Error) => console.warn(error.message));
   }
 }

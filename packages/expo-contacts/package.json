@@ -28,6 +28,8 @@
     "clean": "expo-module clean",
     "lint": "expo-module lint",
     "test": "expo-module test",
+    "build:plugin": "expo-module build plugin",
+    "test:plugin": "expo-module test plugin",
     "prepublishOnly": "expo-module prepublishOnly",
     "expo-module": "expo-module",
     "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-contacts",

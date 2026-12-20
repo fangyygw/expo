@@ -40,11 +40,18 @@ function getBlobUrlPrefix() {
   const BlobModule =
     globalThis.RN$Bridgeless !== true
       ? // Legacy RN implementation
-        (globalThis.nativeModuleProxy['BlobModule'] as NativeBlobModule)
+        (globalThis.nativeModuleProxy?.['BlobModule'] as NativeBlobModule | undefined)
       : // Newer RN implementation
-        (globalThis.__turboModuleProxy('BlobModule') as TurboBlobModule);
+        (globalThis.__turboModuleProxy?.('BlobModule') as TurboBlobModule | undefined);
 
-  const constants = 'BLOB_URI_SCHEME' in BlobModule ? BlobModule : BlobModule.getConstants();
+  const constants =
+    BlobModule && typeof BlobModule === 'object'
+      ? 'BLOB_URI_SCHEME' in BlobModule
+        ? BlobModule
+        : typeof BlobModule.getConstants === 'function'
+          ? BlobModule.getConstants()
+          : undefined
+      : undefined;
 
   if (constants && typeof constants.BLOB_URI_SCHEME === 'string') {
     BLOB_URL_PREFIX = encodeURIComponent(constants.BLOB_URI_SCHEME) + ':';

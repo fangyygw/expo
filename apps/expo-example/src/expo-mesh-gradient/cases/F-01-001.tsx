@@ -1,7 +1,7 @@
 import * as MeshGradient from 'expo-mesh-gradient';
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text } from 'react-native';
+import { type LayoutChangeEvent, Platform, StyleSheet, Text } from 'react-native';
 import { useCaseResult } from '../../registry';
 import { ActionButton, DataRow, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
@@ -33,11 +33,27 @@ export default function MeshGradientExportAndBasicCase() {
       );
       const nativeModule = getMeshGradientNativeModule();
       assertCondition(nativeModule !== null, '未检测到 ExpoMeshGradient 原生模块。');
+      if (String(Platform.OS) === 'harmony') {
+        const viewConfig = (globalThis as { expo?: { getViewConfig?: (name: string) => { validAttributes?: Record<string, unknown> } | null } })
+          .expo?.getViewConfig?.('ExpoMeshGradient');
+        const requiredProps = ['columns', 'rows', 'points', 'colors', 'smoothsColors', 'resolution'] as const;
+        for (const prop of requiredProps) {
+          assertCondition(
+            Boolean(viewConfig?.validAttributes?.[prop]),
+            `ExpoMeshGradient 原生视图缺少已注册属性：${prop}。`
+          );
+        }
+        assertCondition(
+          layout.width > 0 && layout.height > 0,
+          `MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
+        );
+        return `MeshGradientView 导出正常，ExpoMeshGradient 与 ${requiredProps.length} 项视图属性已注册，2×2 网格容器布局 ${Math.round(layout.width)}×${Math.round(layout.height)} dp。`;
+      }
       assertCondition(
         layout.width > 0 && layout.height > 0,
         `MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
       );
-      return `MeshGradientView 导出正常，ExpoMeshGradient 已注册，2×2 网格容器布局 ${Math.round(layout.width)}×${Math.round(layout.height)} dp。`;
+      return `MeshGradientView 导出正常，ExpoMeshGradient 原生模块已注册，2×2 网格容器布局 ${Math.round(layout.width)}×${Math.round(layout.height)} dp。`;
     });
   }
 

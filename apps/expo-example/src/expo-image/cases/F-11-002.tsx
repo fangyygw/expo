@@ -1,4 +1,4 @@
-import { CaseResult } from '@/src/registry';
+import { CaseResult, type CaseResultState } from '@/src/registry';
 import {
   Image,
   type ImageErrorEventData,
@@ -7,7 +7,7 @@ import {
   type SFSymbolEffect,
 } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import appIconPng from '../../../assets/app-icon.png';
 import samplePng from '../../../assets/image/sample.png';
@@ -30,13 +30,14 @@ const SF_EFFECT_MAP: Record<SfEffectKey, { label: string; value: SFSymbolEffect 
   },
 };
 
-function getStatusMeta(phase: AsyncResultState['phase']): {
+function getStatusMeta(result: CaseResultState): {
   tone: 'neutral' | 'signal' | 'success' | 'danger';
   text: string;
 } {
-  if (phase === 'success') return { tone: 'success', text: '兼容稳定（零崩溃）' };
-  if (phase === 'error') return { tone: 'danger', text: '出现错误' };
-  if (phase === 'running') return { tone: 'signal', text: '加载验证中' };
+  if (result.conditionUnmet) return { tone: 'neutral', text: '条件不满足（零崩溃兼容）' };
+  if (result.phase === 'success') return { tone: 'success', text: '兼容稳定（零崩溃）' };
+  if (result.phase === 'error') return { tone: 'danger', text: '出现错误' };
+  if (result.phase === 'running') return { tone: 'signal', text: '加载验证中' };
   return { tone: 'neutral', text: '待触发' };
 }
 
@@ -54,7 +55,7 @@ export default function F11002() {
   const [loadCount, setLoadCount] = useState(0);
   const [errorCount, setErrorCount] = useState(0);
   const [lastSize, setLastSize] = useState('-');
-  const [result, setResult] = useState<AsyncResultState>({
+  const [result, setResult] = useState<CaseResultState>({
     phase: 'idle',
   });
 
@@ -166,8 +167,38 @@ export default function F11002() {
 
   const handleLoad = (event: ImageLoadEventData) => {
     const sizeText = `${event.source.width} × ${event.source.height}`;
+    const valid = event.source.width > 0 && event.source.height > 0;
+    const isUnsupportedPlatform = String(Platform.OS) === 'harmony' || Platform.OS === 'android';
+    const platformLabel = String(Platform.OS) === 'harmony' ? 'HarmonyOS' : 'Android';
     setLastSize(sizeText);
     setLoadCount((n) => n + 1);
+    if (!valid) {
+      setResult({
+        phase: 'error',
+        output: JSON.stringify(
+          {
+            event: 'onLoad',
+            size: sizeText,
+            reason: '返回图片尺寸无效',
+            props: snapshotProps(),
+          },
+          null,
+          2
+        ),
+      });
+      return;
+    }
+    if (isUnsupportedPlatform) {
+      setResult({
+        phase: 'error',
+        conditionUnmet: true,
+        output: [
+          `loading / responsivePolicy / draggable 为 Web 平台特有属性（@platform web），enableLiveTextInteraction / enforceEarlyResizing / preferHighDynamicRange / useAppleWebpCodec / sfEffect 为 iOS 平台特有属性（@platform ios），${platformLabel} 平台不适用。`,
+          `[零崩溃兼容验证通过] 传入上述属性后图片正常加载（尺寸 ${sizeText}，cacheType=${event.cacheType}，累计成功 ${loadCount + 1} 次 / 错误 ${errorCount} 次）。`,
+        ].join('\n'),
+      });
+      return;
+    }
     setResult({
       phase: 'success',
       output: JSON.stringify(
@@ -199,7 +230,7 @@ export default function F11002() {
     });
   };
 
-  const status = getStatusMeta(result.phase);
+  const status = getStatusMeta(result);
 
   return (
     <>
@@ -227,10 +258,10 @@ export default function F11002() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
           <Text style={styles.specText}>
-            • 所有 Web / iOS 专属属性任意组合传入均零崩溃、无原生桥接异常。
+            • 上述 8 个属性均为 Web 或 iOS 平台特有属性，HarmonyOS 平台不适用，Result 预期显示「条件不满足」并说明原因。
           </Text>
           <Text style={styles.specText}>
-            • 预览图稳定显示，底部成功计数持续递增，错误计数保持为 0。
+            • 零崩溃兼容表现：任意组合传入均安全忽略，预览图稳定显示且返回有效尺寸，错误计数保持为 0。
           </Text>
         </View>
       </Panel>
@@ -361,8 +392,8 @@ export default function F11002() {
         <DataRow label="成功 / 错误计数" value={`${loadCount} 成功 / ${errorCount} 错误`} />
         <CaseResult
           state={result}
-          expected="核对成功与错误计数，并人工确认属性组合下图片稳定显示。"
-          manual
+          expected="HarmonyOS / Android 上进入「条件不满足」（注明为 Web/iOS 特有属性），同时确认预览图零崩溃加载且错误计数为 0。"
+          manual={String(Platform.OS) !== 'harmony' && Platform.OS !== 'android'}
         />
       </Panel>
     </>

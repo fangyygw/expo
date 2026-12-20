@@ -1,26 +1,44 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DomWebViewRef } from '@expo/dom-webview';
 import { FixtureWebView } from '../FixtureWebView';
-import { CaseConditionError } from '../../registry';
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette, DataRow } from '../../ui';
 
-const expected = '网页文字更新，onMessage 收到 text-updated。';
+const expected = '网页文字更新为「文字已更新」，onMessage 收到 text-updated。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const view = useRef<DomWebViewRef>(null);
   const [loads, setLoads] = useState(0);
   const [updated, setUpdated] = useState(false);
+  const waiterRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      waiterRef.current = null;
+    };
+  }, []);
 
   async function verify() {
     if (!view.current || loads === 0) throw new CaseConditionError('内置页面还未完成加载。');
     setUpdated(false);
+    const ack = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        waiterRef.current = null;
+        reject(new Error('等待网页回传 text-updated 超时（2000ms）。'));
+      }, 2000);
+      waiterRef.current = () => {
+        clearTimeout(timer);
+        waiterRef.current = null;
+        resolve();
+      };
+    });
     view.current.injectJavaScript(
       "document.getElementById('marker').textContent = '文字已更新'; window.ReactNativeWebView.postMessage('text-updated'); true;"
     );
-    return '已提交脚本，查看预览和页面回传。';
+    await ack;
+    return '前置断言通过：onMessage 已收到 text-updated，请目检预览标题已变为「文字已更新」。';
   }
 
   return (
@@ -49,7 +67,10 @@ export default function TestCase() {
           view={view}
           onMessage={(message) => {
             if (message === 'fixture-ready') setLoads((value) => value + 1);
-            if (message === 'text-updated') setUpdated(true);
+            if (message === 'text-updated') {
+              setUpdated(true);
+              waiterRef.current?.();
+            }
           }}
         />
         <DataRow label="加载回传次数" value={String(loads)} />
@@ -61,7 +82,12 @@ export default function TestCase() {
         />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult expected={expected} state={state} manual ready={updated} />
+        <CaseResult
+          expected={expected}
+          state={state}
+          manual
+          ready={state.phase === 'success' && updated}
+        />
       </Panel>
     </>
   );

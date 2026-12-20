@@ -24,7 +24,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"允许照片访问，宿主需要支持创建及删除媒体相册。鸿蒙原生模块暂未提供创建相册入口。"}</Text>
+        <Text>{"允许照片访问，宿主需要支持创建及删除用户相册。HarmonyOS 公开 PhotoAccessHelper 不支持三方应用创建或删除用户相册（仅系统应用可用），HarmonyOS 上将提示「条件不满足」。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{"1. 点击「批量删除临时相册」。代码用内置 PNG 创建本次专用相册，执行目标操作，并清理本次创建的数据。"}</Text>
         <Text>2. 如果系统提示写入或删除，允许操作本用例新建的样例。查看「执行结果」。</Text>

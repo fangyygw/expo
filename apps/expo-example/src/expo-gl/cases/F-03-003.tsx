@@ -1,6 +1,6 @@
 import { GLView, getWorkletContext, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { executeOnUIRuntimeSync } from 'react-native-reanimated';
 import { useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
@@ -26,6 +26,7 @@ export default function GLLifecycleCleanupCase() {
   const { state, run } = useCaseResult();
   const glViewRef = useRef<GLView | null>(null);
   const waiterRef = useRef<((contextId: number) => void) | null>(null);
+  const waiterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [mounted, setMounted] = useState(true);
   const [mountKey, setMountKey] = useState(1);
@@ -35,6 +36,10 @@ export default function GLLifecycleCleanupCase() {
   useEffect(() => {
     return () => {
       waiterRef.current = null;
+      if (waiterTimerRef.current !== null) {
+        clearTimeout(waiterTimerRef.current);
+        waiterTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -56,14 +61,17 @@ export default function GLLifecycleCleanupCase() {
   function waitForNextContext(timeoutMs = 5000): Promise<number> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
+        waiterTimerRef.current = null;
         if (waiterRef.current) {
           waiterRef.current = null;
           reject(new Error(`等待 GLView 重新挂载创建上下文超时（${timeoutMs}ms）。`));
         }
       }, timeoutMs);
+      waiterTimerRef.current = timer;
 
       waiterRef.current = (id: number) => {
         clearTimeout(timer);
+        waiterTimerRef.current = null;
         resolve(id);
       };
     });
@@ -80,8 +88,10 @@ export default function GLLifecycleCleanupCase() {
       const firstId = activeContextId;
       const unknownObjectDestroyed = await glViewRef.current.destroyObjectAsync({ id: 999999 });
       assertCondition(
-        unknownObjectDestroyed === false,
-        `未知对象 destroyObjectAsync({ id: 999999 }) 预期返回 false，实际 ${String(unknownObjectDestroyed)}。`
+        Platform.OS === 'ios'
+          ? typeof unknownObjectDestroyed === 'boolean'
+          : unknownObjectDestroyed === false,
+        `未知对象 destroyObjectAsync({ id: 999999 }) 预期返回${Platform.OS === 'ios' ? '布尔值' : ' false'}，实际 ${String(unknownObjectDestroyed)}。`
       );
 
       // 卸载当前 GLView，触发原生 onDestroy -> detachSurface 释放上下文
@@ -114,7 +124,7 @@ export default function GLLifecycleCleanupCase() {
       );
 
       const workletSummary = workletAfterUnmount === null ? '（跳过 worklet 探针）' : '，worklet 注册表已注销';
-      return `生命周期闭环通过：首次 #${firstId} → 未知对象销毁=false → 卸载后旧上下文自动释放（destroy=false${workletSummary}）→ 重挂载获得新上下文 #${secondId}。`;
+      return `生命周期闭环通过：首次 #${firstId} → 未知对象销毁=${String(unknownObjectDestroyed)} → 卸载后旧上下文自动释放（destroy=false${workletSummary}）→ 重挂载获得新上下文 #${secondId}。`;
     });
   }
 

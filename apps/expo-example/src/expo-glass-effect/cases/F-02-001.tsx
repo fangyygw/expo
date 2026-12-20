@@ -19,15 +19,24 @@ export default function GlassStylePresetsCase() {
   const spec = glassEffectCases['F-02-001'];
   const { state, run } = useCaseResult();
   const [glassStyle, setGlassStyle] = useState<GlassStyle>('regular');
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   function selectStyle(next: GlassStyle) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS GlassView 样式档位。');
+      if (Platform.OS !== 'ios' && String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError('expo-glass-effect 原生玻璃视图仅支持 iOS 与 HarmonyOS，Android / Web 为普通 View 回退。');
       }
       assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'GlassView 尚未完成有效非零尺寸布局。'
+      );
       setGlassStyle(next);
-      return `已切换 glassEffectStyle="${next}"（${STYLE_META[next].preset}），请核对主预览卡与底部三联对照卡差异。`;
+      return [
+        `已切换 glassEffectStyle="${next}"（${STYLE_META[next].preset}）`,
+        `主预览 GlassView onLayout：${Math.round(layout.width)}×${Math.round(layout.height)}`,
+        '请目视核对主预览卡与底部三联对照卡的模糊半径与饱和度差异。',
+      ].join('\n');
     });
   }
 
@@ -36,7 +45,14 @@ export default function GlassStylePresetsCase() {
       <GlassSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
         <GlassBackdropScene height={320}>
-          <GlassView glassEffectStyle={glassStyle} style={styles.mainCard}>
+          <GlassView
+            glassEffectStyle={glassStyle}
+            style={styles.mainCard}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setLayout({ width, height });
+            }}
+          >
             <Text style={styles.eyebrow}>主预览 · {glassStyle.toUpperCase()}</Text>
             <Text style={styles.cardTitle}>{STYLE_META[glassStyle].label}</Text>
             <Text style={styles.cardMeta}>{STYLE_META[glassStyle].preset}</Text>

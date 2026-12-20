@@ -1,9 +1,15 @@
 import { LiveActivityFactory, after, createLiveActivity } from 'expo-widgets';
+import { Platform } from 'react-native';
+import { CaseConditionError } from '../../registry';
+import { Note } from '../../ui';
 import { WidgetsCase } from '../WidgetsCase';
 import { widgetsCases } from '../config';
 import { JSON_TREE_LAYOUT, assertCondition, assertWidgetsRuntimeReady } from '../helpers';
 
 export function execute(): string {
+  if (String(Platform.OS) !== 'harmony') {
+    throw new CaseConditionError('此用例验证 HarmonyOS 平台不支持 LiveActivity（抛出 ERR_WIDGETS_LIVE_ACTIVITY_UNSUPPORTED）的边界契约，仅适用于 HarmonyOS。');
+  }
   assertWidgetsRuntimeReady();
 
   const factory = createLiveActivity<{ title: string }>('example-live-activity', JSON_TREE_LAYOUT as never);
@@ -43,5 +49,15 @@ export function execute(): string {
 }
 
 export default function WidgetsLiveActivityBoundaryCase() {
-  return <WidgetsCase spec={widgetsCases['F-04-001']} execute={execute} />;
+  return (
+    <WidgetsCase
+      spec={widgetsCases['F-04-001']}
+      execute={execute}
+      extraContent={(
+        <Note>
+          LiveActivity（灵动岛 / 锁屏实时活动）依赖 iOS ActivityKit 与 APNs 令牌机制；HarmonyOS 平台不支持 LiveActivity.start()，本用例验证其诚实抛出 ERR_WIDGETS_LIVE_ACTIVITY_UNSUPPORTED 且不静默成功或崩溃。
+        </Note>
+      )}
+    />
+  );
 }

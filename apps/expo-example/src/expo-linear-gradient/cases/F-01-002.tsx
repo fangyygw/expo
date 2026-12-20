@@ -1,7 +1,7 @@
 import { LinearGradient, type LinearGradientPoint } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { GradientSpecPanel } from '../LinearGradientCase';
 import { linearGradientCases } from '../config';
@@ -13,6 +13,7 @@ type DirectionPreset = {
   start?: LinearGradientPoint | null;
   end?: LinearGradientPoint | null;
   summary: string;
+  visualHint: string;
 };
 
 const DIRECTION_PRESETS: readonly DirectionPreset[] = [
@@ -22,6 +23,7 @@ const DIRECTION_PRESETS: readonly DirectionPreset[] = [
     start: undefined,
     end: undefined,
     summary: '缺省 → 默认垂直 (0.5, 0) → (0.5, 1)',
+    visualHint: '上红 → 中黄 → 下蓝',
   },
   {
     id: 'horizontal',
@@ -29,6 +31,7 @@ const DIRECTION_PRESETS: readonly DirectionPreset[] = [
     start: { x: 0, y: 0.5 },
     end: { x: 1, y: 0.5 },
     summary: '{ x: 0, y: 0.5 } → { x: 1, y: 0.5 }',
+    visualHint: '左红 → 中黄 → 右蓝',
   },
   {
     id: 'vertical',
@@ -36,6 +39,7 @@ const DIRECTION_PRESETS: readonly DirectionPreset[] = [
     start: { x: 0.5, y: 1 },
     end: { x: 0.5, y: 0 },
     summary: '{ x: 0.5, y: 1 } → { x: 0.5, y: 0 }',
+    visualHint: '下红 → 中黄 → 上蓝',
   },
   {
     id: 'diag',
@@ -43,6 +47,7 @@ const DIRECTION_PRESETS: readonly DirectionPreset[] = [
     start: { x: 0, y: 0 },
     end: { x: 1, y: 1 },
     summary: '{ x: 0, y: 0 } → { x: 1, y: 1 }',
+    visualHint: '左上红 → 中心黄 → 右下蓝',
   },
   {
     id: 'tuple',
@@ -50,6 +55,7 @@ const DIRECTION_PRESETS: readonly DirectionPreset[] = [
     start: [1, 0],
     end: [0, 1],
     summary: '[1, 0] → [0, 1]（数组元组格式）',
+    visualHint: '右上红 → 中心黄 → 左下蓝',
   },
   {
     id: 'null',
@@ -57,6 +63,7 @@ const DIRECTION_PRESETS: readonly DirectionPreset[] = [
     start: null,
     end: null,
     summary: 'start=null, end=null → 恢复垂直 (0.5, 0) → (0.5, 1)',
+    visualHint: '上红 → 中黄 → 下蓝',
   },
 ];
 
@@ -64,15 +71,25 @@ export default function LinearGradientDirectionCase() {
   const spec = linearGradientCases['F-01-002'];
   const { state, run } = useCaseResult();
   const [preset, setPreset] = useState<DirectionPreset>(DIRECTION_PRESETS[0]!);
+  const [visitedIds, setVisitedIds] = useState<string[]>([DIRECTION_PRESETS[0]!.id]);
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   function selectPreset(next: DirectionPreset) {
+    const nextVisited = visitedIds.includes(next.id) ? visitedIds : [...visitedIds, next.id];
+    setVisitedIds(nextVisited);
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 线性渐变方向与端点格式。');
-      }
       assertCondition(getLinearGradientNativeModule() !== null, '未检测到 ExpoLinearGradient 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'LinearGradient 尚未完成有效非零尺寸布局。'
+      );
       setPreset(next);
-      return `已切换方向预设「${next.label}」：${next.summary}，请核对渐变走向（红 → 黄 → 蓝）。`;
+      return [
+        `前置断言通过：原生模块就绪，卡片尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}`,
+        `已切换预设「${next.label}」（已覆盖 ${nextVisited.length}/${DIRECTION_PRESETS.length} 项）`,
+        `起止点：${next.summary}`,
+        `目视核对要点：${next.visualHint}`,
+      ].join('\n');
     });
   }
 
@@ -85,9 +102,13 @@ export default function LinearGradientDirectionCase() {
           start={preset.start}
           end={preset.end}
           style={styles.preview}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setLayout({ width, height });
+          }}
         >
           <Text style={styles.previewLabel}>DIRECTION · {preset.label}</Text>
-          <Text style={styles.previewTitle}>红 → 黄 → 蓝</Text>
+          <Text style={styles.previewTitle}>{preset.visualHint}</Text>
           <Text style={styles.previewSub}>{preset.summary}</Text>
         </LinearGradient>
 
@@ -102,8 +123,12 @@ export default function LinearGradientDirectionCase() {
           ))}
         </ActionRow>
 
-        <DataRow label="当前预设" value={preset.label} />
+        <DataRow label="当前预设" value={`${preset.label}（${visitedIds.length}/${DIRECTION_PRESETS.length}）`} />
         <DataRow label="start → end" value={preset.summary} />
+        <DataRow
+          label="卡片布局尺寸"
+          value={layout ? `${Math.round(layout.width)}×${Math.round(layout.height)}` : '待测量'}
+        />
         <Note>
           start 与 end 同时支持对象 {'{ x, y }'} 与数组元组 [x, y]；缺省或传 null 时均按默认垂直方向 (0.5, 0) → (0.5, 1) 绘制。
         </Note>
@@ -138,7 +163,7 @@ const styles = StyleSheet.create({
   },
   previewTitle: {
     color: '#111827',
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
   },
   previewSub: {

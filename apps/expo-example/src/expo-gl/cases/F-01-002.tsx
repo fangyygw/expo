@@ -9,6 +9,8 @@ import {
   assertCondition,
   assertHarmonyGL,
   CLEAR_COLOR_PRESETS,
+  isRgbaClose,
+  readPixelAt,
 } from '../helpers';
 
 export default function GLContextAndClearCase() {
@@ -22,13 +24,26 @@ export default function GLContextAndClearCase() {
   function renderPreset(gl: ExpoWebGLRenderingContext, index: number): string {
     const preset = CLEAR_COLOR_PRESETS[index] ?? CLEAR_COLOR_PRESETS[0]!;
     const [r, g, b] = preset.rgba;
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    const w = gl.drawingBufferWidth;
+    const h = gl.drawingBufferHeight;
+    gl.viewport(0, 0, w, h);
     gl.clearColor(r, g, b, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    const center = readPixelAt(gl, Math.floor(w / 2), Math.floor(h / 2));
+    const expected: readonly [number, number, number, number] = [
+      Math.round(r * 255),
+      Math.round(g * 255),
+      Math.round(b * 255),
+      255,
+    ];
     const glError = gl.getError();
     gl.endFrameEXP();
     assertCondition(glError === gl.NO_ERROR, `清屏后 gl.getError()=${glError}，预期 0。`);
-    return `上下文 #${gl.contextId}（${gl.drawingBufferWidth}×${gl.drawingBufferHeight}）已清屏为「${preset.name}」，getError=0。`;
+    assertCondition(
+      isRgbaClose(center, expected, 3),
+      `清屏「${preset.name}」中心像素 rgba(${center.join(',')}) 与预期 rgba(${expected.join(',')}) 不一致。`
+    );
+    return `上下文 #${gl.contextId}（${w}×${h}）已清屏为「${preset.name}」rgba(${center.join(',')})，getError=0。`;
   }
 
   function handleContextCreate(gl: ExpoWebGLRenderingContext) {

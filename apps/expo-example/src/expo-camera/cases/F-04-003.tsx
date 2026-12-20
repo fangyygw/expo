@@ -11,24 +11,24 @@ export default function CameraCase() {
   async function verify() {
     if (!CameraView.isModernBarcodeScannerAvailable)
       throw new CaseConditionError('系统未声明现代条码扫描能力。');
-    let onScan: ((type: string) => void) | undefined;
-    const received = new Promise<string>((resolve) => {
+    let onScan: ((hit: { type: string; data: string }) => void) | undefined;
+    const received = new Promise<{ type: string; data: string }>((resolve) => {
       onScan = resolve;
     });
     const subscription = CameraView.onModernBarcodeScanned(({ type, data }) => {
-      if (type === 'qr' && data) onScan?.(type);
+      if (type === 'qr' && data) onScan?.({ type, data });
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       await CameraView.launchScanner({ barcodeTypes: ['qr'] });
-      const type = await Promise.race([
+      const hit = await Promise.race([
         received,
         new Promise<undefined>((resolve) => {
           timer = setTimeout(resolve, 1500);
         }),
       ]);
-      if (!type) throw new CaseConditionError('未收到有效 QR 回调，请扫码后返回。');
-      return '已收到扫码回调 · 类型：' + type;
+      if (!hit) throw new CaseConditionError('未收到有效 QR 回调，请扫码后返回。');
+      return `已收到扫码回调 · 类型：${hit.type}，内容：${hit.data}`;
     } finally {
       clearTimeout(timer);
       subscription.remove();

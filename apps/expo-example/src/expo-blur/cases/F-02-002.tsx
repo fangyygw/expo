@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
 import { blurCases } from '../config';
@@ -28,22 +28,37 @@ export default function BlurIntensityBoundaryCase() {
   const { state, run } = useCaseResult();
   const [selected, setSelected] = useState<BoundaryCase>(BOUNDARY_CASES[0]!);
   const [lastValid, setLastValid] = useState<number>(60);
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   function applyBoundary(item: BoundaryCase) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 毛玻璃强度边界逻辑。');
-      }
       assertCondition(getBlurNativeModule() !== null, '未检测到 ExpoBlur 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'BlurView 尚未完成有效非零尺寸布局。'
+      );
       setSelected(item);
       if (Number.isFinite(item.value)) {
         const clamped = Math.min(100, Math.max(0, item.value));
         setLastValid(clamped);
-        return `已传入 intensity=${String(item.value)}，原生钳制为 ${clamped}（${item.expectedBehavior}）。`;
+        return [
+          `[前置检查通过] BlurView 尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}`,
+          `传入 intensity=${String(item.value)} → 原生钳制为 ${clamped}（${item.expectedBehavior}），请目视核对。`,
+        ].join('\n');
       }
-      return `已传入非有限值 intensity=${String(item.value)}，原生层忽略更新并维持此前有效强度 ${lastValid}。`;
+      return [
+        `[前置检查通过] BlurView 尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}`,
+        String(Platform.OS) === 'harmony'
+          ? `传入非有限值 intensity=${String(item.value)} → 原生层忽略更新并维持此前有效强度 ${lastValid}，请目视核对模糊未突变。`
+          : `选择非有限值 intensity=${String(item.value)} → 非 HarmonyOS 平台已在 JS 侧钳制回退为上一有效值 ${lastValid}，避免原生浮点转换器异常。`,
+      ].join('\n');
     });
   }
+
+  const renderedIntensity =
+    String(Platform.OS) !== 'harmony' && !Number.isFinite(selected.value)
+      ? lastValid
+      : selected.value;
 
   return (
     <>
@@ -51,9 +66,13 @@ export default function BlurIntensityBoundaryCase() {
       <Panel eyebrow="交互测试" title={spec.title}>
         <BlurBackdropScene height={260}>
           <BlurView
-            intensity={selected.value}
+            intensity={renderedIntensity}
             tint="default"
             style={styles.blurCard}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setLayout({ width, height });
+            }}
           >
             <Text style={styles.cardLabel}>INTENSITY BOUNDARY</Text>
             <Text style={styles.cardTitle}>传入值：{String(selected.value)}</Text>
@@ -74,6 +93,10 @@ export default function BlurIntensityBoundaryCase() {
 
         <DataRow label="传入 intensity" value={String(selected.value)} />
         <DataRow label="预期原生生效值" value={String(lastValid)} />
+        <DataRow
+          label="预期 ArkUI 状态"
+          value={lastValid === 0 ? 'BlurStyle.NONE (scale=0.00)' : `COMPONENT_REGULAR (scale=${(lastValid / 100).toFixed(2)})`}
+        />
         <Note>
           先点「基线 60」建立明显模糊，再分别点「-20」「150」核对钳制，以及点「NaN / Infinity / -Infinity」核对忽略后仍保持 60 模糊。
         </Note>

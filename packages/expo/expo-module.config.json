@@ -16,9 +16,14 @@
     ]
   },
   "harmony": {
-    "modules": [],
+    "modules": [
+      "FetchModule"
+    ],
     "sources": [
       "ExpoRoot"
+    ],
+    "permissions": [
+      "ohos.permission.INTERNET"
     ]
   }
 }

@@ -20,6 +20,10 @@ export default function GLModuleExportsCase() {
         ['GLView.createContextAsync', GLView.createContextAsync],
         ['GLView.destroyContextAsync', GLView.destroyContextAsync],
         ['GLView.takeSnapshotAsync', GLView.takeSnapshotAsync],
+        ['GLView.getWorkletContext', GLView.getWorkletContext],
+        ['GLView.prototype.takeSnapshotAsync', GLView.prototype.takeSnapshotAsync],
+        ['GLView.prototype.createCameraTextureAsync', GLView.prototype.createCameraTextureAsync],
+        ['GLView.prototype.destroyObjectAsync', GLView.prototype.destroyObjectAsync],
         ['getWorkletContext', getWorkletContext],
       ] as const;
 

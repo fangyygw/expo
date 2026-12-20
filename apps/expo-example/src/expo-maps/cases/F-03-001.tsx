@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import type { ImageRef } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import sampleIconAsset from '../../../assets/image/sample.png';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { MapsCase } from '../MapsCase';
@@ -12,12 +13,15 @@ import {
   type HarmonyMapsNamespace,
   TEMPLE,
   assertCondition,
+  assertMapReadyOrCondition,
   getHarmonyMaps,
 } from '../helpers';
 
 export default function MapsMarkersSelectCase() {
   const HarmonyMaps = getHarmonyMaps();
   const mapRef = useRef<HarmonyMapsNamespace.MapView>(null);
+  const [ready, setReady] = useState(false);
+  const [mapError, setMapError] = useState('');
   const [markers, setMarkers] = useState<HarmonyMapsNamespace.Marker[]>(BASE_MARKERS);
   const [iconRef, setIconRef] = useState<ImageRef | null>(null);
   const [iconStatus, setIconStatus] = useState('默认图标');
@@ -94,7 +98,11 @@ export default function MapsMarkersSelectCase() {
   }
 
   function execute() {
+    if (String(Platform.OS) !== 'harmony') {
+      throw new CaseConditionError('HarmonyMaps.View 为 HarmonyOS（HMS Map Kit）平台特有视图；Android 请测 GoogleMaps.View（F-04-001 / F-05-008 / F-05-009），iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。');
+    }
     assertCondition(HarmonyMaps !== null, '未检测到 HarmonyMaps 命名空间。');
+    assertMapReadyOrCondition(ready, mapError);
     return `标记数=${effectiveMarkers.length}，图标=${iconStatus}，selectMarker=${selectStatus}，最近点击=${lastClicked}`;
   }
 
@@ -116,6 +124,8 @@ export default function MapsMarkersSelectCase() {
                     mapType={HarmonyMaps.MapType.STANDARD}
                     initialCamera={{ coordinates: BEIJING, zoom: 13 }}
                     markers={effectiveMarkers}
+                    onMapReady={() => setReady(true)}
+                    onMapError={event => setMapError(event.message)}
                     onMarkerClick={marker => setLastClicked(`${String(marker.id)} (${marker.title ?? '无标题'})`)}
                   />
                 )

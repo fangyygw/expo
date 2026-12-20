@@ -17,6 +17,9 @@ import { ActionButton, Panel, palette } from '../../ui';
 const expected =
   '导出文件非空，宽高与照片引用一致。 启用 base64 后应返回图片数据，预览加载完成才通过。';
 
+const isCameraUnavailable = (error: unknown) =>
+  /simulator|camera.*unavailable/i.test(error instanceof Error ? error.message : String(error));
+
 export default function CameraCase() {
   const { state, run } = useCaseResult();
   const [permission, request] = useCameraPermissions();
@@ -28,11 +31,19 @@ export default function CameraCase() {
     waiting: false,
   });
   async function verify() {
-    if (!['ios', 'harmony'].includes(String(Platform.OS)))
+    if (!['android', 'ios', 'harmony'].includes(String(Platform.OS)))
       throw new CaseConditionError('此平台未提供照片引用拍摄路径。');
     show(undefined);
     setImageState({ waiting: true });
-    const reference = await requirePreview(camera, ready).takePictureAsync({ pictureRef: true });
+    let reference;
+    try {
+      reference = await requirePreview(camera, ready).takePictureAsync({ pictureRef: true });
+    } catch (error) {
+      if (isCameraUnavailable(error)) {
+        throw new CaseConditionError('当前模拟器或设备无可用相机（camera unavailable）。');
+      }
+      throw error;
+    }
     if (!reference) throw new Error('未返回照片引用。');
     try {
       const image = inspectImage(await reference.savePictureAsync({ quality: 0.8, base64: true }));
@@ -52,7 +63,7 @@ export default function CameraCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'使用 iOS 或鸿蒙真机，并允许相机权限。'}</Text>
+          <Text style={styles.text}>{'使用 Android、iOS 或鸿蒙真机，并允许相机权限。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>

@@ -1,0 +1,1 @@
+{"version":3,"file":"NavigationBar.harmony.js","sourceRoot":"","sources":["../src/NavigationBar.harmony.ts"],"names":[],"mappings":"AAAA,+EAA+E;AAC/E,cAAc,yBAAyB,CAAC","sourcesContent":["// Reuse the Expo style stack. Metro resolves its native binding for HarmonyOS.\nexport * from './NavigationBar.android';\n"]}

@@ -14,7 +14,11 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'web') throw new CaseConditionError('该用例需要 Web 页面。');
+    if (Platform.OS !== 'web') {
+      throw new CaseConditionError(
+        `registerWebModule 仅用于 Web 平台注册 JS 模块；当前平台 ${String(Platform.OS)} 不适用，判定为条件不满足，请在 Web 版 Demo 执行。`
+      );
+    }
     const first = registerWebModule(DemoWebModule, 'ExpoExampleRuntimeWebAudit');
     const second = registerWebModule(DemoWebModule, 'ExpoExampleRuntimeWebAudit');
     const module = first as unknown as DemoWebModule;
@@ -30,7 +34,7 @@ export default function TestCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'在 Web 版 Demo 上执行，使用不与其他库重名的固定测试模块。'}
+            {'Web 专用 API：仅在 Web 版 Demo 上执行，使用不与其他库重名的固定测试模块；Android / iOS / HarmonyOS 上直接显示条件不满足。'}
           </Text>
         </View>
         <View style={styles.block}>

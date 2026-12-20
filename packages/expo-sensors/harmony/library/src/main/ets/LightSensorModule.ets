@@ -15,7 +15,7 @@ class Reading {
 export class LightSensorModule extends SensorBase {
   public name: string = 'ExpoLightSensor';
   private reading = (data: sensor.LightResponse): void => {
-    this.sendEvent(this.event, new Reading(data));
+    this.emitReading(new Reading(data));
   };
 
   constructor(context: ExpoModuleContext) {
@@ -27,6 +27,10 @@ export class LightSensorModule extends SensorBase {
   }
 
   protected override stop(): void {
-    sensor.off(sensor.SensorId.AMBIENT_LIGHT, this.reading);
+    try {
+      sensor.off(sensor.SensorId.AMBIENT_LIGHT, this.reading);
+    } catch (_error) {
+      // Ignore teardown errors when sensor is already stopped or unavailable.
+    }
   }
 }

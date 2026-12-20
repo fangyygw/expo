@@ -1,45 +1,104 @@
-import { Platform, Text } from 'react-native';
+import { useState } from 'react';
+import { Platform } from 'react-native';
 import * as API from 'expo-linking';
 
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { CaseConditionError } from '../../registry';
+import { ActionButton } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
+import { LinkingCase, StepLogBox } from '../LinkingCase';
+import { linkingCases } from '../config';
 
-const expected = "清除前应有深链，清除后缓存读取为 null。";
+const spec = linkingCases['F-02-006']!;
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
+  const hookUrl = API.useLinkingURL();
+  const [cached, setCached] = useState<string | null>(() => API.getLinkingURL());
+  const [logs, setLogs] = useState<string[]>([]);
+  const [injecting, setInjecting] = useState(false);
+
+  const displayedCache = cached ?? hookUrl;
+
+  async function seedInitialURL() {
+    setInjecting(true);
+    try {
+      const clearProbe = String(Date.now());
+      const url = API.createURL('case/F-02-006', {
+        scheme: 'expoexample',
+        isTripleSlashed: true,
+        queryParams: { module: 'expo-linking', clearProbe },
+      });
+      await API.openURL(url);
+      for (let i = 0; i < 20; i++) {
+        const current = API.getLinkingURL();
+        if (current && current.includes(clearProbe)) {
+          setCached(current);
+          setLogs([`[前置] 已成功写入测试深链缓存: ${current}`, '[提示] 现在请点击「清除缓存启动地址」执行验证。']);
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      const fallback = API.getLinkingURL();
+      setCached(fallback);
+      setLogs([`[前置] 已触发深链，当前缓存: ${fallback ?? 'null'}`]);
+    } catch (error) {
+      setLogs([`[前置] 写入深链失败: ${error instanceof Error ? error.message : String(error)}`]);
+    } finally {
+      setInjecting(false);
+    }
+  }
 
   async function verify() {
-    if (Platform.OS === 'web') throw new CaseConditionError('Web 不能清除当前浏览器地址。');
+    if (Platform.OS === 'web') {
+      throw new CaseConditionError('Web 平台不支持清除当前浏览器地址栏（clearInitialURL 为空操作）。');
+    }
+    const entries: string[] = [];
     const before = API.getLinkingURL();
-    if (!before) throw new CaseConditionError('请先通过本 Demo 的 expoexample:/// 深链重新进入应用。');
+    setCached(before);
+    entries.push(`[1] 清除前 getLinkingURL() => ${before ?? 'null'}`);
+    if (!before) {
+      setLogs(entries);
+      throw new CaseConditionError(
+        '当前没有可清除的深链缓存：请先点击上方「1. 写入测试深链缓存」按钮，或通过 expoexample:/// 拉起应用后再测。'
+      );
+    }
+
     API.clearInitialURL();
-    assertResult(API.getLinkingURL() === null, '清除以后缓存仍有深链。');
-    return '原缓存存在，清除后：null';
+    entries.push('[2] 已调用 clearInitialURL()');
+
+    const afterSync = API.getLinkingURL();
+    const afterAsync = await API.getInitialURL();
+    setCached(afterSync);
+    entries.push(`[3] 清除后 getLinkingURL() => ${afterSync ?? 'null'}`);
+    entries.push(`[4] 清除后 getInitialURL() => ${afterAsync ?? 'null'}`);
+
+    assertResult(afterSync === null, `清除后 getLinkingURL() 仍返回 ${afterSync}`);
+    if (String(Platform.OS) === 'harmony') {
+      assertResult(afterAsync === null, `HarmonyOS 清除后 getInitialURL() 仍返回 ${afterAsync}`);
+    }
+
+    setLogs(entries);
+    return `清除前=${before} → 清除后 getLinkingURL()=null`;
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"运行包含 expoexample scheme 的独立 Demo。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「清除缓存启动地址」，程序调用 clearInitialURL。"}</Text>
-        <Text>{"2. 在「执行结果」核对返回。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"清除缓存启动地址"}>
-        <ActionButton
-          label={"清除缓存启动地址"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <LinkingCase
+      spec={spec}
+      execute={verify}
+      statusRows={[
+        { label: '当前缓存深链', value: displayedCache ?? 'null（需先写入深链）' },
+      ]}
+      extraActions={
+        Platform.OS !== 'web' ? (
+          <ActionButton
+            label="1. 写入测试深链缓存"
+            tone="secondary"
+            disabled={injecting}
+            onPress={() => void seedInitialURL()}
+          />
+        ) : null
+      }
+    >
+      <StepLogBox lines={logs} />
+    </LinkingCase>
   );
 }

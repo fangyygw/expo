@@ -1,6 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
 const expected = '系统浏览器显示示例页面；无效协议在鸿蒙被拒绝。';
@@ -51,13 +51,17 @@ export default function TestCase() {
           disabled={state.phase === 'running'}
           onPress={() =>
             void run(async () => {
-              if (String(Platform.OS) !== 'harmony')
-                throw new CaseConditionError('此错误码检查只适用于鸿蒙。');
               try {
                 await WebBrowser.openBrowserAsync('invalid:example');
               } catch (error) {
-                if ((error as { code?: string }).code === 'ERR_INVALID_URL')
-                  return '已拒绝无效协议 · ERR_INVALID_URL';
+                const code = (error as { code?: string } | null)?.code;
+                if (
+                  ['ERR_INVALID_URL', 'ERR_WEB_BROWSER_INVALID_URL', 'ERR_NO_MATCHING_ACTIVITY'].includes(
+                    code ?? ''
+                  )
+                ) {
+                  return `已拒绝无效协议 · ${code}`;
+                }
                 throw error;
               }
               throw new Error('未拒绝无效协议。');

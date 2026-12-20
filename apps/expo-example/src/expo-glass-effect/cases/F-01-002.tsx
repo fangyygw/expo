@@ -1,32 +1,48 @@
 import { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { Platform } from 'react-native';
 import { DataRow, Note, Tag } from '../../ui';
 import { GlassEffectCase } from '../GlassEffectCase';
 import { glassEffectCases } from '../config';
 import { assertCondition, getGlassEffectNativeModule } from '../helpers';
 
 export function execute(): string {
-  assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
+  if (Platform.OS === 'ios' || String(Platform.OS) === 'harmony') {
+    assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
+  }
 
   const results = Array.from({ length: 3 }, () => ({
     liquid: isLiquidGlassAvailable(),
     api: isGlassEffectAPIAvailable(),
   }));
 
+  const first = results[0]!;
   for (const item of results) {
     assertCondition(
-      item.liquid === false,
-      `isLiquidGlassAvailable() 预期 false，实际 ${String(item.liquid)}。`
+      typeof item.liquid === 'boolean' && item.liquid === first.liquid,
+      `isLiquidGlassAvailable() 连续调用返回非布尔或不一致值：${String(item.liquid)}。`
     );
     assertCondition(
-      item.api === false,
-      `isGlassEffectAPIAvailable() 预期 false，实际 ${String(item.api)}。`
+      typeof item.api === 'boolean' && item.api === first.api,
+      `isGlassEffectAPIAvailable() 连续调用返回非布尔或不一致值：${String(item.api)}。`
     );
+    if (Platform.OS !== 'ios') {
+      assertCondition(
+        item.liquid === false,
+        `isLiquidGlassAvailable() 预期 false，实际 ${String(item.liquid)}。`
+      );
+      assertCondition(
+        item.api === false,
+        `isGlassEffectAPIAvailable() 预期 false，实际 ${String(item.api)}。`
+      );
+    }
   }
 
   return [
-    'isLiquidGlassAvailable() 连续 3 次调用均返回 strict boolean false',
-    'isGlassEffectAPIAvailable() 连续 3 次调用均返回 strict boolean false',
-    '符合 HarmonyOS 诚实边界契约（ArkUI 为滤镜近似，不伪装 iOS 26 原生液态玻璃能力）',
+    `isLiquidGlassAvailable() 连续 3 次调用均返回 strict boolean ${String(first.liquid)}`,
+    `isGlassEffectAPIAvailable() 连续 3 次调用均返回 strict boolean ${String(first.api)}`,
+    Platform.OS === 'ios'
+      ? '符合 iOS 运行时液态玻璃能力探测契约（iOS 26+ 为 true，旧版本为 false）'
+      : '符合 HarmonyOS 诚实边界契约（ArkUI 为滤镜近似，不伪装 iOS 26 原生液态玻璃能力）',
   ].join('\n');
 }
 

@@ -32,25 +32,36 @@ export default function GlassAnimationConfigCase() {
   const { state, run } = useCaseResult();
   const [preset, setPreset] = useState<AnimationPreset>(ANIMATION_PRESETS[2]!);
   const [styleIndex, setStyleIndex] = useState(0);
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   const currentStyle = STYLE_CYCLE[styleIndex] ?? 'regular';
   const styleConfig: GlassEffectStyleConfig = {
     style: currentStyle,
     animate: preset.animate,
-    animationDuration: preset.animationDuration,
+    animationDuration:
+      Platform.OS === 'ios' && typeof preset.animationDuration === 'number' && !Number.isFinite(preset.animationDuration)
+        ? undefined
+        : preset.animationDuration,
   };
 
   function cycleStyle(nextPreset: AnimationPreset = preset, advance = true) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS GlassView 动画配置。');
+      if (Platform.OS !== 'ios' && String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError('expo-glass-effect 原生玻璃视图仅支持 iOS 与 HarmonyOS，Android / Web 为普通 View 回退。');
       }
       assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'GlassView 尚未完成有效非零尺寸布局。'
+      );
       const nextIndex = advance ? (styleIndex + 1) % STYLE_CYCLE.length : styleIndex;
       const targetStyle = STYLE_CYCLE[nextIndex] ?? 'regular';
       setPreset(nextPreset);
       setStyleIndex(nextIndex);
-      return `已应用配置：style="${targetStyle}", animate=${String(nextPreset.animate)}, duration=${String(nextPreset.animationDuration)}（${nextPreset.desc}）。`;
+      return [
+        `已应用配置：style="${targetStyle}", animate=${String(nextPreset.animate)}, duration=${String(nextPreset.animationDuration)}（${nextPreset.desc}）`,
+        `GlassView onLayout：${Math.round(layout.width)}×${Math.round(layout.height)}`,
+      ].join('\n');
     });
   }
 
@@ -59,7 +70,14 @@ export default function GlassAnimationConfigCase() {
       <GlassSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
         <GlassBackdropScene height={260}>
-          <GlassView glassEffectStyle={styleConfig} style={styles.glassCard}>
+          <GlassView
+            glassEffectStyle={styleConfig}
+            style={styles.glassCard}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setLayout({ width, height });
+            }}
+          >
             <Text style={styles.eyebrow}>GLASS STYLE CONFIG</Text>
             <Text style={styles.cardTitle}>
               {currentStyle} · {preset.label}

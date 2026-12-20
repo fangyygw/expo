@@ -2,26 +2,57 @@ import { webview } from '@kit.ArkWeb';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
 import { resourcesByAbility } from '@expo-rnoh/expo-modules-core';
 
-interface Source { uri: string; }
+interface Source {
+  uri?: string;
+}
+
 interface Props {
-  source: Source;
+  source?: Source;
   injectedJavaScript?: string;
   injectedJavaScriptBeforeContentLoaded?: string;
   injectedJavaScriptObject?: string;
   mediaPlaybackRequiresUserAction?: boolean;
   allowFileAccess?: boolean;
+  showsHorizontalScrollIndicator?: boolean;
+  showsVerticalScrollIndicator?: boolean;
+  webviewDebuggingEnabled?: boolean;
 }
-class Message {
+
+class MessageEventPayload {
   public type: string = 'onMessage';
-  public data: Record<string,Object>;
-  constructor(value: string, url: string, tag: number) {
-    this.data = {'data':value,'url':url,'target':tag,'webViewId':tag};
+  public data: Record<string, Object>;
+
+  constructor(value: string, url: string, title: string, tag: number) {
+    this.data = {
+      'data': value,
+      'url': url,
+      'title': title,
+      'target': tag,
+      'webViewId': tag,
+    };
   }
 }
+
+class RenderProcessGonePayload {
+  public type: string = 'onRenderProcessGone';
+  public data: Record<string, Object>;
+
+  constructor(url: string, title: string, didCrash: boolean) {
+    this.data = {
+      'url': url,
+      'title': title,
+      'didCrash': didCrash,
+    };
+  }
+}
+
 class ProxyObject {
   public postMessage: (value: string) => void;
-  constructor(send: (value: string) => void) {
+  public injectedObjectJson: () => string;
+
+  constructor(send: (value: string) => void, readInjectedObject: () => string) {
     this.postMessage = send;
+    this.injectedObjectJson = readInjectedObject;
   }
 }
 
@@ -31,55 +62,213 @@ export struct DomSurface {
   @Prop viewId: string = '';
   @Prop @Watch('update') payload: string = '{}';
   @State private url: string = '';
+  @State private allowFileAccess: boolean = true;
+  @State private mediaPlaybackRequiresUserAction: boolean = true;
+  @State private showsHorizontalScrollIndicator: boolean = true;
+  @State private showsVerticalScrollIndicator: boolean = true;
+  private injectedJavaScript: string = '';
+  private injectedJavaScriptBeforeContentLoaded: string = '';
+  private injectedJavaScriptObject: string = '{}';
+  private isControllerAttached: boolean = false;
   private web: webview.WebviewController = new webview.WebviewController();
   private tag: number = 0;
-  private bridge: ProxyObject = new ProxyObject((value: string) => {
-    this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new Message(value,this.url,this.tag));
-  });
-  private update(): void {
-    const props = JSON.parse(this.payload) as Props;
-    this.url = props.source?.uri ?? '';
+  private bridge: ProxyObject = new ProxyObject(
+    (value: string) => {
+      const currentUrl = this.readCurrentUrl();
+      const currentTitle = this.readCurrentTitle();
+      this.ctx.rnInstance.emitDeviceEvent(
+        'expo:view:' + this.viewId,
+        new MessageEventPayload(value, currentUrl, currentTitle, this.tag)
+      );
+    },
+    (): string => this.injectedJavaScriptObject
+  );
+
+  private readCurrentUrl(): string {
+    if (this.isControllerAttached) {
+      try {
+        const current = this.web.getUrl();
+        if (current.length > 0) {
+          return current;
+        }
+      } catch (_error) {
+        // Fallback to configured URL if controller is unavailable.
+      }
+    }
+    return this.url;
   }
+
+  private readCurrentTitle(): string {
+    if (this.isControllerAttached) {
+      try {
+        return this.web.getTitle();
+      } catch (_error) {
+        // Fallback to empty string if controller is unavailable.
+      }
+    }
+    return '';
+  }
+
+  private parseProps(): Props {
+    try {
+      return JSON.parse(this.payload) as Props;
+    } catch (_error) {
+      return {};
+    }
+  }
+
+  private update(): void {
+    const props = this.parseProps();
+    const nextUrl = props.source?.uri ?? '';
+    const previousUrl = this.url;
+    this.url = nextUrl;
+    this.allowFileAccess = props.allowFileAccess ?? true;
+    this.mediaPlaybackRequiresUserAction = props.mediaPlaybackRequiresUserAction ?? true;
+    this.showsHorizontalScrollIndicator = props.showsHorizontalScrollIndicator ?? true;
+    this.showsVerticalScrollIndicator = props.showsVerticalScrollIndicator ?? true;
+    this.injectedJavaScript = props.injectedJavaScript ?? '';
+    this.injectedJavaScriptBeforeContentLoaded = props.injectedJavaScriptBeforeContentLoaded ?? '';
+    this.injectedJavaScriptObject =
+      typeof props.injectedJavaScriptObject === 'string' && props.injectedJavaScriptObject.length > 0
+        ? props.injectedJavaScriptObject
+        : '{}';
+
+    if (typeof props.webviewDebuggingEnabled === 'boolean') {
+      try {
+        webview.WebviewController.setWebDebuggingAccess(props.webviewDebuggingEnabled);
+      } catch (_error) {
+        // Ignore if WebView debugging access cannot be toggled.
+      }
+    }
+
+    if (this.isControllerAttached && nextUrl.length > 0 && nextUrl !== previousUrl) {
+      try {
+        this.web.loadUrl(nextUrl);
+      } catch (error) {
+        const err = error as Error;
+        console.warn('DomSurface loadUrl failed: ' + err.message);
+      }
+    }
+  }
+
   aboutToAppear(): void {
     this.update();
-    resourcesByAbility.get(this.ctx.uiAbilityContext)?.views.set(this.viewId,(args: Object[]) => this.command(args));
+    resourcesByAbility.get(this.ctx.uiAbilityContext)?.views.set(
+      this.viewId,
+      (args: Object[]) => this.command(args)
+    );
   }
+
   aboutToDisappear(): void {
     const resources = resourcesByAbility.get(this.ctx.uiAbilityContext);
     resources?.views.delete(this.viewId);
-    resources?.views.delete('web:' + this.tag);
+    if (this.tag > 0) {
+      resources?.views.delete('web:' + this.tag);
+    }
+    if (this.isControllerAttached) {
+      try {
+        this.web.deleteJavaScriptRegister('ReactNativeWebView');
+      } catch (_error) {
+        // Ignore cleanup errors during teardown.
+      }
+      this.isControllerAttached = false;
+    }
   }
+
   private async command(args: Object[]): Promise<null> {
-    if (args[0] === 'reload') this.web.refresh();
-    if (args[0] === 'injectJavaScript') await this.web.runJavaScript(args[1] as string);
-    if (args[0] === 'scrollTo') {
-      const point = args[1] as Record<string,number>;
-      this.web.scrollTo(point['x'] ?? 0,point['y'] ?? 0);
+    if (!this.isControllerAttached || args.length === 0) {
+      return null;
+    }
+    const action = String(args[0]);
+    try {
+      if (action === 'reload') {
+        this.web.refresh();
+      } else if (action === 'injectJavaScript') {
+        const script = args.length > 1 && typeof args[1] === 'string' ? args[1] : '';
+        if (script.length > 0) {
+          await this.web.runJavaScript(script);
+        }
+      } else if (action === 'scrollTo') {
+        let x: number = 0;
+        let y: number = 0;
+        let animated: boolean = false;
+        if (args.length > 1 && args[1] !== null && args[1] !== undefined) {
+          const point = args[1] as Record<string, Object>;
+          const rawX = point['x'];
+          const rawY = point['y'];
+          const rawAnimated = point['animated'];
+          if (typeof rawX === 'number' && Number.isFinite(rawX)) {
+            x = Math.max(0, rawX);
+          }
+          if (typeof rawY === 'number' && Number.isFinite(rawY)) {
+            y = Math.max(0, rawY);
+          }
+          if (typeof rawAnimated === 'boolean') {
+            animated = rawAnimated;
+          }
+        }
+        if (animated) {
+          this.web.scrollTo(x, y, 250);
+        } else {
+          this.web.scrollTo(x, y);
+        }
+      }
+    } catch (error) {
+      const err = error as Error;
+      console.warn('DomSurface command failed (' + action + '): ' + err.message);
     }
     return null;
   }
 
   build() {
-    Web({src:this.url, controller:this.web})
+    Web({ src: this.url, controller: this.web })
       .width('100%')
       .height('100%')
       .javaScriptAccess(true)
-      .fileAccess((JSON.parse(this.payload) as Props).allowFileAccess ?? false)
-      .mediaPlayGestureAccess((JSON.parse(this.payload) as Props).mediaPlaybackRequiresUserAction ?? true)
-      .javaScriptProxy({object:this.bridge,name:'ReactNativeWebView',methodList:['postMessage'],controller:this.web})
+      .domStorageAccess(true)
+      .fileAccess(this.allowFileAccess)
+      .mediaPlayGestureAccess(this.mediaPlaybackRequiresUserAction)
+      .horizontalScrollBarAccess(this.showsHorizontalScrollIndicator)
+      .verticalScrollBarAccess(this.showsVerticalScrollIndicator)
+      .javaScriptProxy({
+        object: this.bridge,
+        name: 'ReactNativeWebView',
+        methodList: ['postMessage', 'injectedObjectJson'],
+        controller: this.web,
+      })
       .onControllerAttached(() => {
-        this.tag = this.web.getWebId();
-        resourcesByAbility.get(this.ctx.uiAbilityContext)?.views.set('web:' + this.tag,(args: Object[]) => this.command(args));
+        this.isControllerAttached = true;
+        try {
+          this.tag = this.web.getWebId();
+          resourcesByAbility.get(this.ctx.uiAbilityContext)?.views.set(
+            'web:' + this.tag,
+            (args: Object[]) => this.command(args)
+          );
+        } catch (error) {
+          const err = error as Error;
+          console.warn('DomSurface onControllerAttached failed: ' + err.message);
+        }
       })
       .onPageBegin(() => {
-        const options = JSON.parse(this.payload) as Props;
-        const payload = JSON.stringify(options.injectedJavaScriptObject ?? '{}');
-        this.web.runJavaScript('window.ReactNativeWebView.injectedObjectJson = () => ' + payload + ';' +
-          (options.injectedJavaScriptBeforeContentLoaded ?? '')).catch((e: Error) => console.warn(e.message));
+        if (this.injectedJavaScriptBeforeContentLoaded.length > 0) {
+          this.web
+            .runJavaScript(this.injectedJavaScriptBeforeContentLoaded)
+            .catch((e: Error) => console.warn(e.message));
+        }
       })
       .onPageEnd(() => {
-        const script = (JSON.parse(this.payload) as Props).injectedJavaScript;
-        if (script) this.web.runJavaScript(script).catch((e: Error) => console.warn(e.message));
+        if (this.injectedJavaScript.length > 0) {
+          this.web
+            .runJavaScript(this.injectedJavaScript)
+            .catch((e: Error) => console.warn(e.message));
+        }
+      })
+      .onRenderExited((event) => {
+        const didCrash = event !== undefined && event.renderExitReason === RenderExitReason.ProcessCrashed;
+        this.ctx.rnInstance.emitDeviceEvent(
+          'expo:view:' + this.viewId,
+          new RenderProcessGonePayload(this.readCurrentUrl(), this.readCurrentTitle(), didCrash)
+        );
       })
   }
 }

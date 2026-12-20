@@ -1,32 +1,21 @@
-import { BlurTargetView, BlurView, type BlurMethod } from 'expo-blur';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import { useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, type View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
 import { blurCases } from '../config';
 import { assertCondition, getBlurNativeModule } from '../helpers';
 
-const METHODS: readonly BlurMethod[] = ['none', 'dimezisBlurView', 'dimezisBlurViewSdk31Plus'];
-const FACTORS = [1, 4, 8] as const;
-
-export default function BlurTargetAndCompatCase() {
+export default function BlurTargetViewCase() {
   const spec = blurCases['F-03-002'];
   const { state, run } = useCaseResult();
   const targetRef = useRef<View | null>(null);
-  const [methodIndex, setMethodIndex] = useState(0);
-  const [factorIndex, setFactorIndex] = useState(1);
   const [targetLayout, setTargetLayout] = useState<{ width: number; height: number } | null>(null);
   const [blurLayout, setBlurLayout] = useState<{ width: number; height: number } | null>(null);
 
-  const blurMethod = METHODS[methodIndex] ?? 'none';
-  const blurReductionFactor = FACTORS[factorIndex] ?? 4;
-
-  function runCompatCheck() {
+  function runTargetCheck() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS BlurTargetView 与 Android 专属属性兼容性。');
-      }
       assertCondition(getBlurNativeModule() !== null, '未检测到 ExpoBlur 原生模块。');
       assertCondition(
         targetLayout !== null && targetLayout.width > 0 && targetLayout.height > 0,
@@ -36,20 +25,12 @@ export default function BlurTargetAndCompatCase() {
         blurLayout !== null && blurLayout.width > 0 && blurLayout.height > 0,
         'BlurView 尚未完成有效非零尺寸布局。'
       );
-
-      const nextMethodIndex = (methodIndex + 1) % METHODS.length;
-      const nextFactorIndex = (factorIndex + 1) % FACTORS.length;
-      setMethodIndex(nextMethodIndex);
-      setFactorIndex(nextFactorIndex);
-
-      const nextMethod = METHODS[nextMethodIndex] ?? 'none';
-      const nextFactor = FACTORS[nextFactorIndex] ?? 4;
+      assertCondition(targetRef.current !== null, 'BlurTargetView ref 绑定为空。');
 
       return [
-        `BlurTargetView 渲染正常（${Math.round(targetLayout.width)}×${Math.round(targetLayout.height)}）`,
-        `BlurView 渲染正常（${Math.round(blurLayout.width)}×${Math.round(blurLayout.height)}）`,
-        `blurTarget Ref 已绑定：${targetRef.current ? '是' : '否'}`,
-        `已安全切换 Android 专属属性：blurMethod=${nextMethod}, blurReductionFactor=${nextFactor}（HarmonyOS 无报错）`,
+        `[1/3] BlurTargetView 容器渲染与布局通过：${Math.round(targetLayout.width)}×${Math.round(targetLayout.height)}`,
+        `[2/3] 兄弟层 BlurView 叠加布局通过：${Math.round(blurLayout.width)}×${Math.round(blurLayout.height)}`,
+        '[3/3] BlurTargetView ref 转发通过：targetRef.current 非空',
       ].join('\n');
     });
   }
@@ -58,48 +39,48 @@ export default function BlurTargetAndCompatCase() {
     <>
       <BlurSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
-        <BlurTargetView
-          ref={targetRef}
-          style={styles.targetContainer}
-          onLayout={(event) => {
-            const { width, height } = event.nativeEvent.layout;
-            setTargetLayout({ width, height });
-          }}
-        >
-          <BlurBackdropScene height={240}>
-            <BlurView
-              blurTarget={targetRef}
-              blurMethod={blurMethod}
-              blurReductionFactor={blurReductionFactor}
-              intensity={65}
-              tint="default"
-              style={styles.blurCard}
-              onLayout={(event) => {
-                const { width, height } = event.nativeEvent.layout;
-                setBlurLayout({ width, height });
-              }}
-            >
-              <Text style={styles.cardLabel}>COMPATIBILITY CHECK</Text>
-              <Text style={styles.cardTitle}>BlurTargetView + Android 专属属性</Text>
-              <Text style={styles.cardMeta}>
-                method={blurMethod} · factor={blurReductionFactor}
-              </Text>
-            </BlurView>
-          </BlurBackdropScene>
-        </BlurTargetView>
+        <View style={styles.sceneWrapper}>
+          <BlurTargetView
+            ref={targetRef}
+            style={styles.targetContainer}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setTargetLayout({ width, height });
+            }}
+          >
+            <BlurBackdropScene height={240} />
+          </BlurTargetView>
+          <BlurView
+            intensity={65}
+            tint="default"
+            style={styles.blurCard}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setBlurLayout({ width, height });
+            }}
+          >
+            <Text style={styles.cardLabel}>CROSS-PLATFORM CONTAINER</Text>
+            <Text style={styles.cardTitle}>BlurTargetView + 兄弟 BlurView</Text>
+            <Text style={styles.cardMeta}>
+              BlurTargetView 按跨平台标准容器渲染，与兄弟 BlurView 兼容共存
+            </Text>
+          </BlurView>
+        </View>
 
         <ActionRow>
-          <ActionButton label={spec.action} onPress={runCompatCheck} />
+          <ActionButton label={spec.action} onPress={runTargetCheck} />
         </ActionRow>
 
-        <DataRow label="blurMethod" value={blurMethod} />
-        <DataRow label="blurReductionFactor" value={String(blurReductionFactor)} />
         <DataRow
           label="BlurTargetView onLayout"
           value={targetLayout ? `${Math.round(targetLayout.width)}×${Math.round(targetLayout.height)}` : '待测量'}
         />
+        <DataRow
+          label="BlurView onLayout"
+          value={blurLayout ? `${Math.round(blurLayout.width)}×${Math.round(blurLayout.height)}` : '待测量'}
+        />
         <Note>
-          HarmonyOS 上 BlurTargetView 按普通容器渲染，blurTarget / blurMethod / blurReductionFactor 作为空桩属性安全接收不抛错，模糊始终作用于自身下方内容。
+          BlurTargetView 在非 Android 平台（iOS / Web / HarmonyOS）作为跨平台标准 View 容器渲染，便于同一套 JSX 代码跨端复用。
         </Note>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
@@ -110,6 +91,9 @@ export default function BlurTargetAndCompatCase() {
 }
 
 const styles = StyleSheet.create({
+  sceneWrapper: {
+    position: 'relative',
+  },
   targetContainer: {
     borderRadius: 14,
     overflow: 'hidden',
@@ -130,7 +114,7 @@ const styles = StyleSheet.create({
     color: '#FFCC00',
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   cardTitle: {
     color: '#FFFFFF',
@@ -139,7 +123,6 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     color: '#F3F4F6',
-    fontFamily: 'monospace',
-    fontSize: 11,
+    fontSize: 12,
   },
 });

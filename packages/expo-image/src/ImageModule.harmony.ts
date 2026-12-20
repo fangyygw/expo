@@ -9,12 +9,23 @@ import {
 } from './utils/thumbhash/thumbhash';
 import type { ImageSource, ImageLoadOptions, ImageRef, ImageCacheConfig } from './Image.types';
 
-type Handle = { id: number; width: number; height: number };
+type Handle = {
+  id: number;
+  width: number;
+  height: number;
+  mediaType?: string | null;
+  isAnimated?: boolean;
+};
+type NativeLoadOptions = {
+  maxWidth?: number;
+  maxHeight?: number;
+  tintColor?: number;
+};
 type Source = { id: number } | ImageSource;
 const native = requireNativeModule<{
   setDiskLimit(bytes: number): void;
   hashPixels(source: Source): Promise<{ width: number; height: number; rgba: string }>;
-  loadAsync(source: Source, options: ImageLoadOptions): Promise<Handle>;
+  loadAsync(source: Source, options?: NativeLoadOptions): Promise<Handle>;
   getCachePathAsync(key: string): Promise<string | null>;
   writeToCacheAsync(source: Source, key: string): Promise<string>;
   clearDiskCache(): Promise<boolean>;
@@ -26,11 +37,45 @@ class ImageHandle extends Base {
   width: number;
   height: number;
   scale = 1;
-  mediaType = 'image';
+  mediaType: string | null;
+  isAnimated: boolean;
   constructor(handle: Handle) {
     super(handle.id);
     this.width = handle.width;
     this.height = handle.height;
+    this.mediaType = handle.mediaType ?? null;
+    this.isAnimated = handle.isAnimated ?? false;
+  }
+}
+
+export function inferMediaType(uri?: string): string | null {
+  if (!uri) return null;
+  const dataMatch = /^data:(image\/[^;,]+)/i.exec(uri);
+  if (dataMatch?.[1]) return dataMatch[1].toLowerCase();
+  if (uri.startsWith('blurhash:/') || uri.startsWith('thumbhash:/')) return 'image/png';
+  const clean = uri.split(/[?#]/, 1)[0] ?? '';
+  const extMatch = /\.([a-z0-9]+)$/i.exec(clean);
+  switch (extMatch?.[1]?.toLowerCase()) {
+    case 'png':
+      return 'image/png';
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg';
+    case 'gif':
+      return 'image/gif';
+    case 'webp':
+      return 'image/webp';
+    case 'bmp':
+      return 'image/bmp';
+    case 'heic':
+    case 'heif':
+      return 'image/heic';
+    case 'avif':
+      return 'image/avif';
+    case 'svg':
+      return 'image/svg+xml';
+    default:
+      return null;
   }
 }
 
@@ -63,8 +108,15 @@ export function hashUri(source: ImageSource) {
 }
 
 async function loadAsync(source: ImageSource, options: ImageLoadOptions = {}) {
+  if (source?.uri?.startsWith('sf:/')) {
+    throw new Error('SF Symbols are only supported on iOS');
+  }
   const decoded = hashUri(source);
-  return new ImageHandle(await native.loadAsync(decoded ? { uri: decoded } : source, options));
+  const nativeOptions: NativeLoadOptions = {};
+  if (typeof options.maxWidth === 'number') nativeOptions.maxWidth = options.maxWidth;
+  if (typeof options.maxHeight === 'number') nativeOptions.maxHeight = options.maxHeight;
+  if (typeof options.tintColor === 'number') nativeOptions.tintColor = options.tintColor;
+  return new ImageHandle(await native.loadAsync(decoded ? { uri: decoded } : source, nativeOptions));
 }
 
 function toSource(input: string | ImageRef): Source {
@@ -115,6 +167,7 @@ export default {
   Image: ImageHandle,
   loadAsync,
   async prefetch(urls: string[], policy: string = 'memory-disk', headers?: Record<string, string>) {
+    if (urls.length === 0) return true;
     try {
       await Promise.all(urls.map((uri) => cacheImage({ uri, headers }, policy)));
       return true;

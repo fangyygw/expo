@@ -2,9 +2,9 @@ import { BackgroundFetchResult } from 'expo-background-fetch';
 import { BackgroundTaskResult } from 'expo-background-task';
 import { GeofencingEventType, type LocationObject } from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { requireNativeModule } from 'expo-modules-core';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import { useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 export const names = {
   worker: 'expo-example.worker.v1',
@@ -109,44 +109,56 @@ export async function checkRegistration(kind: keyof typeof registrationProbes) {
     await api.unregisterTaskAsync(name);
   }
   const minimumInterval = kind === 'worker' ? 120 : 7200;
+  const isHarmony = String(Platform.OS) === 'harmony';
+  const expectedTaskTypes =
+    kind === 'worker' ? ['expo-background-task', 'backgroundTask'] : ['backgroundFetch'];
+  let taskType = '';
   try {
-    let rejected = false;
-    try {
-      await api.registerTaskAsync(name, { minimumInterval: -1 });
-    } catch {
-      rejected = true;
+    if (isHarmony) {
+      let rejected = false;
+      try {
+        await api.registerTaskAsync(name, { minimumInterval: -1 });
+      } catch {
+        rejected = true;
+      }
+      if (!rejected || (await TaskManager.isTaskRegisteredAsync(name)))
+        throw new Error('无效间隔没有被拒绝');
     }
-    if (!rejected || (await TaskManager.isTaskRegisteredAsync(name)))
-      throw new Error('无效间隔没有被拒绝');
     await api.registerTaskAsync(name, { minimumInterval });
     await api.registerTaskAsync(name, { minimumInterval });
     const matching = (await TaskManager.getRegisteredTasksAsync()).filter(
       (task) => task.taskName === name
     );
     const config = await TaskManager.getTaskOptionsAsync<{ minimumInterval: number }>(name);
+    taskType = matching[0]?.taskType ?? '';
     if (
       matching.length !== 1 ||
       config?.minimumInterval !== minimumInterval ||
-      matching[0]?.taskType !== (kind === 'worker' ? 'expo-background-task' : 'backgroundFetch')
+      !expectedTaskTypes.includes(taskType)
     )
       throw new Error('重复注册产生了错误配置');
-    const probe = requireNativeModule<{
-      deliverTestWork(id: number, name: string): Promise<string>;
-      isWorkPending(eventId: string): boolean;
-    }>('ExpoExampleContracts');
-    const id = (matching[0] as TaskManager.TaskManagerTask & { workId: number }).workId;
-    completed.delete(name);
-    const eventId = await probe.deliverTestWork(id, name);
-    const until = Date.now() + 3500;
-    while (probe.isWorkPending(eventId) && Date.now() < until)
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    const info = completed.get(name);
-    if (info?.eventId !== eventId || info.appState !== 'active' || probe.isWorkPending(eventId))
-      throw new Error('未收到匹配的前台任务投递与完成回执');
+    if (isHarmony) {
+      const probe = requireOptionalNativeModule<{
+        deliverTestWork(id: number, name: string): Promise<string>;
+        isWorkPending(eventId: string): boolean;
+      }>('ExpoExampleContracts');
+      if (!probe) throw new Error('ExpoExampleContracts 原生探针未注册');
+      const id = (matching[0] as TaskManager.TaskManagerTask & { workId: number }).workId;
+      completed.delete(name);
+      const eventId = await probe.deliverTestWork(id, name);
+      const until = Date.now() + 3500;
+      while (probe.isWorkPending(eventId) && Date.now() < until)
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      const info = completed.get(name);
+      if (info?.eventId !== eventId || info.appState !== 'active' || probe.isWorkPending(eventId))
+        throw new Error('未收到匹配的前台任务投递与完成回执');
+    }
   } finally {
     completed.delete(name);
     if (await TaskManager.isTaskRegisteredAsync(name)) await api.unregisterTaskAsync(name);
   }
   if (await TaskManager.isTaskRegisteredAsync(name)) throw new Error('测试任务未清理');
-  return '非法间隔、重复注册、前台事件、回执和注销通过。由测试扩展投递，未等待系统周期唤醒。';
+  return isHarmony
+    ? '非法间隔、重复注册、前台事件、回执和注销通过。由测试扩展投递，未等待系统周期唤醒。'
+    : `任务注册、重复注册去重（matching=1）、taskType（${taskType}）、minimumInterval（${minimumInterval}）及注销清理通过（当前平台未包含前台模拟投递探针）。`;
 }

@@ -5,7 +5,7 @@ import {
   type LivePhotoViewType,
   type PlaybackStyle,
 } from 'expo-live-photo';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CaseConditionError } from '../../registry';
 import { prepareLivePhotoSample } from '../helpers';
 import { CaseResult, useCaseResult } from '../../registry';
@@ -23,7 +23,18 @@ export default function TestCase() {
 
   const available = LivePhotoView.isAvailable();
 
+  useEffect(() => {
+    return () => {
+      try {
+        view.current?.stopPlayback();
+      } catch {
+        // Ignore cleanup errors on unmount
+      }
+    };
+  }, []);
+
   async function verify() {
+    if (!available) throw new CaseConditionError('当前平台不支持实况照片（LivePhotoView.isAvailable()=false）。');
     if (!view.current || status !== '播放中')
       throw new CaseConditionError('请按说明准备样例与播放状态。');
     view.current.stopPlayback();

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View, type ColorValue } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text, View, type ColorValue } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { GradientSpecPanel } from '../LinearGradientCase';
 import { linearGradientCases } from '../config';
@@ -45,15 +45,26 @@ export default function LinearGradientColorsAndAlphaCase() {
   const spec = linearGradientCases['F-01-003'];
   const { state, run } = useCaseResult();
   const [palette, setPalette] = useState<PalettePreset>(PALETTES[2]!);
+  const [multiLayout, setMultiLayout] = useState<{ width: number; height: number } | null>(null);
+  const [alphaLayout, setAlphaLayout] = useState<{ width: number; height: number } | null>(null);
 
   function selectPalette(next: PalettePreset) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 线性渐变多色插值与透明色混合。');
-      }
       assertCondition(getLinearGradientNativeModule() !== null, '未检测到 ExpoLinearGradient 原生模块。');
+      assertCondition(
+        multiLayout !== null && multiLayout.width > 0 && multiLayout.height > 0,
+        '多色渐变卡片尚未完成有效非零尺寸布局。'
+      );
+      assertCondition(
+        alphaLayout !== null && alphaLayout.width > 0 && alphaLayout.height > 0,
+        '透明渐变卡片尚未完成有效非零尺寸布局。'
+      );
       setPalette(next);
-      return `已切换色板「${next.label}」（${next.summary}），请核对上方多色插值与下方透明渐隐底纹透出效果。`;
+      return [
+        `前置断言通过：多色卡 ${Math.round(multiLayout.width)}×${Math.round(multiLayout.height)}，透明卡 ${Math.round(alphaLayout.width)}×${Math.round(alphaLayout.height)}`,
+        `已切换色板「${next.label}」（${next.colors.length} 色：${next.summary}）`,
+        '目视核对要点：上方多色平滑过渡无断层；下方卡片从顶部实色蓝平滑淡出至底部 transparent，底纹条纹与文字清晰透出。',
+      ].join('\n');
     });
   }
 
@@ -66,6 +77,10 @@ export default function LinearGradientColorsAndAlphaCase() {
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
           style={styles.multiCard}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setMultiLayout({ width, height });
+          }}
         >
           <Text style={styles.cardLabel}>{palette.label}</Text>
           <Text style={styles.cardSub}>{palette.summary}</Text>
@@ -86,6 +101,10 @@ export default function LinearGradientColorsAndAlphaCase() {
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
             style={[StyleSheet.absoluteFill, styles.alphaOverlay]}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setAlphaLayout({ width, height });
+            }}
           >
             <Text style={styles.alphaOverlayTitle}>顶部实色蓝 → 底部 transparent 淡出</Text>
           </LinearGradient>
@@ -105,7 +124,7 @@ export default function LinearGradientColorsAndAlphaCase() {
         <DataRow label="当前色板" value={palette.label} />
         <DataRow label="颜色数量" value={String(palette.colors.length)} />
         <Note>
-          颜色在 JS 侧经 processColor 转换为 ARGB 数值，原生 ArkTS 侧转换为 #AARRGGBB 传入 Canvas 渐变；下方透明层应平滑透出底层黑白条纹与文字。
+          颜色在 JS 侧经 processColor 转为 ARGB 数值，HarmonyOS 原生 ArkUI 渐变视图按 #AARRGGBB 渲染；下方透明层应平滑透出底层黑白条纹与文字。
         </Note>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">

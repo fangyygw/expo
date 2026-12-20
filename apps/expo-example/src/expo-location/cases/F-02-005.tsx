@@ -1,9 +1,15 @@
 import { Text } from 'react-native';
 import * as API from 'expo-location';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { requireLocation, headingSummary } from '../locationChecks';
+import { errorCode, requireLocation, headingSummary, withTimeout } from '../locationChecks';
+
+const HEADING_UNAVAILABLE_CODES = new Set([
+  'ERR_LOCATION_HEADING_UNAVAILABLE',
+  'ERR_HEADING_UNAVAILABLE',
+  'ERR_SENSOR_MANAGER_UNAVAILABLE',
+]);
 
 const expected = "磁北以 0 到小于 360 度表示；真北不可用时允许 -1。";
 
@@ -12,7 +18,20 @@ export default function TestCase() {
 
   async function verify() {
     await requireLocation();
-    return headingSummary(await API.getHeadingAsync());
+    try {
+      const heading = await withTimeout(
+        API.getHeadingAsync(),
+        20000,
+        '20 秒内未收到设备朝向传感器事件。'
+      );
+      return headingSummary(heading);
+    } catch (err) {
+      const code = errorCode(err);
+      if (code && HEADING_UNAVAILABLE_CODES.has(code)) {
+        throw new CaseConditionError(`当前设备不支持方向传感器（朝向能力不可用：${code}）。`);
+      }
+      throw err;
+    }
   }
 
   return (

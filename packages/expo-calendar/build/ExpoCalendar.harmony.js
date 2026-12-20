@@ -1,4 +1,20 @@
 import { SharedObject, requireNativeModule, UnavailabilityError } from 'expo-modules-core';
+function stringifyDateFields(value) {
+    if (value instanceof Date) {
+        return value.toISOString();
+    }
+    if (Array.isArray(value)) {
+        return value.map(stringifyDateFields);
+    }
+    if (value !== null && typeof value === 'object') {
+        const out = {};
+        for (const [key, entry] of Object.entries(value)) {
+            out[key] = stringifyDateFields(entry);
+        }
+        return out;
+    }
+    return value;
+}
 const store = requireNativeModule('CalendarNext');
 class Entry extends SharedObject {
     id;
@@ -25,6 +41,9 @@ class Event extends Entry {
         this.calendarId = data.calendarId ?? '';
         this.attendees = data.attendees;
     }
+    getOccurrenceSync() {
+        throw new UnavailabilityError('ExpoCalendarEvent', 'getOccurrenceSync');
+    }
     async getAttendees() {
         this.attendees = await store.getAttendeesForEventAsync(this.id);
         return this.attendees.map((value) => new Attendee(value));
@@ -40,8 +59,9 @@ class Event extends Entry {
         return store.openEventInCalendarAsync({ ...options, id: this.id });
     }
     async update(fields) {
-        await store.saveEventAsync({ ...fields, id: this.id, calendarId: this.calendarId });
-        Object.assign(this, fields);
+        const normalized = stringifyDateFields(fields);
+        await store.saveEventAsync({ ...normalized, id: this.id, calendarId: this.calendarId });
+        Object.assign(this, normalized);
     }
     async delete() {
         await store.deleteEventAsync({ id: this.id });
@@ -57,29 +77,34 @@ async function getEventById(id) {
     return new Event(await store.getEventByIdAsync(id));
 }
 async function listEvents(ids, start, end) {
-    if (!Number.isFinite(Date.parse(start)) ||
-        !Number.isFinite(Date.parse(end)) ||
-        Date.parse(start) > Date.parse(end)) {
+    const startIso = start instanceof Date ? start.toISOString() : start;
+    const endIso = end instanceof Date ? end.toISOString() : end;
+    if (!Number.isFinite(Date.parse(startIso)) ||
+        !Number.isFinite(Date.parse(endIso)) ||
+        Date.parse(startIso) > Date.parse(endIso)) {
         throw new RangeError('Invalid calendar date range');
     }
-    return (await store.getEventsAsync(start, end, ids)).map((data) => new Event(data));
+    return (await store.getEventsAsync(startIso, endIso, ids)).map((data) => new Event(data));
 }
 class Calendar extends Entry {
     async createEvent(input) {
-        return getEventById(await store.saveEventAsync({ ...input, calendarId: this.id }));
+        const normalized = stringifyDateFields(input);
+        return getEventById(await store.saveEventAsync({ ...normalized, calendarId: this.id }));
     }
     listEvents(start, end) {
         return listEvents([this.id], start, end);
     }
     async update(data) {
         await store.saveCalendarAsync({ ...data, id: this.id });
-        Object.assign(this, data);
+        const refreshed = await getCalendarById(this.id);
+        Object.assign(this, refreshed);
     }
     delete() {
         return store.deleteCalendarAsync(this.id);
     }
     addEventWithForm(input) {
-        return store.createEventInCalendarAsync(input ?? {});
+        const normalized = (stringifyDateFields(input ?? {}) ?? {});
+        return store.createEventInCalendarAsync(normalized);
     }
 }
 async function getCalendars() {

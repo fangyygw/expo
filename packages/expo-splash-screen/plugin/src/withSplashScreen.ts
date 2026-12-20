@@ -2,6 +2,7 @@ import { ConfigPlugin, createRunOncePlugin } from 'expo/config-plugins';
 
 import { Props } from './types';
 import { withAndroidSplashScreen } from './withAndroidSplashScreen';
+import { withHarmonySplashScreen } from './withHarmonySplashScreen';
 import { withIosSplashScreen } from './withIosSplashScreen';
 
 const pkg = require('../../package.json');
@@ -10,6 +11,7 @@ const withSplashScreen: ConfigPlugin<Props | null> = (config, props) => {
   if (props != null) {
     config = withAndroidSplashScreen(config, props);
     config = withIosSplashScreen(config, props);
+    config = withHarmonySplashScreen(config, props);
   }
 
   return config;

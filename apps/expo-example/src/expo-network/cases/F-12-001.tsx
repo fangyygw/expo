@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import * as API from 'expo-network';
 
 import { CaseResult, useCaseResult } from '../../registry';
@@ -6,33 +6,71 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { checkNetworkState } from '../networkChecks';
 
-const expected = "Hook 的 type、isConnected、isInternetReachable 与主动查询一致。";
+const expected =
+  'useNetworkState() 实时返回的 type、isConnected、isInternetReachable 已就绪且与主动调用 getNetworkStateAsync() 完全一致。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const current = API.useNetworkState();
+
   async function verify() {
+    assertResult(current.type !== undefined, 'useNetworkState() 尚未获取到初始网络状态，请稍候重试。');
+    const started = Date.now();
     const direct = await API.getNetworkStateAsync();
+    const elapsedMs = Date.now() - started;
+
     checkNetworkState(current);
     checkNetworkState(direct);
-    assertResult(current.type === direct.type && current.isConnected === direct.isConnected && current.isInternetReachable === direct.isInternetReachable, 'Hook 和即时查询不一致。');
-    return 'Hook：' + JSON.stringify(current) + '\n即时查询：' + JSON.stringify(direct);
+    assertResult(
+      current.type === direct.type
+        && current.isConnected === direct.isConnected
+        && current.isInternetReachable === direct.isInternetReachable,
+      `Hook 与即时查询不一致：Hook=${JSON.stringify(current)}，即时查询=${JSON.stringify(direct)}。`
+    );
+
+    return [
+      `1. useNetworkState() 实时值：${JSON.stringify(current)}`,
+      `2. getNetworkStateAsync() 即时值（耗时 ${elapsedMs}ms）：${JSON.stringify(direct)}`,
+      '3. type / isConnected / isInternetReachable 三项字段完全一致',
+    ].join('\n');
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"进入用例后等待网络稳定，执行按钮时不切换网络。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「核对实时网络 Hook」，记录 Hook 当前值和主动查询值。"}</Text>
-        <Text>{"2. 切换网络，等待状态稳定后再次读取，比较前后 type。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
+        <View style={styles.specBlock}>
+          <Text style={styles.specHeading}>前置条件</Text>
+          <Text style={styles.specText}>
+            进入页面后等待下方实时状态展示就绪，点击核对按钮时请保持网络稳定。
+          </Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.specHeading}>测试步骤</Text>
+          <Text style={styles.specText}>
+            {'1. 观察「实时 Hook 状态」卡片中的 type、isConnected 和 isInternetReachable。\n2. 点击「核对实时网络 Hook」，自动与 getNetworkStateAsync() 对比。\n3. 可选：切换 Wi-Fi / 移动数据 / 断网后观察实时卡片自动刷新，再点击核对一次。'}
+          </Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.specHeading}>预期结果</Text>
+          <Text style={styles.specText}>{expected}</Text>
+        </View>
       </Panel>
-      <Panel eyebrow="交互测试" title={"核对实时网络 Hook"}>
+      <Panel eyebrow="交互测试" title="核对实时网络 Hook">
+        <View style={styles.liveCard}>
+          <Text style={styles.liveTitle}>实时 Hook 状态（useNetworkState）</Text>
+          <Text style={styles.liveLine}>type: {current.type ?? '加载中...'}</Text>
+          <Text style={styles.liveLine}>
+            isConnected: {current.isConnected === undefined ? '加载中...' : String(current.isConnected)}
+          </Text>
+          <Text style={styles.liveLine}>
+            isInternetReachable:{' '}
+            {current.isInternetReachable === undefined
+              ? '加载中...'
+              : String(current.isInternetReachable)}
+          </Text>
+        </View>
         <ActionButton
-          label={"核对实时网络 Hook"}
+          label="核对实时网络 Hook"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />
@@ -43,3 +81,36 @@ export default function TestCase() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  specBlock: {
+    gap: 4,
+  },
+  specHeading: {
+    color: '#111827',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  specText: {
+    color: '#4B5563',
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  liveCard: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    padding: 12,
+    gap: 4,
+    marginBottom: 8,
+  },
+  liveTitle: {
+    color: '#111827',
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  liveLine: {
+    color: '#374151',
+    fontSize: 13,
+  },
+});

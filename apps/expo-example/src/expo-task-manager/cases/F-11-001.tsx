@@ -11,6 +11,9 @@ import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 const kinds = ['worker', 'fetch'] as const;
 type Kind = (typeof kinds)[number];
 
+const expected =
+  '重复注册只有一条记录且间隔单位正确；点击「开发包立即触发」后下方新增回调记录；注销后状态恢复「未注册」且不再新增回调。';
+
 export default function BackgroundManagerCase() {
   const { state, run } = useCaseResult();
   const busy = state.phase === 'running';
@@ -19,7 +22,7 @@ export default function BackgroundManagerCase() {
   );
   const [reports, setReports] = useState({ worker: '未查询', fetch: '未查询' });
 
-  async function inspect(kind: Kind, expected?: boolean) {
+  async function inspect(kind: Kind, expectedRegistered?: boolean) {
     const name = names[kind];
     const registered = await Tasks.isTaskRegisteredAsync(name);
     const entries = (await Tasks.getRegisteredTasksAsync()).filter(
@@ -34,10 +37,11 @@ export default function BackgroundManagerCase() {
       ? entries[0]?.taskType + ' · ' + period + (kind === 'worker' ? ' 分钟' : ' 秒')
       : '未注册';
     setReports((old) => ({ ...old, [kind]: text }));
-    if (expected !== undefined && registered !== expected) throw new Error('实际注册状态不符');
+    if (expectedRegistered !== undefined && registered !== expectedRegistered)
+      throw new Error('实际注册状态不符');
     if (registered && period !== (kind === 'worker' ? 120 : 7200))
       throw new Error('读回的最短间隔不符');
-    return text;
+    return `${kind === 'worker' ? '后台任务' : '旧版后台拉取'}：${text}`;
   }
 
   async function change(kind: Kind, start: boolean) {
@@ -63,29 +67,36 @@ export default function BackgroundManagerCase() {
   async function trigger() {
     const all = await Tasks.getRegisteredTasksAsync();
     if (!all.some((task) => task.taskName === names.worker))
-      throw new CaseConditionError('请先注册本页后台任务。');
+      throw new CaseConditionError('请先注册本页「后台任务」。');
     if (all.some((task) => task.taskName !== names.worker))
-      throw new CaseConditionError('检测到其他任务。为避免误触发，已跳过。');
+      throw new CaseConditionError('检测到其他任务。为避免误触发，请先注销其他任务再触发。');
     if (!(await Worker.triggerTaskWorkerForTestingAsync()))
       throw new Error('开发测试触发请求未被接受');
-    return '已请求开发触发，请核对下方是否新增回调。此操作无法验证系统定时唤醒。';
+    return '已请求开发触发，请核对下方「最近回调」是否新增记录。此操作无法验证系统定时唤醒。';
   }
 
   return (
     <>
       <Panel eyebrow="用例说明" title="后台任务的注册与投递">
-        <Text>测试步骤</Text>
+        <Text style={{ fontWeight: '700' }}>前置条件</Text>
+        <Text>
+          {'已安装启用 WorkScheduler 扩展的开发版示例应用，且当前应用未处于系统后台受限状态。'}
+        </Text>
+        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Note>
-          1. 查询状态，注册后台任务，再次注册并查询。开发包可单独触发该任务，检查回调时间。
+          {'1. 在「后台任务」卡片依次点击「查询」→「注册」→ 再次点击「注册」并「查询」，核对仅存在一条记录且间隔为 120 分钟。'}
         </Note>
         <Note>
-          2.
-          可选注册旧版拉取。退到桌面，等待系统实际调度后回来观察。最短间隔均为两小时，调度可能延迟。旧版用例不联网。
+          {'2. 开发包下点击「开发包立即触发」，观察「最近回调」是否新增一条含当前时间与 active 状态的执行记录。'}
         </Note>
         <Note>
-          3.
-          注册会在离开页面后保留，测试完成请逐项注销并复查。回调记录仅在本进程保留，重开应用时收到的事件可能是延迟补投。
+          {'3. 可选在「旧版后台拉取」注册并退到后台观察系统调度（鸿蒙循环任务最短周期为 2 小时，系统可能延迟调度）。'}
         </Note>
+        <Note>
+          {'4. 测试完成后务必逐项点击「注销」并点「查询」确认恢复「未注册」，避免残留任务影响后续用例。'}
+        </Note>
+        <Text style={{ fontWeight: '700' }}>预期结果</Text>
+        <Text>{expected}</Text>
       </Panel>
       {kinds.map((kind) => (
         <Panel
@@ -135,8 +146,8 @@ export default function BackgroundManagerCase() {
         <CaseResult
           state={state}
           manual
-          ready={events.length > 0}
-          expected="重复注册只有一条记录，间隔单位正确。对照设备时间和应用状态区分开发触发与系统投递。注销后记录消失且不再新增回调。"
+          ready={state.phase === 'success' && events.length > 0}
+          expected={expected}
         />
       </Panel>
     </>

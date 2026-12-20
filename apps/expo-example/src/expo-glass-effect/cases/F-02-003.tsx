@@ -28,15 +28,27 @@ export default function GlassTintColorCase() {
   const spec = glassEffectCases['F-02-003'];
   const { state, run } = useCaseResult();
   const [selected, setSelected] = useState<TintPreset>(TINT_PRESETS[1]!);
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   function selectTint(item: TintPreset) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS GlassView tintColor 行为。');
+      if (Platform.OS !== 'ios' && String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError('expo-glass-effect 原生玻璃视图仅支持 iOS 与 HarmonyOS，Android / Web 为普通 View 回退。');
+      }
+      if (Platform.OS === 'ios' && item.id === 'invalid') {
+        throw new CaseConditionError('iOS 原生 UIColor 转换器会拒绝非法色串（not-a-color）并抛错，已拦截跳过。');
       }
       assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'GlassView 尚未完成有效非零尺寸布局。'
+      );
       setSelected(item);
-      return `已设置 tintColor=${item.value ?? 'undefined'}（${item.note}），请核对玻璃叠加染色与容错状态。`;
+      return [
+        `已设置 tintColor=${item.value ?? 'undefined'}（${item.note}）`,
+        `GlassView onLayout：${Math.round(layout.width)}×${Math.round(layout.height)}`,
+        '请目视核对玻璃叠加染色与非法色串容错效果。',
+      ].join('\n');
     });
   }
 
@@ -49,6 +61,10 @@ export default function GlassTintColorCase() {
             glassEffectStyle="regular"
             tintColor={selected.value}
             style={styles.glassCard}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setLayout({ width, height });
+            }}
           >
             <Text style={styles.eyebrow}>TINT COLOR</Text>
             <Text style={styles.cardTitle}>{selected.label}</Text>

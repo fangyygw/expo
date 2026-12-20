@@ -91,6 +91,16 @@ export default function F01006() {
 
   useEffect(() => {
     void prepareSandboxFile('fileUri');
+    return () => {
+      try {
+        const tempFile = new File(Paths.cache, SANDBOX_FILE_NAME);
+        if (tempFile.exists) {
+          tempFile.delete();
+        }
+      } catch {
+        // Ignore cleanup failures on unmount.
+      }
+    };
   }, [prepareSandboxFile]);
 
   const activeUri = sandboxFileUri

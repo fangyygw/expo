@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { MapsCase } from '../MapsCase';
 import { mapsCases } from '../config';
@@ -8,12 +9,15 @@ import {
   type HarmonyMapsNamespace,
   PALACE,
   assertCondition,
+  assertMapReadyOrCondition,
   formatCoords,
   getHarmonyMaps,
 } from '../helpers';
 
 export default function MapsUiLayersLocationCase() {
   const HarmonyMaps = getHarmonyMaps();
+  const [ready, setReady] = useState(false);
+  const [mapError, setMapError] = useState('');
   const [controlsOn, setControlsOn] = useState(true);
   const [gesturesOn, setGesturesOn] = useState(true);
   const [traffic, setTraffic] = useState(false);
@@ -25,7 +29,11 @@ export default function MapsUiLayersLocationCase() {
   });
 
   function execute() {
+    if (String(Platform.OS) !== 'harmony') {
+      throw new CaseConditionError('HarmonyMaps.View 为 HarmonyOS（HMS Map Kit）平台特有视图；Android 请测 GoogleMaps.View（F-04-001 / F-05-008 / F-05-009），iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。');
+    }
     assertCondition(HarmonyMaps !== null, '未检测到 HarmonyMaps 命名空间。');
+    assertMapReadyOrCondition(ready, mapError);
     const locSummary = userLocation
       ? `${formatCoords(userLocation.coordinates)} (follow=${String(userLocation.followUserLocation)})`
       : '已关闭';
@@ -62,6 +70,8 @@ export default function MapsUiLayersLocationCase() {
                       isIndoorEnabled: indoor,
                     }}
                     userLocation={userLocation}
+                    onMapReady={() => setReady(true)}
+                    onMapError={event => setMapError(event.message)}
                   />
                 )
               : <Text style={styles.placeholder}>HarmonyMaps 命名空间不可用</Text>}

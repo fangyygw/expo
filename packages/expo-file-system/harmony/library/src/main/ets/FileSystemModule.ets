@@ -7,11 +7,42 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs, fileUri, picker, statfs } from '@kit.CoreFileKit';
 import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
 
+function computeDirectorySize(dirPath: string): number {
+  let total: number = 0;
+  const stack: string[] = [dirPath];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    let entries: string[];
+    try {
+      entries = fs.listFileSync(current);
+    } catch (error) {
+      continue;
+    }
+    for (const name of entries) {
+      const child = current + '/' + name;
+      try {
+        const stat = fs.lstatSync(child);
+        if (stat.isSymbolicLink()) {
+          continue;
+        }
+        if (stat.isDirectory()) {
+          stack.push(child);
+        } else if (stat.isFile()) {
+          total += stat.size;
+        }
+      } catch (error) {
+        continue;
+      }
+    }
+  }
+  return total;
+}
+
 class PathInfo {
   public uri: string;
   public exists: boolean;
   public isDirectory: boolean | null = null;
-  public size: number = 0;
+  public size: number | null = null;
   public modificationTime: number | null = null;
   public creationTime: number | null = null;
 
@@ -21,11 +52,27 @@ class PathInfo {
     if (this.exists) {
       const stat = fs.statSync(path);
       this.isDirectory = stat.isDirectory();
-      this.size = stat.size;
+      this.size = this.isDirectory ? computeDirectorySize(path) : stat.size;
       this.modificationTime = stat.mtime * 1000;
       this.creationTime = stat.ctime * 1000;
     }
   }
+}
+
+class PickedFile {
+  public uri: string;
+  public name: string;
+
+  constructor(uri: string, name: string) {
+    this.uri = uri;
+    this.name = name;
+  }
+}
+
+interface PickFileNativeOptions {
+  initialUri?: string;
+  mimeTypes?: string[];
+  multipleFiles?: boolean;
 }
 
 interface CreateOptions {
@@ -34,29 +81,159 @@ interface CreateOptions {
   idempotent?: boolean;
 }
 
+function normalizeSuffix(suffix: string): string {
+  const trimmed = suffix.trim();
+  if (!trimmed) {
+    return '';
+  }
+  return trimmed.startsWith('.') ? trimmed : '.' + trimmed;
+}
+
+function extensionsForMime(mimeType: string): string[] {
+  const normalized = mimeType.trim().toLowerCase();
+  switch (normalized) {
+    case 'image/*':
+      return ['.png', '.jpg', '.jpeg', '.webp', '.heic', '.gif', '.bmp', '.svg'];
+    case 'audio/*':
+      return ['.mp3', '.wav', '.flac', '.aac', '.m4a', '.ogg'];
+    case 'video/*':
+      return ['.mp4', '.mov', '.mkv', '.webm', '.avi', '.3gp'];
+    case 'text/*':
+      return ['.txt', '.csv', '.md', '.html', '.xml'];
+    case 'application/*':
+      return ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.json'];
+    default: {
+      try {
+        const typeId = utd.getUniformDataTypeByMIMEType(normalized);
+        if (!typeId) {
+          return [];
+        }
+        return utd.getTypeDescriptor(typeId)?.filenameExtensions ?? [];
+      } catch (error) {
+        return [];
+      }
+    }
+  }
+}
+
+function mimeTypesToSuffixFilters(types: string[]): string[] {
+  if (types.length === 0 || types.includes('*/*')) {
+    return [];
+  }
+  const filters: Set<string> = new Set();
+  for (const type of types) {
+    for (const suffix of extensionsForMime(type)) {
+      const clean = normalizeSuffix(suffix);
+      if (clean) {
+        filters.add(clean);
+      }
+    }
+  }
+  if (filters.size === 0) {
+    return [];
+  }
+  return [Array.from(filters).join(',')];
+}
+
+function ensureDirectory(dirPath: string): void {
+  try {
+    if (!fs.accessSync(dirPath)) {
+      fs.mkdirSync(dirPath, true);
+    }
+  } catch (error) {
+    try {
+      fs.mkdirSync(dirPath, true);
+    } catch (mkdirError) {
+      // Directory may already exist from a concurrent call.
+    }
+  }
+}
+
+function sanitizeFileName(rawName: string): string {
+  const cleaned = rawName.split('/').join('_').split('\\').join('_').split('\u0000').join('').trim();
+  if (!cleaned || cleaned === '.' || cleaned === '..') {
+    return 'picked-file';
+  }
+  return cleaned;
+}
+
+function extractDisplayName(uri: string): string {
+  try {
+    const parsed = new fileUri.FileUri(uri).name;
+    if (parsed) {
+      return sanitizeFileName(parsed);
+    }
+  } catch (error) {
+    // Fallback to URI path segment parsing below.
+  }
+  const slash = uri.lastIndexOf('/');
+  const raw = slash >= 0 ? uri.substring(slash + 1) : uri;
+  try {
+    return sanitizeFileName(decodeURIComponent(raw));
+  } catch (error) {
+    return sanitizeFileName(raw);
+  }
+}
+
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charAt(end - 1) === '/') {
+    end -= 1;
+  }
+  return value.substring(0, end);
+}
+
 export class FileSystemModule extends ExpoModule {
   public name: string = 'FileSystem';
   private roots: string[] = [];
+  private isPicking: boolean = false;
 
   constructor(context: ExpoModuleContext) {
     super(context);
     const assets = new BundleAssets(context);
     this.constants['bundleDirectory'] = BUNDLE_ROOT;
-    this.roots = [context.ability.filesDir, context.ability.cacheDir];
+    this.roots = [trimTrailingSlashes(context.ability.filesDir), trimTrailingSlashes(context.ability.cacheDir)];
     this.constants['documentDirectory'] = fileUri.getUriFromPath(context.ability.filesDir);
     this.constants['cacheDirectory'] = fileUri.getUriFromPath(context.ability.cacheDir);
     this.methods.set('pickDirectoryAsync', async (args: Object[]) => {
-      const options = new picker.DocumentSelectOptions();
-      options.selectMode = picker.DocumentSelectMode.FOLDER;
-      options.maxSelectNumber = 1;
-      if (typeof args[0] === 'string' && args[0].length > 0) {
-        options.defaultFilePathUri = args[0];
+      if (!canIUse('SystemCapability.FileManagement.UserFileService.FolderSelection')) {
+        throw new ExpoError(
+          'ERR_UNAVAILABLE',
+          'Directory selection is not supported on this HarmonyOS device (missing SystemCapability.FileManagement.UserFileService.FolderSelection).'
+        );
       }
-      const selected = await new picker.DocumentViewPicker(context.ability).select(options);
-      if (selected.length === 0) {
-        throw new ExpoError('ERR_DIRECTORY_PICKER_CANCELLED', 'Directory selection cancelled');
+      if (this.isPicking) {
+        throw new ExpoError('ERR_PICKER_IN_PROGRESS', 'File or directory selection is already in progress');
       }
-      return selected[0];
+      this.isPicking = true;
+      try {
+        const options = new picker.DocumentSelectOptions();
+        options.selectMode = picker.DocumentSelectMode.FOLDER;
+        options.maxSelectNumber = 1;
+        if (typeof args[0] === 'string' && (args[0] as string).length > 0) {
+          options.defaultFilePathUri = args[0] as string;
+        }
+        const selected = await new picker.DocumentViewPicker(context.ability).select(options);
+        if (!selected || selected.length === 0) {
+          throw new ExpoError('ERR_DIRECTORY_PICKER_CANCELLED', 'Directory selection cancelled');
+        }
+        const pickedUri = selected[0];
+        try {
+          const pickedPath = trimTrailingSlashes(new fileUri.FileUri(pickedUri).path);
+          if (pickedPath.length > 0 && !this.roots.includes(pickedPath)) {
+            this.roots.push(pickedPath);
+          }
+        } catch (error) {
+          throw new ExpoError('ERR_FILE_URI', 'Invalid picked directory URI: ' + (error as Error).message);
+        }
+        return pickedUri;
+      } finally {
+        this.isPicking = false;
+      }
+    });
+    this.methods.set('pickFileAsync', async (args: Object[]) => {
+      const arg0: Object | undefined = args.length > 0 ? args[0] : undefined;
+      return this.pickFiles(arg0);
     });
     this.syncMethods.set('startWatching', (args: Object[]) => startWatcher(context, this.resolve(args[0]), args[1] as string));
     this.syncMethods.set('stopWatching', (args: Object[]) => {
@@ -64,11 +241,36 @@ export class FileSystemModule extends ExpoModule {
       return null;
     });
     this.syncMethods.set('mime', (args: Object[]) => {
-      const path = isAsset(args[0]) ? args[0] as string : this.resolve(args[0]);
+      let path: string;
+      if (isAsset(args[0])) {
+        const uri = args[0] as string;
+        if (!assets.info(uri).exists) {
+          return '';
+        }
+        path = uri;
+      } else {
+        path = this.resolve(args[0]);
+        if (!fs.accessSync(path)) {
+          return '';
+        }
+      }
       const dot = path.lastIndexOf('.');
-      if (dot <= path.lastIndexOf('/')) return '';
-      const type = utd.getUniformDataTypeByFilenameExtension(path.substring(dot).toLowerCase());
-      return utd.getTypeDescriptor(type)?.mimeTypes[0] ?? '';
+      if (dot <= path.lastIndexOf('/')) {
+        return '';
+      }
+      try {
+        const type = utd.getUniformDataTypeByFilenameExtension(path.substring(dot).toLowerCase());
+        if (!type) {
+          return '';
+        }
+        const descriptor = utd.getTypeDescriptor(type);
+        if (!descriptor || !descriptor.mimeTypes || descriptor.mimeTypes.length === 0) {
+          return '';
+        }
+        return descriptor.mimeTypes[0];
+      } catch (error) {
+        return '';
+      }
     });
     this.syncMethods.set('md5', (args: Object[]) => {
       const md = cryptoFramework.createMd('MD5');
@@ -85,7 +287,7 @@ export class FileSystemModule extends ExpoModule {
         const chunk = new ArrayBuffer(65536);
         let n = fs.readSync(file.fd, chunk);
         while (n > 0) {
-          md.updateSync({data: new Uint8Array(chunk, 0, n)});
+          md.updateSync({ data: new Uint8Array(chunk, 0, n) });
           n = fs.readSync(file.fd, chunk);
         }
         return this.hex(md.digestSync().data);
@@ -129,6 +331,9 @@ export class FileSystemModule extends ExpoModule {
     this.syncMethods.set('readRange', (args: Object[]) => {
       const offset = args[1] as number;
       const length = args[2] as number;
+      if (offset < 0 || length < 0) {
+        throw new ExpoError('ERR_FILE_READ', 'Offset and length must be non-negative');
+      }
       if (isAsset(args[0])) return Array.from(assets.read(args[0] as string).subarray(offset, offset + length));
       const path = this.resolve(args[0]);
       const size = Math.min(fs.statSync(path).size - offset, length);
@@ -171,12 +376,102 @@ export class FileSystemModule extends ExpoModule {
       }
       const origin = this.resolve(args[0], true);
       const destination = this.resolve(args[1], true);
-      if (fs.accessSync(destination) && args[3] !== true) {
-        throw new ExpoError('ERR_FILE_EXISTS', 'Destination exists');
+      if (!fs.accessSync(origin)) {
+        throw new ExpoError('ERR_FILE_NOT_FOUND', 'Source path does not exist');
+      }
+      if (origin === destination || destination.startsWith(origin + '/') || origin.startsWith(destination + '/')) {
+        throw new ExpoError('ERR_FILE_URI', 'Move paths overlap');
+      }
+      if (fs.accessSync(destination)) {
+        if (args[3] !== true) {
+          throw new ExpoError('ERR_FILE_EXISTS', 'Destination exists');
+        }
+        const originIsDir = fs.lstatSync(origin).isDirectory();
+        const destIsDir = fs.lstatSync(destination).isDirectory();
+        if (originIsDir !== destIsDir) {
+          throw new ExpoError('ERR_FILE_TYPE', 'Cannot overwrite mismatched file or directory');
+        }
+        if (destIsDir) {
+          fs.rmdirSync(destination);
+        } else {
+          fs.unlinkSync(destination);
+        }
       }
       fs.renameSync(origin, destination);
       return fileUri.getUriFromPath(destination);
     });
+  }
+
+  private async pickFiles(rawInput: Object | undefined): Promise<Object> {
+    if (this.isPicking) {
+      throw new ExpoError('ERR_PICKER_IN_PROGRESS', 'File or directory selection is already in progress');
+    }
+    this.isPicking = true;
+    try {
+      const input: PickFileNativeOptions = rawInput !== undefined && rawInput !== null
+        ? (rawInput as PickFileNativeOptions)
+        : {};
+      const options = new picker.DocumentSelectOptions();
+      if (input.initialUri && input.initialUri.length > 0) {
+        options.defaultFilePathUri = input.initialUri;
+      }
+      const isMultiple = input.multipleFiles === true;
+      if (!isMultiple) {
+        options.maxSelectNumber = 1;
+      }
+      if (input.mimeTypes && input.mimeTypes.length > 0) {
+        const filters = mimeTypesToSuffixFilters(input.mimeTypes);
+        if (filters.length > 0) {
+          options.fileSuffixFilters = filters;
+        }
+      }
+      const selected = await new picker.DocumentViewPicker(this.context.ability).select(options);
+      if (!selected || selected.length === 0) {
+        throw new ExpoError('ERR_FILE_PICKER_CANCELLED', 'File selection cancelled');
+      }
+      const pickerRoot = trimTrailingSlashes(this.context.ability.cacheDir) + '/ExpoFileSystemPicker';
+      ensureDirectory(pickerRoot);
+      const results: PickedFile[] = [];
+      for (const srcUri of selected) {
+        const itemDir = pickerRoot + '/' + util.generateRandomUUID(true);
+        ensureDirectory(itemDir);
+        const name = extractDisplayName(srcUri);
+        const destPath = itemDir + '/' + name;
+        const file = await fs.open(srcUri, fs.OpenMode.READ_ONLY);
+        try {
+          await fs.copyFile(file.fd, destPath);
+        } catch (copyError) {
+          try {
+            if (fs.accessSync(destPath)) {
+              await fs.unlink(destPath);
+            }
+          } catch (unlinkError) {
+            // Ignore cleanup failure for non-existent destination.
+          }
+          try {
+            if (fs.accessSync(itemDir)) {
+              fs.rmdirSync(itemDir);
+            }
+          } catch (rmdirError) {
+            // Ignore cleanup failure for staging directory.
+          }
+          throw copyError as Error;
+        } finally {
+          try {
+            await fs.close(file);
+          } catch (closeError) {
+            console.warn((closeError as Error).message);
+          }
+        }
+        results.push(new PickedFile(fileUri.getUriFromPath(destPath), name));
+      }
+      if (isMultiple) {
+        return results;
+      }
+      return results[0];
+    } finally {
+      this.isPicking = false;
+    }
   }
 
   private hex(bytes: Uint8Array): string {
@@ -192,12 +487,22 @@ export class FileSystemModule extends ExpoModule {
     return new CopyOperation(assets, source, this.resolve(args[1], true), args[3] === true);
   }
 
-  // Accept only app-owned files. Do not follow symlinks or mutate a root directory.
+  // Accept only app-owned files (or user-selected allowed roots). Do not follow symlinks or mutate a root directory.
   private resolve(input: Object, child: boolean = false): string {
     if (typeof input !== 'string') {
       throw new ExpoError('ERR_FILE_URI', 'A file URI is required');
     }
-    const path = (input.startsWith('file://') ? new fileUri.FileUri(input).path : input).replace(/\/+$/, '');
+    let rawPath: string;
+    if (input.startsWith('file://')) {
+      try {
+        rawPath = new fileUri.FileUri(input).path;
+      } catch (error) {
+        throw new ExpoError('ERR_FILE_URI', 'Invalid file URI: ' + (error as Error).message);
+      }
+    } else {
+      rawPath = input;
+    }
+    const path = trimTrailingSlashes(rawPath);
     const root = this.roots.find((base: string) => path === base || path.startsWith(base + '/'));
     if (!root || (child && root === path)) {
       throw new ExpoError('ERR_FILE_URI', 'Expected a cache or documents path');
@@ -221,7 +526,10 @@ export class FileSystemModule extends ExpoModule {
   private create(args: Object[]): null {
     const path = this.resolve(args[0], true);
     const directory = args[1] === true;
-    const options = args[2] as CreateOptions;
+    const rawOptions = args[2];
+    const options: CreateOptions = rawOptions !== undefined && rawOptions !== null
+      ? (rawOptions as CreateOptions)
+      : {};
     if (fs.accessSync(path)) {
       if (fs.statSync(path).isDirectory() !== directory) {
         throw new ExpoError('ERR_FILE_TYPE', 'Mismatched file or directory');
@@ -277,9 +585,11 @@ export class FileSystemModule extends ExpoModule {
     if (args[2] === 'bytes') {
       data = new Uint8Array(args[1] as number[]);
     } else if (args[2] === 'base64') {
-      data = new util.Base64Helper().decodeSync(args[1] as string);
+      const text = args[1] as string;
+      data = text.length === 0 ? new Uint8Array(0) : new util.Base64Helper().decodeSync(text);
     } else {
-      data = new util.TextEncoder().encodeInto(args[1] as string);
+      const text = args[1] as string;
+      data = text.length === 0 ? new Uint8Array(0) : new util.TextEncoder().encodeInto(text);
     }
     const mode = args[3] === true ? fs.OpenMode.APPEND : fs.OpenMode.TRUNC;
     const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | mode);

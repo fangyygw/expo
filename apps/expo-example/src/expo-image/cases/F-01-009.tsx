@@ -6,7 +6,7 @@ import {
   type ImageProps,
 } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import samplePng from '../../../assets/image/sample.png';
 
@@ -127,16 +127,24 @@ export default function F01009() {
 
   const handleLoad = (event: ImageLoadEventData) => {
     setLastEvent('onLoad');
+    const shouldFail =
+      caseKey === 'corruptedBase64' ||
+      caseKey === 'invalidProtocol' ||
+      (caseKey === 'sfSymbol' && Platform.OS !== 'ios');
     setResult({
-      phase: caseKey === 'corruptedBase64' || caseKey === 'invalidProtocol' ? 'error' : 'success',
+      phase: shouldFail ? 'error' : 'success',
       output: JSON.stringify(
         {
           event: 'onLoad',
           caseKey,
+          platform: Platform.OS,
           source: current.sourceText,
           width: event.source.width,
           height: event.source.height,
           cacheType: event.cacheType,
+          ...(shouldFail
+            ? { reason: '异常或平台不支持的源不应触发成功加载' }
+            : {}),
         },
         null,
         2
@@ -149,7 +157,12 @@ export default function F01009() {
     setErrorCount(n => n + 1);
     setLastError(event.error);
     setResult({
-      phase: caseKey === 'corruptedBase64' || caseKey === 'invalidProtocol' || caseKey === 'sfSymbol' ? 'success' : 'error',
+      phase:
+        caseKey === 'corruptedBase64' ||
+        caseKey === 'invalidProtocol' ||
+        (caseKey === 'sfSymbol' && Platform.OS !== 'ios')
+          ? 'success'
+          : 'error',
       output: JSON.stringify(
         {
           event: 'onError',
@@ -191,7 +204,12 @@ export default function F01009() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
           <Text style={styles.specText}>• source={'{null}'} 清空内容，不触发异常或闪退。</Text>
-          <Text style={styles.specText}>• 损坏 base64、非法协议与不支持的 sf: 符号均安全处理，onError 返回可读错误描述且应用稳定。</Text>
+          <Text style={styles.specText}>
+            • 损坏 base64、非法协议均安全触发 onError 并返回可读错误描述。
+          </Text>
+          <Text style={styles.specText}>
+            • sf: 符号为 iOS 专属能力（HarmonyOS 系统无 SF Symbols），鸿蒙端预期安全触发 onError 说明不支持，不静默通过、不崩溃。
+          </Text>
         </View>
       </Panel>
 

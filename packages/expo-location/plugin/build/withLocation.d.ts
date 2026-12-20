@@ -75,6 +75,19 @@ export type Props = {
      * @platform android
      */
     androidForegroundServiceIcon?: string;
+    /**
+     * Whether to enable background location on HarmonyOS (`ohos.permission.LOCATION_IN_BACKGROUND`,
+     * `ohos.permission.KEEP_BACKGROUND_RUNNING`, and `backgroundModes: ['location']`).
+     * @default false
+     * @platform harmony
+     */
+    isHarmonyBackgroundLocationEnabled?: boolean;
+    /**
+     * Whether to enable the `ohos.permission.ACTIVITY_MOTION` permission on HarmonyOS.
+     * @default false
+     * @platform harmony
+     */
+    isHarmonyMotionActivityEnabled?: boolean;
 };
 declare const _default: ConfigPlugin<void | Props>;
 export default _default;

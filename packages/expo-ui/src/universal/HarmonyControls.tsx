@@ -174,13 +174,10 @@ export function Switch(props: SwitchProps) {
 export function Checkbox(props: CheckboxProps) {
   return <Toggle {...props} kind="checkbox" />;
 }
-export function ScrollView({
-  direction,
-  children,
-  style,
-  showsIndicators = true,
-  testID,
-}: ScrollViewProps) {
+export function ScrollView(props: ScrollViewProps) {
+  useLifecycle(props);
+  if (props.hidden) return null;
+  const { direction, children, style, showsIndicators = true, testID } = props;
   return (
     <RNScrollView
       testID={testID}

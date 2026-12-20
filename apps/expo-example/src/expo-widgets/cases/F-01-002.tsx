@@ -1,5 +1,6 @@
 import * as widgetRuntime from 'expo-widgets/build/widgetRuntime';
 import { createWidget } from 'expo-widgets';
+import { Platform } from 'react-native';
 import { WidgetsCase } from '../WidgetsCase';
 import { widgetsCases } from '../config';
 import {
@@ -25,12 +26,14 @@ function expectTypeError(label: string, invoke: () => void): void {
 export async function execute(): Promise<string> {
   assertWidgetsRuntimeReady();
 
-  expectTypeError('空名称', () => {
-    createWidget('', JSON_TREE_LAYOUT as never);
-  });
-  expectTypeError('非法布局参数（数字）', () => {
-    createWidget('example-invalid-layout', 123 as never);
-  });
+  if (String(Platform.OS) === 'harmony') {
+    expectTypeError('空名称', () => {
+      createWidget('', JSON_TREE_LAYOUT as never);
+    });
+    expectTypeError('非法布局参数（数字）', () => {
+      createWidget('example-invalid-layout', 123 as never);
+    });
+  }
 
   const classified = widgetRuntime.classifyLayout(JSON_TREE_LAYOUT);
   assertCondition(classified.kind === 'tree', `手写 JSON 树应识别为 tree，实际 kind=${classified.kind}。`);

@@ -6,28 +6,44 @@ import { assertCondition, readRNHidden, restoreDefaultStatusBar } from '../helpe
 const ANIMATIONS: readonly StatusBarAnimation[] = ['none', 'fade', 'slide'];
 
 export function execute(): string {
+  const logs: string[] = [];
+
   try {
     StatusBar.setHidden(true);
-    assertCondition(readRNHidden() === true, `StatusBar.setHidden(true) 后 hidden=${String(readRNHidden())}，预期 true。`);
+    const hiddenNoAnim = readRNHidden();
+    assertCondition(
+      hiddenNoAnim === true,
+      `StatusBar.setHidden(true) 后 hidden=${String(hiddenNoAnim)}，预期 true。`
+    );
+    logs.push('[1] StatusBar.setHidden(true) -> hidden=true（通过）');
 
-    for (const animation of ANIMATIONS) {
+    for (const [i, animation] of ANIMATIONS.entries()) {
       StatusBar.setHidden(true, animation);
+      const hiddenOn = readRNHidden();
       assertCondition(
-        readRNHidden() === true,
-        `StatusBar.setHidden(true, "${animation}") 后 hidden=${String(readRNHidden())}，预期 true。`
+        hiddenOn === true,
+        `StatusBar.setHidden(true, "${animation}") 后 hidden=${String(hiddenOn)}，预期 true。`
       );
       setStatusBarHidden(false, animation);
+      const hiddenOff = readRNHidden();
       assertCondition(
-        readRNHidden() === false,
-        `setStatusBarHidden(false, "${animation}") 后 hidden=${String(readRNHidden())}，预期 false。`
+        hiddenOff === false,
+        `setStatusBarHidden(false, "${animation}") 后 hidden=${String(hiddenOff)}，预期 false。`
+      );
+      logs.push(
+        `[${String(i + 2)}] animation="${animation}"：setHidden(true) -> ${String(hiddenOn)}，setStatusBarHidden(false) -> ${String(hiddenOff)}（通过）`
       );
     }
   } finally {
     restoreDefaultStatusBar();
   }
 
-  assertCondition(readRNHidden() === false, `复位后 hidden=${String(readRNHidden())}，预期 false。`);
-  return `setHidden / setStatusBarHidden 在 ${ANIMATIONS.join(' / ')} 动画参数下往返翻转正常，终态 hidden=false`;
+  const finalHidden = readRNHidden();
+  assertCondition(finalHidden === false, `复位后 hidden=${String(finalHidden)}，预期 false。`);
+  logs.push(`[5] 清理复位：restoreDefaultStatusBar() -> hidden=${String(finalHidden)}`);
+  logs.push(`结论：setHidden / setStatusBarHidden 在 ${ANIMATIONS.join(' / ')} 动画参数下往返翻转正常。`);
+
+  return logs.join('\n');
 }
 
 export default function StatusBarHiddenImperativeCase() {

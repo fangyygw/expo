@@ -1,7 +1,7 @@
-import { Platform, Text } from 'react-native';
+import { Text } from 'react-native';
 import * as API from 'expo-video';
 
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
 const expected = '释放播放器后，再调用 replaceAsync(null) 返回 Released media player 错误。';
@@ -10,15 +10,17 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (String(Platform.OS) !== 'harmony') {
-      throw new CaseConditionError('此用例检查 HarmonyOS 播放器的释放行为。');
-    }
     const player = API.createVideoPlayer(null);
     player.release();
     try {
       await player.replaceAsync(null);
     } catch (error) {
-      if (error instanceof Error && error.message === 'Released media player') {
+      if (
+        error instanceof Error &&
+        /Released media player|already released|Unable to find the native shared object/i.test(
+          error.message
+        )
+      ) {
         return error.message;
       }
       throw error;

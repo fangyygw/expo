@@ -1,6 +1,7 @@
 import { DeviceEventEmitter } from 'react-native';
 import { SharedObject, requireNativeModule, uuid } from 'expo-modules-core';
 import { HarmonyPlayer } from 'expo-modules-core/src/HarmonyPlayer';
+import { resolveSource } from './utils/resolveSource';
 const native = requireNativeModule('ExpoAudio');
 const Token = SharedObject;
 const players = new Set();
@@ -11,6 +12,9 @@ class Player extends HarmonyPlayer {
         super('ExpoAudio', source, interval / 1000);
         this.staysActiveInBackground = mode.shouldPlayInBackground ?? false;
         players.add(this);
+    }
+    setAudioSamplingEnabled(_enabled) {
+        // Audio sampling is not supported on HarmonyOS AVPlayer (`isAudioSamplingSupported === false`).
     }
     play() {
         if (!active)
@@ -191,13 +195,7 @@ class Stream extends SharedObject {
         if (this.isStreaming)
             return;
         const version = ++this.version;
-        const handle = new Token(await native.startStream(this.options, this.id));
-        if (version !== this.version) {
-            handle.release();
-            return;
-        }
-        this.handle = handle;
-        this.sub = DeviceEventEmitter.addListener('expo:audioBuffer:' + this.id, ({ bytes, timestamp }) => {
+        const sub = DeviceEventEmitter.addListener('expo:audioBuffer:' + this.id, ({ bytes, timestamp }) => {
             this.emit('audioStreamBuffer', {
                 data: Uint8Array.from(bytes).buffer,
                 timestamp,
@@ -205,12 +203,27 @@ class Stream extends SharedObject {
                 sampleRate: this.sampleRate,
             });
         });
-        this.isStreaming = true;
-        this.emit('audioStreamStatus', { isStreaming: true });
+        try {
+            const handle = new Token(await native.startStream(this.options, this.id));
+            if (version !== this.version) {
+                sub.remove();
+                handle.release();
+                return;
+            }
+            this.sub = sub;
+            this.handle = handle;
+            this.isStreaming = true;
+            this.emit('audioStreamStatus', { isStreaming: true });
+        }
+        catch (error) {
+            sub.remove();
+            throw error;
+        }
     }
     stop() {
         this.version++;
         this.sub?.remove();
+        this.sub = undefined;
         this.handle?.release();
         this.handle = undefined;
         this.isStreaming = false;
@@ -225,35 +238,48 @@ class Playlist extends SharedObject {
     loop;
     id = uuid.v4();
     player;
+    destroyed = false;
     currentIndex = 0;
-    sources;
+    items;
     constructor(items = [], interval = 500, loop = 'none') {
         super();
         this.loop = loop;
-        this.sources = items.slice();
-        this.player = new Player(this.sources[0] ?? null, interval);
+        this.items = items.slice();
+        this.player = new Player(this.items[0] ?? null, interval);
         this.player.addListener('playbackStatusUpdate', () => this.emit('playlistStatusUpdate', this.currentStatus));
         this.player.addListener('playToEnd', () => {
+            if (this.destroyed)
+                return;
             if (this.loop === 'single')
                 this.player.replay();
-            else if (this.currentIndex + 1 < this.sources.length || this.loop === 'all') {
+            else if (this.currentIndex + 1 < this.items.length || this.loop === 'all') {
                 this.next();
                 this.play();
             }
         });
+    }
+    ensureActive() {
+        if (this.destroyed)
+            throw new Error('AudioPlaylist has been released');
+    }
+    get sources() {
+        return this.items.map((item) => ({
+            uri: item?.uri,
+            name: item?.name,
+        }));
     }
     get currentStatus() {
         return {
             ...this.player.currentStatus,
             id: this.id,
             currentIndex: this.currentIndex,
-            trackCount: this.sources.length,
+            trackCount: this.items.length,
             loop: this.loop,
             muted: this.player.muted,
         };
     }
     get trackCount() {
-        return this.sources.length;
+        return this.items.length;
     }
     get playing() {
         return this.player.playing;
@@ -274,61 +300,85 @@ class Playlist extends SharedObject {
         return this.player.volume;
     }
     set volume(v) {
+        this.ensureActive();
         this.player.volume = v;
     }
     get muted() {
         return this.player.muted;
     }
     set muted(v) {
+        this.ensureActive();
         this.player.muted = v;
     }
     get playbackRate() {
         return this.player.playbackRate;
     }
     set playbackRate(v) {
+        this.ensureActive();
         this.player.playbackRate = v;
     }
     play() {
+        this.ensureActive();
         this.player.play();
     }
     pause() {
+        this.ensureActive();
         this.player.pause();
     }
     seekTo(value) {
+        this.ensureActive();
         return this.player.seekTo(value);
     }
     skipTo(index) {
-        if (!Number.isInteger(index) || index < 0 || index >= this.sources.length)
+        this.ensureActive();
+        if (!Number.isInteger(index) || index < 0 || index >= this.items.length)
             throw new RangeError('Invalid playlist index');
         const previousIndex = this.currentIndex;
         this.currentIndex = index;
-        this.player.replace(this.sources[index]);
+        this.player.replace(this.items[index]);
         this.emit('trackChanged', { previousIndex, currentIndex: index });
     }
     next() {
-        if (this.trackCount)
-            this.skipTo((this.currentIndex + 1) % this.trackCount);
+        this.ensureActive();
+        if (!this.trackCount)
+            return;
+        if (this.currentIndex + 1 < this.trackCount) {
+            this.skipTo(this.currentIndex + 1);
+        }
+        else if (this.loop === 'all') {
+            this.skipTo(0);
+        }
     }
     previous() {
-        if (this.trackCount)
-            this.skipTo((this.currentIndex + this.trackCount - 1) % this.trackCount);
+        this.ensureActive();
+        if (!this.trackCount)
+            return;
+        if (this.currentIndex > 0) {
+            this.skipTo(this.currentIndex - 1);
+        }
+        else if (this.loop === 'all') {
+            this.skipTo(this.trackCount - 1);
+        }
     }
     add(source) {
         this.insert(source, this.trackCount);
     }
     insert(source, index) {
+        this.ensureActive();
         if (!Number.isInteger(index) || index < 0 || index > this.trackCount)
             throw new RangeError('Invalid playlist index');
-        this.sources.splice(index, 0, source);
+        const resolved = (resolveSource(source) ?? null);
+        this.items.splice(index, 0, resolved);
         if (this.trackCount === 1)
             this.skipTo(0);
         else if (index <= this.currentIndex)
             this.currentIndex++;
     }
     remove(index) {
+        this.ensureActive();
         if (!Number.isInteger(index) || index < 0 || index >= this.trackCount)
             throw new RangeError('Invalid playlist index');
-        this.sources.splice(index, 1);
+        this.items.splice(index, 1);
         if (!this.trackCount)
             this.clear();
         else if (index === this.currentIndex)
@@ -337,7 +387,8 @@ class Playlist extends SharedObject {
             this.currentIndex--;
     }
     clear() {
-        this.sources = [];
+        this.ensureActive();
+        this.items = [];
         this.currentIndex = 0;
         this.player.replace(null);
     }
@@ -345,6 +396,9 @@ class Playlist extends SharedObject {
         this.release();
     }
     release() {
+        if (this.destroyed)
+            return;
+        this.destroyed = true;
         this.player.release();
         super.release();
     }

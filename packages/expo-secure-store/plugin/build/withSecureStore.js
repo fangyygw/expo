@@ -32,6 +32,9 @@ const withSecureStore = (config, { faceIDPermission, configureAndroidBackup = tr
             'Refer to the expo-secure-store docs (https://docs.expo.dev/versions/latest/sdk/securestore/) to configure your backup rules.');
         return config;
     });
+    if (faceIDPermission !== false) {
+        config = (0, config_plugins_1.withHarmonyPermissions)(config, ['ohos.permission.ACCESS_BIOMETRIC']);
+    }
     return config;
 };
 exports.default = (0, config_plugins_1.createRunOncePlugin)(withSecureStore, pkg.name, pkg.version);

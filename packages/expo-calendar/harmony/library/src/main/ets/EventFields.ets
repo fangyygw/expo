@@ -4,16 +4,28 @@ import { ExpoError } from '@expo-rnoh/expo-modules-core';
 export interface Alarm { relativeOffset?: number; absoluteDate?: string; }
 export class RelativeAlarm {
   public relativeOffset: number;
-  constructor(minutes: number) { this.relativeOffset = -minutes; }
+  constructor(minutes: number) { this.relativeOffset = minutes === 0 ? 0 : -minutes; }
 }
 export function minutesBefore(alarm: Alarm, start: number): number {
   const minutes = alarm.absoluteDate ? (start - Date.parse(alarm.absoluteDate)) / 60000 : -(alarm.relativeOffset ?? NaN);
   if (!Number.isSafeInteger(minutes)) throw new ExpoError('ERR_CALENDAR_ALARM', 'Expected an alarm in whole minutes');
-  return minutes;
+  return minutes === 0 ? 0 : minutes;
 }
 
 export interface Weekday { dayOfTheWeek: number; weekNumber?: number; }
 const frequencies: string[] = ['yearly', 'monthly', 'weekly', 'daily'];
+
+function toNumbers(values?: ArrayLike<number>): number[] {
+  if (!values || values.length === 0) {
+    return [];
+  }
+  const out: number[] = [];
+  for (let i = 0; i < values.length; i++) {
+    out.push(Number(values[i]));
+  }
+  return out;
+}
+
 export class Rule {
   public frequency: string;
   public interval?: number;
@@ -27,18 +39,33 @@ export class Rule {
   public setPositions?: number[];
 
   constructor(rule: cal.RecurrenceRule) {
-    this.frequency = frequencies[rule.recurrenceFrequency];
-    this.interval = rule.interval;
-    this.occurrence = rule.count;
+    this.frequency = frequencies[rule.recurrenceFrequency] ?? 'daily';
+    this.interval = rule.interval !== undefined && rule.interval > 0 ? rule.interval : undefined;
+    this.occurrence = rule.count !== undefined && rule.count > 0 ? rule.count : undefined;
     if (rule.expire) this.endDate = new Date(rule.expire).toISOString();
-    this.daysOfTheWeek = rule.daysOfWeek?.map((day: number, index: number): Weekday => {
-      const item: Weekday = { dayOfTheWeek: day === 7 ? 1 : day + 1, weekNumber: rule.weeksOfMonth?.[index] };
-      return item;
-    });
-    this.daysOfTheMonth = rule.daysOfMonth;
-    this.daysOfTheYear = rule.daysOfYear;
-    this.monthsOfTheYear = rule.monthsOfYear;
-    this.weeksOfTheYear = rule.weeksOfYear;
+    const days = toNumbers(rule.daysOfWeek);
+    const weeks = toNumbers(rule.weeksOfMonth);
+    if (days.length > 0) {
+      const mapped: Weekday[] = [];
+      for (let i = 0; i < days.length; i++) {
+        const day = days[i];
+        const item: Weekday = { dayOfTheWeek: day === 7 ? 1 : day + 1 };
+        const weekNum = i < weeks.length ? weeks[i] : undefined;
+        if (weekNum !== undefined && weekNum !== 0) {
+          item.weekNumber = weekNum;
+        }
+        mapped.push(item);
+      }
+      this.daysOfTheWeek = mapped;
+    }
+    const dom = toNumbers(rule.daysOfMonth);
+    if (dom.length > 0) this.daysOfTheMonth = dom;
+    const doy = toNumbers(rule.daysOfYear);
+    if (doy.length > 0) this.daysOfTheYear = doy;
+    const moy = toNumbers(rule.monthsOfYear);
+    if (moy.length > 0) this.monthsOfTheYear = moy;
+    const woy = toNumbers(rule.weeksOfYear);
+    if (woy.length > 0) this.weeksOfTheYear = woy;
   }
 }
 export function recurrence(rule: Rule): cal.RecurrenceRule {
@@ -57,12 +84,21 @@ export function recurrence(rule: Rule): cal.RecurrenceRule {
     throw new ExpoError('ERR_CALENDAR_RECURRENCE', 'Invalid weekday');
   }
   const result: cal.RecurrenceRule = {
-    recurrenceFrequency: frequency as cal.RecurrenceFrequency, interval: rule.interval, count: rule.occurrence,
-    expire: end, daysOfWeek: weekdays?.map((d: Weekday) => d.dayOfTheWeek === 1 ? 7 : d.dayOfTheWeek - 1),
-    weeksOfMonth: numbered ? weekdays?.map((d: Weekday) => d.weekNumber ?? 0) : undefined,
-    daysOfMonth: rule.daysOfTheMonth, monthsOfYear: rule.monthsOfTheYear,
-    weeksOfYear: rule.weeksOfTheYear, daysOfYear: rule.daysOfTheYear
+    recurrenceFrequency: frequency as cal.RecurrenceFrequency
   };
+  if (rule.interval !== undefined) result.interval = rule.interval;
+  if (rule.occurrence !== undefined) result.count = rule.occurrence;
+  if (end !== undefined) result.expire = end;
+  if (weekdays && weekdays.length > 0) {
+    result.daysOfWeek = weekdays.map((d: Weekday) => d.dayOfTheWeek === 1 ? 7 : d.dayOfTheWeek - 1);
+    if (numbered) {
+      result.weeksOfMonth = weekdays.map((d: Weekday) => d.weekNumber ?? 0);
+    }
+  }
+  if (rule.daysOfTheMonth && rule.daysOfTheMonth.length > 0) result.daysOfMonth = rule.daysOfTheMonth;
+  if (rule.monthsOfTheYear && rule.monthsOfTheYear.length > 0) result.monthsOfYear = rule.monthsOfTheYear;
+  if (rule.weeksOfTheYear && rule.weeksOfTheYear.length > 0) result.weeksOfYear = rule.weeksOfTheYear;
+  if (rule.daysOfTheYear && rule.daysOfTheYear.length > 0) result.daysOfYear = rule.daysOfTheYear;
   return result;
 }
 

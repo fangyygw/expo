@@ -1,59 +1,60 @@
-import { Platform, Text } from 'react-native';
+import { useState } from 'react';
+import { Platform } from 'react-native';
 import * as API from 'expo-linking';
 
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { CaseConditionError } from '../../registry';
 import { assertResult } from '../../validation/publicTypes';
+import { LinkingCase, StepLogBox } from '../LinkingCase';
+import { linkingCases } from '../config';
 
-const expected = "收到带本轮标识的 expoexample scheme URL。";
+const spec = linkingCases['F-03-005']!;
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
-    if (Platform.OS === 'web') throw new CaseConditionError('使用移动端测试包观测系统深链事件。');
+    if (Platform.OS === 'web') {
+      throw new CaseConditionError('Web 端不会派发原生深链事件，请在 HarmonyOS / Android / iOS 客户端测试。');
+    }
+
+    const entries: string[] = [];
     const stamp = String(Date.now());
     const url = API.createURL('case/F-03-005', {
       scheme: 'expoexample',
       isTripleSlashed: true,
       queryParams: { module: 'expo-linking', demoMarker: stamp },
     });
-    let matched = false;
+    entries.push(`[1] 生成测试深链: ${url}`);
+
+    let matchedUrl: string | null = null;
     const subscription = API.addEventListener('url', ({ url: received }) => {
       const parsed = API.parse(received);
-      if (parsed.scheme === 'expoexample' && parsed.queryParams?.demoMarker === stamp) matched = true;
+      if (parsed.scheme === 'expoexample' && parsed.queryParams?.demoMarker === stamp) {
+        matchedUrl = received;
+      }
     });
+    entries.push('[2] 已注册 addEventListener("url", handler)');
+
     try {
-      await API.openURL(url);
-      for (let tick = 0; tick < 30 && !matched; tick++) await new Promise((resolve) => setTimeout(resolve, 100));
-      assertResult(matched, '没有收到与本轮链接匹配的 URL 事件。');
-      return 'scheme 与 demoMarker 均匹配，已移除监听。';
+      const opened = await API.openURL(url);
+      entries.push(`[3] 调用 openURL 触发派发 => ${String(opened)}`);
+      for (let tick = 0; tick < 30 && !matchedUrl; tick++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      entries.push(`[4] 监听回调结果: ${matchedUrl ?? '3 秒内未收到匹配事件'}`);
+      assertResult(matchedUrl !== null, '没有收到与本轮 demoMarker 匹配的 URL 事件。');
     } finally {
       subscription.remove();
+      entries.push('[5] 已调用 subscription.remove() 清理监听');
+      setLogs(entries);
     }
+
+    return `收到匹配事件（scheme=expoexample, demoMarker=${stamp}），监听已清理`;
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"运行包含 expoexample scheme 的独立 Demo。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「观察深链 URL 事件」，程序调用 addEventListener。"}</Text>
-        <Text>{"2. 在「执行结果」核对返回。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"观察深链 URL 事件"}>
-        <ActionButton
-          label={"观察深链 URL 事件"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <LinkingCase spec={spec} execute={verify}>
+      <StepLogBox lines={logs} />
+    </LinkingCase>
   );
 }

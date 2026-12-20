@@ -68,7 +68,11 @@ export class ExpoViewConfig {
     events.forEach((event: string) => {
       this.validAttributes[event] = true;
       const info: Record<string, string> = { 'registrationName': event };
-      this.directEventTypes['top' + event.substring(2)] = info;
+      const directEventName =
+        event.startsWith('on') && event.length > 2
+          ? 'top' + event.substring(2)
+          : 'top' + event.charAt(0).toUpperCase() + event.substring(1);
+      this.directEventTypes[directEventName] = info;
     });
   }
 }
@@ -136,11 +140,28 @@ export abstract class ExpoModule {
 
 // RNOH resolves asset:// relative to its assetsDest, while RAWFILE addresses the HAP root.
 export function rawAssetPath(uri: string): string {
-  const relative = uri.startsWith('asset://');
-  const source = uri.substring(uri.indexOf('://') + 3).split(/[?#]/)[0];
-  const path = decodeURIComponent(source.replace(/^RAWFILE\//, '')).replace(/^\/+/, '');
+  const relative = new RegExp('^asset:', 'i').test(uri);
+  const doubleSlashIndex = uri.indexOf('://');
+  let withoutScheme: string;
+  if (doubleSlashIndex !== -1) {
+    withoutScheme = uri.substring(doubleSlashIndex + 3);
+  } else {
+    const colonIndex = uri.indexOf(':');
+    withoutScheme = colonIndex !== -1 ? uri.substring(colonIndex + 1) : uri;
+  }
+  const parts = withoutScheme.split(new RegExp('[?#]'));
+  const source = parts.length > 0 ? parts[0] : '';
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(source);
+  } catch (error) {
+    throw new ExpoError('ERR_ASSET_URI', 'Invalid asset URI');
+  }
+  const trimmed = decoded.replace(new RegExp('^/+'), '');
+  const stripped = trimmed.replace(new RegExp('^rawfile/+', 'i'), '');
+  const path = stripped.replace(new RegExp('^/+'), '');
   if (!path || path.split('/').includes('..')) {
-    throw new ExpoError('ERR_ASSET_URI', 'Invalid bundled asset path');
+    throw new ExpoError('ERR_ASSET_URI', 'Invalid asset URI');
   }
   return relative ? 'assets/' + path : path;
 }

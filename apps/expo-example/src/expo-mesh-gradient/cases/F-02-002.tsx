@@ -1,12 +1,11 @@
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { useCaseResult } from '../../registry';
+import { Platform, StyleSheet, Text } from 'react-native';
+import { CaseConditionError, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
-  assertHarmonyMeshGradient,
   GRID_2X2_COLORS,
   GRID_2X2_POINTS,
 } from '../helpers';
@@ -18,15 +17,22 @@ export default function MeshGradientPlatformPropsCase() {
   const [mask, setMask] = useState(false);
   const [childPressCount, setChildPressCount] = useState(0);
 
-  function record(nextSafeArea: boolean, nextMask: boolean, nextClicks: number) {
+  function verifyPlatformAvailability(nextSafeArea: boolean, nextMask: boolean, nextClicks: number) {
     void run(() => {
-      assertHarmonyMeshGradient();
-      return `ignoresSafeArea=${String(nextSafeArea)}，mask=${String(nextMask)}，子视图点击=${nextClicks} 次（HarmonyOS 安全接收且不阻断子视图交互）。`;
+      if (Platform.OS !== 'ios') {
+        throw new CaseConditionError(
+          `ignoresSafeArea 与 mask 为 iOS（SwiftUI）平台特有属性（@platform ios），当前平台（${String(Platform.OS)}）不适用。传入 ignoresSafeArea=${String(nextSafeArea)}、mask=${String(nextMask)} 会安全忽略不崩溃，子视图保持可见可点（当前点击 ${nextClicks} 次）。`
+        );
+      }
+      if (parseInt(String(Platform.Version), 10) < 18) {
+        throw new CaseConditionError(`iOS 网格渐变需要 iOS 18+，当前系统版本为 ${String(Platform.Version)}。`);
+      }
+      return `iOS 平台 ignoresSafeArea=${String(nextSafeArea)}，mask=${String(nextMask)}，子视图点击=${nextClicks} 次。`;
     });
   }
 
   return (
-    <MeshGradientCaseLayout spec={spec} state={state} manual>
+    <MeshGradientCaseLayout spec={spec} state={state} manual={false}>
       <MeshGradientView
         columns={2}
         rows={2}
@@ -42,45 +48,39 @@ export default function MeshGradientPlatformPropsCase() {
         <ActionButton
           label={`子视图交互按钮（${childPressCount}）`}
           onPress={() => {
-            const nextClicks = childPressCount + 1;
-            setChildPressCount(nextClicks);
-            record(ignoresSafeArea, mask, nextClicks);
+            setChildPressCount(prev => prev + 1);
           }}
         />
       </MeshGradientView>
 
-      <DataRow label="ignoresSafeArea" value={String(ignoresSafeArea)} />
-      <DataRow label="mask" value={String(mask)} />
+      <DataRow label="ignoresSafeArea (@platform ios)" value={String(ignoresSafeArea)} />
+      <DataRow label="mask (@platform ios)" value={String(mask)} />
       <DataRow label="子视图点击次数" value={childPressCount} />
 
       <ActionRow>
         <ActionButton
           label={`切换 ignoresSafeArea（当前 ${String(ignoresSafeArea)}）`}
+          tone="secondary"
           onPress={() => {
-            const next = !ignoresSafeArea;
-            setIgnoresSafeArea(next);
-            record(next, mask, childPressCount);
+            setIgnoresSafeArea(prev => !prev);
           }}
         />
         <ActionButton
           label={`切换 mask（当前 ${String(mask)}）`}
           tone="secondary"
           onPress={() => {
-            const next = !mask;
-            setMask(next);
-            record(ignoresSafeArea, next, childPressCount);
+            setMask(prev => !prev);
           }}
         />
       </ActionRow>
 
       <ActionButton
         label={spec.action}
-        tone="secondary"
-        onPress={() => record(ignoresSafeArea, mask, childPressCount)}
+        onPress={() => verifyPlatformAvailability(ignoresSafeArea, mask, childPressCount)}
       />
 
       <Note>
-        ignoresSafeArea 与 mask 为 iOS 专属属性：HarmonyOS 与 Android 保持一致，安全接受该属性而不抛错；视图仍按 React Native 布局范围绘制，子视图保持可见并响应点击。
+        ignoresSafeArea 与 mask 为 iOS（SwiftUI）平台特有属性（@platform ios）：HarmonyOS 与 Android 均不支持 SwiftUI 安全区扩展及子视图 alpha 蒙版裁剪，传参会安全忽略不崩溃，本用例在 HarmonyOS 上预期进入「条件不满足」。
       </Note>
     </MeshGradientCaseLayout>
   );

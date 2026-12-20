@@ -1,9 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { ScenarioList } from '../../src/validation/ScenarioUI';
-import { PublicCases } from '../../src/validation/PublicCases';
-import { additionalChecks } from '../../src/validation/checks';
-import { CaseList } from '../../src/validation/CaseUI';
 import { findModule, ModuleDemo } from '../../src/registry';
 import { LabScreen, Note } from '../../src/ui';
 
@@ -27,8 +24,6 @@ export default function ModuleScreen() {
         kicker={module.packageName}
         testID={`module-${module.id}`}
         title={module.title}>
-        <PublicCases moduleId={module.id} />
-        {additionalChecks[module.id] && <CaseList moduleId={module.id} />}
         <ModuleDemo id={module.id} />
         <ScenarioList moduleId={module.id} />
       </LabScreen>

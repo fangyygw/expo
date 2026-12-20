@@ -1,7 +1,7 @@
 import { LivePhotoView } from 'expo-live-photo';
 import type { LivePhotoAsset, LivePhotoViewType } from 'expo-live-photo';
-import { useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel, Tag, palette } from '../../ui';
 import { LivePhotoSpecPanel } from '../LivePhotoCase';
@@ -20,11 +20,18 @@ export default function LivePhotoMutedGestureCase() {
 
   const available = LivePhotoView.isAvailable();
 
+  useEffect(() => {
+    return () => {
+      try {
+        viewRef.current?.stopPlayback();
+      } catch {
+        // Ignore cleanup errors on unmount
+      }
+    };
+  }, []);
+
   function loadSample() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片静音与长按手势。');
-      }
       if (!available) {
         throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
@@ -103,7 +110,7 @@ export default function LivePhotoMutedGestureCase() {
             }}
           />
         </ActionRow>
-        <Note>修改 isMuted 或 useDefaultGestureRecognizer 会重建底层 MovingPhotoView 并停止正在进行的播放。</Note>
+        <Note>修改 isMuted 或 useDefaultGestureRecognizer 会立即生效，若当前正在播放将自动停止并触发 onPlaybackStop。</Note>
       </Panel>
       <Panel eyebrow="Result">
         <CaseResult

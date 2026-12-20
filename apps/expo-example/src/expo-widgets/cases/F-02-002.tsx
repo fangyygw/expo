@@ -2,6 +2,8 @@ import * as widgetRuntime from 'expo-widgets/build/widgetRuntime';
 import type { WidgetNode } from 'expo-widgets/build/widgetRuntime';
 import { Directory, File } from 'expo-file-system';
 import * as Widgets from 'expo-widgets';
+import { Platform } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import {
   SAMPLE_WIDGET_NAME,
   sampleCounterWidget,
@@ -30,6 +32,9 @@ function decodeBase64ToBytes(base64: string): Uint8Array {
 }
 
 async function execute(): Promise<string> {
+  if (String(Platform.OS) !== 'harmony') {
+    throw new CaseConditionError('此用例验证 HarmonyOS widgetRuntime 变体预渲染与沙箱图片注入，仅适用于 HarmonyOS。');
+  }
   assertWidgetsRuntimeReady();
 
   const variants = widgetRuntime.renderVariants(
@@ -82,6 +87,13 @@ async function execute(): Promise<string> {
     );
   } finally {
     sampleCounterWidget.updateSnapshot(BASE_WIDGET_PROPS);
+    try {
+      if (logoFile.exists) {
+        logoFile.delete();
+      }
+    } catch {
+      // Ignore cleanup errors for temporary test logo file.
+    }
   }
 
   return `2×2 尺寸/深浅色变体树均有差异；沙箱 PNG 已写入 ${logoUri} 并成功注入 ImageView 与时间线`;

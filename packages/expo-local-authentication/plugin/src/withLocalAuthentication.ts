@@ -1,4 +1,10 @@
-import { AndroidConfig, ConfigPlugin, IOSConfig, createRunOncePlugin } from 'expo/config-plugins';
+import {
+  AndroidConfig,
+  ConfigPlugin,
+  IOSConfig,
+  createRunOncePlugin,
+  withHarmonyPermissions,
+} from 'expo/config-plugins';
 
 const pkg = require('../../package.json');
 const FACE_ID_USAGE = 'Allow $(PRODUCT_NAME) to use Face ID';
@@ -18,6 +24,10 @@ const withLocalAuthentication: ConfigPlugin<Props | void> = (config, { faceIDPer
   })(config, {
     NSFaceIDUsageDescription: faceIDPermission,
   });
+
+  if (faceIDPermission !== false) {
+    config = withHarmonyPermissions(config, ['ohos.permission.ACCESS_BIOMETRIC']);
+  }
 
   return AndroidConfig.Permissions.withPermissions(config, [
     'android.permission.USE_BIOMETRIC',

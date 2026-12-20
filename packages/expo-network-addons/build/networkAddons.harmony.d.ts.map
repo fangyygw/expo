@@ -1,0 +1,1 @@
+{"version":3,"file":"networkAddons.harmony.d.ts","sourceRoot":"","sources":["../src/networkAddons.harmony.ts"],"names":[],"mappings":"AAEA,MAAM,MAAM,YAAY,GAAG;IACzB,MAAM,EAAE,MAAM,CAAC;IACf,QAAQ,EAAE,MAAM,CAAC;IACjB,IAAI,EAAE,MAAM,CAAC;CACd,CAAC;AAEF,wBAAgB,oBAAoB,CAAC,GAAG,EAAE,MAAM,GAAG,OAAO,CAAC,YAAY,CAAC,CAEvE;;;;AAED,wBAAwC"}

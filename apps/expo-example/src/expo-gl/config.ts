@@ -20,22 +20,24 @@ export const glCases = {
     title: '合成帧纹理上传和释放',
     desc: '不访问相机，用一个红色像素检查预览纹理的上传路径。',
     action: '验证纹理',
-    expected: '纹理上传与读回一致，原绑定得到还原，重复释放返回 false。',
+    steps: '1. 点击「验证纹理」。\n2. 观察 Result 中的自动断言结论，确认合成帧纹理上传、绑定还原、像素回读与重复释放均通过。',
+    expected: '纹理上传与读回一致（rgba 255,0,0,255），原 TEXTURE_BINDING_2D 绑定得到还原，首次释放返回 true、重复释放返回 false。',
   },
   'F-98-001': {
     id: 'F-98-001',
     title: '大帧截图与跨块像素',
     desc: '绘制红蓝双色画面，检查 192 KiB 分块前后的像素。',
     action: '绘制并验证',
-    steps: '创建 256 × 256 离屏帧缓冲，上部绘制蓝色，底部 64 行绘制红色。截图后解码并对比边界两侧和上下端点。',
-    expected: '原始 256 KiB 像素跨两个分块。第 191 行为蓝色，第 192 行为红色，截图后读写绑定保持不变。行号从 0 开始。',
+    steps: '1. 点击「绘制并验证」。\n2. 自动创建 256×256 离屏帧缓冲（上部蓝、底部 64 行红），执行跨块 PNG 截图及翻转截图并校验 6 处采样像素与绑定恢复。\n3. 查看 Result 自动判定结果。',
+    expected: '原始 256 KiB 像素跨两个分块。第 191 行为蓝色，第 192 行为红色，翻转前后像素与读写绑定均正确且临时文件已自动清理。',
   },
   'F-01-001': {
     id: 'F-01-001',
     title: '模块导出与原生能力检查',
-    desc: '验证 ExpoGL 原生模块注册、JS 导出面（GLView、GLLoggingOption、getWorkletContext）及原生异步方法。',
+    desc: '验证 ExpoGL 原生模块注册、JS 导出面（GLView 静态/实例方法、GLLoggingOption、getWorkletContext）及原生异步方法。',
     action: '检查模块导出',
-    expected: 'ExpoGL 原生模块已注册，JS 层导出 GLView（含静态方法与 NativeView）、GLLoggingOption 及 getWorkletContext，原生侧包含 createContextAsync、destroyContextAsync、takeSnapshotAsync、destroyObjectAsync、createCameraTextureAsync。',
+    steps: '1. 点击「检查模块导出」。\n2. 查看 Result 自动校验明细，确认 JS 导出与原生方法完整注册。',
+    expected: 'ExpoGL 原生模块已注册，JS 层导出 GLView（含静态方法、实例方法与 NativeView）、GLLoggingOption 及 getWorkletContext，原生侧包含 createContextAsync、destroyContextAsync、takeSnapshotAsync、destroyObjectAsync、createCameraTextureAsync。',
   },
   'F-01-002': {
     id: 'F-01-002',
@@ -71,10 +73,11 @@ export const glCases = {
   },
   'F-03-001': {
     id: 'F-03-001',
-    title: '离屏上下文创建、FBO 渲染与销毁',
-    desc: '验证 GLView.createContextAsync 创建无头上下文、64×64 FBO 离屏渲染与 readPixels 校验，以及 destroyContextAsync 幂等销毁。',
+    title: '离屏上下文创建、FBO 渲染、localUri 纹理加载与销毁',
+    desc: '验证 GLView.createContextAsync 创建无头上下文、64×64 FBO 离屏渲染、静态 takeSnapshotAsync + texImage2D(localUri) 回环校验、flushEXP/__expoSetLogging 及 destroyContextAsync 幂等销毁。',
     action: '执行离屏上下文闭环',
-    expected: 'createContextAsync 返回有效 contextId，FBO 离屏清屏与 readPixels 像素回读一致；destroyContextAsync 首次返回 true、重复销毁及销毁不存在 ID 均返回 false，无上下文泄漏。',
+    steps: '1. 点击「执行离屏上下文闭环」。\n2. 观察 Result 自动判定结论与实测像素/销毁明细。',
+    expected: 'createContextAsync 返回有效 contextId，FBO 离屏清屏与 readPixels 一致，快照 localUri 经 texImage2D 加载后像素吻合，flushEXP/__expoSetLogging 正常；destroyContextAsync 首次返回 true、重复及未知 ID 返回 false，临时快照已清理。',
   },
   'F-03-002': {
     id: 'F-03-002',
@@ -97,17 +100,13 @@ export const glCases = {
     title: '相机实时纹理',
     desc: '将已授权的预览帧上传为 GL 纹理，检查像素和资源释放。',
     action: '检查并释放纹理',
-    steps: '开启相机预览，允许相机权限。预览稳定后点击检查并释放纹理。',
-    expected: '纹理有效，像素可以回读，测试结束自动关闭预览并回收纹理。',
+    precondition: '已安装示例应用且运行在具备摄像头的 HarmonyOS 真机上。',
+    steps: '1. 点击「开启相机预览」并允许相机权限。\n2. 等待相机预览画面与 GL 上下文就绪后，点击「检查并释放纹理」。\n3. 观察 Result 自动断言结论（如拒绝相机权限则显示条件不满足）。',
+    expected: 'createCameraTextureAsync 生成有效纹理且像素回读成功（alpha=255, getError=0），destroyObjectAsync 释放返回 true，测试结束自动关闭预览。',
   },
 } satisfies Record<string, GLCaseSpec>;
 
 export const expoGLSections: GLSection[] = [
-  {
-    id: 'F-98',
-    title: 'F-98 大帧截图',
-    data: [glCases['F-98-001'], glCases['F-98-002']],
-  },
   {
     id: 'F-01',
     title: 'F-01 模块导出与基础渲染',
@@ -134,5 +133,10 @@ export const expoGLSections: GLSection[] = [
       glCases['F-03-003'],
       glCases['F-03-004'],
     ],
+  },
+  {
+    id: 'F-98',
+    title: 'F-98 大帧截图',
+    data: [glCases['F-98-001'], glCases['F-98-002']],
   },
 ];

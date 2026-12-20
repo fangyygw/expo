@@ -13,6 +13,8 @@
     "clean": "expo-module clean",
     "lint": "expo-module lint",
     "test": "expo-module test",
+    "build:plugin": "expo-module build plugin",
+    "test:plugin": "expo-module test plugin",
     "test:rsc": "jest --config jest-rsc.config.js",
     "prepublishOnly": "expo-module prepublishOnly",
     "expo-module": "expo-module",

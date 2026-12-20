@@ -1,5 +1,5 @@
 import { AbilityConstant, Want } from '@kit.AbilityKit';
-import { dispatchExpoURL, dispatchExpoWant } from '@expo-rnoh/expo-modules-core';
+import { dispatchExpoURL, dispatchExpoWant, ExpoPackage } from '@expo-rnoh/expo-modules-core';
 import {
   JSBundleProvider,
   RNAbility,
@@ -9,7 +9,6 @@ import {
   RNPackageContext,
   ResourceJSBundleProvider
 } from '@rnoh/react-native-openharmony';
-import { ExpoPackage } from '@expo-rnoh/expo-modules-core';
 
 export class ExpoAbility extends RNAbility {
   public override onCreate(want: Want, launch?: AbilityConstant.LaunchParam): void {
@@ -36,17 +35,31 @@ export struct ExpoRoot {
   public extraPackages: (context: RNPackageContext) => RNPackage[] = () => [];
   public splashIcon: Resource | undefined = undefined;
   @State private menuItems: string[] | null = null;
-  public createProvider!: (context: RNPackageContext) => ExpoPackage;
+  public createProvider: ((context: RNPackageContext) => ExpoPackage) | undefined = undefined;
   private provider?: ExpoPackage;
   @State private showSplash: boolean = false;
   @State private opacityValue: number = 1;
   private generation: number = 0;
   public enableDebugger: boolean = false;
 
+  private resolveBundleProvider(): JSBundleProvider {
+    if (this.bundle) {
+      return this.bundle;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (!hostContext) {
+      throw new Error('ExpoRoot host context is missing');
+    }
+    return new ResourceJSBundleProvider(hostContext.resourceManager, 'index.js', ['main']);
+  }
+
   private options(): RNInstanceOptions {
     return {
       createRNPackages: (context: RNPackageContext): RNPackage[] => {
         const packages = this.extraPackages(context);
+        if (!this.createProvider) {
+          throw new Error('ExpoRoot requires createProvider');
+        }
         const provider = this.createProvider(context);
         this.provider = provider;
         provider.menu = (items: string[] | null): void => {
@@ -84,9 +97,7 @@ export struct ExpoRoot {
       RNApp({
         appKey: 'main',
         rnInstanceConfig: this.options(),
-        jsBundleProvider: this.bundle ?? new ResourceJSBundleProvider(
-          this.getUIContext().getHostContext()!.resourceManager, 'index.js', ['main']
-        )
+        jsBundleProvider: this.resolveBundleProvider()
       })
       if (this.menuItems !== null) {
         Column({space: 12}) {

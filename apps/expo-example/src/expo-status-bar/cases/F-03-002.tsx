@@ -6,12 +6,20 @@ import {
   type StatusBarStyle,
 } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Appearance, Platform, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { Appearance, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { statusBarSpecStyles } from '../StatusBarCase';
 import { statusBarCases } from '../config';
-import { expectedBarStyleFor, readRNBarStyle, readRNHidden, restoreDefaultStatusBar } from '../helpers';
+import {
+  assertCondition,
+  expectedBarStyleFor,
+  readRNBarStyle,
+  readRNHidden,
+  readRNTopStackEntry,
+  restoreDefaultStatusBar,
+  sleep,
+} from '../helpers';
 
 const STYLE_CHOICES: readonly StatusBarStyle[] = ['auto', 'inverted', 'light', 'dark'];
 const ANIMATION_CHOICES: readonly StatusBarAnimation[] = ['none', 'fade', 'slide'];
@@ -30,43 +38,106 @@ export default function StatusBarVisualControlCase() {
     restoreDefaultStatusBar();
   }, []);
 
-  function recordAction(summary: string) {
-    void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 状态栏视觉表现。');
-      }
-      return summary;
-    });
+  function runWithPreAssertion(task: () => Promise<string> | string) {
+    void run(async () => await task());
+  }
+
+  async function verifyDeclarativeState(expectedStyle: StatusBarStyle, expectedHidden: boolean, actionDesc: string) {
+    await sleep(100);
+    const expectedMapped = expectedBarStyleFor(expectedStyle);
+    const top = readRNTopStackEntry();
+    assertCondition(
+      top?.barStyle?.value === expectedMapped,
+      `前置断言失败：声明式栈顶 barStyle="${String(top?.barStyle?.value)}"，预期 "${expectedMapped}"。`
+    );
+    assertCondition(
+      top?.hidden?.value === expectedHidden,
+      `前置断言失败：声明式栈顶 hidden=${String(top?.hidden?.value)}，预期 ${String(expectedHidden)}。`
+    );
+    return (
+      `${actionDesc}\n`
+      + `前置断言通过：声明式栈顶 barStyle=${String(top?.barStyle?.value)}，hidden=${String(top?.hidden?.value)}\n`
+      + '请目视屏幕顶部系统状态栏文字颜色与显示状态进行人工审核。'
+    );
   }
 
   function applyStyle(nextStyle: StatusBarStyle) {
     setBarStyle(nextStyle);
-    const mapped = expectedBarStyleFor(nextStyle);
+    const expectedMapped = expectedBarStyleFor(nextStyle);
     if (mode === 'imperative') {
-      StatusBar.setStyle(nextStyle, animated);
-      recordAction(`命令式 StatusBar.setStyle("${nextStyle}", ${String(animated)}) -> ${readRNBarStyle()}`);
+      runWithPreAssertion(() => {
+        StatusBar.setStyle(nextStyle, animated);
+        const actual = readRNBarStyle();
+        assertCondition(
+          actual === expectedMapped,
+          `前置断言失败：StatusBar.setStyle("${nextStyle}") -> "${actual}"，预期 "${expectedMapped}"。`
+        );
+        return (
+          `[命令式] StatusBar.setStyle("${nextStyle}", ${String(animated)})\n`
+          + `前置断言通过：RN barStyle=${actual}（预期 ${expectedMapped}），hidden=${String(readRNHidden())}\n`
+          + '请目视屏幕顶部状态栏图标明暗变化进行人工审核。'
+        );
+      });
     } else {
-      recordAction(`声明式 <StatusBar style="${nextStyle}" hidden={${String(hidden)}} />（预期 ${mapped}）`);
+      runWithPreAssertion(() =>
+        verifyDeclarativeState(
+          nextStyle,
+          hidden,
+          `[声明式] <StatusBar style="${nextStyle}" hidden={${String(hidden)}} animated={${String(animated)}} />`
+        )
+      );
     }
   }
 
   function applyHidden(nextHidden: boolean) {
     setHidden(nextHidden);
     if (mode === 'imperative') {
-      StatusBar.setHidden(nextHidden, animation);
-      recordAction(`命令式 StatusBar.setHidden(${String(nextHidden)}, "${animation}") -> hidden=${String(readRNHidden())}`);
+      runWithPreAssertion(() => {
+        StatusBar.setHidden(nextHidden, animation);
+        const actualHidden = readRNHidden();
+        assertCondition(
+          actualHidden === nextHidden,
+          `前置断言失败：StatusBar.setHidden(${String(nextHidden)}, "${animation}") -> ${String(actualHidden)}。`
+        );
+        return (
+          `[命令式] StatusBar.setHidden(${String(nextHidden)}, "${animation}")\n`
+          + `前置断言通过：RN hidden=${String(actualHidden)}，barStyle=${readRNBarStyle()}\n`
+          + '请目视屏幕顶部状态栏是否已按预期隐藏/显示。'
+        );
+      });
     } else {
-      recordAction(`声明式 <StatusBar style="${barStyle}" hidden={${String(nextHidden)}} />`);
+      runWithPreAssertion(() =>
+        verifyDeclarativeState(
+          barStyle,
+          nextHidden,
+          `[声明式] <StatusBar style="${barStyle}" hidden={${String(nextHidden)}} hideTransitionAnimation="${animation}" />`
+        )
+      );
     }
   }
 
   function applyLegacyAliases() {
     setMode('imperative');
-    setStatusBarStyle(barStyle, animated);
-    setStatusBarHidden(hidden, animation);
-    recordAction(
-      `已通过别名 setStatusBarStyle("${barStyle}") / setStatusBarHidden(${String(hidden)}) 应用，当前 barStyle=${readRNBarStyle()}，hidden=${String(readRNHidden())}`
-    );
+    runWithPreAssertion(() => {
+      const expectedMapped = expectedBarStyleFor(barStyle);
+      setStatusBarStyle(barStyle, animated);
+      setStatusBarHidden(hidden, animation);
+      const actualStyle = readRNBarStyle();
+      const actualHidden = readRNHidden();
+      assertCondition(
+        actualStyle === expectedMapped,
+        `前置断言失败：setStatusBarStyle("${barStyle}") -> "${actualStyle}"，预期 "${expectedMapped}"。`
+      );
+      assertCondition(
+        actualHidden === hidden,
+        `前置断言失败：setStatusBarHidden(${String(hidden)}) -> ${String(actualHidden)}。`
+      );
+      return (
+        `[别名 API] setStatusBarStyle("${barStyle}", ${String(animated)}) & setStatusBarHidden(${String(hidden)}, "${animation}")\n`
+        + `前置断言通过：barStyle=${actualStyle}，hidden=${String(actualHidden)}\n`
+        + '请目视屏幕顶部状态栏状态是否一致。'
+      );
+    });
   }
 
   function resetAll() {
@@ -75,7 +146,15 @@ export default function StatusBarVisualControlCase() {
     setAnimated(true);
     setAnimation('fade');
     restoreDefaultStatusBar();
-    recordAction(`已恢复默认状态：style=auto（${expectedBarStyleFor('auto')}），hidden=false`);
+    runWithPreAssertion(async () => {
+      if (mode === 'declarative') {
+        return verifyDeclarativeState('auto', false, '[恢复默认] 声明式已重置为 style="auto", hidden={false}');
+      }
+      const expectedAuto = expectedBarStyleFor('auto');
+      assertCondition(readRNBarStyle() === expectedAuto, `复位后 barStyle=${readRNBarStyle()}，预期 ${expectedAuto}。`);
+      assertCondition(readRNHidden() === false, `复位后 hidden=${String(readRNHidden())}，预期 false。`);
+      return `[恢复默认] 命令式已复位：style=auto（${expectedAuto}），hidden=false\n前置断言通过，请确认顶部状态栏恢复可见与默认图标颜色。`;
+    });
   }
 
   return (
@@ -106,7 +185,8 @@ export default function StatusBarVisualControlCase() {
       </Panel>
       <Panel eyebrow="交互测试" title={spec.title}>
         <Note>
-          本页面处于浅色背景（#F2F2F7），切换为 light 时浅色文字在浅底上会变淡，可直观区分 light 与 dark 效果；离开页面时会自动恢复默认可见与 auto 样式。
+          本页面处于浅色背景（#F2F2F7），切换为 light 时浅色文字在浅底上会变淡，可直观区分 light 与 dark 效果。
+          注：hideTransitionAnimation（fade / slide）为 iOS 专属过渡动画，HarmonyOS 上安全接收但不区分淡入/滑出效果；离开页面会自动复位。
         </Note>
         <ActionRow>
           <ActionButton
@@ -114,7 +194,13 @@ export default function StatusBarVisualControlCase() {
             tone={mode === 'declarative' ? 'primary' : 'secondary'}
             onPress={() => {
               setMode('declarative');
-              recordAction(`已切换到声明式 <StatusBar> 模式（style=${barStyle}, hidden=${String(hidden)}）`);
+              runWithPreAssertion(() =>
+                verifyDeclarativeState(
+                  barStyle,
+                  hidden,
+                  `[切换模式] 已切换到声明式 <StatusBar>（style=${barStyle}, hidden=${String(hidden)}）`
+                )
+              );
             }}
           />
           <ActionButton
@@ -122,9 +208,21 @@ export default function StatusBarVisualControlCase() {
             tone={mode === 'imperative' ? 'primary' : 'secondary'}
             onPress={() => {
               setMode('imperative');
-              StatusBar.setStyle(barStyle, animated);
-              StatusBar.setHidden(hidden, animation);
-              recordAction(`已切换到命令式模式并同步应用 style=${barStyle}, hidden=${String(hidden)}`);
+              runWithPreAssertion(() => {
+                StatusBar.setStyle(barStyle, animated);
+                StatusBar.setHidden(hidden, animation);
+                const actualStyle = readRNBarStyle();
+                const actualHidden = readRNHidden();
+                assertCondition(
+                  actualStyle === expectedBarStyleFor(barStyle),
+                  `前置断言失败：barStyle="${actualStyle}"，预期 "${expectedBarStyleFor(barStyle)}"。`
+                );
+                assertCondition(actualHidden === hidden, `前置断言失败：hidden=${String(actualHidden)}。`);
+                return (
+                  `[切换模式] 已切换到命令式 API 并同步应用（style=${barStyle}, hidden=${String(hidden)}）\n`
+                  + `前置断言通过：barStyle=${actualStyle}，hidden=${String(actualHidden)}`
+                );
+              });
             }}
           />
         </ActionRow>

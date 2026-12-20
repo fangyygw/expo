@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "路由上下文与当前 Demo 的路由、焦点或主题相符。";
+const expected = "useSitemap() 返回非空路由树，且根节点子项包含 /router-lab 测试栈。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

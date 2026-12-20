@@ -24,9 +24,10 @@ export default function TestCase() {
     const values = await Promise.all(Object.entries(sensors).map(async ([name, api]) => {
       const value = await api.isAvailableAsync();
       assertResult(typeof value === 'boolean', name + ' 返回值不是布尔值。');
-      return [name, value];
+      return [name, value] as const;
     }));
-    return JSON.stringify(Object.fromEntries(values), null, 2);
+    const availableCount = values.filter(([, ok]) => ok).length;
+    return `可用 ${availableCount}/${values.length}\n` + JSON.stringify(Object.fromEntries(values), null, 2);
   }
 
   return (

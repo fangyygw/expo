@@ -17,7 +17,11 @@ export default function TestCase() {
   });
   async function verify() {
 
-    if (!player.isAudioSamplingSupported) throw new CaseConditionError('当前播放器报告不支持采样。');
+    if (!player.isAudioSamplingSupported) {
+      throw new CaseConditionError(
+        'HarmonyOS AVPlayer 未向应用开放实时播放音频采样回调（player.isAudioSamplingSupported = false），该能力受系统限制不适用；如需实时麦克风 PCM 采集请使用 useAudioStream。'
+      );
+    }
     frames.current = 0;
     player.muted = true;
     player.loop = true;

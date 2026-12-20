@@ -11,6 +11,8 @@ interface RenderOptions {
   color?: number;
 }
 
+class DefaultRenderOptions implements RenderOptions {}
+
 class RenderResult {
   public uri: string;
   public width: number;
@@ -23,6 +25,40 @@ class RenderResult {
     this.height = height / scale;
     this.scale = scale;
   }
+}
+
+function getDisplayScale(): number {
+  try {
+    const density = display.getDefaultDisplaySync().densityPixels;
+    if (Number.isFinite(density) && density > 0) {
+      return density;
+    }
+  } catch {
+    // Fall back to 1x scale when display metrics are unavailable.
+  }
+  return 1;
+}
+
+function formatFontFamily(fontFamily?: string): string {
+  const trimmed = typeof fontFamily === 'string' ? fontFamily.trim() : '';
+  if (!trimmed) {
+    return 'sans-serif';
+  }
+  if (trimmed.includes(',')) {
+    return trimmed;
+  }
+  const hasWhitespace = trimmed.includes(' ') || trimmed.includes('\t');
+  const hasQuotes = trimmed.includes('"') || trimmed.includes("'");
+  if (!hasWhitespace && !hasQuotes) {
+    return trimmed;
+  }
+  const isDoubleQuoted = trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"');
+  const isSingleQuoted = trimmed.length >= 2 && trimmed.startsWith("'") && trimmed.endsWith("'");
+  const unquoted = isDoubleQuoted || isSingleQuoted
+    ? trimmed.substring(1, trimmed.length - 1)
+    : trimmed;
+  const escaped = unquoted.split('\\').join('\\\\').split('"').join('\\"');
+  return '"' + escaped + '"';
 }
 
 function canvas(width: number, height: number, font: string): OffscreenCanvasRenderingContext2D {
@@ -44,12 +80,15 @@ export class FontUtilsModule extends ExpoModule {
   constructor(context: ExpoModuleContext) {
     super(context);
     this.methods.set('renderToImageAsync', (args: Object[]) => {
-      return this.render(args[0] as string, args[1] as RenderOptions);
+      const textValue = typeof args[0] === 'string' ? args[0] : '';
+      const rawOptions = args[1] as RenderOptions | null | undefined;
+      const options: RenderOptions = rawOptions ? rawOptions : new DefaultRenderOptions();
+      return this.render(textValue, options);
     });
   }
 
   private async render(text: string, options: RenderOptions): Promise<RenderResult> {
-    const scale = display.getDefaultDisplaySync().densityPixels;
+    const scale = getDisplayScale();
     const size = (options.size ?? 24) * scale;
     if (!text) throw new ExpoError('ERR_FONT_RENDER_EMPTY', 'Expected non-empty text');
     if (!Number.isFinite(size) || size <= 0 || (options.lineHeight !== undefined &&
@@ -57,7 +96,7 @@ export class FontUtilsModule extends ExpoModule {
       throw new ExpoError('ERR_FONT_RENDER_OPTIONS', 'Expected positive font size and line height');
     }
     if (text.length > 100000) throw new ExpoError('ERR_FONT_RENDER_TOO_LARGE', 'Text is too long');
-    const font = String(size) + 'px ' + (options.fontFamily || 'sans-serif');
+    const font = String(size) + 'px ' + formatFontFamily(options.fontFamily);
     const metrics = canvas(1, 1, font).measureText(text);
     const ascent = metrics.fontBoundingBoxAscent || metrics.actualBoundingBoxAscent || size;
     const descent = metrics.fontBoundingBoxDescent || metrics.actualBoundingBoxDescent || 0;

@@ -14,6 +14,8 @@ export default function TestCase() {
     const info = await API.getPlatformOrientationLockAsync();
     if (Platform.OS === 'android' || String(Platform.OS) === 'harmony') {
       assertResult(Number.isInteger(info.screenOrientationConstantAndroid), '缺少整数方向策略。');
+    } else if (Platform.OS === 'ios') {
+      assertResult(Array.isArray(info.screenOrientationArrayIOS), '缺少 iOS 方向数组策略。');
     }
     return JSON.stringify(info);
   }

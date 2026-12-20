@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useState } from 'react';
 import { H1, P, Strong, EM, UL, LI } from '@expo/html-elements';
+import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette, DataRow } from '../../ui';
 
@@ -11,8 +12,15 @@ export default function TestCase() {
   const [variant, setVariant] = useState(false);
 
   async function verify() {
-    setVariant((value) => !value);
-    return variant ? '已切回初始样本，请核对预览。' : '已切到第二组样本，请核对预览。';
+    assertResult(
+      [H1, P, Strong, EM, UL, LI].every((component) => typeof component === 'function'),
+      'H1 / P / Strong / EM / UL / LI 存在未导出的组件'
+    );
+    const next = !variant;
+    setVariant(next);
+    return next
+      ? '前置断言通过（6 个组件导出正常）；已切到第二组样本（标题：HarmonyOS SDK 57，列表二：第二项已更新），请目检预览。'
+      : '前置断言通过（6 个组件导出正常）；已切回初始样本（标题：你好，列表二：第二项），请目检预览。';
   }
 
   return (

@@ -1,5 +1,6 @@
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import * as legacy from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
 
 function check(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -76,7 +77,11 @@ export async function verifyCopyBoundaries() {
 
 export async function verifyBundleAssets() {
   const root = Paths.bundle;
-  check(root.exists && root.uri.startsWith('asset://'), '资源根目录缺失');
+  check(
+    root.exists &&
+      (Platform.OS === 'ios' ? root.uri.startsWith('file://') : root.uri.startsWith('asset://')),
+    '资源根目录缺失'
+  );
   const queue = [root];
   let fixture: File | undefined;
   while (queue.length && !fixture) {

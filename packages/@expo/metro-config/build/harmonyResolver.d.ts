@@ -1,0 +1,5 @@
+import type { ConfigT } from '@expo/metro/metro-config';
+type Resolver = NonNullable<ConfigT['resolver']['resolveRequest']>;
+export declare function getHarmonyAliases(projectRoot: string, names: string[]): Record<string, string>;
+export declare function createHarmonyResolver(projectRoot: string, resolve: Resolver, harmonyAliases?: Record<string, string>): Resolver;
+export {};

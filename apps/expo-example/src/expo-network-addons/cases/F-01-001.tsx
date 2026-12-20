@@ -7,46 +7,78 @@ import { ActionButton, Field, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
 const harmonyAPI = API as unknown as typeof import('expo-network-addons/src/index.harmony');
-const expected = "HTTP 为 200，实际编码与预期一致，并返回非零字节数。";
+const expected = 'HTTP 为 200，实际编码与预期一致，并返回非零字节数。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const [address, setAddress] = useState('');
   const [target, setTarget] = useState('gzip');
+
   async function verify() {
-    if (String(Platform.OS) !== 'harmony') throw new CaseConditionError('该显式检查接口由鸿蒙版本提供。');
+    if (String(Platform.OS) !== 'harmony') {
+      throw new CaseConditionError('该显式压缩检测接口仅由鸿蒙版本提供，当前平台不适用。');
+    }
     let url: URL;
     try {
       url = new URL(address.trim());
     } catch {
-      throw new CaseConditionError('填写一个有效的 HTTPS 测试地址。');
+      throw new CaseConditionError('请先填写有效的 HTTPS 测试地址（例如 https://example.com）。');
     }
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-      throw new CaseConditionError('仅接受无凭据、查询参数和片段的 HTTPS 测试地址。');
+      throw new CaseConditionError('仅接受无凭据、无查询参数且无片段的 HTTPS 测试地址。');
     }
     const encoding = target.trim().toLowerCase();
     if (!['identity', 'br', 'gzip', 'deflate'].includes(encoding)) {
       throw new CaseConditionError('预期编码应为 identity、br、gzip 或 deflate。');
     }
+
+    assertResult(
+      typeof harmonyAPI.inspectEncodingAsync === 'function',
+      '模块入口未导出 inspectEncodingAsync。'
+    );
     const result = await harmonyAPI.inspectEncodingAsync(url.href);
-    const actual = result.encoding.trim().toLowerCase() || 'identity';
-    assertResult(result.status === 200 && actual === encoding && Number.isSafeInteger(result.size) && result.size > 0, '响应与预期不符：' + JSON.stringify({ ...result, encoding: actual }));
-    return JSON.stringify({ ...result, encoding: actual });
+    const actual = (result.encoding || '').trim().toLowerCase() || 'identity';
+    assertResult(
+      result.status === 200 &&
+        actual === encoding &&
+        Number.isSafeInteger(result.size) &&
+        result.size > 0,
+      '响应与预期不符：' + JSON.stringify({ ...result, encoding: actual })
+    );
+    return [
+      `1. 请求地址：${url.href}`,
+      `2. HTTP 状态码：${result.status}`,
+      `3. Content-Encoding：${actual}（预期：${encoding}）`,
+      `4. 响应体大小：${result.size} 字节`,
+      `原始返回：${JSON.stringify({ ...result, encoding: actual })}`,
+    ].join('\n');
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用鸿蒙测试包。准备自己有权调用的 HTTPS 测试地址，返回 200、小文件和已知的 Content-Encoding。"}</Text>
+        <Text>
+          {
+            '使用鸿蒙测试包并保持网络连通。准备一个有权调用的 HTTPS 测试地址，返回 HTTP 200、小文件及已知的 Content-Encoding。'
+          }
+        </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 填写「HTTPS 测试地址」和「预期编码」。服务端不压缩时填 identity。"}</Text>
-        <Text>{"2. 点击「检查测试服务的响应编码」，程序向提供的地址发送一次 GET。"}</Text>
-        <Text>{"3. 核对「执行结果」中的状态码、响应编码和返回字节数。"}</Text>
+        <Text>
+          {
+            '1. 填写「HTTPS 测试地址」和「预期编码」（identity / br / gzip / deflate，服务端不压缩时填 identity）。'
+          }
+        </Text>
+        <Text>
+          {
+            '2. 点击「检查测试服务的响应编码」，程序向该地址发送一次带 Accept-Encoding: br, gzip, deflate 的 GET 请求。'
+          }
+        </Text>
+        <Text>{'3. 核对「执行结果」中的状态码、响应编码和返回字节数。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"检查测试服务的响应编码"}>
+      <Panel eyebrow="交互测试" title="检查测试服务的响应编码">
         <Field
           label="HTTPS 测试地址"
           value={address}
@@ -60,7 +92,7 @@ export default function TestCase() {
           onChangeText={setTarget}
         />
         <ActionButton
-          label={"检查测试服务的响应编码"}
+          label="检查测试服务的响应编码"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

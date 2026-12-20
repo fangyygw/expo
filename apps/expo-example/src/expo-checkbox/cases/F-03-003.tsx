@@ -1,10 +1,11 @@
 import Checkbox from 'expo-checkbox';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Panel } from '../../ui';
 import { checkboxSpecStyles } from '../CheckboxCase';
 import { checkboxCases } from '../config';
+import { assertCondition } from '../helpers';
 
 type OptionItem = {
   id: 'notify' | 'analytics' | 'offline' | 'locked';
@@ -40,11 +41,9 @@ export default function CheckboxFormAccessibilityCase() {
 
   function recordFormState() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 复选框表单与无障碍属性透传。');
-      }
+      assertCondition(selected.locked === true, '禁用锁定项状态被意外修改为 false。');
       const checkedLabels = OPTIONS.filter(item => selected[item.id]).map(item => item.label);
-      return `已勾选 ${String(checkedLabels.length)} / ${String(OPTIONS.length)} 项（${checkedLabels.join('、')}），均配置 accessibilityRole="checkbox"、hitSlop 与自定义 label/hint`;
+      return `前置断言通过（锁定项保持 true）；已勾选 ${String(checkedLabels.length)} / ${String(OPTIONS.length)} 项（${checkedLabels.join('、')}），均配置 accessibilityRole="checkbox"、hitSlop 与自定义 label/hint`;
     });
   }
 

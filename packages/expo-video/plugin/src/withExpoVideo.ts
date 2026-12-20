@@ -3,6 +3,8 @@ import {
   type ConfigPlugin,
   withInfoPlist,
   withAndroidManifest,
+  withHarmonyModuleJson5,
+  withHarmonyPermissions,
 } from 'expo/config-plugins';
 
 export type WithExpoVideoOptions = {
@@ -97,6 +99,24 @@ const withExpoVideo: ConfigPlugin<WithExpoVideoOptions> = (
 
     return config;
   });
+
+  if (supportsBackgroundPlayback) {
+    config = withHarmonyPermissions(config, ['ohos.permission.KEEP_BACKGROUND_RUNNING']);
+    config = withHarmonyModuleJson5(config, (config) => {
+      const abilities: Record<string, any>[] = config.modResults?.module?.abilities ?? [];
+      const mainElement = config.modResults?.module?.mainElement;
+      const entryAbility =
+        abilities.find((a) => a.name === mainElement) ?? abilities[0];
+      if (entryAbility) {
+        const modes: string[] = (entryAbility.backgroundModes ??= []);
+        if (!modes.includes('audioPlayback')) {
+          modes.push('audioPlayback');
+        }
+      }
+      return config;
+    });
+  }
+
   return config;
 };
 

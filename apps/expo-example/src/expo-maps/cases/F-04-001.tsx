@@ -1,11 +1,12 @@
 import { GoogleMaps } from 'expo-maps';
 import type { CameraMoveEvent } from 'expo-maps';
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note } from '../../ui';
 import { MapsCase } from '../MapsCase';
 import { mapsCases } from '../config';
-import { SHANGHAI, assertCondition, formatCameraMove } from '../helpers';
+import { SHANGHAI, assertCondition, assertMapReadyOrCondition, formatCameraMove } from '../helpers';
 
 const BUND = { latitude: 31.2397, longitude: 121.4998 };
 const LUJIAZUI = { latitude: 31.2397, longitude: 121.5055 };
@@ -29,12 +30,17 @@ const SHANGHAI_CIRCLES: GoogleMaps.Circle[] = [
 export default function MapsGoogleCompatCase() {
   const mapRef = useRef<GoogleMaps.MapView>(null);
   const [mapType, setMapType] = useState<GoogleMaps.MapType>(GoogleMaps.MapType.NORMAL);
+  const [ready, setReady] = useState(false);
   const [lastCamera, setLastCamera] = useState<CameraMoveEvent | null>(null);
   const [lastMarker, setLastMarker] = useState('—');
   const [refLog, setRefLog] = useState('尚未执行 Ref 命令');
 
   async function execute() {
+    if (Platform.OS === 'ios') {
+      throw new CaseConditionError('GoogleMaps.View 为 Android / HarmonyOS 兼容视图，iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。');
+    }
     assertCondition(mapRef.current !== null, 'GoogleMaps.View ref 尚未挂载。');
+    assertMapReadyOrCondition(ready, '');
     mapRef.current.setCameraPosition({ coordinates: LUJIAZUI, zoom: 14, duration: 300 });
     await mapRef.current.selectMarker('bund', { zoom: 15, moveCamera: true });
     const summary = `GoogleMaps.View Ref 命令执行成功；mapType=${mapType}，camera=${formatCameraMove(lastCamera)}`;
@@ -63,7 +69,11 @@ export default function MapsGoogleCompatCase() {
               mapOptions={{ mapId: 'unsupported-google-map-id-demo' }}
               markers={SHANGHAI_MARKERS}
               circles={SHANGHAI_CIRCLES}
-              onCameraMove={event => setLastCamera(event)}
+              onMapLoaded={() => setReady(true)}
+              onCameraMove={(event) => {
+                setReady(true);
+                setLastCamera(event);
+              }}
               onMarkerClick={marker => setLastMarker(`${String(marker.id)} (${marker.title ?? ''})`)}
             />
           </View>

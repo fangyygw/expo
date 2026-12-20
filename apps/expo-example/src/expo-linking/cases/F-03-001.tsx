@@ -1,42 +1,55 @@
-import { Text } from 'react-native';
+import { useState } from 'react';
+import { Platform } from 'react-native';
 import * as API from 'expo-linking';
 
-import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
+import { LinkingCase, StepLogBox } from '../LinkingCase';
+import { linkingCases } from '../config';
 
-const expected = "已注册的测试链接返回布尔值，当前 Demo 应能打开它。";
+const spec = linkingCases['F-03-001']!;
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
-    const supported = await API.canOpenURL('expoexample:///');
-    assertResult(supported === true, '系统未报告已登记的协议。');
-    return 'expoexample:/// 可打开';
+    const entries: string[] = [];
+
+    const ownSupported = await API.canOpenURL('expoexample:///');
+    entries.push(`[1] canOpenURL("expoexample:///") => ${String(ownSupported)} (期望 true)`);
+    assertResult(ownSupported === true, '本应用已登记的 expoexample:/// 协议未返回 true。');
+
+    const telSupported = await API.canOpenURL('tel:10086');
+    entries.push(`[2] canOpenURL("tel:10086") => ${String(telSupported)} (期望 true)`);
+    assertResult(telSupported === true, 'tel:10086 协议未返回 true。');
+
+    const smsSupported = await API.canOpenURL('sms:10086');
+    entries.push(`[3] canOpenURL("sms:10086") => ${String(smsSupported)} (期望 true)`);
+    assertResult(smsSupported === true, 'sms:10086 协议未返回 true。');
+
+    const invalidSupported = await API.canOpenURL('not a valid url');
+    const expectedInvalid = Platform.OS === 'web';
+    entries.push(`[4] canOpenURL("not a valid url") => ${String(invalidSupported)} (期望 ${String(expectedInvalid)})`);
+    assertResult(
+      invalidSupported === expectedInvalid,
+      `非法无协议地址返回异常，期望 ${String(expectedInvalid)}，实际 ${String(invalidSupported)}`
+    );
+
+    let rejectedEmpty = false;
+    try {
+      await API.canOpenURL('');
+    } catch (error) {
+      rejectedEmpty = true;
+      entries.push(`[5] canOpenURL("") => 按预期抛出异常 (${error instanceof Error ? error.message : String(error)})`);
+    }
+    assertResult(rejectedEmpty, '传入空字符串时 canOpenURL 未抛出参数校验错误。');
+
+    setLogs(entries);
+    return 'expoexample:///=true，tel/sms=true，非法链接安全返回 false，空链接拦截通过';
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"运行包含 expoexample scheme 的独立 Demo。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「查询深链处理能力」，程序调用 canOpenURL。"}</Text>
-        <Text>{"2. 在「执行结果」核对返回。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"查询深链处理能力"}>
-        <ActionButton
-          label={"查询深链处理能力"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <LinkingCase spec={spec} execute={verify}>
+      <StepLogBox lines={logs} />
+    </LinkingCase>
   );
 }

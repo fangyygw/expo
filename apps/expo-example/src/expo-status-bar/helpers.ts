@@ -1,16 +1,18 @@
 import { StatusBar, type StatusBarStyle } from 'expo-status-bar';
 import { Appearance, StatusBar as RNStatusBar } from 'react-native';
 
+export type RNStatusBarStackEntry = {
+  barStyle?: { value?: string; animated?: boolean } | null;
+  hidden?: { value?: boolean; animated?: boolean; transition?: string } | null;
+};
+
 type RNStatusBarInternal = {
   _defaultProps: {
     barStyle: { value: string };
     hidden: { value: boolean };
     backgroundColor?: { value: unknown };
   };
-  _propsStack: Array<{
-    barStyle?: { value?: string };
-    hidden?: { value?: boolean };
-  }>;
+  _propsStack: RNStatusBarStackEntry[];
   setBarStyle: (style: 'default' | 'light-content' | 'dark-content', animated?: boolean) => void;
   setHidden: (hidden: boolean, animation?: 'none' | 'fade' | 'slide') => void;
   currentHeight?: number;
@@ -30,6 +32,11 @@ export function readRNHidden(): boolean {
 
 export function readRNStackLength(): number {
   return getRNStatusBarInternal()._propsStack.length;
+}
+
+export function readRNTopStackEntry(): RNStatusBarStackEntry | undefined {
+  const stack = getRNStatusBarInternal()._propsStack;
+  return stack.length > 0 ? stack[stack.length - 1] : undefined;
 }
 
 export function expectedBarStyleFor(style: StatusBarStyle): 'light-content' | 'dark-content' {

@@ -1,11 +1,11 @@
 import { SymbolView } from 'expo-symbols';
 import type { SymbolViewProps, SymbolWeight } from 'expo-symbols';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { SymbolCase } from '../SymbolCase';
 import { symbolCases } from '../config';
-import { ALL_SYMBOL_WEIGHTS, HARMONY_SYMBOLS } from '../helpers';
+import { ALL_SYMBOL_WEIGHTS, HARMONY_SYMBOLS, assertCondition, getSymbolNativeModule } from '../helpers';
 
 const WEIGHT_MAP: Record<SymbolWeight, number> = {
   unspecified: 400,
@@ -27,11 +27,29 @@ const OBJECT_WEIGHT: NonNullable<SymbolViewProps['weight']> = {
 
 export default function SymbolWeightCase() {
   const [selected, setSelected] = useState<SymbolWeight | 'object'>('regular');
+  const [previewLayout, setPreviewLayout] = useState<{ width: number; height: number } | null>(null);
   const activeWeight: SymbolViewProps['weight'] = selected === 'object' ? OBJECT_WEIGHT : selected;
   const activeNumeric = selected === 'object' ? 400 : WEIGHT_MAP[selected];
 
-  function execute() {
-    return `已渲染全部 ${ALL_SYMBOL_WEIGHTS.length} 个字重对照及对象回退；当前选中 weight=${selected}（映射系统字重 ${activeNumeric}）。`;
+  function execute(): string {
+    if (String(Platform.OS) === 'harmony') {
+      const nativeModule = getSymbolNativeModule();
+      assertCondition(nativeModule !== null, '未检测到 SymbolModule 原生模块。');
+      assertCondition(
+        nativeModule.isSymbolAvailable?.('ohos_wifi') === true,
+        'ohos_wifi 系统符号不可用。'
+      );
+    }
+    assertCondition(
+      previewLayout !== null && previewLayout.width > 0 && previewLayout.height > 0,
+      '大图字重预览 SymbolView 尚未完成有效非零尺寸布局。'
+    );
+
+    return [
+      `[1/2] 前置检查通过：ohos_wifi 可用，大图布局 ${Math.round(previewLayout.width)}×${Math.round(previewLayout.height)}`,
+      `[2/2] 字重配置：已渲染全部 ${ALL_SYMBOL_WEIGHTS.length} 档字重对照矩阵；当前选中 weight=${selected}（映射系统字重 ${activeNumeric}）`,
+      '目视核对要点：对比 ultraLight(100) 到 black(900) 的笔画粗细变化，以及平台对象回退 400 无报错。',
+    ].join('\n');
   }
 
   return (
@@ -61,17 +79,21 @@ export default function SymbolWeightCase() {
               size={72}
               tintColor={palette.signal}
               weight={activeWeight}
+              onLayout={({ nativeEvent }) => {
+                const { width, height } = nativeEvent.layout;
+                setPreviewLayout({ width, height });
+              }}
               fallback={<Text style={styles.fallback}>图标不可用</Text>}
             />
           </View>
           <DataRow label="当前 weight" value={selected === 'object' ? '{ ios: "bold", android: ... }' : selected} />
           <DataRow label="映射系统字重" value={String(activeNumeric)} />
           <ActionRow>
-            <ActionButton label="ultraLight (100)" tone="secondary" onPress={() => setSelected('ultraLight')} />
-            <ActionButton label="regular (400)" tone="secondary" onPress={() => setSelected('regular')} />
-            <ActionButton label="bold (700)" tone="secondary" onPress={() => setSelected('bold')} />
-            <ActionButton label="black (900)" tone="secondary" onPress={() => setSelected('black')} />
-            <ActionButton label="平台对象 (回退 400)" tone="secondary" onPress={() => setSelected('object')} />
+            <ActionButton label="ultraLight (100)" tone={selected === 'ultraLight' ? 'primary' : 'secondary'} onPress={() => setSelected('ultraLight')} />
+            <ActionButton label="regular (400)" tone={selected === 'regular' ? 'primary' : 'secondary'} onPress={() => setSelected('regular')} />
+            <ActionButton label="bold (700)" tone={selected === 'bold' ? 'primary' : 'secondary'} onPress={() => setSelected('bold')} />
+            <ActionButton label="black (900)" tone={selected === 'black' ? 'primary' : 'secondary'} onPress={() => setSelected('black')} />
+            <ActionButton label="平台对象 (回退 400)" tone={selected === 'object' ? 'primary' : 'secondary'} onPress={() => setSelected('object')} />
           </ActionRow>
           <Note>能否明显变重取决于鸿蒙系统图标资源本身是否提供多字重；传入对象形式 weight 时按默认 400 渲染。</Note>
         </>

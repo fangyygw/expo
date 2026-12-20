@@ -11,26 +11,36 @@ export const fixtures = [
 
 export type AssetFixture = (typeof fixtures)[number];
 
+export const DATA_PNG_URI =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAIUlEQVR4nGNgqPqPFRnhQAyjGmijYe1/rMgIBxrVQBMNACwnq5B/RKxhAAAAAElFTkSuQmCC';
+export const DATA_PNG_MD5 = '1f117e18d302cebcf4af4b09a281e906';
+export const DATA_TEXT_URI = 'data:text/plain;charset=utf-8,expo-asset%20%E6%B5%8B%E8%AF%95';
+
 export async function downloadWithCache(fixture: AssetFixture) {
   const asset = Asset.fromModule(fixture.moduleId);
-  const result = await asset.downloadAsync();
+  const [concurrentA, concurrentB] = await Promise.all([
+    asset.downloadAsync(),
+    asset.downloadAsync(),
+  ]);
   const firstUri = asset.localUri;
   const repeated = await asset.downloadAsync();
   assertResult(
-    result === asset &&
+    concurrentA === asset &&
+      concurrentB === asset &&
       repeated === asset &&
       asset.downloaded &&
-      firstUri &&
+      typeof firstUri === 'string' &&
+      firstUri.length > 0 &&
       asset.localUri === firstUri,
-    'downloadAsync 未返回原实例或重复调用后的本地 URI 不一致。'
+    '并发或重复 downloadAsync 未返回原实例，或本地缓存 URI 不一致。'
   );
   return { asset, firstUri };
 }
 
-export async function loadAssetBatch(fixtures: readonly AssetFixture[]) {
-  const assets = await Asset.loadAsync(fixtures.map(({ moduleId }) => moduleId));
-  assertResult(assets.length === fixtures.length, '批量加载返回的资源数量不符。');
-  return fixtures.map((fixture, index) => {
+export async function loadAssetBatch(items: readonly AssetFixture[]) {
+  const assets = await Asset.loadAsync(items.map(({ moduleId }) => moduleId));
+  assertResult(assets.length === items.length, '批量加载返回的资源数量不符。');
+  return items.map((fixture, index) => {
     const asset = assets[index];
     assertResult(
       asset?.downloaded &&
@@ -58,4 +68,42 @@ export function checkUnknownModule() {
     return error.message;
   }
   throw new Error('fromModule 未拒绝未注册的资源 ID。');
+}
+
+export async function checkInvalidUri() {
+  const invalidAsset = new Asset({
+    name: 'bad-uri',
+    type: 'png',
+    hash: null,
+    uri: 'unsupported://expo-asset-invalid',
+  });
+  try {
+    await invalidAsset.downloadAsync();
+  } catch (error) {
+    assertResult(
+      error instanceof Error && error.message.length > 0,
+      '不支持的 URI 未返回有效错误信息。'
+    );
+    return error.message;
+  }
+  throw new Error('downloadAsync 未拒绝不支持的 URI 协议。');
+}
+
+export async function checkInvalidMd5Format() {
+  const invalidAsset = new Asset({
+    name: 'bad-md5',
+    type: 'png',
+    hash: 'not-an-md5',
+    uri: DATA_PNG_URI,
+  });
+  try {
+    await invalidAsset.downloadAsync();
+  } catch (error) {
+    assertResult(
+      error instanceof Error && error.message.length > 0,
+      '非法 MD5 格式未返回有效错误信息。'
+    );
+    return error.message;
+  }
+  throw new Error('downloadAsync 未拒绝非法 MD5 格式。');
 }

@@ -1,11 +1,11 @@
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import * as API from 'expo-cellular';
 
 import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { ActionButton, Panel, palette } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "status 为合法枚举，granted 与 status 一致，canAskAgain 为布尔值。";
+const expected = 'status 为合法枚举，granted 与 status 一致，canAskAgain 为布尔值。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -18,23 +18,31 @@ export default function TestCase() {
         typeof value.canAskAgain === 'boolean',
       '权限字段不符合约定：' + JSON.stringify(value)
     );
-    return JSON.stringify(value);
+    return `status=${value.status}，granted=${value.granted}，canAskAgain=${value.canAskAgain}，expires=${value.expires}`;
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用当前设备。鸿蒙实现返回宿主固定授权状态。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「请求电话状态权限」，在 Android 上处理可能出现的授权对话框。"}</Text>
-        <Text>{"2. 查看「执行结果」。鸿蒙返回固定授权状态，无权限弹窗。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>前置条件</Text>
+          <Text style={styles.text}>
+            {'使用当前设备。HarmonyOS 无需动态弹窗授权，直接返回 granted 状态。'}
+          </Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>测试步骤</Text>
+          <Text style={styles.text}>{'1. 点击「请求电话状态权限」（Android 上处理可能出现的授权弹窗）。'}</Text>
+          <Text style={styles.text}>{'2. 查看 Result 中的权限字段是否一致。'}</Text>
+        </View>
+        <View style={styles.specBlock}>
+          <Text style={styles.heading}>预期结果</Text>
+          <Text style={styles.text}>{`• ${expected}`}</Text>
+        </View>
       </Panel>
-      <Panel eyebrow="交互测试" title={"请求电话状态权限"}>
+      <Panel eyebrow="交互测试" title="请求电话状态权限">
         <ActionButton
-          label={"请求电话状态权限"}
+          label="请求电话状态权限"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />
@@ -45,3 +53,9 @@ export default function TestCase() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  specBlock: { gap: 4 },
+  heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
+  text: { color: '#4B5563', fontSize: 13, lineHeight: 20 },
+});

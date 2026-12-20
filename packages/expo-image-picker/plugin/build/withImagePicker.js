@@ -76,6 +76,16 @@ const withImagePicker = (config, { photosPermission, cameraPermission, microphon
         config.modResults = setImagePickerColors(config.modResults, dark?.colors);
         return config;
     });
+    const harmonyPermissions = [];
+    if (cameraPermission !== false) {
+        harmonyPermissions.push('ohos.permission.CAMERA');
+    }
+    if (microphonePermission !== false) {
+        harmonyPermissions.push('ohos.permission.MICROPHONE');
+    }
+    if (harmonyPermissions.length > 0) {
+        config = (0, config_plugins_1.withHarmonyPermissions)(config, harmonyPermissions);
+    }
     return config;
 };
 exports.default = (0, config_plugins_1.createRunOncePlugin)(withImagePicker, pkg.name, pkg.version);

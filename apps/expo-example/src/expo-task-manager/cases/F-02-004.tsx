@@ -6,16 +6,25 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withTask } from '../taskFixtures';
 
-const expected = "注销后返回未注册，不影响其它手动任务。";
+const expected = '任务状态由 true 变为 false，注销后 getTaskOptionsAsync 返回 null，且不影响其他任务。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
     return withTask(async (name) => {
+      const before = await API.isTaskRegisteredAsync(name);
+      assertResult(before === true, '注销前任务应处于已注册状态。');
       await API.unregisterTaskAsync(name);
-      assertResult(!(await API.isTaskRegisteredAsync(name)), '测试任务没有注销。');
-      return '测试任务：true → false';
+      const after = await API.isTaskRegisteredAsync(name);
+      assertResult(after === false, '注销后任务仍显示已注册。');
+      const optionsAfter = await API.getTaskOptionsAsync<Record<string, unknown> | null>(name);
+      assertResult(optionsAfter === null, '注销后仍能读到任务参数。');
+      return [
+        `1. 注销前 isTaskRegisteredAsync("${name}") => ${before}`,
+        '2. 调用 unregisterTaskAsync 完成',
+        `3. 注销后 isTaskRegisteredAsync => ${after}，getTaskOptionsAsync => null`,
+      ].join('\n');
     });
   }
 
@@ -23,16 +32,16 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用已配置后台任务的开发版 Demo。此用例只使用专用任务标识。"}</Text>
+        <Text>{'已安装包含后台任务模块的示例应用，且专用测试任务当前未被占用。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「注销单个测试任务」。"}</Text>
-        <Text>{"2. 查看「执行结果」中的任务状态和配置断言。"}</Text>
+        <Text>{'1. 点击下方「注销单个测试任务」按钮。'}</Text>
+        <Text>{'2. 查看「执行结果」中的状态流转（true → false）与参数清理日志，确认 Result 自动判定为 PASS。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"注销单个测试任务"}>
+      <Panel eyebrow="交互测试" title="注销单个测试任务">
         <ActionButton
-          label={"注销单个测试任务"}
+          label="注销单个测试任务"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

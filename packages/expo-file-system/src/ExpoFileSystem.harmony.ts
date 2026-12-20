@@ -13,9 +13,14 @@ type Metadata = {
   exists: boolean;
   uri: string;
   isDirectory: boolean | null;
-  size: number;
+  size: number | null;
   modificationTime: number | null;
   creationTime: number | null;
+};
+
+type PickedFileRecord = {
+  uri: string;
+  name: string;
 };
 
 interface Storage {
@@ -47,9 +52,56 @@ interface Storage {
   read(uri: string, format: 'bytes'): number[];
   write(uri: string, data: string | number[], format: string, append: boolean): void;
   relocate(uri: string, target: string, move: boolean, overwrite: boolean): string;
+  pickDirectoryAsync(initialUri?: string): Promise<string>;
+  pickFileAsync(options: {
+    initialUri?: string;
+    mimeTypes?: string[];
+    multipleFiles?: boolean;
+  }): Promise<PickedFileRecord | PickedFileRecord[]>;
 }
 
 const storage = requireNativeModule<Storage>('FileSystem');
+
+const explicitMimeTypes = new Map<string, string>();
+
+function transferExplicitMime(oldUri: string, newUri: string, isDirectory: boolean) {
+  if (!isDirectory) {
+    const mime = explicitMimeTypes.get(oldUri);
+    if (mime !== undefined) {
+      explicitMimeTypes.delete(oldUri);
+      explicitMimeTypes.set(newUri, mime);
+    }
+    return;
+  }
+  const prefix = oldUri.replace(/\/+$/, '') + '/';
+  const nextPrefix = newUri.replace(/\/+$/, '') + '/';
+  const updates: [string, string][] = [];
+  for (const key of explicitMimeTypes.keys()) {
+    if (key.startsWith(prefix)) {
+      updates.push([key, nextPrefix + key.slice(prefix.length)]);
+    }
+  }
+  for (const [fromKey, toKey] of updates) {
+    const value = explicitMimeTypes.get(fromKey);
+    explicitMimeTypes.delete(fromKey);
+    if (value !== undefined) {
+      explicitMimeTypes.set(toKey, value);
+    }
+  }
+}
+
+function clearExplicitMime(uri: string, isDirectory: boolean) {
+  if (!isDirectory) {
+    explicitMimeTypes.delete(uri);
+    return;
+  }
+  const prefix = uri.replace(/\/+$/, '') + '/';
+  for (const key of Array.from(explicitMimeTypes.keys())) {
+    if (key.startsWith(prefix)) {
+      explicitMimeTypes.delete(key);
+    }
+  }
+}
 
 function child(parent: string, name: string) {
   if (!name || name === '.' || name === '..' || /[\\/]/.test(name)) {
@@ -76,8 +128,9 @@ class Entry {
     return info.exists && info.isDirectory === this.directory;
   }
 
-  get size() {
-    return storage.info(this.uri).size;
+  get size(): number | null {
+    const info = storage.info(this.uri);
+    return info.exists ? info.size : null;
   }
 
   get modificationTime() {
@@ -90,15 +143,21 @@ class Entry {
 
   create(options: DirectoryCreateOptions | FileCreateOptions = {}) {
     storage.create(this.uri, this.directory, options);
+    if (!this.directory) {
+      explicitMimeTypes.delete(this.uri);
+    }
   }
 
   delete() {
     storage.delete(this.uri, this.directory);
+    clearExplicitMime(this.uri, this.directory);
   }
 
   rename(name: string) {
+    const oldUri = this.uri;
     const dest = child(PathUtilities.dirname(this.uri), name);
     this.uri = storage.relocate(this.uri, dest, true, false);
+    transferExplicitMime(oldUri, this.uri, this.directory);
   }
 
   private target(destination: Entry) {
@@ -114,7 +173,9 @@ class Entry {
   }
 
   moveSync(destination: Entry, options: RelocationOptions = {}) {
+    const oldUri = this.uri;
     this.uri = storage.relocate(this.uri, this.target(destination), true, !!options.overwrite);
+    transferExplicitMime(oldUri, this.uri, this.directory);
   }
 
   async move(destination: Entry, options?: RelocationOptions) {
@@ -138,6 +199,9 @@ class Handle {
     private mode: string
   ) {
     if (!['r', 'w', 'rw', 'wa', 'wt'].includes(mode)) throw new TypeError('Invalid file mode');
+    if (file.uri.startsWith('asset://') && mode !== 'r') {
+      throw new Error('Bundled assets are read-only');
+    }
     if (!file.exists) throw new Error('File does not exist');
     if (mode === 'wt') file.write('');
     if (mode === 'wa') this.position = file.size;
@@ -168,7 +232,7 @@ class Handle {
   writeBytes(data: Uint8Array) {
     if (this.position == null) throw new Error('File handle is closed');
     if (this.mode === 'r') throw new Error('Not open for writing');
-    if (data.length)
+    if (data && data.length)
       this.position = storage.writeRange(this.file.uri, this.position, Array.from(data));
   }
 }
@@ -176,6 +240,10 @@ class Handle {
 class FileSystemFile extends Entry {
   constructor(uri: string) {
     super(uri, false);
+  }
+  override get size(): number {
+    const info = storage.info(this.uri);
+    return info.exists && info.isDirectory === false ? (info.size ?? 0) : 0;
   }
   get contentUri() {
     return this.uri;
@@ -187,10 +255,18 @@ class FileSystemFile extends Entry {
     return storage.md5(this.uri);
   }
   get type() {
-    return storage.mime(this.uri);
+    if (!this.exists) {
+      return '';
+    }
+    return explicitMimeTypes.get(this.uri) ?? storage.mime(this.uri);
   }
   info(options?: { md5?: boolean }) {
-    return { ...storage.info(this.uri), ...(options?.md5 ? { md5: this.md5 } : {}) };
+    this.validatePath();
+    const info = storage.info(this.uri);
+    if (!info.exists) {
+      return { exists: false, uri: this.uri };
+    }
+    return { ...info, ...(options?.md5 ? { md5: this.md5 } : {}) };
   }
   textSync() {
     return storage.read(this.uri, 'utf8');
@@ -226,9 +302,16 @@ class FileSystemDirectory extends Entry {
   constructor(uri: string) {
     super(uri, true);
   }
-  createFile(name: string, _mimeType?: string | null) {
+  override get size(): number | null {
+    const info = storage.info(this.uri);
+    return info.exists && info.isDirectory === true ? (info.size ?? 0) : null;
+  }
+  createFile(name: string, mimeType?: string | null) {
     const file = new FileSystemFile(child(this.uri, name));
     file.create();
+    if (mimeType && mimeType.trim().length > 0) {
+      explicitMimeTypes.set(file.uri, mimeType.trim());
+    }
     return file;
   }
   createDirectory(name: string) {
@@ -240,10 +323,15 @@ class FileSystemDirectory extends Entry {
     return storage.list(this.uri);
   }
   info() {
+    this.validatePath();
     const info = storage.info(this.uri);
-    return info.exists
-      ? { ...info, files: this.listAsRecords().map((item) => PathUtilities.basename(item.uri)) }
-      : info;
+    if (!info.exists) {
+      return { exists: false, uri: this.uri };
+    }
+    return {
+      ...info,
+      files: this.listAsRecords().map((item) => PathUtilities.basename(item.uri)),
+    };
   }
 }
 
@@ -299,34 +387,45 @@ class FileSystemWatcher extends EventEmitter<{
 const transfers = makeTransfers({
   isDirectory: (uri) => storage.info(uri).isDirectory === true,
   exists: (uri) => storage.info(uri).exists,
-  size: (uri) => storage.info(uri).size,
+  size: (uri) => storage.info(uri).size ?? 0,
   write: (uri, data, append) => storage.write(uri, Array.from(data), 'bytes', append),
   move: (from, to, overwrite) => storage.relocate(from, to, true, overwrite),
   remove: (uri) => storage.delete(uri, false),
 });
 
+export async function copyDirectAsync(from: string, to: string, overwrite: boolean): Promise<void> {
+  await storage.copyAsync(from, to, false, overwrite);
+}
+
+export function moveDirect(from: string, to: string, overwrite: boolean): string {
+  const fromInfo = storage.info(from);
+  const result = storage.relocate(from, to, true, overwrite);
+  transferExplicitMime(from, result, fromInfo.isDirectory === true);
+  return result;
+}
+
+export function rawInfo(uri: string): Metadata {
+  return storage.info(uri);
+}
+
 export default {
   ...transfers,
   FileSystemWatcher,
   async pickDirectoryAsync(initialUri?: string) {
-    const uri = await (
-      storage as typeof storage & { pickDirectoryAsync(initialUri?: string): Promise<string> }
-    ).pickDirectoryAsync(initialUri);
+    const uri = await storage.pickDirectoryAsync(initialUri);
     return new FileSystemDirectory(uri);
   },
   async pickFileAsync(options: PickFileOptions = {}) {
-    const picker = requireNativeModule<{
-      getDocumentAsync(params: object): Promise<{ assets: { uri: string }[] | null }>;
-    }>('ExpoDocumentPicker');
-    const types = options.mimeTypes ?? '*/*';
-    const result = await picker.getDocumentAsync({
-      type: Array.isArray(types) ? types : [types],
+    const mimeTypes = options.mimeTypes
+      ? Array.isArray(options.mimeTypes)
+        ? options.mimeTypes
+        : [options.mimeTypes]
+      : undefined;
+    return storage.pickFileAsync({
       initialUri: options.initialUri,
-      copyToCacheDirectory: true,
-      multiple: !!options.multipleFiles,
+      mimeTypes,
+      multipleFiles: !!options.multipleFiles,
     });
-    if (!result.assets?.length) throw new Error('Document selection cancelled');
-    return options.multipleFiles ? result.assets : result.assets[0]!;
   },
   FileSystemDirectory,
   FileSystemFile,
@@ -339,5 +438,12 @@ export default {
   get availableDiskSpace() {
     return storage.freeSpace();
   },
-  info: (uri: string) => storage.info(uri),
+  info: (uri: string) => {
+    try {
+      const meta = storage.info(uri);
+      return { exists: meta.exists, isDirectory: meta.exists ? meta.isDirectory : null };
+    } catch {
+      return { exists: false, isDirectory: null };
+    }
+  },
 };

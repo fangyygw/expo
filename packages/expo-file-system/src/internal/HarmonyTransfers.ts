@@ -83,9 +83,13 @@ export class HarmonyUpload extends RequestTask<UploadProgress> {
     if (options.uploadType === 1) {
       const form = new FormData();
       for (const [key, value] of Object.entries(options.parameters ?? {})) form.append(key, value);
-      // React Native accepts a URI-backed part and reads it on the native thread.
+      // React Native on HarmonyOS forwards `filePath` straight to @ohos.net.http MultiFormData,
+      // which expects a POSIX filesystem path rather than a `file://<bundleName>/...` URI.
+      const localFilePath = file.uri.startsWith('file://')
+        ? decodeURIComponent(new URL(file.uri).pathname)
+        : file.uri;
       form.append(options.fieldName ?? 'file', {
-        uri: file.uri,
+        uri: localFilePath,
         name: PathUtilities.basename(file.uri),
         type: options.mimeType || file.type || 'application/octet-stream',
       } as unknown as Blob);
@@ -145,7 +149,12 @@ export function makeTransfers(disk: Disk): Transfers {
       checkpoint: Checkpoint
     ): Promise<string | null> {
       this.paused = false;
-      const toFolder = disk.isDirectory(destination.uri);
+      const isDirectoryInstance =
+        typeof (destination as { createDirectory?: unknown }).createDirectory === 'function';
+      if (isDirectoryInstance && !disk.exists(destination.uri)) {
+        throw new Error('Destination directory does not exist');
+      }
+      const toFolder = isDirectoryInstance || disk.isDirectory(destination.uri);
       const filename = toFolder ? new URL(url).pathname.split('/').pop() : undefined;
       if (toFolder && (!filename || /^(\.|\.\.)$|[\\/]/.test(decodeURIComponent(filename))))
         throw new Error('Missing download filename');

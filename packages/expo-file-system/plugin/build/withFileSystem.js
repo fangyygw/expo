@@ -9,6 +9,8 @@ const withFileSystem = (config, options = {}) => {
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.INTERNET',
     ]);
+    // Apply HarmonyOS permissions
+    config = (0, config_plugins_1.withHarmonyPermissions)(config, ['ohos.permission.INTERNET']);
     // Apply iOS modifications
     return (0, config_plugins_1.withInfoPlist)(config, (config) => {
         if ('supportsOpeningDocumentsInPlace' in options) {

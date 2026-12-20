@@ -3,6 +3,8 @@ import * as widgetRuntime from 'expo-widgets/build/widgetRuntime';
 import type { WidgetEnvironment, WidgetNode } from 'expo-widgets/build/widgetRuntime';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import * as Widgets from 'expo-widgets';
+import { Platform } from 'react-native';
+import { CaseConditionError } from '../registry';
 import {
   sampleCounterWidgetSource,
   type SampleWidgetProps,
@@ -63,8 +65,19 @@ export function assertCondition(condition: boolean, message: string): asserts co
 }
 
 export function assertWidgetsRuntimeReady(): HarmonyWidgetsNativeModule {
+  if (Platform.OS === 'android') {
+    throw new CaseConditionError('expo-widgets 在 Android 平台为上游空桩（WidgetStub），Android 不支持该模块。');
+  }
   const nativeModule = getWidgetsNativeModule();
   assertCondition(nativeModule !== null, '未检测到 ExpoWidgets 原生模块。');
+  if (Platform.OS === 'ios') {
+    if (!Widgets.widgetsDirectory) {
+      throw new CaseConditionError(
+        'iOS 端 expo-widgets 需在 app.json 配置 expo-widgets 插件与 Apple App Group（ExpoWidgetsAppGroupIdentifier）共享容器后才能读写时间线。'
+      );
+    }
+    return nativeModule;
+  }
   assertCondition(
     typeof Widgets.widgetsDirectory === 'string' && Widgets.widgetsDirectory.length > 0,
     'widgetsDirectory 为空串，expo-widgets 的 Harmony overlay 未生效（落入上游 stub）。'
@@ -194,6 +207,18 @@ export function readDebugFormRecords(nativeModule: HarmonyWidgetsNativeModule): 
           formId: item[0],
           widgetName: item[1],
           dimension: typeof item[2] === 'number' ? item[2] : undefined,
+        });
+      } else if (
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as Record<string, unknown>).formId === 'string' &&
+        typeof (item as Record<string, unknown>).widgetName === 'string'
+      ) {
+        const obj = item as Record<string, unknown>;
+        records.push({
+          formId: obj.formId as string,
+          widgetName: obj.widgetName as string,
+          dimension: typeof obj.dimension === 'number' ? obj.dimension : undefined,
         });
       }
     }

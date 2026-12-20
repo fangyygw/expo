@@ -5,14 +5,21 @@ import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "Android 功能列表非空且每项是非空字符串，iOS 和 Web 返回空数组。";
+const expected = 'Android 返回非空系统功能清单；HarmonyOS 为 Android 特有 API（不支持枚举全量能力，降级返回空数组 []），直接显示条件不满足。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
     if (String(Platform.OS) === 'harmony') {
-      throw new CaseConditionError('当前鸿蒙实现只有单项 SystemCapability 查询，没有功能列表接口。');
+      const names = await Device.getPlatformFeaturesAsync();
+      assertResult(
+        Array.isArray(names) && names.length === 0,
+        `HarmonyOS 降级调用 getPlatformFeaturesAsync 预期返回空数组 []，实际=${JSON.stringify(names)}`
+      );
+      throw new CaseConditionError(
+        '该 API（getPlatformFeaturesAsync）为 Android 平台特有，HarmonyOS 不适用：鸿蒙系统仅提供单项 SystemCapability 查询（请使用 hasPlatformFeatureAsync），不支持枚举全量清单（已验证调用安全返回 []，不会崩溃）。'
+      );
     }
     const names = await Device.getPlatformFeaturesAsync();
     assertResult(Array.isArray(names) && names.every((name) => typeof name === 'string' && name.trim()), '清单中有无效名称。');
@@ -24,16 +31,16 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"Android 提供系统功能清单，iOS 和 Web 返回空数组。鸿蒙暂未提供清单。"}</Text>
+        <Text>{'Android 提供全量系统功能清单；HarmonyOS 不支持枚举全量 SystemCapability，属于不适用平台。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「列出系统功能」。"}</Text>
-        <Text>{"2. 在「执行结果」核对条数及前三个功能名称。"}</Text>
+        <Text>{'1. 点击「列出系统功能」。'}</Text>
+        <Text>{'2. 在「执行结果」确认：HarmonyOS 显示「条件不满足」且安全返回 [] 无崩溃；Android 显示功能总数与示例。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"列出系统功能"}>
+      <Panel eyebrow="交互测试" title={'列出系统功能'}>
         <ActionButton
-          label={"列出系统功能"}
+          label={'列出系统功能'}
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

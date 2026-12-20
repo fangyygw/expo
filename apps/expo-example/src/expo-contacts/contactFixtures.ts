@@ -6,18 +6,48 @@ import { CaseConditionError } from '../registry';
 import { assertResult } from '../validation/publicTypes';
 
 export function checkPermission(value: ContactsPermissionResponse) {
-  assertResult(['granted', 'denied', 'undetermined'].includes(value.status) &&
-    value.granted === (value.status === 'granted') && typeof value.canAskAgain === 'boolean', '通讯录权限字段无效。');
-  return JSON.stringify(value);
+  assertResult(
+    ['granted', 'denied', 'undetermined'].includes(value.status) &&
+      value.granted === (value.status === 'granted') &&
+      typeof value.canAskAgain === 'boolean',
+    '通讯录权限字段无效。'
+  );
+  return (
+    'status=' +
+    value.status +
+    '，granted=' +
+    value.granted +
+    '，canAskAgain=' +
+    value.canAskAgain +
+    (value.accessPrivileges ? '，accessPrivileges=' + value.accessPrivileges : '')
+  );
+}
+
+export function isHarmony() {
+  return (Platform.OS as string) === 'harmony';
 }
 
 async function requireContacts() {
-  if (!(await getPermissionsAsync()).granted) throw new CaseConditionError('请先授予通讯录访问权限。');
+  if (!(await getPermissionsAsync()).granted) {
+    throw new CaseConditionError(
+      isHarmony()
+        ? '请先授予通讯录访问权限（HarmonyOS 读写系统通讯录需配置并授予 READ_CONTACTS / WRITE_CONTACTS 受限权限）。'
+        : '请先授予通讯录访问权限。'
+    );
+  }
 }
 
 export async function requireIosContacts() {
-  if (Platform.OS !== 'ios') throw new CaseConditionError('此通讯录账户或分组接口仅 iOS 支持。');
+  if (Platform.OS !== 'ios') {
+    throw new CaseConditionError('该通讯录账户或分组接口（Container / Group）为 iOS 平台特有，HarmonyOS 不适用。');
+  }
   await requireContacts();
+}
+
+export function requireHarmonyUnsupported(reason: string) {
+  if (isHarmony()) {
+    throw new CaseConditionError(reason);
+  }
 }
 
 export async function withContact(run: (contact: Contact, name: string, markDeleted: () => void) => Promise<string>) {
@@ -26,9 +56,17 @@ export async function withContact(run: (contact: Contact, name: string, markDele
   const contact = await Contact.create({ givenName: name });
   let deleted = false;
   try {
-    return await run(contact, name, () => { deleted = true; });
+    return await run(contact, name, () => {
+      deleted = true;
+    });
   } finally {
-    if (!deleted) await contact.delete();
+    if (!deleted) {
+      try {
+        await contact.delete();
+      } catch {
+        // Best-effort cleanup if contact was already removed
+      }
+    }
   }
 }
 
@@ -64,8 +102,16 @@ export async function withGroup(run: (group: Group, name: string, markDeleted: (
   const group = await Group.create(name);
   let deleted = false;
   try {
-    return await run(group, name, () => { deleted = true; });
+    return await run(group, name, () => {
+      deleted = true;
+    });
   } finally {
-    if (!deleted) await group.delete();
+    if (!deleted) {
+      try {
+        await group.delete();
+      } catch {
+        // Best-effort cleanup if group was already removed
+      }
+    }
   }
 }

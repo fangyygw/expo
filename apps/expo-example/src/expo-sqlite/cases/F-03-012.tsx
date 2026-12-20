@@ -1,22 +1,43 @@
-import { Text } from 'react-native';
-import * as API from 'expo-sqlite';
+import { Platform, Text } from 'react-native';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withDatabase, expectRejection } from '../sqliteFixtures';
+import { withDatabase } from '../sqliteFixtures';
 
-const expected = "不存在的扩展文件被拒绝，连接仍能查询。";
+const expected =
+  String(Platform.OS) === 'harmony'
+    ? '条件不满足：loadExtensionSync 仅支持 Android / iOS / macOS / tvOS；HarmonyOS 编译启用了 SQLITE_OMIT_LOAD_EXTENSION，调用会安全拒绝且不影响原连接。'
+    : '不存在的扩展文件被拒绝，连接仍能查询。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
     return withDatabase(async (db) => {
-      await expectRejection(async () => { db.loadExtensionSync('/expo-demo-missing-extension', 'sqlite3_expo_demo_init'); });
+      let rejectedMessage = '';
+      try {
+        db.loadExtensionSync('/expo-demo-missing-extension', 'sqlite3_expo_demo_init');
+      } catch (error) {
+        rejectedMessage = error instanceof Error ? error.message : String(error);
+      }
+      assertResult(rejectedMessage.length > 0, '非法扩展加载未被拒绝。');
       const row = await db.getFirstAsync<{ id: number }>('SELECT id FROM sample');
       assertResult(row?.id === 1, '扩展加载失败影响了数据库连接。');
-      return '不存在的扩展被拒绝，测试表仍可查询。';
+
+      if (String(Platform.OS) === 'harmony') {
+        assertResult(
+          rejectedMessage.includes('disabled'),
+          'HarmonyOS 预期抛出扩展禁用错误，实际：' + rejectedMessage
+        );
+        throw new CaseConditionError(
+          'SQLiteDatabase.loadExtensionSync 为 Android / iOS / macOS / tvOS 平台能力；HarmonyOS 端因动态库安全限制启用了 SQLITE_OMIT_LOAD_EXTENSION，原生动态扩展已禁用（已前置核验调用安全抛出 "' +
+            rejectedMessage +
+            '" 且原数据库连接仍可正常查询 id=1）。'
+        );
+      }
+
+      return '1. 调用 loadExtensionSync 拒绝：' + rejectedMessage + '\n2. 回读 sample.id = ' + row.id;
     });
   }
 
@@ -24,16 +45,19 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"在测试包运行。用例使用独立的内存库或本次创建的临时数据库。"}</Text>
+        <Text>{'在示例应用中运行。用例使用独立的临时内存库。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「loadExtensionSync」。程序创建隔离数据并调用 SQLiteDatabase.loadExtensionSync。"}</Text>
-        <Text>{"2. 在「执行结果」核对回读或拒绝结果。"}</Text>
+        <Text>
+          {'1. 点击「loadExtensionSync」。程序自动创建临时内存库并尝试调用 db.loadExtensionSync。\n' +
+            '2. 核验异常捕获后数据库连接仍可正常查询。\n' +
+            '3. 在「执行结果」查看结论（HarmonyOS 应进入「条件不满足」并说明系统限制）。'}
+        </Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"loadExtensionSync"}>
+      <Panel eyebrow="交互测试" title={'loadExtensionSync'}>
         <ActionButton
-          label={"loadExtensionSync"}
+          label={'loadExtensionSync'}
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

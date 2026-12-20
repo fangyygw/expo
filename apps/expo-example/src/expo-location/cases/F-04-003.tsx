@@ -1,9 +1,14 @@
 import { Text } from 'react-native';
 import * as API from 'expo-location';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { requireMotion, motionSummary, firstLocationEvent } from '../locationChecks';
+import { errorCode, requireMotion, motionSummary, firstLocationEvent } from '../locationChecks';
+
+const MOTION_UNAVAILABLE_CODES = new Set([
+  'ERR_LOCATION_MOTION_UNAVAILABLE',
+  'ERR_MOTION_ACTIVITY_UNAVAILABLE',
+]);
 
 const expected = "收到至少一个有效事件，字段符合对应的样本契约。";
 
@@ -12,7 +17,17 @@ export default function TestCase() {
 
   async function verify() {
     await requireMotion();
-    return motionSummary(await firstLocationEvent((event, fail) => API.watchMotionActivityAsync(event, fail)));
+    try {
+      return motionSummary(
+        await firstLocationEvent((event, fail) => API.watchMotionActivityAsync(event, fail))
+      );
+    } catch (err) {
+      const code = errorCode(err);
+      if (code && MOTION_UNAVAILABLE_CODES.has(code)) {
+        throw new CaseConditionError(`当前设备不支持运动活动识别传感器（${code}）。`);
+      }
+      throw err;
+    }
   }
 
   return (

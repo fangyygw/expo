@@ -116,8 +116,19 @@ export class LocationTasks {
         request.backgroundTaskModes = [background.BackgroundTaskMode.MODE_LOCATION];
         request.backgroundTaskSubmodes = [background.BackgroundTaskSubmode.SUBMODE_NORMAL_NOTIFICATION];
         request.wantAgent = agent;
-        const notification = await background.startBackgroundRunning(ability, request);
-        this.continuousId = notification.continuousTaskId;
+        try {
+          const notification = await background.startBackgroundRunning(ability, request);
+          this.continuousId = notification.continuousTaskId;
+        } catch (error) {
+          const err = error as BusinessError;
+          if (err.code === 201 || err.code === 9800005) {
+            throw new ExpoError(
+              'ERR_LOCATION_BACKGROUND_UNAUTHORIZED',
+              'Background location continuous task requires ohos.permission.KEEP_BACKGROUND_RUNNING and backgroundModes: ["location"] in module.json5'
+            );
+          }
+          throw new ExpoError('ERR_LOCATION_UNAVAILABLE', err.message || 'Failed to start continuous location task');
+        }
       }
       this.clients++;
     });
@@ -193,7 +204,13 @@ export class LocationTasks {
       pending.splice(0);
       disposed = true;
       try {
-        if (listening) geo.off('locationChange', listener);
+        if (listening) {
+          try {
+            geo.off('locationChange', listener);
+          } catch (_err) {
+            // Ignore teardown errors when service/permission changed.
+          }
+        }
       } finally {
         if (foreground) await this.release();
       }
@@ -261,7 +278,18 @@ export class LocationTasks {
             }
           }
         };
-        ids.push(await geo.addGnssGeofence(request));
+        try {
+          ids.push(await geo.addGnssGeofence(request));
+        } catch (error) {
+          const err = error as BusinessError;
+          if (err.code === 801) {
+            throw new ExpoError('ERR_LOCATION_UNAVAILABLE', 'GNSS geofencing is not supported on this device');
+          }
+          if (err.code === 201) {
+            throw new ExpoError('ERR_LOCATION_BACKGROUND_UNAUTHORIZED', 'Precise and background location permissions are required');
+          }
+          throw new ExpoError('ERR_LOCATION_GEOFENCE_FAILED', err.message || 'Failed to register GNSS geofence');
+        }
         if (this.closed) throw new ExpoError('ERR_LOCATION_CLOSED', 'Location runtime has been disposed');
       }
       const values = JSON.parse(JSON.stringify(new RegionOptions(regions))) as Record<string, Object>;

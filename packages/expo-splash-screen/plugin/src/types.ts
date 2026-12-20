@@ -31,6 +31,18 @@ export type IOSSplashConfig = BaseIOSSplashConfig & {
   dark?: BaseIOSSplashConfig;
 };
 
+export type BaseHarmonySplashConfig = {
+  backgroundColor?: string;
+  image?: string;
+};
+
+export type HarmonySplashConfig = BaseHarmonySplashConfig & {
+  backgroundColor: string;
+  imageWidth: number;
+  resizeMode: 'contain' | 'cover' | 'native';
+  dark?: BaseHarmonySplashConfig;
+};
+
 export type Props = {
   /**
    * Hex color for the splash screen background.
@@ -73,4 +85,9 @@ export type Props = {
    * @platform ios
    */
   ios?: Partial<IOSSplashConfig>;
+  /**
+   * Properties for configuring the splash screen on HarmonyOS.
+   * @platform harmony
+   */
+  harmony?: Partial<HarmonySplashConfig>;
 };

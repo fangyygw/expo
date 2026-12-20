@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, type ViewStyle } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text, type ViewStyle } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { GradientSpecPanel } from '../LinearGradientCase';
 import { linearGradientCases } from '../config';
@@ -36,17 +36,22 @@ export default function LinearGradientRadiusAndResizeCase() {
   const { state, run } = useCaseResult();
   const [radiusPreset, setRadiusPreset] = useState<RadiusPreset>(RADIUS_PRESETS[2]!);
   const [tall, setTall] = useState<boolean>(false);
-  const [layoutText, setLayoutText] = useState<string>('待测量');
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   function updateShape(nextRadius: RadiusPreset, nextTall: boolean) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 线性渐变圆角裁剪与动态尺寸重绘。');
-      }
       assertCondition(getLinearGradientNativeModule() !== null, '未检测到 ExpoLinearGradient 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'LinearGradient 尚未完成有效非零尺寸布局。'
+      );
       setRadiusPreset(nextRadius);
       setTall(nextTall);
-      return `已更新圆角「${nextRadius.label}」（${nextRadius.summary}），高度 ${nextTall ? '168dp' : '84dp'}，请核对圆角裁剪与重绘完整性。`;
+      return [
+        `前置断言通过：原生模块就绪，当前已测尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}`,
+        `已更新圆角「${nextRadius.label}」（${nextRadius.summary}），目标高度 ${nextTall ? '168dp' : '84dp'}`,
+        '目视核对要点：未设 overflow: hidden 时渐变四角仍严格贴合圆角无溢出，高度变化后对角渐变完整铺满新区域。',
+      ].join('\n');
     });
   }
 
@@ -65,7 +70,7 @@ export default function LinearGradientRadiusAndResizeCase() {
           ]}
           onLayout={(event) => {
             const { width, height } = event.nativeEvent.layout;
-            setLayoutText(`${Math.round(width)}×${Math.round(height)}`);
+            setLayout({ width, height });
           }}
         >
           <Text style={styles.cardTitle}>{radiusPreset.label}</Text>
@@ -94,9 +99,12 @@ export default function LinearGradientRadiusAndResizeCase() {
         </ActionRow>
 
         <DataRow label="圆角配置" value={radiusPreset.summary} />
-        <DataRow label="LinearGradient onLayout" value={layoutText} />
+        <DataRow
+          label="LinearGradient onLayout"
+          value={layout ? `${Math.round(layout.width)}×${Math.round(layout.height)}` : '待测量'}
+        />
         <Note>
-          HarmonyOS 伴生封装提取 style 中的 borderRadius 与四个独立角半径传给原生 Canvas 的 .borderRadius().clip(true)，并在 onAreaChange 时自动重绘。
+          HarmonyOS 伴生层提取 style 中的 borderRadius 与四个独立角半径传给原生 ArkUI 渐变视图的 .borderRadius().clip(true)，并在 onAreaChange 时同步重算角度与色标。
         </Note>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">

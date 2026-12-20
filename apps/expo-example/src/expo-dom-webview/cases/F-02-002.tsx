@@ -1,25 +1,47 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DomWebViewRef } from '@expo/dom-webview';
 import { FixtureWebView } from '../FixtureWebView';
-import { CaseConditionError } from '../../registry';
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette, DataRow } from '../../ui';
+import { assertResult } from '../../validation/publicTypes';
 
-const expected = '收到下一次 fixture-ready，网页内容重新显示。';
+const expected = '调用 reload() 后收到下一次 fixture-ready，加载回传次数递增。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const view = useRef<DomWebViewRef>(null);
   const [loads, setLoads] = useState(0);
-
+  const loadsRef = useRef(0);
   const [beforeReload, setBeforeReload] = useState(0);
+  const waiterRef = useRef<((nextCount: number) => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      waiterRef.current = null;
+    };
+  }, []);
 
   async function verify() {
-    if (!view.current || loads === 0) throw new CaseConditionError('内置页面还未完成加载。');
-    setBeforeReload(loads);
-    view.current.reload();
-    return '已请求重载，等待下一次加载回传。';
+    if (!view.current || loadsRef.current === 0) {
+      throw new CaseConditionError('内置页面还未完成加载。');
+    }
+    const before = loadsRef.current;
+    setBeforeReload(before);
+    const nextCount = await new Promise<number>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        waiterRef.current = null;
+        reject(new Error('等待 reload() 后的 fixture-ready 超时（3000ms）。'));
+      }, 3000);
+      waiterRef.current = (count) => {
+        clearTimeout(timer);
+        waiterRef.current = null;
+        resolve(count);
+      };
+      view.current?.reload();
+    });
+    assertResult(nextCount > before, `加载次数未增长：${before} -> ${nextCount}`);
+    return `重载前加载次数：${before}\n重载后加载次数：${nextCount}`;
   }
 
   return (
@@ -34,7 +56,7 @@ export default function TestCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>{'1. 点击「重载内置网页」。'}</Text>
-          <Text style={styles.text}>{'2. 核对加载回传总次数比重载前增加一条。'}</Text>
+          <Text style={styles.text}>{'2. 等待 Result 自动判定 PASS 并核对加载次数递增。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
@@ -45,7 +67,12 @@ export default function TestCase() {
         <FixtureWebView
           view={view}
           onMessage={(message) => {
-            if (message === 'fixture-ready') setLoads((value) => value + 1);
+            if (message === 'fixture-ready') {
+              const next = loadsRef.current + 1;
+              loadsRef.current = next;
+              setLoads(next);
+              waiterRef.current?.(next);
+            }
           }}
         />
         <DataRow label="加载回传次数" value={String(loads)} />
@@ -57,12 +84,7 @@ export default function TestCase() {
         />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult
-          expected={expected}
-          state={state}
-          manual
-          ready={state.phase === 'success' && loads > beforeReload}
-        />
+        <CaseResult expected={expected} state={state} />
       </Panel>
     </>
   );

@@ -59,7 +59,10 @@ export function requireNativeViewManager<P = Record<string, unknown>>(
       });
       return () => sub.remove();
     }, []);
-    if (!config) throw new Error('Unregistered Expo Harmony view: ' + name);
+    if (!config) {
+      console.warn('Unregistered Expo Harmony view: ' + name);
+      return <View {...(props as ViewProps)} ref={host} />;
+    }
     const { children, style, ...rest } = props as ViewProps & Record<string, unknown>;
     const payload: Record<string, unknown> = {};
     for (const key of Object.keys(config.validAttributes)) {

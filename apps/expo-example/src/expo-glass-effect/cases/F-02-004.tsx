@@ -19,15 +19,24 @@ export default function GlassColorSchemeCase() {
   const spec = glassEffectCases['F-02-004'];
   const { state, run } = useCaseResult();
   const [scheme, setScheme] = useState<GlassColorScheme>('auto');
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   function selectScheme(next: GlassColorScheme) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS GlassView colorScheme 亮度偏置。');
+      if (Platform.OS !== 'ios' && String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError('expo-glass-effect 原生玻璃视图仅支持 iOS 与 HarmonyOS，Android / Web 为普通 View 回退。');
       }
       assertCondition(getGlassEffectNativeModule() !== null, '未检测到 ExpoGlassEffect 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'GlassView 尚未完成有效非零尺寸布局。'
+      );
       setScheme(next);
-      return `已切换 colorScheme="${next}"（${SCHEME_BIAS[next]}），请对比主卡片与三联对照条的明暗差异。`;
+      return [
+        `已切换 colorScheme="${next}"（${SCHEME_BIAS[next]}）`,
+        `主预览 GlassView onLayout：${Math.round(layout.width)}×${Math.round(layout.height)}`,
+        '请目视对比主卡片与底部三联对照条的明暗差异。',
+      ].join('\n');
     });
   }
 
@@ -40,6 +49,10 @@ export default function GlassColorSchemeCase() {
             glassEffectStyle="regular"
             colorScheme={scheme}
             style={styles.mainCard}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setLayout({ width, height });
+            }}
           >
             <Text style={styles.eyebrow}>COLOR SCHEME · {scheme.toUpperCase()}</Text>
             <Text style={styles.cardTitle}>{SCHEME_BIAS[scheme]}</Text>

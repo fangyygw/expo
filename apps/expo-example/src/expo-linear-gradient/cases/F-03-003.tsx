@@ -95,7 +95,7 @@ const EDGE_CASES: readonly EdgeCaseItem[] = [
       start: [0],
       end: [1, 2, 3],
     },
-    behavior: 'JS 层警告并回退默认垂直端点 (0.5, 0) → (0.5, 1) 正常绘制',
+    behavior: 'JS 层警告并回退默认垂直端点 (0.5, 0) → (0.5, 1) 正常绘制橙 → 粉渐变',
   },
   {
     id: 'recover',
@@ -114,15 +114,29 @@ export default function LinearGradientInvalidBoundaryCase() {
   const spec = linearGradientCases['F-03-003'];
   const { state, run } = useCaseResult();
   const [selected, setSelected] = useState<EdgeCaseItem>(EDGE_CASES[0]!);
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
   function applyEdgeCase(item: EdgeCaseItem) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 线性渐变非法参数保护边界。');
+      if (
+        String(Platform.OS) !== 'harmony'
+        && ['one-color', 'loc-shorter', 'loc-desc', 'loc-oob'].includes(item.id)
+      ) {
+        throw new CaseConditionError(
+          `「${item.label}」依赖 HarmonyOS 原生非法参数拦截保护；Android / iOS 端传入少于 2 色或非法 locations 可能触发原生崩溃，已在更新状态前跳过。`
+        );
       }
       assertCondition(getLinearGradientNativeModule() !== null, '未检测到 ExpoLinearGradient 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'LinearGradient 尚未完成有效非零尺寸布局。'
+      );
       setSelected(item);
-      return `已应用「${item.label}」：${item.behavior}。`;
+      return [
+        `前置断言通过：原生模块就绪，卡片尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}`,
+        `已应用边界用例「${item.label}」`,
+        `目视核对要点：${item.behavior}`,
+      ].join('\n');
     });
   }
 
@@ -141,6 +155,10 @@ export default function LinearGradientInvalidBoundaryCase() {
           start={runtimeProps.start}
           end={runtimeProps.end}
           style={styles.preview}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setLayout({ width, height });
+          }}
         >
           <Text style={styles.cardTitle}>{selected.label}</Text>
           <Text style={styles.cardSub}>{selected.behavior}</Text>
@@ -160,7 +178,7 @@ export default function LinearGradientInvalidBoundaryCase() {
         <DataRow label="当前用例项" value={selected.label} />
         <DataRow label="预期行为" value={selected.behavior} />
         <Note>
-          非法 colors/locations 会在控制台打印 warning 并由原生层安全忽略（保留上一帧有效画布不崩溃）；测试完非法项后请点击「恢复合法蓝紫渐变」确认恢复绘制能力。
+          非法 colors/locations 会在原生层校验拦截并保留上一帧有效渐变不崩溃；测试完非法项后请点击「恢复合法蓝紫渐变」确认恢复绘制能力。
         </Note>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">

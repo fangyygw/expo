@@ -25,6 +25,12 @@ export type FontProps = {
          */
         fonts?: string[];
     };
+    harmony?: {
+        /**
+         * An array of font file paths or font family definitions to bundle on HarmonyOS.
+         */
+        fonts?: Font[];
+    };
 };
 declare const _default: ConfigPlugin<FontProps>;
 export default _default;

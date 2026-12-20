@@ -188,3 +188,11 @@ test('invalid geometry, malformed chunk sequence and released frames are rejecte
   await native.discardFrame(id);
   await assert.rejects(native.appendFrame(id, 'AQID'), { code: 'ERR_GL_FRAME_NOT_FOUND' });
 });
+
+test('EXGLImageUtils strips HarmonyOS bundle authority from file:// URIs', () => {
+  const imageUtils = fs.readFileSync(
+    path.resolve(__dirname, '../../common/EXGLImageUtils.cpp'),
+    'utf8'
+  );
+  assert.match(imageUtils, /#ifdef __OHOS__[\s\S]*std::strchr\(pathStart, '\/'\)/);
+});

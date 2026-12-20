@@ -4,6 +4,11 @@ import { util } from '@kit.ArkTS';
 import { AppLoader, BackgroundRuntime, PendingWork } from '@expo-rnoh/unimodules-app-loader';
 import { ExpoModuleContext, ExpoError } from '@expo-rnoh/expo-modules-core';
 
+interface WorkSchedulerError {
+  code?: number;
+  message?: string;
+}
+
 export class Task {
   public taskName: string;
   public taskType: string;
@@ -74,7 +79,15 @@ class Runtime implements BackgroundRuntime {
   }
 
   public stored(): Task[] {
-    const items = JSON.parse(this.prefs.getSync('tasks', '[]') as string) as Task[];
+    let items: Task[] = [];
+    try {
+      const parsed = JSON.parse(this.prefs.getSync('tasks', '[]') as string) as Object;
+      if (Array.isArray(parsed)) {
+        items = parsed as Task[];
+      }
+    } catch {
+      items = [];
+    }
     items.forEach((task: Task) => {
       if (task.taskType === 'backgroundTask') task.taskType = 'expo-background-task';
     });
@@ -175,10 +188,23 @@ export class TaskStore {
     }
   }
 
+  private stopWorkSafe(info: workScheduler.WorkInfo): void {
+    try {
+      workScheduler.stopWork(info, true);
+    } catch (error) {
+      const err = error as WorkSchedulerError;
+      if (err.code === 9700004) {
+        return;
+      }
+      throw error as Error;
+    }
+  }
+
   private work(task: Task): workScheduler.WorkInfo {
     const fetch = task.taskType === 'backgroundFetch';
-    const period = (task.options['minimumInterval'] as number) ?? (fetch ? 1200 : 720);
-    if (!Number.isFinite(period) || period <= 0) {
+    const rawInterval = task.options ? task.options['minimumInterval'] : undefined;
+    const period = rawInterval === undefined ? (fetch ? 1200 : 720) : (rawInterval as number);
+    if (typeof period !== 'number' || !Number.isFinite(period) || period <= 0) {
       throw new ExpoError('ERR_TASK_MANAGER_INVALID_INTERVAL', 'Expected a positive minimum interval');
     }
     const millis = Math.ceil(period * (fetch ? 1000 : 60000));
@@ -190,7 +216,7 @@ export class TaskStore {
       // WorkScheduler requires at least one trigger condition. Fetch requires connectivity.
       networkType: fetch ? workScheduler.NetworkType.NETWORK_TYPE_ANY : undefined,
       batteryLevel: fetch ? undefined : 1,
-      isPersisted: task.options['startOnBoot'] === true, parameters: params
+      isPersisted: task.options ? task.options['startOnBoot'] === true : false, parameters: params
     };
   }
 
@@ -210,12 +236,15 @@ export class TaskStore {
       const previous = tasks.reduce((max: number, item: Task) => Math.max(max, item.workId), 1000);
       const last = this.state.prefs.getSync('lastWorkId', 1000) as number;
       const id = old?.workId ?? Math.max(previous, last) + 1;
-      const task = new Task(name, type, options, id);
+      const normalizedOptions: Record<string, Object> = options ?? {};
+      const task = new Task(name, type, normalizedOptions, id);
       const info = periodic(type) ? this.work(task) : undefined;
       const next = tasks.filter((item: Task) => item.taskName !== name);
       next.push(task);
       let started = false;
-      if (old && info) workScheduler.stopWork(this.work(old), true);
+      if (old && info) {
+        this.stopWorkSafe(this.work(old));
+      }
       try {
         if (info) {
           workScheduler.startWork(info);
@@ -226,8 +255,20 @@ export class TaskStore {
         await this.state.prefs.flush();
       } catch (error) {
         this.state.prefs.putSync('tasks', JSON.stringify(tasks));
-        if (started && info) workScheduler.stopWork(info, true);
-        if (old && info) workScheduler.startWork(this.work(old));
+        if (started && info) {
+          try {
+            workScheduler.stopWork(info, true);
+          } catch {
+            // Keep original failure when rollback stopWork fails.
+          }
+        }
+        if (old && info) {
+          try {
+            workScheduler.startWork(this.work(old));
+          } catch {
+            // Keep original failure when rollback startWork fails.
+          }
+        }
         throw error as Error;
       }
     });
@@ -256,13 +297,21 @@ export class TaskStore {
       }
       const original = this.state.stored();
       const tasks = original.filter((item: Task) => item.taskName !== name);
-      if (periodic(old.taskType)) workScheduler.stopWork(this.work(old), true);
+      if (periodic(old.taskType)) {
+        this.stopWorkSafe(this.work(old));
+      }
       try {
         this.state.prefs.putSync('tasks', JSON.stringify(tasks));
         await this.state.prefs.flush();
       } catch (error) {
         this.state.prefs.putSync('tasks', JSON.stringify(original));
-        if (periodic(old.taskType)) workScheduler.startWork(this.work(old));
+        if (periodic(old.taskType)) {
+          try {
+            workScheduler.startWork(this.work(old));
+          } catch {
+            // Keep original failure when rollback startWork fails.
+          }
+        }
         throw error as Error;
       }
       for (const event of this.state.loader.pending()) {

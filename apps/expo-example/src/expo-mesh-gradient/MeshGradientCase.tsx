@@ -25,7 +25,7 @@ export function MeshGradientCaseLayout({
         <View style={meshSpecStyles.specBlock}>
           <Text style={meshSpecStyles.specHeading}>前置条件</Text>
           <Text style={meshSpecStyles.specText}>
-            {spec.precondition ?? '已安装包含 expo-mesh-gradient 原生模块的 HarmonyOS（API 23+）示例应用。'}
+            {spec.precondition ?? '已安装包含 expo-mesh-gradient 原生模块的 HarmonyOS 示例应用。'}
           </Text>
         </View>
         <View style={meshSpecStyles.specBlock}>

@@ -19,8 +19,12 @@ export default function TestCase() {
       assertResult(actual === API.OrientationLock.DEFAULT, '解锁后仍有锁定策略。');
       return '策略：' + API.OrientationLock[actual];
     } finally {
-      if (previous !== API.OrientationLock.DEFAULT && await API.supportsOrientationLockAsync(previous)) {
+      if (previous === API.OrientationLock.DEFAULT) {
+        await API.unlockAsync();
+      } else if (await API.supportsOrientationLockAsync(previous)) {
         await API.lockAsync(previous);
+      } else {
+        await API.unlockAsync();
       }
     }
   }

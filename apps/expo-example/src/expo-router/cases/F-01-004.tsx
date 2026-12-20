@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "路由上下文与当前 Demo 的路由、焦点或主题相符。";
+const expected = "useNavigationContainerRef() 返回已挂载且 isReady() === true 的根导航容器引用。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

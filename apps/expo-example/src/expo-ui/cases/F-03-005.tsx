@@ -15,8 +15,13 @@ export default function TestCase() {
   const selection = useNativeState({ start: 0, end: 0 });
   async function verify() {
     if (!ref.current) throw new CaseConditionError('输入框还未挂载。');
+    if (String(Platform.OS) === 'harmony') {
+      throw new CaseConditionError(
+        'TextInputRef#setSelection() 为 iOS 18+ 平台特有 API（@platform ios 18.0+），HarmonyOS 不适用。跨平台文本控制请使用 value（useNativeState）、clear()、focus()、blur() 与 isFocused()。'
+      );
+    }
     if (Platform.OS !== 'ios' || parseInt(String(Platform.Version), 10) < 18)
-      throw new CaseConditionError('公开的 setSelection() 用例适用于 iOS 18 或更新系统。');
+      throw new CaseConditionError('公开的 setSelection() 用例仅适用于 iOS 18 或更新系统。');
     if (value.get() !== 'ABCDE') throw new CaseConditionError('请将样本恢复为 ABCDE。');
     if (!ref.current.isFocused()) throw new CaseConditionError('请先点输入框获得焦点。');
     await ref.current.setSelection(1, 3);

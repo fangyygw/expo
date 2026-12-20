@@ -1,20 +1,7 @@
 import { sensor } from '@kit.SensorServiceKit';
-import { abilityAccessCtrl } from '@kit.AbilityKit';
-import { ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { ExpoError, ExpoModuleContext, ExpoPermission, ExpoPermissions } from '@expo-rnoh/expo-modules-core';
 import { SensorBase } from './SensorBase';
-
-class MotionPermission {
-  public status: string;
-  public granted: boolean;
-  public canAskAgain: boolean;
-  public expires: string = 'never';
-
-  constructor(granted: boolean, canAskAgain: boolean) {
-    this.status = granted ? 'granted' : 'denied';
-    this.granted = granted;
-    this.canAskAgain = canAskAgain;
-  }
-}
 
 class Steps {
   public steps: number;
@@ -31,30 +18,49 @@ export class PedometerModule extends SensorBase {
     if (this.initial < 0 || data.steps < this.initial) {
       this.initial = Math.max(0, data.steps - 1);
     }
-    this.sendEvent(this.event, new Steps(data.steps - this.initial));
+    this.emitReading(new Steps(data.steps - this.initial));
   };
 
   constructor(context: ExpoModuleContext) {
     super(context, sensor.SensorId.PEDOMETER, 'Exponent.pedometerUpdate');
-    this.methods.set('getPermissionsAsync', async (): Promise<MotionPermission> => {
-      const manager = abilityAccessCtrl.createAtManager();
-      const token = context.ability.applicationInfo.accessTokenId;
-      const result = manager.checkAccessTokenSync(token, 'ohos.permission.ACTIVITY_MOTION');
-      return new MotionPermission(result === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED, true);
+    this.throttleEnabled = false;
+    const permissions = new ExpoPermissions(context);
+    this.methods.set('getPermissionsAsync', async (): Promise<ExpoPermission> => {
+      try {
+        return permissions.check('ohos.permission.ACTIVITY_MOTION');
+      } catch (_error) {
+        return new ExpoPermission(false, false, true);
+      }
     });
-    this.methods.set('requestPermissionsAsync', async (): Promise<MotionPermission> => {
-      const manager = abilityAccessCtrl.createAtManager();
-      const result = await manager.requestPermissionsFromUser(context.ability, ['ohos.permission.ACTIVITY_MOTION']);
-      return new MotionPermission(result.authResults[0] === 0, result.dialogShownResults?.[0] ?? true);
+    this.methods.set('requestPermissionsAsync', async (): Promise<ExpoPermission> => {
+      try {
+        return await permissions.request(['ohos.permission.ACTIVITY_MOTION']);
+      } catch (error) {
+        const err = error as BusinessError;
+        if (err.code === 12100001) {
+          throw new ExpoError(
+            'ERR_PEDOMETER_PERMISSION',
+            'ohos.permission.ACTIVITY_MOTION is not declared in module.json5'
+          );
+        }
+        return new ExpoPermission(false, false, true);
+      }
     });
   }
 
-  protected override start(options: sensor.Options): void {
+  protected override onObservationStart(): void {
     this.initial = -1;
+  }
+
+  protected override start(options: sensor.Options): void {
     sensor.on(sensor.SensorId.PEDOMETER, this.reading, options);
   }
 
   protected override stop(): void {
-    sensor.off(sensor.SensorId.PEDOMETER, this.reading);
+    try {
+      sensor.off(sensor.SensorId.PEDOMETER, this.reading);
+    } catch (_error) {
+      // Ignore teardown errors when sensor is already stopped or unavailable.
+    }
   }
 }

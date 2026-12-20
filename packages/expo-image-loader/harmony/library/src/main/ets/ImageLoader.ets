@@ -41,6 +41,43 @@ export interface SaveOptions {
   base64?: boolean;
 }
 
+function isHttpUri(uri: string): boolean {
+  const lower = uri.toLowerCase();
+  return lower.startsWith('http://') || lower.startsWith('https://');
+}
+
+function normalizeFileTarget(uri: string): string {
+  if (uri.startsWith('file:///')) {
+    try {
+      return decodeURIComponent(uri.substring(7));
+    } catch (error) {
+      return uri.substring(7);
+    }
+  }
+  return uri;
+}
+
+function hasParentTraversal(uri: string): boolean {
+  const normalized = uri.replaceAll('\\', '/');
+  return normalized.split('/').includes('..');
+}
+
+async function writeAll(fd: number, bytes: ArrayBuffer): Promise<void> {
+  const total = bytes.byteLength;
+  if (total === 0) {
+    throw new ExpoError('ERR_IMAGE_WRITE', 'Empty encoded image');
+  }
+  let offset = 0;
+  while (offset < total) {
+    const chunk = offset === 0 ? bytes : bytes.slice(offset);
+    const written = await fs.write(fd, chunk);
+    if (written <= 0) {
+      throw new ExpoError('ERR_IMAGE_WRITE', 'Partial image write');
+    }
+    offset += written;
+  }
+}
+
 export class ImageLoader {
   public static async load(context: ExpoModuleContext, input: ImageInput): Promise<image.PixelMap> {
     if (input.id !== undefined) {
@@ -50,8 +87,8 @@ export class ImageLoader {
     if (!uri) {
       throw new ExpoError('ERR_IMAGE_SOURCE', 'Image URI is required');
     }
-    let source: image.ImageSource;
-    if (/^https?:\/\//i.test(uri)) {
+    let source: image.ImageSource | undefined;
+    if (isHttpUri(uri)) {
       const request = http.createHttp();
       try {
         const result = await request.request(uri, {
@@ -61,7 +98,11 @@ export class ImageLoader {
         if (result.responseCode < 200 || result.responseCode >= 300) {
           throw new ExpoError('ERR_IMAGE_LOAD', 'HTTP status ' + String(result.responseCode));
         }
-        source = image.createImageSource(result.result as ArrayBuffer);
+        const payload = result.result as ArrayBuffer;
+        if (!(payload instanceof ArrayBuffer) || payload.byteLength === 0) {
+          throw new ExpoError('ERR_IMAGE_LOAD', 'Empty HTTP image response');
+        }
+        source = image.createImageSource(payload);
       } finally {
         request.destroy();
       }
@@ -70,35 +111,51 @@ export class ImageLoader {
       if (marker < 0) {
         throw new ExpoError('ERR_IMAGE_SOURCE', 'Expected base64 image data');
       }
-      const bytes = await new util.Base64Helper().decode(uri.substring(marker + 8));
+      const encoded = uri.substring(marker + 8);
+      if (!encoded) {
+        throw new ExpoError('ERR_IMAGE_SOURCE', 'Empty base64 image data');
+      }
+      const bytes = await new util.Base64Helper().decode(encoded);
       source = image.createImageSource(bytes.slice().buffer as ArrayBuffer);
     } else if (uri.startsWith('resource://RAWFILE/') || uri.startsWith('asset://') || uri.startsWith('rawfile://')) {
       const path = rawAssetPath(uri);
       const bytes = await context.ability.resourceManager.getRawFileContent(path);
       source = image.createImageSource(bytes.slice().buffer as ArrayBuffer);
     } else {
-      const file = await fs.open(uri, fs.OpenMode.READ_ONLY);
+      const target = normalizeFileTarget(uri);
+      const file = await fs.open(target, fs.OpenMode.READ_ONLY);
       try {
         source = image.createImageSource(file.fd);
         return await ImageLoader.decode(source);
       } finally {
-        await fs.close(file);
+        try {
+          await fs.close(file);
+        } catch (closeError) {
+          console.warn((closeError as Error).message);
+        }
       }
     }
     return ImageLoader.decode(source);
   }
 
-  private static async decode(source: image.ImageSource): Promise<image.PixelMap> {
+  private static async decode(source: image.ImageSource | undefined): Promise<image.PixelMap> {
+    if (!source) {
+      throw new ExpoError('ERR_IMAGE_DECODE', 'Failed to create image source');
+    }
     try {
       return await source.createPixelMap({ editable: true });
     } finally {
-      await source.release();
+      try {
+        await source.release();
+      } catch (releaseError) {
+        console.warn((releaseError as Error).message);
+      }
     }
   }
 
   public static async save(context: ExpoModuleContext, map: image.PixelMap, options: SaveOptions): Promise<SavedImage> {
-    const format = options.format ?? 'jpeg';
-    const quality = options.compress ?? 1;
+    const format = options?.format ?? 'jpeg';
+    const quality = options?.compress ?? 1;
     if (!['jpeg', 'png', 'webp'].includes(format) || !Number.isFinite(quality) || quality < 0 || quality > 1) {
       throw new ExpoError('ERR_IMAGE_OPTIONS', 'Invalid output format or compression');
     }
@@ -107,20 +164,36 @@ export class ImageLoader {
       const bytes = await packer.packToData(map, { format: 'image/' + format, quality: Math.round(quality * 100) });
       const path = context.ability.cacheDir + '/' + util.generateRandomUUID(true) + '.' + format;
       const output = new SavedImage(path, (await map.getImageInfo()).size);
-      const file = await fs.open(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY);
+      const mode = fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC;
+      const file = await fs.open(path, mode);
+      let wrote = false;
       try {
-        if (await fs.write(file.fd, bytes) !== bytes.byteLength) {
-          throw new ExpoError('ERR_IMAGE_WRITE', 'Partial image write');
-        }
+        await writeAll(file.fd, bytes);
+        wrote = true;
       } finally {
-        await fs.close(file);
+        try {
+          await fs.close(file);
+        } catch (closeError) {
+          console.warn((closeError as Error).message);
+        }
+        if (!wrote) {
+          try {
+            await fs.unlink(path);
+          } catch (unlinkError) {
+            // Ignore cleanup failure for incomplete file.
+          }
+        }
       }
-      if (options.base64) {
+      if (options?.base64) {
         output.base64 = await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
       }
       return output;
     } finally {
-      await packer.release();
+      try {
+        await packer.release();
+      } catch (releaseError) {
+        console.warn((releaseError as Error).message);
+      }
     }
   }
 }
@@ -138,7 +211,7 @@ export class ImageLoaderService {
 
   private async decode(uri: string): Promise<image.PixelMap> {
     try {
-      if (!uri || uri.split('/').includes('..') || uri.startsWith('content://')) {
+      if (!uri || hasParentTraversal(uri) || uri.startsWith('content://')) {
         throw new Error('Invalid image URI');
       }
       const relative = !uri.includes(':') && !uri.startsWith('/');

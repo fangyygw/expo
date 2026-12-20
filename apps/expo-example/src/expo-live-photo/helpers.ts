@@ -2,10 +2,13 @@ import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { LivePhotoAsset } from 'expo-live-photo';
+import * as MediaLibrary from 'expo-media-library';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
 import altPhotoAsset from '../../assets/app-icon.png';
 import samplePhotoAsset from '../../assets/image/sample.png';
 import sampleVideoAsset from '../../assets/live-photo/video.mp4';
+import { CaseConditionError } from '../registry';
 
 export type HarmonyLivePhotoNativeModule = {
   isAvailable?: () => boolean;
@@ -75,9 +78,41 @@ function fileUriToAbsPath(uri: string): string {
   }
 }
 
+const IOS_LIVE_PHOTO_CONDITION =
+  'iOS PHLivePhoto 要求照片与视频包含匹配的 Apple ContentIdentifier 元数据，请先在系统相册保存至少一张实况照片并授予相册权限。';
+
 export async function prepareLivePhotoSample(
   variant: LivePhotoSampleVariant = 'default'
 ): Promise<LivePhotoAsset> {
+  if (Platform.OS === 'ios') {
+    const permission = await MediaLibrary.requestPermissionsAsync();
+    if (!permission.granted) {
+      throw new CaseConditionError(IOS_LIVE_PHOTO_CONDITION);
+    }
+    const assets = await new MediaLibrary.Query()
+      .eq(MediaLibrary.AssetField.MEDIA_TYPE, MediaLibrary.MediaType.IMAGE)
+      .orderBy({ key: MediaLibrary.AssetField.CREATION_TIME, ascending: false })
+      .exe();
+    for (const asset of assets) {
+      try {
+        const subtypes = await asset.getMediaSubtypes();
+        if (!subtypes.includes(MediaLibrary.MediaSubtype.LIVE_PHOTO)) {
+          continue;
+        }
+        const [photoUri, pairedVideoUri] = await Promise.all([
+          asset.getUri(),
+          asset.getLivePhotoVideoUri(),
+        ]);
+        if (photoUri && pairedVideoUri) {
+          return { photoUri, pairedVideoUri };
+        }
+      } catch {
+        continue;
+      }
+    }
+    throw new CaseConditionError(IOS_LIVE_PHOTO_CONDITION);
+  }
+
   const photoModule = variant === 'alt' ? altPhotoAsset : samplePhotoAsset;
   const [photo, video] = await Asset.loadAsync([photoModule, sampleVideoAsset]);
   if (!photo?.localUri || !video?.localUri) {

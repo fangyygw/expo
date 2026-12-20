@@ -78,6 +78,33 @@ const withAudio = (config, { microphonePermission, recordAudioAndroid = true, en
         });
         return config;
     });
+    const harmonyPermissions = [];
+    if (microphonePermission !== false && recordAudioAndroid !== false) {
+        harmonyPermissions.push('ohos.permission.MICROPHONE');
+    }
+    if (enableBackgroundPlayback || enableBackgroundRecording) {
+        harmonyPermissions.push('ohos.permission.KEEP_BACKGROUND_RUNNING');
+    }
+    if (harmonyPermissions.length > 0) {
+        config = (0, config_plugins_1.withHarmonyPermissions)(config, harmonyPermissions);
+    }
+    if (enableBackgroundPlayback || enableBackgroundRecording) {
+        config = (0, config_plugins_1.withHarmonyModuleJson5)(config, (config) => {
+            const abilities = config.modResults?.module?.abilities ?? [];
+            const mainElement = config.modResults?.module?.mainElement;
+            const entryAbility = abilities.find((a) => a.name === mainElement) ?? abilities[0];
+            if (entryAbility) {
+                const modes = (entryAbility.backgroundModes ??= []);
+                if (enableBackgroundPlayback && !modes.includes('audioPlayback')) {
+                    modes.push('audioPlayback');
+                }
+                if (enableBackgroundRecording && !modes.includes('audioRecording')) {
+                    modes.push('audioRecording');
+                }
+            }
+            return config;
+        });
+    }
     return config;
 };
 exports.default = (0, config_plugins_1.createRunOncePlugin)(withAudio, pkg.name, pkg.version);

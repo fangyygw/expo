@@ -1,6 +1,6 @@
 import { NativeModule } from 'expo-modules-core';
 
-import storage from '../ExpoFileSystem.harmony';
+import storage, { copyDirectAsync, moveDirect, rawInfo } from '../ExpoFileSystem.harmony';
 import { PathUtilities } from '../pathUtilities';
 import type {
   ReadingOptions,
@@ -87,12 +87,21 @@ class LegacyStorage extends NativeModule<FileSystemEvents> {
   async downloadAsync(
     url: string,
     uri: string,
-    options: { headers?: Record<string, string> } = {}
+    options: { headers?: Record<string, string>; md5?: boolean } = {}
   ) {
     const task = new storage.FileSystemDownloadTask();
     try {
       const saved = await task.start(url, { uri }, { headers: options.headers, idempotent: true });
-      return { uri: saved, ...task.response };
+      if (!saved) {
+        throw new Error('Download did not complete');
+      }
+      return {
+        uri: saved,
+        status: task.response?.status ?? 200,
+        headers: task.response?.headers ?? {},
+        mimeType: task.response?.headers['content-type'] ?? null,
+        ...(options.md5 ? { md5: new storage.FileSystemFile(saved).md5 ?? undefined } : {}),
+      };
     } finally {
       task.release();
     }
@@ -112,10 +121,11 @@ class LegacyStorage extends NativeModule<FileSystemEvents> {
   }
 
   async getInfoAsync(uri: string, options: { md5?: boolean } = {}) {
-    const info = storage.info(uri);
+    const info = rawInfo(uri);
     if (!info.exists) return { exists: false, uri, isDirectory: false };
     return {
       ...info,
+      size: info.size ?? 0,
       ...(options.md5 && !info.isDirectory ? { md5: new storage.FileSystemFile(uri).md5 } : {}),
       modificationTime: (info.modificationTime ?? 0) / 1000,
     };
@@ -145,28 +155,52 @@ class LegacyStorage extends NativeModule<FileSystemEvents> {
   }
 
   async writeAsStringAsync(uri: string, data: string, options: WritingOptions = {}) {
-    new storage.FileSystemFile(uri).write(data, { encoding: options.encoding });
+    new storage.FileSystemFile(uri).write(data, {
+      encoding: options.encoding,
+      append: options.append,
+    });
   }
 
   async deleteAsync(uri: string, options: DeletingOptions = {}) {
-    const info = storage.info(uri);
+    const info = rawInfo(uri);
     if (options.idempotent && !info.exists) return;
     const Type = info.isDirectory ? storage.FileSystemDirectory : storage.FileSystemFile;
     new Type(uri).delete();
   }
 
+  private async relocateLegacy(from: string, to: string, move: boolean) {
+    const fromInfo = rawInfo(from);
+    if (!fromInfo.exists) {
+      throw new Error('Source path does not exist');
+    }
+    const toInfo = rawInfo(to);
+    if (fromInfo.isDirectory) {
+      if (toInfo.exists && !toInfo.isDirectory) {
+        throw new TypeError('Cannot copy or move a directory to a file');
+      }
+      if (move) {
+        moveDirect(from, to, true);
+      } else {
+        await copyDirectAsync(from, to, true);
+      }
+      return;
+    }
+    if (toInfo.exists && toInfo.isDirectory) {
+      throw new TypeError('Cannot overwrite a directory with a file');
+    }
+    if (move) {
+      moveDirect(from, to, true);
+    } else {
+      await copyDirectAsync(from, to, true);
+    }
+  }
+
   async moveAsync({ from, to }: RelocatingOptions) {
-    const Type = storage.info(from).isDirectory
-      ? storage.FileSystemDirectory
-      : storage.FileSystemFile;
-    return new Type(from).move(new Type(to));
+    return this.relocateLegacy(from, to, true);
   }
 
   async copyAsync({ from, to }: RelocatingOptions) {
-    const Entry = storage.info(from).isDirectory
-      ? storage.FileSystemDirectory
-      : storage.FileSystemFile;
-    return new Entry(from).copy(new Entry(to));
+    return this.relocateLegacy(from, to, false);
   }
 
   async makeDirectoryAsync(uri: string, options: MakeDirectoryOptions = {}) {

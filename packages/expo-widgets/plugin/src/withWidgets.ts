@@ -1,6 +1,7 @@
 import { ConfigPlugin, createRunOncePlugin } from 'expo/config-plugins';
 
 import withAndroidWidgets from './android/withAndroidWidgets';
+import withHarmonyWidgets from './harmony/withHarmonyWidgets';
 import withIosWidgets from './ios/withIosWidgets';
 import { WidgetConfig } from './types/WidgetConfig.type';
 
@@ -27,8 +28,9 @@ const withWidgets: ConfigPlugin<ExpoWidgetsConfigPluginProps | undefined> = (con
   const enableAndroid = props?.enableAndroid ?? false;
   const widgets = props?.widgets ?? [];
 
-  const nextConfig = enableAndroid ? withAndroidWidgets(config, { widgets }) : config;
-  return withIosWidgets(nextConfig, { ...props, widgets });
+  let nextConfig = enableAndroid ? withAndroidWidgets(config, { widgets }) : config;
+  nextConfig = withIosWidgets(nextConfig, { ...props, widgets });
+  return withHarmonyWidgets(nextConfig, { widgets });
 };
 
 export default createRunOncePlugin(withWidgets, pkg.name, pkg.version);

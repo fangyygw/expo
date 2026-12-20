@@ -1,5 +1,6 @@
 #include "ExpoSQLite.h"
 #include "sqlite3.h"
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <memory>
@@ -9,10 +10,15 @@
 namespace expo_sqlite {
 using namespace facebook::jsi;
 
+struct Session;
+
 struct Database final : HostObject {
   sqlite3 *db = nullptr;
   std::vector<std::tuple<std::string, std::string, sqlite3_int64>> changes;
+  std::vector<Session *> sessions;
+  void cleanup();
   ~Database() override {
+    cleanup();
     if (db)
       exsqlite3_close_v2(db);
   }
@@ -30,10 +36,27 @@ struct Session final : HostObject {
   std::shared_ptr<Database> owner;
   exsqlite3_session *session = nullptr;
   ~Session() override {
+    if (owner) {
+      auto &list = owner->sessions;
+      list.erase(std::remove(list.begin(), list.end(), this), list.end());
+    }
     if (session)
       exsqlite3session_delete(session);
   }
 };
+
+void Database::cleanup() {
+  if (db) {
+    exsqlite3_update_hook(db, nullptr, nullptr);
+  }
+  for (auto *holder : sessions) {
+    if (holder->session) {
+      exsqlite3session_delete(holder->session);
+      holder->session = nullptr;
+    }
+  }
+  sessions.clear();
+}
 
 template <typename T>
 std::shared_ptr<T> handle(Runtime &rt, const Value &input) {
@@ -54,7 +77,7 @@ ArrayBuffer bytes(Runtime &rt, const void *data, size_t count) {
                     .callAsConstructor(rt, static_cast<double>(count))
                     .asObject(rt)
                     .getArrayBuffer(rt);
-  if (count)
+  if (count && data)
     std::memcpy(buffer.data(rt), data, count);
   return buffer;
 }
@@ -68,8 +91,13 @@ Value next(Runtime &rt, Statement &statement) {
     statement.done = true;
     return Value::null();
   }
-  if (code != SQLITE_ROW)
-    check(rt, code, statement.owner->db);
+  if (code != SQLITE_ROW) {
+    const std::string msg = exsqlite3_errmsg(statement.owner->db);
+    if ((code & 0xff) == SQLITE_BUSY) {
+      exsqlite3_reset(stmt);
+    }
+    throw JSError(rt, msg);
+  }
   Array row(rt, exsqlite3_column_count(stmt));
   for (int i = 0; i < exsqlite3_column_count(stmt); ++i) {
     switch (exsqlite3_column_type(stmt, i)) {
@@ -77,16 +105,21 @@ Value next(Runtime &rt, Statement &statement) {
       row.setValueAtIndex(rt, i, Value::null());
       break;
     case SQLITE_BLOB:
-      row.setValueAtIndex(rt, i,
-                          bytes(rt, exsqlite3_column_blob(stmt, i),
-                                exsqlite3_column_bytes(stmt, i)));
-      break;
-    case SQLITE_TEXT:
       row.setValueAtIndex(
           rt, i,
-          String::createFromUtf8(rt, exsqlite3_column_text(stmt, i),
-                                 exsqlite3_column_bytes(stmt, i)));
+          bytes(rt, exsqlite3_column_blob(stmt, i),
+                static_cast<size_t>(exsqlite3_column_bytes(stmt, i))));
       break;
+    case SQLITE_TEXT: {
+      const auto *ptr = exsqlite3_column_text(stmt, i);
+      const auto len = exsqlite3_column_bytes(stmt, i);
+      row.setValueAtIndex(
+          rt, i,
+          String::createFromUtf8(
+              rt, ptr ? ptr : reinterpret_cast<const uint8_t *>(""),
+              static_cast<size_t>(len)));
+      break;
+    }
     default:
       row.setValueAtIndex(rt, i, exsqlite3_column_double(stmt, i));
     }
@@ -94,16 +127,31 @@ Value next(Runtime &rt, Statement &statement) {
   return row;
 }
 
-void bind(Runtime &rt, exsqlite3_stmt *stmt, const Value &params,
+void bind(Runtime &rt, sqlite3 *db, exsqlite3_stmt *stmt, const Value &params,
           bool positional) {
   auto map = params.asObject(rt);
   auto props = map.getPropertyNames(rt);
   for (size_t i = 0; i < props.size(rt); ++i) {
     auto name = props.getValueAtIndex(rt, i).asString(rt);
     auto key = name.utf8(rt);
-    const auto index = positional
-                           ? std::stoi(key) + 1
-                           : exsqlite3_bind_parameter_index(stmt, key.c_str());
+    int index = 0;
+    if (positional) {
+      try {
+        size_t pos = 0;
+        const int parsed = std::stoi(key, &pos);
+        if (pos != key.size() || parsed < 0)
+          throw JSError(rt, "Invalid bind parameter index");
+        index = parsed + 1;
+      } catch (const JSError &) {
+        throw;
+      } catch (...) {
+        throw JSError(rt, "Invalid bind parameter index");
+      }
+    } else {
+      index = exsqlite3_bind_parameter_index(stmt, key.c_str());
+      if (index <= 0)
+        continue;
+    }
     auto value = map.getProperty(rt, name);
     int rc;
     if (value.isNull() || value.isUndefined())
@@ -127,7 +175,7 @@ void bind(Runtime &rt, exsqlite3_stmt *stmt, const Value &params,
                : exsqlite3_bind_blob64(stmt, index, data.data(rt),
                                        data.size(rt), SQLITE_TRANSIENT);
     }
-    check(rt, rc);
+    check(rt, rc, db);
   }
 }
 
@@ -176,6 +224,7 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
   if (!db)
     throw JSError(rt, "Database is closed");
   if (op == "close") {
+    owner->cleanup();
     check(rt, exsqlite3_close_v2(db), db);
     owner->db = nullptr;
     return Value::undefined();
@@ -236,6 +285,7 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
     auto holder = std::make_shared<Session>();
     holder->owner = owner;
     check(rt, exsqlite3session_create(db, text(1).c_str(), &holder->session));
+    owner->sessions.push_back(holder.get());
     return Object::createFromHostObject(rt, holder);
   }
   if (op.rfind("session.", 0) == 0) {
@@ -244,6 +294,9 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
       throw JSError(rt, "Invalid session");
     auto session = holder->session;
     if (op == "session.close") {
+      auto &list = owner->sessions;
+      list.erase(std::remove(list.begin(), list.end(), holder.get()),
+                 list.end());
       exsqlite3session_delete(session);
       holder->session = nullptr;
     } else if (op == "session.attach")
@@ -259,7 +312,11 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
         if (op == "session.apply") {
           check(rt, exsqlite3changeset_apply(
                         db, input.size(rt), input.data(rt), nullptr,
-                        [](void *, int, exsqlite3_changeset_iter *) {
+                        [](void *, int conflict, exsqlite3_changeset_iter *) {
+                          if (conflict == SQLITE_CHANGESET_DATA ||
+                              conflict == SQLITE_CHANGESET_CONFLICT) {
+                            return SQLITE_CHANGESET_REPLACE;
+                          }
                           return SQLITE_CHANGESET_ABORT;
                         },
                         nullptr));
@@ -281,9 +338,10 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
   auto stmt = st->stmt;
   if (op == "columns") {
     Array names(rt, exsqlite3_column_count(stmt));
-    for (int i = 0; i < exsqlite3_column_count(stmt); ++i)
-      names.setValueAtIndex(
-          rt, i, String::createFromUtf8(rt, exsqlite3_column_name(stmt, i)));
+    for (int i = 0; i < exsqlite3_column_count(stmt); ++i) {
+      const char *col = exsqlite3_column_name(stmt, i);
+      names.setValueAtIndex(rt, i, String::createFromUtf8(rt, col ? col : ""));
+    }
     return names;
   }
   if (op == "finalize") {
@@ -297,8 +355,8 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
     exsqlite3_reset(stmt);
     exsqlite3_clear_bindings(stmt);
     st->done = false;
-    bind(rt, stmt, arg(2), arg(4).getBool());
-    bind(rt, stmt, arg(3), arg(4).getBool());
+    bind(rt, db, stmt, arg(2), arg(4).getBool());
+    bind(rt, db, stmt, arg(3), arg(4).getBool());
     Object result(rt);
     auto row = next(rt, *st);
     if (row.isNull())

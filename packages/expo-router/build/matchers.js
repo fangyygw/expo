@@ -18,7 +18,7 @@ exports.isTypedRoute = isTypedRoute;
 /** Match `[page]` -> `page` or `[...group]` -> `...group` */
 const dynamicNameRe = /^\[([^[\]]+?)\]$/;
 // NOTE(@hassankhan): Should we retrieve these from a more central location?
-exports.VALID_PLATFORMS = new Set(['android', 'ios', 'native', 'web']);
+exports.VALID_PLATFORMS = new Set(['android', 'ios', 'native', 'web', 'harmony']);
 /** Match `[page]` -> `page` */
 function matchDynamicName(name) {
     const paramName = name.match(dynamicNameRe)?.[1];

@@ -1,36 +1,57 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { execute, checks } from '../../validation/checks';
 import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel, palette } from '../../ui';
+import { ActionButton, DataRow, Panel, palette } from '../../ui';
+
 const expected = '两个值不相同，符合 UUID v4 格式。';
+
 export default function TestCase() {
   const { state, run } = useCaseResult();
+  const [log, setLog] = useState<string[]>([]);
 
   async function verify() {
-    return execute(checks['expo-modules-core']![1]!);
+    const entries = [
+      '1. 连续调用两次 uuid.v4()',
+      '2. 校验两个返回值互不相同且满足 UUID v4 格式',
+    ];
+    setLog(entries);
+    const result = await execute(checks['expo-modules-core']![1]!);
+    const finalEntries = [...entries, `3. 校验结果：${result}`];
+    setLog(finalEntries);
+    return finalEntries.join('\n');
   }
+
   return (
     <>
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'使用内置 UUID 原生模块。'}</Text>
+          <Text style={styles.text}>使用内置 UUID 原生模块，无需额外权限。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>{'1. 点击「检查随机 UUID」。'}</Text>
-          <Text style={styles.text}>
-            {'2. 查看 Result 的格式验证。用例连续调用 uuid.v4() 两次。'}
-          </Text>
+          <Text style={styles.text}>1. 点击「检查随机 UUID」。</Text>
+          <Text style={styles.text}>2. 查看交互测试步骤日志与 Result 的格式验证。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>• {expected}</Text>
         </View>
       </Panel>
-      <Panel eyebrow="交互测试" title={'原生 UUID v4'}>
+      <Panel eyebrow="交互测试" title="原生 UUID v4">
+        <DataRow label="已执行步骤" value={log.length > 0 ? `${log.length} 步` : '未执行'} />
+        {log.length > 0 ? (
+          <View style={styles.logBox}>
+            {log.map((line, index) => (
+              <Text key={`${index}-${line}`} selectable style={styles.logText}>
+                {line}
+              </Text>
+            ))}
+          </View>
+        ) : null}
         <ActionButton
-          label={'检查随机 UUID'}
+          label="检查随机 UUID"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />
@@ -41,8 +62,18 @@ export default function TestCase() {
     </>
   );
 }
+
 const styles = StyleSheet.create({
   block: { gap: 4 },
   heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
   text: { color: palette.text, fontSize: 13, lineHeight: 20 },
+  logBox: {
+    backgroundColor: palette.surfaceRaised,
+    borderColor: palette.line,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+    padding: 10,
+  },
+  logText: { color: palette.text, fontFamily: 'monospace', fontSize: 11, lineHeight: 16 },
 });

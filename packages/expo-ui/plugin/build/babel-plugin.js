@@ -7,9 +7,9 @@ function expoUiPlugin(api) {
     const { types: t } = api;
     const platform = api.caller((caller) => caller?.platform);
     // The android value is only consumed when we emit the Android branch or the
-    // runtime ternary fallback. On iOS / web the value is discarded outright,
+    // runtime ternary fallback. On iOS / web / harmony the value is discarded outright,
     // so skip the `import('*.xml')` → `require('*.xml')` rewrite there.
-    const transformAndroidImport = platform !== 'ios' && platform !== 'web';
+    const transformAndroidImport = platform !== 'ios' && platform !== 'web' && platform !== 'harmony';
     return {
         name: 'expo-ui',
         visitor: {

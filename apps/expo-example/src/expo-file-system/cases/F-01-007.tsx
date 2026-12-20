@@ -15,7 +15,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'使用含小于 64 KiB 内置 PNG 的鸿蒙 HAP。'}</Text>
+          <Text style={styles.text}>{'示例应用打包时已内置至少一个小于 64 KiB 的 PNG 资源文件。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>

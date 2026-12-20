@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "路由上下文与当前 Demo 的路由、焦点或主题相符。";
+const expected = "useRoutePath() 返回包含 /case/ 的当前路由路径字符串。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

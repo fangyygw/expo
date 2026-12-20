@@ -18,7 +18,11 @@ export default function TestCase() {
   const supported = Platform.OS === 'ios';
 
   async function verify() {
-    if (!supported) throw new CaseConditionError('此命令仅适用于 iOS。');
+    if (!supported) {
+      throw new CaseConditionError(
+        '该 API 为 iOS 平台特有（Apple MapKit），HarmonyOS 不适用；鸿蒙端请使用 HarmonyMaps.View 或 GoogleMaps.View 的 setCameraPosition。'
+      );
+    }
     if (!ref.current || !mapReady) throw new CaseConditionError('地图尚未就绪。');
     ref.current.setCameraPosition({ coordinates: destination, zoom: 15 });
     return 'setCameraPosition() 已调用，请观察地图显示。';

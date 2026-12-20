@@ -8,6 +8,22 @@ import { ExpoError, resourcesByAbility } from '@expo-rnoh/expo-modules-core';
 
 import { CameraBarcode, CameraBarcodeSettings, CameraScanner } from './CameraScanner';
 
+const EXIF_KEYS: image.PropertyKey[] = [
+  image.PropertyKey.IMAGE_WIDTH,
+  image.PropertyKey.IMAGE_LENGTH,
+  image.PropertyKey.MAKE,
+  image.PropertyKey.MODEL,
+  image.PropertyKey.ORIENTATION,
+  image.PropertyKey.DATE_TIME,
+  image.PropertyKey.EXPOSURE_TIME,
+  image.PropertyKey.F_NUMBER,
+  image.PropertyKey.FOCAL_LENGTH,
+  image.PropertyKey.GPS_LATITUDE,
+  image.PropertyKey.GPS_LATITUDE_REF,
+  image.PropertyKey.GPS_LONGITUDE,
+  image.PropertyKey.GPS_LONGITUDE_REF,
+];
+
 interface PreviewOptions {
   barcodeScannerEnabled?: boolean;
   barcodeScannerSettings?: CameraBarcodeSettings;
@@ -15,15 +31,25 @@ interface PreviewOptions {
   flashMode?: string;
   enableTorch?: boolean;
   zoom?: number;
+  autoFocus?: string;
   pictureSize?: string;
   active?: boolean;
   mirror?: boolean;
   mute?: boolean;
+  videoQuality?: string;
+  videoBitrate?: number;
+  videoStabilizationMode?: string;
 }
 interface CaptureOptions {
   quality?: number;
   base64?: boolean;
+  exif?: boolean;
+  mirror?: boolean;
   id?: number;
+}
+interface RecordOptions {
+  maxDuration?: number;
+  maxFileSize?: number;
 }
 class CameraEvent {
   public type: string;
@@ -33,11 +59,18 @@ class CameraEvent {
     this.data = data;
   }
 }
+class AvailableLensesEvent {
+  public lenses: string[];
+  constructor(lenses: string[]) {
+    this.lenses = lenses;
+  }
+}
 class Capture {
   public width: number;
   public height: number;
   public uri: string;
   public base64?: string;
+  public exif?: Record<string, string>;
   public format: string = 'jpg';
   constructor(path: string, size: image.Size) {
     this.width = size.width;
@@ -64,6 +97,64 @@ class PreviewFrame {
   }
 }
 
+async function readExifProperties(source: image.ImageSource): Promise<Record<string, string>> {
+  const exif: Record<string, string> = {};
+  try {
+    const props = await source.getImageProperties(EXIF_KEYS);
+    for (const key of EXIF_KEYS) {
+      const value = props[key];
+      if (value !== null && value !== undefined && value !== '' && value !== 'default_exif_value') {
+        exif[key] = value;
+      }
+    }
+  } catch {
+    // Ignore EXIF read failures on images without EXIF metadata.
+  }
+  return exif;
+}
+
+function selectVideoProfile(profiles: camera.VideoProfile[], quality?: string): camera.VideoProfile {
+  let targetWidth = 1280;
+  let targetHeight = 720;
+  if (quality === '2160p') {
+    targetWidth = 3840;
+    targetHeight = 2160;
+  } else if (quality === '1080p') {
+    targetWidth = 1920;
+    targetHeight = 1080;
+  } else if (quality === '480p') {
+    targetWidth = 720;
+    targetHeight = 480;
+  } else if (quality === '4:3') {
+    targetWidth = 640;
+    targetHeight = 480;
+  }
+  const exact = profiles.find((v: camera.VideoProfile) =>
+    v.size.width === targetWidth && v.size.height === targetHeight
+  );
+  if (exact) {
+    return exact;
+  }
+  const byWidth = profiles.find((v: camera.VideoProfile) => v.size.width === targetWidth);
+  if (byWidth) {
+    return byWidth;
+  }
+  return profiles[0];
+}
+
+function mapStabilizationMode(mode?: string): camera.VideoStabilizationMode {
+  if (mode === 'off') {
+    return camera.VideoStabilizationMode.OFF;
+  }
+  if (mode === 'standard') {
+    return camera.VideoStabilizationMode.MIDDLE;
+  }
+  if (mode === 'cinematic') {
+    return camera.VideoStabilizationMode.HIGH;
+  }
+  return camera.VideoStabilizationMode.AUTO;
+}
+
 @Component
 export struct CameraSurface {
   public ctx!: RNComponentContext;
@@ -86,6 +177,7 @@ export struct CameraSurface {
   private movieFile?: fs.File;
   private moviePath: string = '';
   private finish?: (data: Object) => void;
+  private fail?: (reason: Object) => void;
   private paused: boolean = false;
   private stopTimer: number = -1;
   private scanner: CameraScanner = new CameraScanner();
@@ -139,12 +231,36 @@ export struct CameraSurface {
   private configure(): void {
     const session = this.session;
     if (!session) return;
-    const flash = this.options.enableTorch ? camera.FlashMode.FLASH_MODE_ALWAYS_OPEN :
-      this.options.flashMode === 'on' ? camera.FlashMode.FLASH_MODE_OPEN :
-      this.options.flashMode === 'auto' ? camera.FlashMode.FLASH_MODE_AUTO : camera.FlashMode.FLASH_MODE_CLOSE;
-    if (session.hasFlash() && session.isFlashModeSupported(flash)) session.setFlashMode(flash);
-    const range = session.getZoomRatioRange();
-    if (range.length >= 2) session.setZoomRatio(range[0] + (range[1] - range[0]) * (this.options.zoom ?? 0));
+    try {
+      const flash = this.options.enableTorch ? camera.FlashMode.FLASH_MODE_ALWAYS_OPEN :
+        this.options.flashMode === 'on' ? camera.FlashMode.FLASH_MODE_OPEN :
+        this.options.flashMode === 'auto' ? camera.FlashMode.FLASH_MODE_AUTO : camera.FlashMode.FLASH_MODE_CLOSE;
+      if (session.hasFlash() && session.isFlashModeSupported(flash)) {
+        session.setFlashMode(flash);
+      }
+    } catch {
+      // Ignore flash errors on lenses without flash hardware.
+    }
+    try {
+      const range = session.getZoomRatioRange();
+      if (range.length >= 2) {
+        const rawZoom = this.options.zoom ?? 0;
+        const clampedZoom = Math.max(0, Math.min(1, Number.isFinite(rawZoom) ? rawZoom : 0));
+        session.setZoomRatio(range[0] + (range[1] - range[0]) * clampedZoom);
+      }
+    } catch {
+      // Ignore zoom errors when zoom is unsupported.
+    }
+    try {
+      const focusMode = this.options.autoFocus === 'on'
+        ? camera.FocusMode.FOCUS_MODE_AUTO
+        : camera.FocusMode.FOCUS_MODE_CONTINUOUS_AUTO;
+      if (session.isFocusModeSupported(focusMode)) {
+        session.setFocusMode(focusMode);
+      }
+    } catch {
+      // Ignore focus mode errors on fixed-focus cameras.
+    }
   }
 
   private device(manager: camera.CameraManager): camera.CameraDevice {
@@ -163,6 +279,9 @@ export struct CameraSurface {
     const manager = camera.getCameraManager(this.ctx.uiAbilityContext);
     const device = this.device(manager);
     const caps = manager.getSupportedOutputCapability(device, camera.SceneMode.NORMAL_PHOTO);
+    if (!caps.previewProfiles.length || !caps.photoProfiles.length) {
+      throw new ExpoError('ERR_CAMERA_UNAVAILABLE', 'No camera profiles available');
+    }
     this.sizes = caps.photoProfiles.map((p: camera.Profile) => String(p.size.width) + 'x' + String(p.size.height));
     const selected = Math.max(0, this.sizes.indexOf(this.options.pictureSize ?? ''));
     const input = manager.createCameraInput(device);
@@ -183,6 +302,7 @@ export struct CameraSurface {
     await session.start();
     if (!this.surface || this.session !== session) return;
     this.previewRunning = true;
+    this.emit('onAvailableLensesChanged', new AvailableLensesEvent(this.lenses));
     this.emit('onCameraReady', true);
     this.updateScanner();
   }
@@ -193,7 +313,7 @@ export struct CameraSurface {
     this.capturing = true;
     let timeout = -1;
     try {
-      const data = await new Promise<ArrayBuffer>((resolve,reject) => {
+      const data = await new Promise<ArrayBuffer>((resolve, reject) => {
         timeout = setTimeout(() => reject(new Error('Camera capture timed out')), 15000);
         output.on('photoAvailable', async (error, photo: camera.Photo) => {
           if (error) {
@@ -211,9 +331,12 @@ export struct CameraSurface {
         });
         const quality = options?.quality ?? 1;
         const settings: camera.PhotoCaptureSetting = {
-          quality: quality > 0.7 ? camera.QualityLevel.QUALITY_LEVEL_HIGH : camera.QualityLevel.QUALITY_LEVEL_MEDIUM
+          quality: quality > 0.7 ? camera.QualityLevel.QUALITY_LEVEL_HIGH :
+            quality > 0.3 ? camera.QualityLevel.QUALITY_LEVEL_MEDIUM : camera.QualityLevel.QUALITY_LEVEL_LOW
         };
-        if (output.isMirrorSupported()) settings.mirror = this.options.mirror ?? false;
+        if (output.isMirrorSupported()) {
+          settings.mirror = options?.mirror ?? this.options.mirror ?? false;
+        }
         output.capture(settings).catch((err: Error) => reject(err));
       });
       const source = image.createImageSource(data);
@@ -223,12 +346,22 @@ export struct CameraSurface {
         const file = await fs.open(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY);
         try {
           await fs.write(file.fd, data);
-        } finally {
-          await fs.close(file);
+        } catch (writeError) {
+          await fs.close(file).catch(() => {});
+          await fs.unlink(path).catch(() => {});
+          throw writeError as Error;
         }
+        await fs.close(file);
         const result = new Capture(path, size);
-        if (options?.base64) result.base64 = await new util.Base64Helper().encodeToString(new Uint8Array(data));
-        if (options?.id !== undefined) this.emit('onPictureSaved', new Saved(result, options.id));
+        if (options?.exif) {
+          result.exif = await readExifProperties(source);
+        }
+        if (options?.base64) {
+          result.base64 = await new util.Base64Helper().encodeToString(new Uint8Array(data));
+        }
+        if (options?.id !== undefined) {
+          this.emit('onPictureSaved', new Saved(result, options.id));
+        }
         return result;
       } finally {
         await source.release();
@@ -240,78 +373,141 @@ export struct CameraSurface {
     }
   }
 
-  private async record(maxDuration: number): Promise<Object> {
+  private async record(options?: RecordOptions): Promise<Object> {
     if (this.recording || this.capturing) throw new ExpoError('ERR_CAMERA_BUSY', 'Camera busy');
+    const maxDuration = options?.maxDuration ?? 0;
     await this.close();
-    const manager = camera.getCameraManager(this.ctx.uiAbilityContext);
-    const device = this.device(manager);
-    const caps = manager.getSupportedOutputCapability(device, camera.SceneMode.NORMAL_VIDEO);
-    const video = caps.videoProfiles.find((v: camera.VideoProfile) => v.size.width === 1280) ?? caps.videoProfiles[0];
-    const input = manager.createCameraInput(device);
-    this.input = input;
-    await input.open();
-    const recorder = await media.createAVRecorder();
-    this.recording = recorder;
-    this.moviePath = this.ctx.uiAbilityContext.cacheDir + '/' + util.generateRandomUUID(true) + '.mp4';
-    this.movieFile = fs.openSync(this.moviePath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
-    const profile: media.AVRecorderProfile = {
-      fileFormat: media.ContainerFormatType.CFT_MPEG_4,
-      videoCodec: media.CodecMimeType.VIDEO_AVC,
-      videoFrameHeight: video.size.height,
-      videoFrameWidth: video.size.width,
-      videoBitrate: 5000000,
-      videoFrameRate: Math.min(30, video.frameRateRange.max)
-    };
-    const config: media.AVRecorderConfig = {
-      profile: profile,
-      videoSourceType: media.VideoSourceType.VIDEO_SOURCE_TYPE_SURFACE_YUV,
-      url: 'fd://' + this.movieFile.fd
-    };
-    if (!this.options.mute) {
-      config.audioSourceType = media.AudioSourceType.AUDIO_SOURCE_TYPE_MIC;
-      profile.audioChannels = 1;
-      profile.audioSampleRate = 44100;
-      profile.audioBitrate = 128000;
-      profile.audioCodec = media.CodecMimeType.AUDIO_AAC;
+    let recorder: media.AVRecorder | undefined = undefined;
+    try {
+      const manager = camera.getCameraManager(this.ctx.uiAbilityContext);
+      const device = this.device(manager);
+      const caps = manager.getSupportedOutputCapability(device, camera.SceneMode.NORMAL_VIDEO);
+      if (!caps.previewProfiles.length || !caps.videoProfiles.length) {
+        throw new ExpoError('ERR_CAMERA_UNAVAILABLE', 'No video profiles available');
+      }
+      const video = selectVideoProfile(caps.videoProfiles, this.options.videoQuality);
+      const input = manager.createCameraInput(device);
+      this.input = input;
+      await input.open();
+      recorder = await media.createAVRecorder();
+      this.recording = recorder;
+      this.moviePath = this.ctx.uiAbilityContext.cacheDir + '/' + util.generateRandomUUID(true) + '.mp4';
+      this.movieFile = fs.openSync(this.moviePath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
+      const requestedBitrate = this.options.videoBitrate;
+      const bitrate = requestedBitrate !== undefined && Number.isFinite(requestedBitrate) && requestedBitrate > 0
+        ? Math.round(requestedBitrate)
+        : 5000000;
+      const profile: media.AVRecorderProfile = {
+        fileFormat: media.ContainerFormatType.CFT_MPEG_4,
+        videoCodec: media.CodecMimeType.VIDEO_AVC,
+        videoFrameHeight: video.size.height,
+        videoFrameWidth: video.size.width,
+        videoBitrate: bitrate,
+        videoFrameRate: Math.min(30, video.frameRateRange.max)
+      };
+      const config: media.AVRecorderConfig = {
+        profile: profile,
+        videoSourceType: media.VideoSourceType.VIDEO_SOURCE_TYPE_SURFACE_YUV,
+        url: 'fd://' + this.movieFile.fd
+      };
+      if (!this.options.mute) {
+        config.audioSourceType = media.AudioSourceType.AUDIO_SOURCE_TYPE_MIC;
+        profile.audioChannels = 1;
+        profile.audioSampleRate = 44100;
+        profile.audioBitrate = 128000;
+        profile.audioCodec = media.CodecMimeType.AUDIO_AAC;
+      }
+      await recorder.prepare(config);
+      const session = manager.createSession<camera.VideoSession>(camera.SceneMode.NORMAL_VIDEO);
+      this.videoSession = session;
+      const preview = manager.createPreviewOutput(caps.previewProfiles[0], this.surface);
+      this.preview = preview;
+      const output = manager.createVideoOutput(video, await recorder.getInputSurface());
+      this.videoOutput = output;
+      session.beginConfig();
+      session.addInput(input);
+      session.addOutput(preview);
+      session.addOutput(output);
+      await session.commitConfig();
+      try {
+        const stabMode = mapStabilizationMode(this.options.videoStabilizationMode);
+        if (session.isVideoStabilizationModeSupported(stabMode)) {
+          session.setVideoStabilizationMode(stabMode);
+        }
+      } catch {
+        // Ignore unsupported video stabilization mode.
+      }
+      await session.start();
+      await output.start();
+      await recorder.start();
+      this.paused = false;
+      return new Promise<Object>((resolve, reject) => {
+        this.finish = resolve;
+        this.fail = reject;
+        if (maxDuration > 0) {
+          this.stopTimer = setTimeout(() => {
+            this.stopVideo().catch(() => {});
+          }, maxDuration * 1000);
+        }
+      });
+    } catch (error) {
+      clearTimeout(this.stopTimer);
+      this.stopTimer = -1;
+      this.recording = undefined;
+      this.finish = undefined;
+      this.fail = undefined;
+      await recorder?.release().catch(() => {});
+      if (this.movieFile) {
+        try {
+          fs.closeSync(this.movieFile);
+        } catch {
+          // Ignore close failure during rollback.
+        }
+        this.movieFile = undefined;
+      }
+      if (this.moviePath) {
+        await fs.unlink(this.moviePath).catch(() => {});
+        this.moviePath = '';
+      }
+      await this.close().catch(() => {});
+      await this.open().catch(() => {});
+      if (error instanceof ExpoError) {
+        throw error;
+      }
+      throw new ExpoError('ERR_CAMERA_RECORDING', (error as Error).message || 'Failed to start recording');
     }
-    await recorder.prepare(config);
-    const session = manager.createSession<camera.VideoSession>(camera.SceneMode.NORMAL_VIDEO);
-    this.videoSession = session;
-    const preview = manager.createPreviewOutput(caps.previewProfiles[0], this.surface);
-    this.preview = preview;
-    const output = manager.createVideoOutput(video, await recorder.getInputSurface());
-    this.videoOutput = output;
-    session.beginConfig();
-    session.addInput(input);
-    session.addOutput(preview);
-    session.addOutput(output);
-    await session.commitConfig();
-    await session.start();
-    await output.start();
-    await recorder.start();
-    this.paused = false;
-    return new Promise<Object>((resolve) => {
-      this.finish = resolve;
-      if (maxDuration > 0) this.stopTimer = setTimeout(() => this.stopVideo(), maxDuration * 1000);
-    });
   }
 
   private async stopVideo(): Promise<void> {
     clearTimeout(this.stopTimer);
+    this.stopTimer = -1;
     if (!this.recording) return;
     const recorder = this.recording;
     this.recording = undefined;
+    const resolve = this.finish;
+    const reject = this.fail;
+    this.finish = undefined;
+    this.fail = undefined;
     try {
       await this.videoOutput?.stop();
       await recorder.stop();
-      const result: Record<string,string> = {'uri': fileUri.getUriFromPath(this.moviePath)};
-      this.finish?.(result);
+      const result: Record<string, string> = { 'uri': fileUri.getUriFromPath(this.moviePath) };
+      resolve?.(result);
+    } catch (error) {
+      reject?.(new ExpoError('ERR_CAMERA_RECORDING', (error as Error).message || 'Failed to stop recording'));
     } finally {
-      this.finish = undefined;
-      await recorder.release();
-      if (this.movieFile) fs.closeSync(this.movieFile);
-      this.movieFile = undefined;
-      await this.open();
+      await recorder.release().catch(() => {});
+      if (this.movieFile) {
+        try {
+          fs.closeSync(this.movieFile);
+        } catch {
+          // Ignore close failure.
+        }
+        this.movieFile = undefined;
+      }
+      await this.open().catch((error: Error) => {
+        this.scanFailure(error.message);
+      });
     }
   }
 
@@ -343,22 +539,25 @@ export struct CameraSurface {
       case 'getAvailablePictureSizes': return this.sizes;
       case 'getAvailableLenses': return this.lenses;
       case 'pausePreview':
+        if (!this.previewRunning || !this.session) return null;
         this.previewRunning = false;
         this.scanner.stop();
-        await this.session?.stop();
+        await this.session.stop();
         return null;
       case 'resumePreview':
-        await this.session?.start();
-        this.previewRunning = this.session !== undefined;
+        if (this.previewRunning || !this.session) return null;
+        await this.session.start();
+        this.previewRunning = true;
         this.updateScanner();
         return null;
       case 'readTextureFrame': return this.readTextureFrame();
       case 'takePicture': return this.capture(args[1] as CaptureOptions);
-      case 'record': return this.record((args[1] as Record<string,number>)?.['maxDuration'] ?? 0);
+      case 'record': return this.record(args[1] as RecordOptions);
       case 'stopRecording': await this.stopVideo(); return null;
       case 'toggleRecording':
-        if (this.paused) await this.recording?.resume();
-        else await this.recording?.pause();
+        if (!this.recording) return null;
+        if (this.paused) await this.recording.resume();
+        else await this.recording.pause();
         this.paused = !this.paused;
         return null;
       default: throw new ExpoError('ERR_CAMERA_COMMAND', 'Unsupported camera command');
@@ -372,12 +571,12 @@ export struct CameraSurface {
     this.session = undefined;
     await session?.stop().catch(() => {});
     await this.videoSession?.stop().catch(() => {});
-    await this.preview?.release();
-    await this.output?.release();
-    await this.videoOutput?.release();
-    await session?.release();
-    await this.videoSession?.release();
-    await this.input?.close();
+    await this.preview?.release().catch(() => {});
+    await this.output?.release().catch(() => {});
+    await this.videoOutput?.release().catch(() => {});
+    await session?.release().catch(() => {});
+    await this.videoSession?.release().catch(() => {});
+    await this.input?.close().catch(() => {});
     this.preview = undefined;
     this.input = undefined;
     this.output = undefined;

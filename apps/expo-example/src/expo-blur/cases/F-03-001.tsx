@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, type ViewStyle } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { StyleSheet, Text, type ViewStyle } from 'react-native';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
 import { blurCases } from '../config';
@@ -34,17 +34,23 @@ export default function BlurClipAndResizeCase() {
   const { state, run } = useCaseResult();
   const [shape, setShape] = useState<ShapePreset>(SHAPE_PRESETS[1]!);
   const [expanded, setExpanded] = useState<boolean>(false);
-  const [sizeText, setSizeText] = useState<string>('待测量');
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
+
+  const sizeText = layout ? `${Math.round(layout.width)}×${Math.round(layout.height)}` : '待测量';
 
   function applyUpdate(nextShape: ShapePreset, nextExpanded: boolean) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 毛玻璃圆角裁剪与动态尺寸更新。');
-      }
       assertCondition(getBlurNativeModule() !== null, '未检测到 ExpoBlur 原生模块。');
+      assertCondition(
+        layout !== null && layout.width > 0 && layout.height > 0,
+        'BlurView 尚未完成有效非零尺寸布局。'
+      );
       setShape(nextShape);
       setExpanded(nextExpanded);
-      return `已切换形态：${nextShape.label}，尺寸模式：${nextExpanded ? '展开 (160dp)' : '紧凑 (96dp)'}。请核对圆角边界与模糊贴合度。`;
+      return [
+        `[前置检查通过] BlurView 布局尺寸 ${sizeText}`,
+        `已切换形态：${nextShape.label}，目标高度：${nextExpanded ? '展开 (160dp)' : '紧凑 (96dp)'}，请目视核对圆角裁剪与边缘贴合度。`,
+      ].join('\n');
     });
   }
 
@@ -63,7 +69,7 @@ export default function BlurClipAndResizeCase() {
             ]}
             onLayout={(event) => {
               const { width, height } = event.nativeEvent.layout;
-              setSizeText(`${Math.round(width)}×${Math.round(height)}`);
+              setLayout({ width, height });
             }}
           >
             <Text style={styles.cardTitle}>{shape.label}</Text>

@@ -1,51 +1,31 @@
-import { Platform, Text } from 'react-native';
-import * as API from 'expo-file-system';
 
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
-import { assertResult } from '../../validation/publicTypes';
+import { check, FileApiCase, withTempDirectory } from '../FileCaseLayout';
 
 const expected = '临时目录已删除。';
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
-
-  async function verify() {
-    if (Platform.OS === 'web') {
-      throw new CaseConditionError('需要支持沙箱文件系统的原生设备。');
-    }
-    const root = new API.Directory(API.Paths.cache, 'expo-example-f-13-004-' + Date.now());
-    try {
-      root.create();
-      root.delete();
-      assertResult(!root.exists, expected);
-      return expected;
-    } finally {
-      if (root.exists) root.delete();
-    }
-  }
-
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>示例应用可读写沙箱缓存目录。</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>1. 点击「Directory.delete」，页面自动删除本次创建的空目录。</Text>
-        <Text>2. 在 Result 中核对：临时目录已删除。</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title="Directory.delete">
-        <ActionButton
-          label="Directory.delete"
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <FileApiCase
+      title="Directory.delete"
+      actionLabel="Directory.delete"
+      precondition={'示例应用可读写沙箱缓存目录（Paths.cache），无需任何权限；HarmonyOS / Android / iOS 真机或模拟器均可。'}
+      steps={[
+        '1. 点击「Directory.delete」，页面创建 to-delete 目录（内含一个文件）后删除。',
+        '2. 查看日志中删除前后 exists 变化（true → false）。',
+        '3. 在 Result 中核对自动判定结果。',
+      ]}
+      expected={expected}
+      verify={(log) =>
+        withTempDirectory('F-13-004', log, async (root) => {
+          const target = root.createDirectory('to-delete');
+          target.createFile('inner.txt', null).write('x');
+          log(`删除前：exists=${target.exists}，list=${target.list().length} 项`);
+          target.delete();
+          log(`删除后：exists=${target.exists}`);
+          check(!target.exists, '删除后目录不应存在');
+          return expected;
+        })
+      }
+    />
   );
 }

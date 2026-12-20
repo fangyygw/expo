@@ -1,4 +1,6 @@
 import type { WidgetNode } from 'expo-widgets/build/widgetRuntime';
+import { Platform } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import { sampleCounterWidget } from '../SampleCounterWidget';
 import { WidgetsCase } from '../WidgetsCase';
 import { widgetsCases } from '../config';
@@ -15,6 +17,9 @@ import {
 const REQUIRED_NODE_TYPES = ['VStackView', 'HStackView', 'TextView', 'ProgressView', 'Button'] as const;
 
 export async function execute(): Promise<string> {
+  if (String(Platform.OS) !== 'harmony') {
+    throw new CaseConditionError('此用例验证 HarmonyOS widgetRuntime JSX 源码还原与快照链路，仅适用于 HarmonyOS。');
+  }
   assertWidgetsRuntimeReady();
 
   const tree = renderSampleTree(BASE_WIDGET_PROPS, 'systemMedium', 'light');

@@ -1,5 +1,4 @@
-import { ConfigurationConstant } from '@kit.AbilityKit';
-import { Want } from '@kit.AbilityKit';
+import { ConfigurationConstant, Want } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { formBindingData, FormExtensionAbility, formInfo, formProvider } from '@kit.FormKit';
@@ -34,10 +33,15 @@ interface Interaction {
   timestamp: number;
 }
 
+const VALID_ID = new RegExp('^\\d+$');
+const VALID_NAME = new RegExp('^[A-Za-z0-9_.-]+$');
+
 export default class ExpoFormExtension extends FormExtensionAbility {
   private directory(): string {
     const dir = this.context.filesDir + '/expo-widgets/';
-    if (!fs.accessSync(dir)) fs.mkdirSync(dir, true);
+    if (!fs.accessSync(dir)) {
+      fs.mkdirSync(dir, true);
+    }
     return dir;
   }
 
@@ -54,58 +58,128 @@ export default class ExpoFormExtension extends FormExtensionAbility {
   }
 
   private find(id: string): WidgetRecord | undefined {
-    if (!/^\d+$/.test(id)) return undefined;
+    if (!VALID_ID.test(id)) {
+      return undefined;
+    }
     const path = this.directory() + 'form-' + id + '.json';
-    return fs.accessSync(path) ? JSON.parse(fs.readTextSync(path)) as WidgetRecord : undefined;
+    if (!fs.accessSync(path)) {
+      return undefined;
+    }
+    try {
+      return JSON.parse(fs.readTextSync(path)) as WidgetRecord;
+    } catch (_error) {
+      return undefined;
+    }
+  }
+
+  private readEntries(name: string): TimelineEntry[] {
+    const path = this.directory() + 'timeline-' + name + '.json';
+    if (!fs.accessSync(path)) {
+      return [];
+    }
+    try {
+      return JSON.parse(fs.readTextSync(path)) as TimelineEntry[];
+    } catch (_error) {
+      return [];
+    }
   }
 
   private display(name: string, dimension: number): WidgetDisplay {
-    const path = this.directory() + 'timeline-' + name + '.json';
-    if (fs.accessSync(path)) {
-      const entries = JSON.parse(fs.readTextSync(path)) as TimelineEntry[];
-      const entry = entries.filter((item: TimelineEntry) => item.timestamp <= Date.now()).pop();
-      const family = dimension === 2 ? 'systemSmall' : dimension === 4 ? 'systemLarge' : 'systemMedium';
-      const scheme = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK ? 'dark' : 'light';
-      if (entry) return entry.variants?.[family + '-' + scheme] ?? entry.display;
+    const entries = this.readEntries(name);
+    const entry = entries.filter((item: TimelineEntry) => item.timestamp <= Date.now()).pop();
+    const family = dimension === 2 ? 'systemSmall' : dimension === 4 ? 'systemLarge' : 'systemMedium';
+    const scheme = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+      ? 'dark'
+      : 'light';
+    if (entry) {
+      return entry.variants?.[family + '-' + scheme] ?? entry.display;
     }
     return { title: name, subtitle: '', buttons: [] };
+  }
+
+  private scheduleNextRefresh(id: string, name: string): void {
+    const now = Date.now();
+    const nextEntry = this.readEntries(name).find((item: TimelineEntry) => item.timestamp > now);
+    if (!nextEntry) {
+      return;
+    }
+    const minutes = Math.max(5, Math.ceil((nextEntry.timestamp - now) / 60000));
+    try {
+      formProvider
+        .setFormNextRefreshTime(id, minutes)
+        .catch((error: Error) => console.warn(error.message));
+    } catch (error) {
+      console.warn((error as Error).message);
+    }
   }
 
   public override onAddForm(want: Want): formBindingData.FormBindingData {
     const id = String(want.parameters?.[formInfo.FormParam.IDENTITY_KEY] ?? '');
     const name = String(want.parameters?.[formInfo.FormParam.NAME_KEY] ?? '');
-    if (!/^[A-Za-z0-9_.-]+$/.test(name)) return formBindingData.createFormBindingData({});
-    if (/^\d+$/.test(id)) {
+    if (!VALID_NAME.test(name) || name.includes('..')) {
+      return formBindingData.createFormBindingData({});
+    }
+    const dimension = Number(want.parameters?.[formInfo.FormParam.DIMENSION_KEY] ?? 0);
+    if (VALID_ID.test(id)) {
       const record: WidgetRecord = {
-        formId: id, widgetName: name, dimension: Number(want.parameters?.[formInfo.FormParam.DIMENSION_KEY] ?? 0)
+        formId: id,
+        widgetName: name,
+        dimension: dimension,
       };
       this.write('form-' + id + '.json', record);
+      this.scheduleNextRefresh(id, name);
     }
-    return formBindingData.createFormBindingData(this.display(name, Number(want.parameters?.[formInfo.FormParam.DIMENSION_KEY] ?? 0)));
+    return formBindingData.createFormBindingData(this.display(name, dimension));
   }
 
   public override onUpdateForm(id: string): void {
     const record = this.find(id);
-    if (!record) return;
+    if (!record) {
+      return;
+    }
     const data = formBindingData.createFormBindingData(this.display(record.widgetName, record.dimension));
-    formProvider.updateForm(id, data).catch((error: Error) => console.warn(error.message));
+    try {
+      formProvider.updateForm(id, data).catch((error: Error) => console.warn(error.message));
+    } catch (error) {
+      console.warn((error as Error).message);
+    }
+    this.scheduleNextRefresh(id, record.widgetName);
   }
 
   public override onFormEvent(id: string, message: string): void {
     const record = this.find(id);
-    if (!record) return;
+    if (!record) {
+      return;
+    }
     let payload: Record<string, string>;
-    try { payload = JSON.parse(message) as Record<string, string>; } catch (error) { return; }
-    if (!payload) return;
+    try {
+      payload = JSON.parse(message) as Record<string, string>;
+    } catch (_error) {
+      return;
+    }
+    if (!payload) {
+      return;
+    }
     const target = payload['target'];
-    if (!this.display(record.widgetName, record.dimension).buttons.some((button: ButtonInfo) => button.target === target)) return;
+    if (!this.display(record.widgetName, record.dimension).buttons.some((button: ButtonInfo) => button.target === target)) {
+      return;
+    }
     const event: Interaction = {
-      source: record.widgetName, type: 'ExpoWidgetsUserInteraction', target: target, timestamp: Date.now()
+      source: record.widgetName,
+      type: 'ExpoWidgetsUserInteraction',
+      target: target,
+      timestamp: Date.now(),
     };
     this.write('event-' + util.generateRandomUUID(true) + '.json', event);
   }
 
   public override onRemoveForm(id: string): void {
-    if (this.find(id)) fs.unlinkSync(this.directory() + 'form-' + id + '.json');
+    if (this.find(id)) {
+      try {
+        fs.unlinkSync(this.directory() + 'form-' + id + '.json');
+      } catch (_error) {
+        // Ignore already-removed record file.
+      }
+    }
   }
 }

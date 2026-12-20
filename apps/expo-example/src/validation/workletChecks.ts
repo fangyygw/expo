@@ -1,5 +1,6 @@
 import { installOnUIRuntime } from 'expo-modules-core';
 import { Image, type ImageRef } from 'expo-image';
+import { Platform } from 'react-native';
 import * as Worklets from 'react-native-worklets';
 import { createVideoPlayer } from 'expo-video';
 
@@ -12,15 +13,31 @@ export async function verifyUIRefs() {
   installOnUIRuntime(holder);
   const image = await Image.loadAsync(require('../../assets/image/sample.png'));
   const id = (image as ImageRef & { __expo_shared_object_id__: number }).__expo_shared_object_id__;
-  const inspect = Worklets.executeOnUIRuntimeSync((ref: ImageRef, id: number) => {
-    'worklet';
-    const native = (globalThis as unknown as Registry).expo.SharedObject.__resolveInWorklet(id);
-    return (
-      native === ref && native.nativeRefType === 'image' && ref.width === 160 && ref.height === 96
-    );
-  });
+  const isHarmony = String(Platform.OS) === 'harmony';
+  const inspect = Worklets.executeOnUIRuntimeSync(
+    (ref: ImageRef, id: number, harmony: boolean) => {
+      'worklet';
+      const native = (globalThis as unknown as Registry).expo.SharedObject.__resolveInWorklet(id);
+      if (harmony) {
+        return (
+          native === ref &&
+          native.nativeRefType === 'image' &&
+          ref.width === 160 &&
+          ref.height === 96
+        );
+      }
+      return (
+        (native as any)?.__expo_shared_object_id__ === id &&
+        (ref as any)?.__expo_shared_object_id__ === id &&
+        native.width === 160 &&
+        ref.width === 160 &&
+        ref.height === 96
+      );
+    }
+  );
   try {
-    if (!inspect(image, id)) throw new Error('UI 图片对象未正确解析');
+    if (image.nativeRefType !== 'image') throw new Error('图片对象 nativeRefType 错误');
+    if (!inspect(image, id, isHarmony)) throw new Error('UI 图片对象未正确解析');
   } finally {
     image.release();
   }
@@ -37,12 +54,15 @@ export async function verifyUIRefs() {
   const player = createVideoPlayer(null);
   try {
     const changeRate = Worklets.executeOnUIRuntimeSync(
-      (target: { setPlaybackRate(rate: number): void }) => {
+      (target: { setPlaybackRate?: (rate: number) => void; playbackRate: number }) => {
         'worklet';
-        target.setPlaybackRate(1.5);
+        if (typeof target.setPlaybackRate === 'function') target.setPlaybackRate(1.5);
+        else (target as unknown as { playbackRate: number }).playbackRate = 1.5;
       }
     );
-    changeRate(player as unknown as { setPlaybackRate(rate: number): void });
+    changeRate(
+      player as unknown as { setPlaybackRate?: (rate: number) => void; playbackRate: number }
+    );
     const deadline = Date.now() + 2000;
     while (player.playbackRate !== 1.5 && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 50));

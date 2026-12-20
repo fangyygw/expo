@@ -1,7 +1,7 @@
 import { LivePhotoView } from 'expo-live-photo';
 import type { LivePhotoAsset, LivePhotoViewType } from 'expo-live-photo';
-import { useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel, Tag, palette } from '../../ui';
 import { LivePhotoSpecPanel } from '../LivePhotoCase';
@@ -19,6 +19,16 @@ export default function LivePhotoErrorRecoveryCase() {
 
   const available = LivePhotoView.isAvailable();
 
+  useEffect(() => {
+    return () => {
+      try {
+        viewRef.current?.stopPlayback();
+      } catch {
+        // Ignore cleanup errors on unmount
+      }
+    };
+  }, []);
+
   function pushEvent(name: string, nextStatus: string) {
     setEvents(prev => [...prev.slice(-9), name]);
     setStatus(nextStatus);
@@ -26,9 +36,6 @@ export default function LivePhotoErrorRecoveryCase() {
 
   function triggerError() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片错误恢复。');
-      }
       if (!available) {
         throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
@@ -43,9 +50,6 @@ export default function LivePhotoErrorRecoveryCase() {
 
   function recoverValid() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片错误恢复。');
-      }
       if (!available) {
         throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
@@ -118,7 +122,7 @@ export default function LivePhotoErrorRecoveryCase() {
           state={state}
           expected={spec.expected}
           manual
-          ready={state.phase === 'success'}
+          ready={state.phase === 'success' && events.includes('error') && events.includes('complete')}
         />
       </Panel>
     </>

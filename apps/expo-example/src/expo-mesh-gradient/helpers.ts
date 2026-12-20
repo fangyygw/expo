@@ -61,8 +61,11 @@ export function getMeshGradientNativeModule(): Record<string, unknown> | null {
 }
 
 export function assertHarmonyMeshGradient(): void {
-  if (String(Platform.OS) !== 'harmony') {
-    throw new CaseConditionError('此用例用于验证 HarmonyOS 网格渐变实现。');
+  if (Platform.OS === 'web') {
+    throw new CaseConditionError('expo-mesh-gradient 原生网格渐变不支持 Web 端。');
+  }
+  if (Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) < 18) {
+    throw new CaseConditionError(`iOS 网格渐变需要 iOS 18+，当前系统版本为 ${String(Platform.Version)}。`);
   }
 }
 

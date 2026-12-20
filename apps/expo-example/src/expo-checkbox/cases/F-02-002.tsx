@@ -16,8 +16,8 @@ export default function CheckboxOnChangeAsymmetryCase() {
 
   function verifyCallbacks() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 复选框回调契约。');
+      if (Platform.OS === 'web') {
+        throw new CaseConditionError('此用例用于验证原生平台（iOS / Android / HarmonyOS）复选框回调契约。');
       }
       if (valueChangeCount === 0) {
         throw new CaseConditionError('请先点击上方复选框至少 1 次，再点击「验证回调契约」。');

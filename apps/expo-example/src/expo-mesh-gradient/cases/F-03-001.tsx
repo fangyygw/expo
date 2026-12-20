@@ -1,11 +1,12 @@
 import { MeshGradientView, type MeshGradientViewProps } from 'expo-mesh-gradient';
-import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { useCaseResult } from '../../registry';
+import { useEffect, useRef, useState } from 'react';
+import { type LayoutChangeEvent, Platform, StyleSheet, Text } from 'react-native';
+import { CaseConditionError, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
+  assertCondition,
   assertHarmonyMeshGradient,
   GRID_2X2_COLORS,
   GRID_2X2_POINTS,
@@ -95,33 +96,68 @@ export default function MeshGradientBoundaryGeometryCase() {
   const spec = meshGradientCases['F-03-001'];
   const { state, run } = useCaseResult();
   const [mode, setMode] = useState<BoundaryMode>('valid');
+  const [layout, setLayout] = useState({ width: 0, height: 0 });
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const current = BOUNDARY_CONFIGS[mode];
 
+  function handleLayout(event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    setLayout(prev => (prev.width === width && prev.height === height ? prev : { width, height }));
+  }
+
   function selectMode(next: BoundaryMode) {
-    setMode(next);
     void run(() => {
+      if (String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError(
+          '上游 Android MeshGradientPointData.kt 在 0×0 空网格或 <=0 分辨率下会触发原生崩溃；此边界保护巡检仅在 HarmonyOS 端执行。'
+        );
+      }
       assertHarmonyMeshGradient();
-      return `已切换至「${BOUNDARY_CONFIGS[next].label}」，组件挂载与重绘无异常。`;
+      assertCondition(
+        layout.width > 0 && layout.height > 0,
+        `MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
+      );
+      setMode(next);
+      return `已切换至「${BOUNDARY_CONFIGS[next].label}」，布局保持 ${Math.round(layout.width)}×${Math.round(layout.height)} dp 无异常。`;
     });
   }
 
   function runSweep() {
     void run(async () => {
+      if (String(Platform.OS) !== 'harmony') {
+        throw new CaseConditionError(
+          '上游 Android MeshGradientPointData.kt 在 0×0 空网格或 <=0 分辨率下会触发原生崩溃；此边界保护巡检仅在 HarmonyOS 端执行。'
+        );
+      }
       assertHarmonyMeshGradient();
+      assertCondition(
+        layout.width > 0 && layout.height > 0,
+        `MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
+      );
       const visited: string[] = [];
       for (const nextMode of SWEEP_ORDER) {
+        if (!mountedRef.current) {
+          return '页面已卸载，巡检已安全中止。';
+        }
         setMode(nextMode);
         visited.push(BOUNDARY_CONFIGS[nextMode].label);
         await waitMs(350);
       }
-      return `已完成 ${visited.length} 项边界巡检并恢复正常网格：${visited.join(' → ')}。`;
+      return `已完成 ${visited.length} 项边界巡检并恢复正常网格（${Math.round(layout.width)}×${Math.round(layout.height)} dp）：${visited.join(' → ')}。`;
     });
   }
 
   return (
     <MeshGradientCaseLayout spec={spec} state={state} manual>
-      <MeshGradientView {...current.props} style={styles.preview}>
+      <MeshGradientView {...current.props} onLayout={handleLayout} style={styles.preview}>
         <Text style={styles.label}>{current.label}</Text>
       </MeshGradientView>
 

@@ -2,7 +2,7 @@ import { requireNativeModule, SharedObject } from 'expo';
 import { AppState } from 'react-native';
 
 import { NetworkRequestObserver } from './NetworkRequestObserver.harmony';
-import type { MetricInput, SessionType } from './types';
+import type { DebugSession, MetricInput, SessionType } from './types';
 
 const native = requireNativeModule('ExpoAppMetrics');
 class Session extends SharedObject {
@@ -54,10 +54,26 @@ AppState.addEventListener('change', (value) => {
     if (inactive.length > 30) inactive.shift();
   }
 });
+
+async function serializeInactiveSessions(): Promise<DebugSession[]> {
+  const ordered = inactive.slice().reverse();
+  return Promise.all(
+    ordered.map(async (session): Promise<DebugSession> => ({
+      id: session.id,
+      type: session.type,
+      startDate: session.startDate,
+      endDate: await session.getEndDate(),
+      metrics: await session.getMetrics(),
+      logs: await session.getLogs(),
+      crashReport: null,
+    }))
+  );
+}
+
 export default Object.assign(native, {
   NetworkRequestObserver,
   Session,
   getMainSession: () => main,
   getForegroundSession: async () => foreground,
-  getInactiveSessions: async () => inactive.slice(),
+  getInactiveSessions: serializeInactiveSessions,
 });

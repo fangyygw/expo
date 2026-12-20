@@ -111,7 +111,7 @@ export async function lockPlatformAsync(options: PlatformOrientationInfo): Promi
     platformOrientationParam = screenOrientationLockWeb;
   }
 
-  if (!platformOrientationParam) {
+  if (Platform.OS === 'harmony' ? platformOrientationParam == null : !platformOrientationParam) {
     throw new TypeError('lockPlatformAsync cannot be called with undefined option properties');
   }
   await ExpoScreenOrientation.lockPlatformAsync(platformOrientationParam);

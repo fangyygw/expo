@@ -18,7 +18,11 @@ export default function TestCase() {
   const supported = Platform.OS === 'ios';
 
   async function verify() {
-    if (!supported) throw new CaseConditionError('此命令仅适用于 iOS。');
+    if (!supported) {
+      throw new CaseConditionError(
+        '该 API 为 iOS 平台特有（Apple MapKit Look Around 街景），HarmonyOS 不适用。'
+      );
+    }
     if (!ref.current || !mapReady) throw new CaseConditionError('地图尚未就绪。');
     await ref.current.openLookAroundAsync(destination);
     return 'openLookAroundAsync() 已调用，请观察街景界面。';

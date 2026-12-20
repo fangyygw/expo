@@ -1,42 +1,36 @@
-import { Text } from 'react-native';
+import { useState } from 'react';
 import * as API from 'expo-linking';
 
-import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
+import { LinkingCase, StepLogBox } from '../LinkingCase';
+import { linkingCases } from '../config';
 
-const expected = "清单返回非空字符串数组，独立 Demo 包含 expoexample。";
+const spec = linkingCases['F-01-003']!;
 
 export default function TestCase() {
-  const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
-    const value = API.collectManifestSchemes();
-    assertResult(value.includes('expoexample') && value.every((item) => typeof item === 'string' && item.length), '清单未包含 expoexample。');
-    return JSON.stringify(value);
+    const schemes = API.collectManifestSchemes();
+    const entries = [
+      `[1] 调用 collectManifestSchemes()`,
+      `[2] 返回类型: Array=${Array.isArray(schemes)}, 数量=${schemes.length}`,
+      `[3] 协议列表: ${JSON.stringify(schemes)}`,
+      `[4] 包含 "expoexample": ${schemes.includes('expoexample')}`,
+    ];
+    assertResult(
+      Array.isArray(schemes) &&
+        schemes.includes('expoexample') &&
+        schemes.every((item) => typeof item === 'string' && item.length > 0),
+      `清单未包含 expoexample 或存在非法项: ${JSON.stringify(schemes)}`
+    );
+    setLogs(entries);
+    return `已注册协议列表: ${JSON.stringify(schemes)}`;
   }
 
   return (
-    <>
-      <Panel eyebrow="用例说明">
-        <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"运行包含 expoexample scheme 的独立 Demo。"}</Text>
-        <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「枚举应用注册协议」，程序调用 collectManifestSchemes。"}</Text>
-        <Text>{"2. 在「执行结果」核对返回。"}</Text>
-        <Text style={{ fontWeight: '700' }}>预期结果</Text>
-        <Text>{expected}</Text>
-      </Panel>
-      <Panel eyebrow="交互测试" title={"枚举应用注册协议"}>
-        <ActionButton
-          label={"枚举应用注册协议"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
-      </Panel>
-      <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} />
-      </Panel>
-    </>
+    <LinkingCase spec={spec} execute={verify}>
+      <StepLogBox lines={logs} />
+    </LinkingCase>
   );
 }

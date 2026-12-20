@@ -1,11 +1,11 @@
 import { Text } from 'react-native';
-import { isAvailableAsync } from 'expo-media-library';
+import { isAvailableAsync } from 'expo-media-library/legacy';
 import { assertResult } from '../../validation/publicTypes';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
-const expected = "返回布尔值。false 表示当前环境不可用。";
+const expected = '返回布尔值。在移动端（iOS / Android / HarmonyOS）应返回 true，Web 端返回 false。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -20,16 +20,16 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用任意安装了该 Demo 的平台。"}</Text>
+        <Text>{'使用任意安装了该 Demo 的平台。该接口位于 expo-media-library/legacy 兼容入口。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「检查媒体库可用性」，代码执行 isAvailableAsync。"}</Text>
-        <Text>{"2. 在「执行结果」核对实际返回和判定。"}</Text>
+        <Text>{'1. 点击「检查媒体库可用性」，代码调用 expo-media-library/legacy 的 isAvailableAsync。'}</Text>
+        <Text>{'2. 在「执行结果」核对实际返回布尔值和判定。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"检查媒体库可用性"}>
+      <Panel eyebrow="交互测试" title={'检查媒体库可用性'}>
         <ActionButton
-          label={"检查媒体库可用性"}
+          label={'检查媒体库可用性'}
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

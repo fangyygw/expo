@@ -8,79 +8,125 @@ interface EmptyWidget {
   subtitle: string;
   buttons: Object[];
 }
+
 interface WidgetTap {
   timestamp: number;
   source: string;
 }
+
 interface CardEntry {
   timestamp: number;
   display: Object;
   variants?: Record<string, Object>;
 }
+
 interface RecordInfo {
   formId: string;
   widgetName: string;
   dimension?: number;
 }
 
+const VALID_WIDGET_NAME = new RegExp('^[a-zA-Z0-9_.-]+$');
+const EVENT_FILE_PATTERN = new RegExp('event-[^/]+\\.json$');
+
 export class WidgetsModule extends ExpoModule {
   public name: string = 'ExpoWidgets';
   private dir: string;
   private watcher?: fs.Watcher;
+  private writeSeq: number = 0;
 
   constructor(context: ExpoModuleContext) {
     super(context);
     this.dir = context.ability.filesDir + '/expo-widgets';
-    if (!fs.accessSync(this.dir)) fs.mkdirSync(this.dir, true);
+    this.ensureDir();
     this.constants['widgetsDirectory'] = fileUri.getUriFromPath(this.dir);
+
     this.syncMethods.set('storeTimeline', (args: Object[]) => {
       const name = args[0] as string;
-      const path = this.path(name);
-      const file = fs.openSync(path + '.tmp', fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
+      const payload = args[1];
+      if (typeof payload !== 'string') {
+        throw new ExpoError('ERR_WIDGET_TIMELINE', 'Expected serialized widget timeline string');
+      }
+      this.ensureDir();
+      const targetPath = this.path(name);
+      const tmpPath = targetPath + '.' + String(++this.writeSeq) + '.tmp';
+      const file = fs.openSync(tmpPath, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
       try {
-        fs.writeSync(file.fd, args[1] as string);
+        fs.writeSync(file.fd, payload);
       } finally {
         fs.closeSync(file);
       }
-      fs.renameSync(path + '.tmp', path);
+      fs.renameSync(tmpPath, targetPath);
       this.reload(name);
       return null;
     });
+
     this.syncMethods.set('readTimeline', (args: Object[]) => {
-      const path = this.path(args[0] as string);
-      return fs.accessSync(path) ? fs.readTextSync(path) : '[]';
+      const targetPath = this.path(args[0] as string);
+      if (!fs.accessSync(targetPath)) {
+        return '[]';
+      }
+      try {
+        return fs.readTextSync(targetPath);
+      } catch (_error) {
+        return '[]';
+      }
     });
+
     this.syncMethods.set('reloadAllWidgets', () => {
       this.reload('');
       return null;
     });
+
     this.syncMethods.set('debugFormIdsCount', () => this.records().length);
     this.syncMethods.set('debugFormRecords', () => JSON.stringify(this.records()));
+
     this.syncMethods.set('takePendingInteractions', (args: Object[]) => {
+      if (!fs.accessSync(this.dir)) {
+        return [];
+      }
       const active = args[0] as string[] | undefined;
       const events: WidgetTap[] = [];
-      for (const path of fs.listFileSync(this.dir)) {
-        if (!path.startsWith('event-') || !path.endsWith('.json')) continue;
-        const file = this.dir + '/' + path;
-        const event = JSON.parse(fs.readTextSync(file)) as WidgetTap;
-        if (active && !active.includes(event.source)) continue;
-        fs.unlinkSync(file);
-        events.push(event);
+      for (const fileName of fs.listFileSync(this.dir)) {
+        if (!fileName.startsWith('event-') || !fileName.endsWith('.json')) {
+          continue;
+        }
+        const filePath = this.dir + '/' + fileName;
+        try {
+          const event = JSON.parse(fs.readTextSync(filePath)) as WidgetTap;
+          if (active && !active.includes(event.source)) {
+            continue;
+          }
+          fs.unlinkSync(filePath);
+          events.push(event);
+        } catch (_error) {
+          // Skip or clean up unreadable/corrupted event file without blocking others.
+          try {
+            fs.unlinkSync(filePath);
+          } catch (_cleanupError) {
+            // Ignore cleanup failure.
+          }
+        }
       }
       return events.sort((a: WidgetTap, b: WidgetTap) => a.timestamp - b.timestamp);
     });
   }
 
   public override observe(event: string, active: boolean): void {
-    if (event !== 'onExpoWidgetQueueChanged') return;
+    if (event !== 'onExpoWidgetQueueChanged') {
+      return;
+    }
     if (!active) {
       this.watcher?.stop();
       this.watcher = undefined;
     } else if (!this.watcher) {
       // The FormExtension commits event files with an atomic rename (IN_MOVED_TO).
+      this.ensureDir();
       try {
         this.watcher = fs.createWatcher(this.dir, 0x80, (change: WatchEvent) => {
-          if (/event-[^/]+\.json$/.test(change.fileName)) this.sendEvent(event, true);
+          if (EVENT_FILE_PATTERN.test(change.fileName)) {
+            this.sendEvent(event, true);
+          }
         });
         this.watcher.start();
       } catch (error) {
@@ -95,33 +141,78 @@ export class WidgetsModule extends ExpoModule {
     this.observe('onExpoWidgetQueueChanged', false);
   }
 
+  private ensureDir(): void {
+    if (!fs.accessSync(this.dir)) {
+      fs.mkdirSync(this.dir, true);
+    }
+  }
+
   private path(name: string): string {
-    if (!/^[a-zA-Z0-9_.-]+$/.test(name)) throw new ExpoError('ERR_WIDGET_NAME', 'Invalid widget name');
+    if (typeof name !== 'string' || !VALID_WIDGET_NAME.test(name) || name.includes('..')) {
+      throw new ExpoError('ERR_WIDGET_NAME', 'Invalid widget name');
+    }
     return this.dir + '/timeline-' + name + '.json';
   }
 
   private records(): RecordInfo[] {
+    if (!fs.accessSync(this.dir)) {
+      return [];
+    }
     const list: RecordInfo[] = [];
-    for (const path of fs.listFileSync(this.dir)) {
-      if (path.startsWith('form-') && path.endsWith('.json')) {
-        list.push(JSON.parse(fs.readTextSync(this.dir + '/' + path)) as RecordInfo);
+    for (const fileName of fs.listFileSync(this.dir)) {
+      if (fileName.startsWith('form-') && fileName.endsWith('.json')) {
+        try {
+          list.push(JSON.parse(fs.readTextSync(this.dir + '/' + fileName)) as RecordInfo);
+        } catch (_error) {
+          // Ignore malformed form record files.
+        }
       }
     }
     return list;
   }
 
   private reload(name: string): void {
+    const now = Date.now();
     this.records().forEach((record: RecordInfo) => {
-      if (name && record.widgetName !== name) return;
-      const path = this.path(record.widgetName);
-      if (!fs.accessSync(path)) return;
-      const values = JSON.parse(fs.readTextSync(path)) as CardEntry[];
-      const current = values.filter((value: CardEntry) => value.timestamp <= Date.now()).pop();
+      if (name && record.widgetName !== name) {
+        return;
+      }
+      const targetPath = this.path(record.widgetName);
+      if (!fs.accessSync(targetPath)) {
+        return;
+      }
+      let values: CardEntry[] = [];
+      try {
+        values = JSON.parse(fs.readTextSync(targetPath)) as CardEntry[];
+      } catch (_error) {
+        return;
+      }
+      const current = values.filter((value: CardEntry) => value.timestamp <= now).pop();
       const family = record.dimension === 2 ? 'systemSmall' : record.dimension === 4 ? 'systemLarge' : 'systemMedium';
-      const scheme = this.context.ability.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK ? 'dark' : 'light';
+      const scheme = this.context.ability.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+        ? 'dark'
+        : 'light';
       const empty: EmptyWidget = { title: record.widgetName, subtitle: '', buttons: [] };
-      const data = formBindingData.createFormBindingData(current?.variants?.[family + '-' + scheme] ?? current?.display ?? empty);
-      formProvider.updateForm(record.formId, data).catch((err: Error) => console.warn(err.message));
+      const data = formBindingData.createFormBindingData(
+        current?.variants?.[family + '-' + scheme] ?? current?.display ?? empty
+      );
+      try {
+        formProvider.updateForm(record.formId, data).catch((err: Error) => console.warn(err.message));
+      } catch (err) {
+        console.warn((err as Error).message);
+      }
+
+      const nextEntry = values.find((value: CardEntry) => value.timestamp > now);
+      if (nextEntry) {
+        const minutes = Math.max(5, Math.ceil((nextEntry.timestamp - now) / 60000));
+        try {
+          formProvider
+            .setFormNextRefreshTime(record.formId, minutes)
+            .catch((err: Error) => console.warn(err.message));
+        } catch (err) {
+          console.warn((err as Error).message);
+        }
+      }
     });
   }
 }

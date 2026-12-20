@@ -3,7 +3,7 @@ import * as Font from 'expo-font';
 import { File } from 'expo-file-system';
 import { FontCase } from '../FontCase';
 import { fontCases } from '../config';
-import { bundledFamily } from '../fixtures';
+import { bundledFamily, fontSource } from '../fixtures';
 
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 const codePoint = AntDesign.glyphMap.experiment;
@@ -46,7 +46,19 @@ export async function execute() {
     lineHeight: 48,
     color: '#D70015',
   });
-  return `PNG 宽度：${small.width} px → ${large.width} px，自定义字体/颜色/行高输出 ${styled.width}×${styled.height} px。`;
+  const spacedFamily = 'Expo Font Spaced';
+  await Font.loadAsync(spacedFamily, fontSource);
+  let spaced: { width: number; height: number };
+  try {
+    spaced = await render(glyph, {
+      fontFamily: spacedFamily,
+      size: 36,
+      color: '#1D4ED8',
+    });
+  } finally {
+    await Font.unloadAsync(spacedFamily).catch(() => {});
+  }
+  return `PNG 宽度：${small.width} px → ${large.width} px，自定义样式 ${styled.width}×${styled.height} px，含空格字体名 ${spaced.width}×${spaced.height} px。`;
 }
 
 export default function FontPngCase() {

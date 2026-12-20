@@ -1,7 +1,8 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import * as Font from 'expo-font';
+import { Platform } from 'react-native';
 
-export const bundledFamily = 'AntDesign';
+export const bundledFamily = Platform.OS === 'ios' ? 'anticon' : 'AntDesign';
 export const fontSource = AntDesign.font.anticon;
 
 export function assertFontState(family: string, loaded: boolean) {

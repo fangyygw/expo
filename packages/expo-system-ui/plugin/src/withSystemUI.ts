@@ -2,6 +2,7 @@ import { ConfigPlugin, createRunOncePlugin, withPlugins } from 'expo/config-plug
 
 import { withAndroidRootViewBackgroundColor } from './withAndroidRootViewBackgroundColor';
 import { withAndroidUserInterfaceStyle } from './withAndroidUserInterfaceStyle';
+import { withHarmonySystemUI } from './withHarmonySystemUI';
 import { withIosRootViewBackgroundColor } from './withIosRootViewBackgroundColor';
 import { withIosUserInterfaceStyle } from './withIosUserInterfaceStyle';
 
@@ -13,6 +14,7 @@ const withSystemUI: ConfigPlugin = (config) => {
     withIosRootViewBackgroundColor,
     withAndroidUserInterfaceStyle,
     withIosUserInterfaceStyle,
+    withHarmonySystemUI,
   ]);
 };
 

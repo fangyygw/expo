@@ -7,6 +7,7 @@ import {
   withInfoPlist,
   withDangerousMod,
   withAndroidManifest,
+  withHarmonyModuleJson5,
 } from 'expo/config-plugins';
 import { writeFileSync, unlinkSync, existsSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
@@ -198,6 +199,102 @@ export type Props = {
    * @platform android
    */
   androidForegroundServiceIcon?: string;
+  /**
+   * Whether to enable background location on HarmonyOS (`ohos.permission.LOCATION_IN_BACKGROUND`,
+   * `ohos.permission.KEEP_BACKGROUND_RUNNING`, and `backgroundModes: ['location']`).
+   * @default false
+   * @platform harmony
+   */
+  isHarmonyBackgroundLocationEnabled?: boolean;
+  /**
+   * Whether to enable the `ohos.permission.ACTIVITY_MOTION` permission on HarmonyOS.
+   * @default false
+   * @platform harmony
+   */
+  isHarmonyMotionActivityEnabled?: boolean;
+};
+
+type HarmonyPermissionEntry = {
+  name: string;
+  reason?: string;
+  usedScene?: {
+    abilities: string[];
+    when: 'inuse' | 'always';
+  };
+};
+
+function upsertHarmonyPermission(
+  requests: HarmonyPermissionEntry[],
+  entry: HarmonyPermissionEntry
+) {
+  const existing = requests.find((item) => item.name === entry.name);
+  if (!existing) {
+    requests.push(entry);
+    return;
+  }
+  if (entry.reason && !existing.reason) {
+    existing.reason = entry.reason;
+  }
+  if (entry.usedScene && !existing.usedScene) {
+    existing.usedScene = entry.usedScene;
+  }
+}
+
+const withHarmonyLocation: ConfigPlugin<{
+  isHarmonyBackgroundLocationEnabled?: boolean;
+  isHarmonyMotionActivityEnabled?: boolean;
+}> = (config, { isHarmonyBackgroundLocationEnabled, isHarmonyMotionActivityEnabled }) => {
+  const enableBackgroundLocation =
+    isHarmonyBackgroundLocationEnabled === true ||
+    Boolean((config as Record<string, any>).harmony?.backgroundLocation);
+
+  return withHarmonyModuleJson5(config, (config) => {
+    const moduleConfig = (config.modResults.module ??= {});
+    const abilities: Record<string, any>[] = (moduleConfig.abilities ??= []);
+    const mainElement: string = moduleConfig.mainElement ?? abilities[0]?.name ?? 'EntryAbility';
+    const entryAbility = abilities.find((a) => a.name === mainElement) ?? abilities[0];
+    const abilityName: string = entryAbility?.name ?? mainElement;
+    const requests: HarmonyPermissionEntry[] = (moduleConfig.requestPermissions ??= []);
+
+    upsertHarmonyPermission(requests, {
+      name: 'ohos.permission.APPROXIMATELY_LOCATION',
+      reason: '$string:expo_approximately_location',
+      usedScene: { abilities: [abilityName], when: 'inuse' },
+    });
+    upsertHarmonyPermission(requests, {
+      name: 'ohos.permission.LOCATION',
+      reason: '$string:expo_location',
+      usedScene: { abilities: [abilityName], when: 'inuse' },
+    });
+
+    if (isHarmonyMotionActivityEnabled) {
+      upsertHarmonyPermission(requests, {
+        name: 'ohos.permission.ACTIVITY_MOTION',
+        reason: '$string:expo_location_motion',
+        usedScene: { abilities: [abilityName], when: 'inuse' },
+      });
+    }
+
+    if (enableBackgroundLocation) {
+      upsertHarmonyPermission(requests, {
+        name: 'ohos.permission.KEEP_BACKGROUND_RUNNING',
+      });
+      upsertHarmonyPermission(requests, {
+        name: 'ohos.permission.LOCATION_IN_BACKGROUND',
+        reason: '$string:expo_background_location',
+        usedScene: { abilities: [abilityName], when: 'always' },
+      });
+
+      if (entryAbility) {
+        const modes: string[] = (entryAbility.backgroundModes ??= []);
+        if (!modes.includes('location')) {
+          modes.push('location');
+        }
+      }
+    }
+
+    return config;
+  });
 };
 
 const withLocation: ConfigPlugin<Props | void> = (
@@ -212,6 +309,8 @@ const withLocation: ConfigPlugin<Props | void> = (
     isAndroidForegroundServiceEnabled,
     isAndroidMotionActivityEnabled,
     androidForegroundServiceIcon,
+    isHarmonyBackgroundLocationEnabled,
+    isHarmonyMotionActivityEnabled,
   } = {}
 ) => {
   if (isIosBackgroundLocationEnabled) {
@@ -240,7 +339,7 @@ const withLocation: ConfigPlugin<Props | void> = (
       ? isAndroidBackgroundLocationEnabled
       : isAndroidForegroundServiceEnabled;
 
-  return AndroidConfig.Permissions.withPermissions(
+  config = AndroidConfig.Permissions.withPermissions(
     config,
     [
       // Note: these are already added in the library AndroidManifest.xml and so
@@ -255,6 +354,11 @@ const withLocation: ConfigPlugin<Props | void> = (
       isAndroidMotionActivityEnabled && 'com.google.android.gms.permission.ACTIVITY_RECOGNITION',
     ].filter(Boolean) as string[]
   );
+
+  return withHarmonyLocation(config, {
+    isHarmonyBackgroundLocationEnabled,
+    isHarmonyMotionActivityEnabled,
+  });
 };
 
 export default createRunOncePlugin(withLocation, pkg.name, pkg.version);

@@ -7,6 +7,8 @@ import {
   withInfoPlist,
 } from 'expo/config-plugins';
 
+import { withHarmonyStatusBar } from './withStatusBarHarmony';
+
 const pkg = require('../../package.json');
 
 type StatusBarStyle = 'light' | 'dark';
@@ -103,7 +105,8 @@ const withStatusBar: ConfigPlugin<Props | undefined> = (config, _props) => {
   config.extra[pkg.name] = props;
 
   config = withAndroidStatusBarStyles(config, props);
-  return withIOSStatusBarInfoPlist(config, props);
+  config = withIOSStatusBarInfoPlist(config, props);
+  return withHarmonyStatusBar(config, props);
 };
 
 export default createRunOncePlugin(withStatusBar, pkg.name, pkg.version);

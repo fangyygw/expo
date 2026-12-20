@@ -1,7 +1,7 @@
 import { LivePhotoView } from 'expo-live-photo';
 import type { ContentFit, LivePhotoAsset } from 'expo-live-photo';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel, Tag, palette } from '../../ui';
 import { LivePhotoSpecPanel } from '../LivePhotoCase';
@@ -21,9 +21,6 @@ export default function LivePhotoContentFitCase() {
 
   function loadSample() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片 contentFit 切换。');
-      }
       if (!available) {
         throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
@@ -86,14 +83,14 @@ export default function LivePhotoContentFitCase() {
             onPress={() => switchFit('cover')}
           />
         </ActionRow>
-        <Note>在 HarmonyOS 原生实现中，修改 contentFit 会重新加载资源以重建系统 MovingPhotoView 缩放配置。</Note>
+        <Note>在 HarmonyOS 原生实现中，修改 contentFit 会同步切换静态图与视频的 ImageFit（Contain/Cover）并触发重加载事件。</Note>
       </Panel>
       <Panel eyebrow="Result">
         <CaseResult
           state={state}
           expected={spec.expected}
           manual
-          ready={state.phase === 'success'}
+          ready={state.phase === 'success' && loadCompleteCount > 0}
         />
       </Panel>
     </>

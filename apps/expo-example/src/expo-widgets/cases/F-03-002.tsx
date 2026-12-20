@@ -1,6 +1,6 @@
 import { createWidget, type WidgetTimelineEntry } from 'expo-widgets';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { widgetsSpecStyles } from '../WidgetsCase';
@@ -51,9 +51,6 @@ export default function WidgetsTimelinePersistenceCase() {
 
   function runWithPlatformGuard(action: () => Promise<string>) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 桌面组件时间线持久化。');
-      }
       assertWidgetsRuntimeReady();
       return action();
     });
@@ -85,7 +82,7 @@ export default function WidgetsTimelinePersistenceCase() {
       }
       assertMatchesBaseline(timeline, '持久化读回');
       setLastCount(`${String(timeline.length)} 条（持久化命中）`);
-      return `成功从 expo_widgets_storage 读回 3 条持久化基线时间线（${TIMELINE_WIDGET_NAME}），时间戳与 props 完全一致`;
+      return `成功从 widgetsDirectory 持久化文件（timeline-${TIMELINE_WIDGET_NAME}.json）读回 3 条基线时间线，时间戳与 props 完全一致`;
     });
   }
 
@@ -107,7 +104,7 @@ export default function WidgetsTimelinePersistenceCase() {
       </Panel>
       <Panel eyebrow="交互测试" title={spec.title}>
         <Note>
-          时间线持久化在 ArkData preferences（expo_widgets_storage）中，使用固定时间戳基线便于强杀进程重启后直接核对读回。
+          时间线以原子文件方式持久化在 widgetsDirectory/timeline-&lt;name&gt;.json 中，使用固定时间戳基线便于强杀进程重启后直接核对读回。
         </Note>
         <ActionRow>
           <ActionButton

@@ -1,4 +1,4 @@
-import { CaseResult, useCaseResult } from '@/src/registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '@/src/registry';
 import { StyleSheet, Text, View } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ActionButton, ActionRow, DataRow, Panel } from '../../ui';
@@ -20,14 +20,19 @@ export default function CaptureTagsCase() {
   function toggle(tag: string) {
     if (pending.current) return;
     const operation = run(async () => {
+      if (!(await ScreenCapture.isAvailableAsync())) {
+        throw new CaseConditionError('当前环境未提供屏幕捕获保护能力。');
+      }
       if (active.includes(tag)) {
         await ScreenCapture.allowScreenCaptureAsync(tag);
-        setActive(values => values.filter(value => value !== tag));
-        return `已释放 ${tag}。`;
+        const remaining = active.filter(value => value !== tag);
+        setActive(remaining);
+        return `已释放 ${tag}；剩余保护标签：${remaining.length > 0 ? remaining.join('、') : '无（窗口保护已解除）'}。`;
       }
       await ScreenCapture.preventScreenCaptureAsync(tag);
-      setActive(values => [...values, tag]);
-      return `已启用 ${tag}。`;
+      const next = [...active, tag];
+      setActive(next);
+      return `已启用 ${tag}；当前保护标签（${next.length}）：${next.join('、')}。`;
     });
     pending.current = operation;
     void operation.finally(() => { pending.current = undefined; });
@@ -38,15 +43,17 @@ export default function CaptureTagsCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
-          <Text style={styles.specText}>执行系统截图可以保存当前画面。</Text>
+          <Text style={styles.specText}>设备支持系统截图，且未在其他页面残留截图保护标签。</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>启用两个标签，依次释放，每步尝试截图。</Text>
+          <Text style={styles.specText}>
+            {'1. 依次点击「启用标签 1」和「启用标签 2」，确认已启用 2 个标签。\n2. 尝试系统截图（应被系统拦截或呈隐私黑屏）。\n3. 点击「释放标签 1」后再次截图（仍应受保护）。\n4. 点击「释放标签 2」后再次截图（应恢复正常截图）。'}
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>第一个释放后仍受保护，第二个释放后恢复截图。</Text>
+          <Text style={styles.specText}>前置接口调用成功；释放第 1 个标签后仍受保护，释放全部标签后恢复正常截图（退出页面时自动清理）。</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="标签操作">
@@ -63,7 +70,12 @@ export default function CaptureTagsCase() {
         </ActionRow>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult expected="第一个释放后仍受保护，第二个释放后恢复截图。" state={state} manual />
+        <CaseResult
+          expected="第一个释放后仍受保护，第二个释放后恢复截图。"
+          state={state}
+          manual
+          ready={state.phase === 'success'}
+        />
       </Panel>
     </>
   );

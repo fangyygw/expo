@@ -4,13 +4,18 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = 'iOS 扫码界面打开后自动关闭。 鸿蒙未暴露原生 dismissScanner，显示平台条件不满足。';
+const expected =
+  'iOS 扫码界面打开后自动关闭；HarmonyOS 平台直接显示「条件不满足」。';
 
 export default function CameraCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('dismissScanner() 为 iOS 专属。');
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError(
+        'dismissScanner() 为 iOS 平台特有 API（HarmonyOS 系统扫码页在识别或取消后自动关闭），HarmonyOS 不适用。'
+      );
+    }
     if (!CameraView.isModernBarcodeScannerAvailable)
       throw new CaseConditionError('系统未声明现代条码扫描能力。');
     let timer: ReturnType<typeof setTimeout> | undefined;

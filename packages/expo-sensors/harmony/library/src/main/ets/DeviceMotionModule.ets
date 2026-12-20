@@ -17,6 +17,21 @@ class Angles {
   }
 }
 
+function currentOrientation(): number {
+  try {
+    const degrees = display.getDefaultDisplaySync().rotation * 90;
+    if (degrees === 90 || degrees === 180) {
+      return degrees;
+    }
+    if (degrees === 270) {
+      return -90;
+    }
+    return 0;
+  } catch (_error) {
+    return 0;
+  }
+}
+
 class Motion {
   public acceleration: Vector | null = null;
   public accelerationIncludingGravity: Vector;
@@ -29,8 +44,7 @@ class Motion {
     this.accelerationIncludingGravity = raw;
     this.rotation = rotation;
     this.interval = interval;
-    const degrees = display.getDefaultDisplaySync().rotation * 90;
-    this.orientation = degrees === 270 ? -90 : degrees;
+    this.orientation = currentOrientation();
   }
 }
 
@@ -59,15 +73,14 @@ export class DeviceMotionModule extends SensorBase {
     const result = new Motion(raw, this.angles, this.interval);
     result.rotationRate = this.rate;
     result.acceleration = this.linear;
-    this.sendEvent(this.event, result);
+    this.emitReading(result);
   };
 
   constructor(context: ExpoModuleContext) {
     super(context, sensor.SensorId.ACCELEROMETER, 'deviceMotionDidUpdate');
     this.constants['Gravity'] = GRAVITY;
     this.methods.set('isAvailableAsync', async (): Promise<boolean> => {
-      const ids = (await sensor.getSensorList()).map((device: sensor.Sensor) => device.sensorId);
-      return ids.includes(sensor.SensorId.ACCELEROMETER) && ids.includes(sensor.SensorId.ORIENTATION);
+      return await SensorBase.hasSensors([sensor.SensorId.ACCELEROMETER, sensor.SensorId.ORIENTATION]);
     });
   }
 
@@ -84,20 +97,27 @@ export class DeviceMotionModule extends SensorBase {
     try {
       sensor.on(sensor.SensorId.GYROSCOPE, this.onGyro, options);
       this.dispose.push(() => sensor.off(sensor.SensorId.GYROSCOPE, this.onGyro));
-    } catch (error) {
+    } catch (_error) {
       this.rate = null;
     }
     try {
       sensor.on(sensor.SensorId.LINEAR_ACCELEROMETER, this.onLinear, options);
       this.dispose.push(() => sensor.off(sensor.SensorId.LINEAR_ACCELEROMETER, this.onLinear));
-    } catch (error) {
+    } catch (_error) {
       this.linear = null;
     }
   }
 
   protected override stop(): void {
-    this.dispose.forEach((remove: () => void) => remove());
+    const callbacks = this.dispose;
     this.dispose = [];
+    callbacks.forEach((remove: () => void) => {
+      try {
+        remove();
+      } catch (_error) {
+        // Ignore individual sensor teardown failures so remaining sensors still unsubscribe.
+      }
+    });
     this.angles = null;
     this.rate = null;
     this.linear = null;

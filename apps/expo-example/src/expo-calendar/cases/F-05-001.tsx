@@ -1,36 +1,44 @@
-import { Text } from 'react-native';
 import * as API from 'expo-calendar';
+import { Platform, Text } from 'react-native';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "系统选择器或表单正常打开并返回取消或关闭的结果。";
+const expected =
+  'iOS 上弹出系统日历选择器并返回所选日历或 null；HarmonyOS / Android 上因 presentPicker 为 iOS 平台特有，应显示「条件不满足」。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError(
+        '该 API（presentPicker）为 iOS 平台特有（系统日历选择器），HarmonyOS 不适用；如需让用户选择日历，请使用 getCalendars() 自行展示列表。'
+      );
+    }
     const chosen = await API.presentPicker();
-    assertResult(chosen === null || chosen.id, '选择器返回无效日历 ID。');
-    return chosen ? '选择了日历。' : '已取消选择。';
+    assertResult(chosen === null || Boolean(chosen.id), '选择器返回无效日历 ID。');
+    return chosen ? `选择了日历 id=${chosen.id}，title=${chosen.title}` : '用户已取消选择（null）';
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"授权日历访问。此用例仅写入本次创建的临时数据。"}</Text>
+        <Text>仅 iOS 平台支持系统日历选择器（presentPicker）；HarmonyOS 与 Android 不适用。</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「打开系统日历选择器」。"}</Text>
-        <Text>{"2. 观察系统界面，取消或返回。不保存额外日程。"}</Text>
-        <Text>{"3. 查看「执行结果」中的系统 action 或选择状态。"}</Text>
+        <Text>
+          {
+            '1. 点击「打开系统日历选择器」。\n2. 在 HarmonyOS 上确认「执行结果」显示「条件不满足」及推荐替代方案，无崩溃。'
+          }
+        </Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"打开系统日历选择器"}>
+      <Panel eyebrow="交互测试" title="打开系统日历选择器">
         <ActionButton
-          label={"打开系统日历选择器"}
+          label="打开系统日历选择器"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

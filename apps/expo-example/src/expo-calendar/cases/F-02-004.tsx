@@ -1,15 +1,16 @@
-import { Text } from 'react-native';
 import * as API from 'expo-calendar';
+import { Text } from 'react-native';
 
 import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { ActionButton, DataRow, Panel } from '../../ui';
 import { permissionSummary } from '../calendarFixtures';
 
-const expected = "status、granted 和 canAskAgain 符合权限约定。";
+const expected = 'useCalendarPermissions Hook 刷新后返回合法权限对象，且 Hook 状态与实测字段一致。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
-  const [, , refresh] = API.useCalendarPermissions({ get: false });
+  const [status, , refresh] = API.useCalendarPermissions({ get: false });
+
   async function verify() {
     return permissionSummary(await refresh());
   }
@@ -18,16 +19,23 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"授权日历访问。此用例仅写入本次创建的临时数据。"}</Text>
+        <Text>使用带日历模块的示例宿主。本用例仅刷新 Hook 权限状态，不写入任何数据。</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「刷新日历权限 Hook」，如系统询问权限则作出选择。"}</Text>
-        <Text>{"2. 查看「执行结果」中的权限字段。"}</Text>
+        <Text>
+          {
+            '1. 点击「刷新日历权限 Hook」。\n2. 观察上方 Hook 状态栏更新，并在「执行结果」核对 status、granted 和 canAskAgain。'
+          }
+        </Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"刷新日历权限 Hook"}>
+      <Panel eyebrow="交互测试" title="刷新日历权限 Hook">
+        <DataRow
+          label="Hook 当前状态"
+          value={status ? `${status.status} (granted=${status.granted})` : '尚未刷新'}
+        />
         <ActionButton
-          label={"刷新日历权限 Hook"}
+          label="刷新日历权限 Hook"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

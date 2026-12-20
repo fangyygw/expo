@@ -9,15 +9,16 @@ const expected = '读回目标亮度，并恢复执行前的窗口状态。';
 export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
-    const { value, target } = await withWindowBrightness(async (previous) => {
-      const target = previous < 0.55 ? 0.7 : 0.4;
-      await Brightness.setBrightnessAsync(target);
-      const actual = await Brightness.getBrightnessAsync();
-      requireNear(actual, target);
+    const { previous, target, actual } = await withWindowBrightness(async (prev) => {
+      const next = prev < 0.55 ? 0.7 : 0.4;
+      await Brightness.setBrightnessAsync(next);
+      const readback = await Brightness.getBrightnessAsync();
+      requireNear(readback, next);
       await new Promise((resolve) => setTimeout(resolve, 1200));
-      return { value: previous, target };
+      return { previous: prev, target: next, actual: readback };
     });
-    return `原值 ${value.toFixed(2)} → ${target.toFixed(2)}，已恢复`;
+    const restored = await Brightness.getBrightnessAsync();
+    return `1) 原窗口亮度=${previous.toFixed(3)} → 2) 设定目标=${target.toFixed(3)} → 3) 读回=${actual.toFixed(3)} → 4) 已恢复=${restored.toFixed(3)}`;
   }
 
   return (

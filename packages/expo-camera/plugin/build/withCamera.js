@@ -31,6 +31,16 @@ const withCamera = (config, { cameraPermission, microphonePermission, recordAudi
         // Optional
         recordAudioAndroid && 'android.permission.RECORD_AUDIO',
     ].filter(Boolean));
+    const harmonyPermissions = [];
+    if (cameraPermission !== false) {
+        harmonyPermissions.push('ohos.permission.CAMERA');
+    }
+    if (microphonePermission !== false && recordAudioAndroid !== false) {
+        harmonyPermissions.push('ohos.permission.MICROPHONE');
+    }
+    if (harmonyPermissions.length > 0) {
+        config = (0, config_plugins_1.withHarmonyPermissions)(config, harmonyPermissions);
+    }
     return config;
 };
 exports.default = (0, config_plugins_1.createRunOncePlugin)(withCamera, pkg.name, pkg.version);

@@ -114,7 +114,7 @@ export default function CameraCase() {
         />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult expected={expected} state={state} />
+        <CaseResult expected={expected} state={state} manual ready={state.phase === 'success'} />
       </Panel>
     </>
   );

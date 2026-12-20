@@ -1,20 +1,19 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { Asset } from 'expo-media-library';
-import { Platform } from 'react-native';
-import { CaseConditionError } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { withAlbum } from '../mediaFixtures';
-
-import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "移除后相册内没有该资产，但整个媒体库仍能读取它。";
+const expected = '仅 iOS：移除后相册内没有该资产，但整个媒体库仍能读取它；HarmonyOS / Android 提示条件不满足。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('Expo SDK 57 将此操作标为 iOS 专用。');
+    if (Platform.OS !== 'ios') {
+      throw new CaseConditionError('该 API（Album.removeAssets）为 iOS 平台特有（@platform ios），HarmonyOS / Android 不适用。');
+    }
     return withAlbum(async (album) => {
       const [sample] = await album.getAssets();
       assertResult(sample, '临时相册内缺少样例。');
@@ -35,16 +34,16 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"允许照片访问，宿主需要支持创建及删除媒体相册。鸿蒙原生模块暂未提供创建相册入口。"}</Text>
+        <Text>{'仅 iOS（Expo SDK 57 将 Album.removeAssets 标为 @platform ios）。HarmonyOS / Android 将直接判定为「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「从临时相册移除样例」。代码用内置 PNG 创建本次专用相册，执行目标操作，并清理本次创建的数据。"}</Text>
-        <Text>2. 如果系统提示写入或删除，允许操作本用例新建的样例。查看「执行结果」。</Text>
+        <Text>{'1. 点击「从临时相册移除样例」。'}</Text>
+        <Text>{'2. 在 iOS 上验证资产仅从相册移除仍存在于媒体库；在 HarmonyOS 上确认显示「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"从临时相册移除样例"}>
+      <Panel eyebrow="交互测试" title={'从临时相册移除样例'}>
         <ActionButton
-          label={"从临时相册移除样例"}
+          label={'从临时相册移除样例'}
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

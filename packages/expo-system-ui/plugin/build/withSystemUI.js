@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const config_plugins_1 = require("expo/config-plugins");
 const withAndroidRootViewBackgroundColor_1 = require("./withAndroidRootViewBackgroundColor");
 const withAndroidUserInterfaceStyle_1 = require("./withAndroidUserInterfaceStyle");
+const withHarmonySystemUI_1 = require("./withHarmonySystemUI");
 const withIosRootViewBackgroundColor_1 = require("./withIosRootViewBackgroundColor");
 const withIosUserInterfaceStyle_1 = require("./withIosUserInterfaceStyle");
 const pkg = require('../../package.json');
@@ -12,6 +13,7 @@ const withSystemUI = (config) => {
         withIosRootViewBackgroundColor_1.withIosRootViewBackgroundColor,
         withAndroidUserInterfaceStyle_1.withAndroidUserInterfaceStyle,
         withIosUserInterfaceStyle_1.withIosUserInterfaceStyle,
+        withHarmonySystemUI_1.withHarmonySystemUI,
     ]);
 };
 exports.default = (0, config_plugins_1.createRunOncePlugin)(withSystemUI, pkg.name, pkg.version);

@@ -1,4 +1,4 @@
-import { CaseResult } from '@/src/registry';
+import { CaseResult, type CaseResultState } from '@/src/registry';
 import { Asset } from 'expo-asset';
 import {
   Image,
@@ -7,14 +7,13 @@ import {
   type ImageRef,
 } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import samplePng from '../../../assets/image/sample.png';
 
 import {
   ActionButton,
   ActionRow,
-  type AsyncResultState,
   DataRow,
   Panel,
   Tag,
@@ -24,13 +23,14 @@ import {
 type SourceKind = 'imageRef' | 'localUri';
 type ComponentsSpec = [number, number] | { width: number; height: number };
 
-function getStatusMeta(phase: AsyncResultState['phase']): {
+function getStatusMeta(result: CaseResultState): {
   tone: 'neutral' | 'signal' | 'success' | 'danger';
   text: string;
 } {
-  if (phase === 'success') return { tone: 'success', text: '校验通过' };
-  if (phase === 'error') return { tone: 'danger', text: '执行失败' };
-  if (phase === 'running') return { tone: 'signal', text: '编码中' };
+  if (result.conditionUnmet) return { tone: 'neutral', text: '条件不满足' };
+  if (result.phase === 'success') return { tone: 'success', text: '校验通过' };
+  if (result.phase === 'error') return { tone: 'danger', text: '执行失败' };
+  if (result.phase === 'running') return { tone: 'signal', text: '编码中' };
   return { tone: 'neutral', text: '待触发' };
 }
 
@@ -40,7 +40,7 @@ export default function F10001() {
   const [lastComponents, setLastComponents] = useState('-');
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [renderStatus, setRenderStatus] = useState('-');
-  const [result, setResult] = useState<AsyncResultState>({
+  const [result, setResult] = useState<CaseResultState>({
     phase: 'idle',
   });
 
@@ -50,6 +50,14 @@ export default function F10001() {
     expectThrow: boolean
   ) => {
     setLastComponents(JSON.stringify(components));
+    if (Platform.OS === 'android' && !Array.isArray(components)) {
+      setResult({
+        phase: 'error',
+        conditionUnmet: true,
+        output: 'Android 端 generateBlurhashAsync 的分量参数映射为 Pair<Int, Int>，仅接受 [width, height] 元组格式，不支持对象格式。',
+      });
+      return;
+    }
     setResult({
       phase: 'running',
       output: `正在生成 BlurHash (${sourceKind}, components=${JSON.stringify(components)})...`,
@@ -178,7 +186,7 @@ export default function F10001() {
     setRenderStatus(`回显失败: ${event.error}`);
   };
 
-  const status = getStatusMeta(result.phase);
+  const status = getStatusMeta(result);
 
   return (
     <>

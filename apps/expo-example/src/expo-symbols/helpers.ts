@@ -1,6 +1,5 @@
-import type { HarmonySymbolName } from 'expo-symbols';
-import { requireOptionalNativeModule } from 'expo-modules-core';
-import type { SymbolType, SymbolWeight } from 'expo-symbols';
+import type { HarmonySymbolName, SymbolType, SymbolWeight } from 'expo-symbols';
+import { requireNativeViewManager, requireOptionalNativeModule } from 'expo-modules-core';
 
 export type HarmonySymbolNativeModule = {
   isSymbolAvailable?: (name: string) => boolean;
@@ -44,6 +43,17 @@ export function harmonySymbol(name: string): HarmonySymbolName {
 
 export function getSymbolNativeModule(): HarmonySymbolNativeModule | null {
   return requireOptionalNativeModule<HarmonySymbolNativeModule>('SymbolModule');
+}
+
+export function getSymbolNativeViewManager(): unknown {
+  return requireNativeViewManager('SymbolModule');
+}
+
+export function getSymbolViewConfig(): { validAttributes?: Record<string, boolean> } | null {
+  const expoGlobal = (globalThis as {
+    expo?: { getViewConfig?: (moduleName: string, viewName?: string) => { validAttributes?: Record<string, boolean> } | null };
+  }).expo;
+  return expoGlobal?.getViewConfig?.('SymbolModule') ?? null;
 }
 
 export function assertCondition(condition: boolean, message: string): asserts condition {

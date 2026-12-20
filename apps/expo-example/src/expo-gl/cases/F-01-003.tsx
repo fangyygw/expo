@@ -42,6 +42,10 @@ export default function GLTriangleShaderCase() {
       assertCondition(built.vertexCompiled, `顶点着色器编译失败：${built.infoLog}`);
       assertCondition(built.fragmentCompiled, `片元着色器编译失败：${built.infoLog}`);
       assertCondition(built.linked && built.resources !== null, `Program 链接失败：${built.infoLog}`);
+      assertCondition(
+        gl.isProgram(built.resources.program) && gl.isBuffer(built.resources.buffer),
+        '着色器 Program 或顶点 Buffer 句柄无效。'
+      );
       resourcesRef.current = built.resources;
 
       const drawError = drawTriangle(gl, built.resources);

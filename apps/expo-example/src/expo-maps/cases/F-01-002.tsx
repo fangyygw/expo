@@ -1,6 +1,5 @@
 import { getPermissionsAsync, requestPermissionsAsync, useLocationPermissions } from 'expo-maps';
-import { Platform } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel, Tag, json } from '../../ui';
 import { MapsSpecPanel } from '../MapsCase';
 import { mapsCases } from '../config';
@@ -23,9 +22,6 @@ export default function MapsPermissionsCase() {
 
   function runGet() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 地图定位权限实现。');
-      }
       const res = await getPermissionsAsync();
       validatePermissionShape(res);
       await hookGet();
@@ -35,9 +31,6 @@ export default function MapsPermissionsCase() {
 
   function runRequest() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 地图定位权限实现。');
-      }
       const res = await requestPermissionsAsync();
       validatePermissionShape(res);
       await hookGet();
@@ -47,9 +40,6 @@ export default function MapsPermissionsCase() {
 
   function runHookRequest() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 地图定位权限实现。');
-      }
       const res = await hookRequest();
       validatePermissionShape(res);
       return `useLocationPermissions()[1]()\n${json(res)}`;

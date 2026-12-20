@@ -19,9 +19,16 @@ class Widget {
     private name: string,
     source: unknown
   ) {
-    if (!name || !/^[\w.-]+$/.test(name)) throw new TypeError('Invalid widget name');
+    if (!name || !/^[\w.-]+$/.test(name) || name.includes('..')) {
+      throw new TypeError('Invalid widget name');
+    }
     this.layout = classifyLayout(source);
-    this.entries = JSON.parse(native.readTimeline(this.name));
+    try {
+      const parsed = JSON.parse(native.readTimeline(this.name));
+      this.entries = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      this.entries = [];
+    }
     this.refresh();
     active.set(name, this);
     // Widget definitions can load lazily, after the first AppState notification.
@@ -106,7 +113,12 @@ class Widget {
     this.refresh();
   }
   async getTimeline() {
-    return JSON.parse(native.readTimeline(this.name)) as ExpoTimelineEntry[];
+    try {
+      const parsed = JSON.parse(native.readTimeline(this.name));
+      return Array.isArray(parsed) ? (parsed as ExpoTimelineEntry[]) : [];
+    } catch {
+      return [];
+    }
   }
 }
 class LiveActivityFactory {

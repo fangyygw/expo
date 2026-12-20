@@ -73,22 +73,27 @@ export default function GLSnapshotCase() {
     gl.endFrameEXP();
 
     const shot = await view.takeSnapshotAsync(options);
-    assertCondition(
-      typeof shot.localUri === 'string' && shot.localUri.startsWith('file://'),
-      `格式 ${format} 返回了无效 localUri：${String(shot.localUri)}`
-    );
-    assertCondition(
-      shot.width > 0 && shot.height > 0,
-      `格式 ${format} 返回了无效尺寸：${shot.width}×${shot.height}`
-    );
+    try {
+      assertCondition(
+        typeof shot.localUri === 'string' && shot.localUri.startsWith('file://'),
+        `格式 ${format} 返回了无效 localUri：${String(shot.localUri)}`
+      );
+      assertCondition(
+        shot.width > 0 && shot.height > 0,
+        `格式 ${format} 返回了无效尺寸：${shot.width}×${shot.height}`
+      );
 
-    const inspected = await inspectSnapshotFile(shot.localUri, format);
-    if (keepForPreview) {
-      updatePreview(shot.localUri);
-    } else {
+      const inspected = await inspectSnapshotFile(shot.localUri, format);
+      if (keepForPreview) {
+        updatePreview(shot.localUri);
+      } else {
+        deleteFileQuietly(shot.localUri);
+      }
+      return `${format}→${inspected.detected} (${shot.width}×${shot.height}, ${inspected.byteLength} B)`;
+    } catch (error) {
       deleteFileQuietly(shot.localUri);
+      throw error;
     }
-    return `${format}→${inspected.detected} (${shot.width}×${shot.height}, ${inspected.byteLength} B)`;
   }
 
   function runAllFormats() {

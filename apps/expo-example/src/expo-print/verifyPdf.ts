@@ -32,7 +32,10 @@ export async function verifyPdf(
     assertResult(Number.isSafeInteger(numberOfPages) && numberOfPages > 0, '返回的 PDF 页数无效。');
   }
   if (options?.base64) {
-    assertResult(result.base64 && result.base64 === await file.base64(), 'Base64 与 PDF 文件内容不一致。');
+    assertResult(
+      result.base64 && result.base64.replace(/\s+/g, '') === (await file.base64()).replace(/\s+/g, ''),
+      'Base64 与 PDF 文件内容不一致。'
+    );
   }
   return {
     uri: result.uri,

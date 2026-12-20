@@ -1,3 +1,4 @@
+import { LivePhotoView } from 'expo-live-photo';
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../registry';
@@ -51,8 +52,10 @@ export function LivePhotoCase({
           label={spec.action}
           disabled={state.phase === 'running'}
           onPress={() => void run(() => {
-            if (String(Platform.OS) !== 'harmony') {
-              throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片实现。');
+            if (Platform.OS === 'android' || !LivePhotoView.isAvailable()) {
+              throw new CaseConditionError(
+                'expo-live-photo 仅支持 iOS 与 HarmonyOS 平台（当前设备 LivePhotoView.isAvailable()=false）。'
+              );
             }
             return execute();
           })}

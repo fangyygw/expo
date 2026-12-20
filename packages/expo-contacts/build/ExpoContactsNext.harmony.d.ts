@@ -4,20 +4,21 @@ import type { ContactDate, NewEmail, ExistingEmail, NewPhone, ExistingPhone, New
 type Person = {
     id: string;
     fullName?: string;
-    birthday?: ContactDate;
-    givenName?: string;
-    familyName?: string;
-    middleName?: string;
-    phoneticGivenName?: string;
-    phoneticFamilyName?: string;
-    phoneticMiddleName?: string;
-    nickname?: string;
-    prefix?: string;
-    suffix?: string;
-    company?: string;
-    jobTitle?: string;
-    note?: string;
-    image?: string;
+    birthday?: ContactDate | null;
+    givenName?: string | null;
+    familyName?: string | null;
+    middleName?: string | null;
+    phoneticGivenName?: string | null;
+    phoneticFamilyName?: string | null;
+    phoneticMiddleName?: string | null;
+    nickname?: string | null;
+    prefix?: string | null;
+    suffix?: string | null;
+    company?: string | null;
+    jobTitle?: string | null;
+    note?: string | null;
+    image?: string | null;
+    thumbnail?: string | null;
     emails?: ExistingEmail[];
     phones?: ExistingPhone[];
     addresses?: ExistingAddress[];
@@ -30,6 +31,7 @@ interface Query {
     id?: string;
     limit?: number;
     offset?: number;
+    sortOrder?: string;
 }
 declare class Contact extends SharedObject {
     readonly id: string;
@@ -41,8 +43,10 @@ declare class Contact extends SharedObject {
     static getCount(): Promise<number>;
     static hasAny(): Promise<boolean>;
     static create(input: object): Promise<Contact>;
+    static presentCreateForm(input?: object): Promise<boolean>;
     static presentPicker(): Promise<Contact | null>;
     static presentAccessPicker(): Promise<Contact[]>;
+    editWithForm(): Promise<boolean>;
     getDetails(fields?: string[]): Promise<Person>;
     getFullName(): Promise<string>;
     getGivenName(): Promise<string | null>;
@@ -71,6 +75,7 @@ declare class Contact extends SharedObject {
     setNote(value: string | null): Promise<boolean>;
     getImage(): Promise<string | null>;
     setImage(value: string | null): Promise<boolean>;
+    getThumbnail(): Promise<string | null>;
     getBirthday(): Promise<ContactDate | null>;
     setBirthday(value: ContactDate | null): Promise<boolean>;
     private change;
@@ -109,6 +114,8 @@ declare const _default: ExpoContactsModule & {
     }>;
     presentContactPickerAsync(): Promise<Person | null>;
     selectContacts(): Promise<Person[]>;
+    presentCreateFormAsync(input?: object): Promise<boolean>;
+    editWithFormAsync(id: string): Promise<boolean>;
     addContactAsync(input: object): Promise<string>;
     updateContactAsync(input: object): Promise<string>;
     removeContactAsync(id: string): Promise<boolean>;

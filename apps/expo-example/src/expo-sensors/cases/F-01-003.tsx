@@ -4,23 +4,29 @@ import * as API from 'expo-sensors';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { requireSensor, capture, verifySample } from '../sensorChecks';
+import { requireSensor, capture, useAbortSignal, verifySample } from '../sensorChecks';
 
 const expected = "对照组收到样本，被移除的订阅回调数保持不变。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
+  const { createSignal } = useAbortSignal();
 
   async function verify() {
+    const signal = createSignal();
     await requireSensor(API.Accelerometer);
     let count = 0;
     const removed = API.Accelerometer.addListener(() => { count++; });
-    removed.remove();
-    const baseline = count;
-    const readings = await capture((receive) => API.Accelerometer.addListener(receive), 3);
-    for (const reading of readings) verifySample('Accelerometer', reading);
-    assertResult(count === baseline, '退订后仍收到采样事件。');
-    return '对照组：' + readings.length + '；退订组新增：' + (count - baseline);
+    try {
+      removed.remove();
+      const baseline = count;
+      const readings = await capture((receive) => API.Accelerometer.addListener(receive), 3, 5000, signal);
+      for (const reading of readings) verifySample('Accelerometer', reading);
+      assertResult(count === baseline, '退订后仍收到采样事件。');
+      return '对照组收到：' + readings.length + ' 条；退订组新增：' + (count - baseline) + ' 条';
+    } finally {
+      removed.remove();
+    }
   }
 
   return (

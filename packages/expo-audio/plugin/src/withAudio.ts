@@ -5,6 +5,8 @@ import {
   createRunOncePlugin,
   withInfoPlist,
   withAndroidManifest,
+  withHarmonyModuleJson5,
+  withHarmonyPermissions,
 } from 'expo/config-plugins';
 
 const pkg = require('../../package.json');
@@ -137,6 +139,35 @@ const withAudio: ConfigPlugin<Props | void> = (
 
     return config;
   });
+
+  const harmonyPermissions: string[] = [];
+  if (microphonePermission !== false && recordAudioAndroid !== false) {
+    harmonyPermissions.push('ohos.permission.MICROPHONE');
+  }
+  if (enableBackgroundPlayback || enableBackgroundRecording) {
+    harmonyPermissions.push('ohos.permission.KEEP_BACKGROUND_RUNNING');
+  }
+  if (harmonyPermissions.length > 0) {
+    config = withHarmonyPermissions(config, harmonyPermissions);
+  }
+  if (enableBackgroundPlayback || enableBackgroundRecording) {
+    config = withHarmonyModuleJson5(config, (config) => {
+      const abilities: Record<string, any>[] = config.modResults?.module?.abilities ?? [];
+      const mainElement = config.modResults?.module?.mainElement;
+      const entryAbility =
+        abilities.find((a) => a.name === mainElement) ?? abilities[0];
+      if (entryAbility) {
+        const modes: string[] = (entryAbility.backgroundModes ??= []);
+        if (enableBackgroundPlayback && !modes.includes('audioPlayback')) {
+          modes.push('audioPlayback');
+        }
+        if (enableBackgroundRecording && !modes.includes('audioRecording')) {
+          modes.push('audioRecording');
+        }
+      }
+      return config;
+    });
+  }
 
   return config;
 };

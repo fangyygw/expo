@@ -125,7 +125,12 @@ export struct VideoSurface {
   }
 
   private connect(): void {
-    this.options = JSON.parse(this.payload) as Props;
+    try {
+      this.options = (this.payload ? JSON.parse(this.payload) : {}) as Props;
+    } catch (error) {
+      this.options = {};
+      console.warn('Invalid VideoSurface payload: ' + (error as Error).message);
+    }
     const id = this.options.player;
     const resources = resourcesByAbility.get(this.ctx.uiAbilityContext);
     if (this.target?.id !== id) {
@@ -231,25 +236,27 @@ export struct VideoSurface {
 
   @Builder
   controls(large: boolean) {
-    Row({ space: 8 }) {
-      if (this.options.buttonOptions?.showPlayPause !== false) {
-        Button(this.playing ? '暂停' : '播放')
-          .onClick(() => { this.target?.command(this.playing ? 'pause' : 'play', 0); })
-      }
-      if (!this.options.requiresLinearPlayback && this.duration > 0 && this.options.buttonOptions?.showBottomBar !== false) {
-        Slider({ value: this.elapsed, min: 0, max: this.duration, step: 0.1 })
-          .layoutWeight(1)
-          .onChange((v: number, mode: SliderChangeMode) => {
-            if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) this.target?.command('seek', v);
-          })
-      }
-      if (large || this.options.fullscreenOptions?.enable !== false) {
-        Button(large ? '退出全屏' : '全屏')
-          .onClick(() => {
-            this.command(large ? 'exitFullscreen' : 'enterFullscreen').catch((e: Error) => console.warn(e.message));
-          })
-      }
-    }.width('100%').padding(8).backgroundColor('#65000000').position({ bottom: 0 })
+    if (large || this.options.buttonOptions?.showBottomBar !== false) {
+      Row({ space: 8 }) {
+        if (this.options.buttonOptions?.showPlayPause !== false) {
+          Button(this.playing ? '暂停' : '播放')
+            .onClick(() => { this.target?.command(this.playing ? 'pause' : 'play', 0); })
+        }
+        if (!this.options.requiresLinearPlayback && this.duration > 0) {
+          Slider({ value: this.elapsed, min: 0, max: this.duration, step: 0.1 })
+            .layoutWeight(1)
+            .onChange((v: number, mode: SliderChangeMode) => {
+              if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) this.target?.command('seek', v);
+            })
+        }
+        if (large || this.options.fullscreenOptions?.enable !== false) {
+          Button(large ? '退出全屏' : '全屏')
+            .onClick(() => {
+              this.command(large ? 'exitFullscreen' : 'enterFullscreen').catch((e: Error) => console.warn(e.message));
+            })
+        }
+      }.width('100%').padding(8).backgroundColor('#65000000').position({ bottom: 0 })
+    }
   }
 
   @Builder

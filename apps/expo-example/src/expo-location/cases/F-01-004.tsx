@@ -11,16 +11,29 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    const nav = globalThis.navigator;
-    const descriptor = Object.getOwnPropertyDescriptor(nav, 'geolocation');
+    const hadNavigator = typeof globalThis.navigator === 'object' && globalThis.navigator !== null;
+    const prevNavigator = globalThis.navigator;
+    const descriptor = hadNavigator
+      ? Object.getOwnPropertyDescriptor(prevNavigator, 'geolocation')
+      : undefined;
     try {
       API.installWebGeolocationPolyfill();
-      const geo = nav.geolocation;
-      assertResult(geo && [geo.getCurrentPosition, geo.watchPosition, geo.clearWatch].every((method) => typeof method === 'function'), '缺少地理定位兼容入口。');
-      return '三个成员均可调用。此页没有发起定位请求。';
+      const geo = globalThis.navigator?.geolocation;
+      assertResult(
+        geo &&
+          [geo.getCurrentPosition, geo.watchPosition, geo.clearWatch].every(
+            (method) => typeof method === 'function'
+          ),
+        '缺少地理定位兼容入口。'
+      );
+      return 'getCurrentPosition / watchPosition / clearWatch 三个成员均可调用；执行后已恢复原 navigator.geolocation。';
     } finally {
-      if (descriptor) Object.defineProperty(nav, 'geolocation', descriptor);
-      else if (Object.hasOwn(nav, 'geolocation')) Reflect.deleteProperty(nav, 'geolocation');
+      if (hadNavigator) {
+        if (descriptor) Object.defineProperty(prevNavigator, 'geolocation', descriptor);
+        else if (Object.prototype.hasOwnProperty.call(prevNavigator, 'geolocation')) {
+          Reflect.deleteProperty(prevNavigator, 'geolocation');
+        }
+      }
     }
   }
 

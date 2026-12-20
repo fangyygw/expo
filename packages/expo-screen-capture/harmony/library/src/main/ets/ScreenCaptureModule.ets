@@ -24,8 +24,14 @@ export class ScreenCaptureModule extends ExpoModule {
           this.protectedWindow = host;
         }
       } else if (!active && this.protectedWindow) {
-        await this.protectedWindow.setWindowPrivacyMode(false);
-        this.protectedWindow = undefined;
+        const target = this.protectedWindow;
+        try {
+          await target.setWindowPrivacyMode(false);
+        } finally {
+          if (this.protectedWindow === target) {
+            this.protectedWindow = undefined;
+          }
+        }
       }
     });
     this.pending = result.catch(() => {});
@@ -39,8 +45,16 @@ export class ScreenCaptureModule extends ExpoModule {
     }
     const token = ++this.generation;
     if (!active) {
-      this.listening?.off('screenshot', this.onScreenshot);
+      const target = this.listening;
       this.listening = undefined;
+      if (target) {
+        try {
+          target.off('screenshot', this.onScreenshot);
+        } catch (error) {
+          const err = error as Error;
+          console.warn(err.message);
+        }
+      }
       return;
     }
     window.getLastWindow(this.context.ability).then((host: window.Window) => {

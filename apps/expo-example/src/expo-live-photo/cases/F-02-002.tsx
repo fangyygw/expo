@@ -1,7 +1,7 @@
 import { LivePhotoView } from 'expo-live-photo';
 import type { LivePhotoAsset } from 'expo-live-photo';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel, Tag, palette } from '../../ui';
 import { LivePhotoSpecPanel } from '../LivePhotoCase';
@@ -29,9 +29,6 @@ export default function LivePhotoPathVariantsCase() {
 
   function loadVariant(nextVariant: LivePhotoSampleVariant) {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 实况照片路径解析。');
-      }
       if (!available) {
         throw new CaseConditionError('当前设备不支持实况照片（LivePhotoView.isAvailable()=false）。');
       }
@@ -110,7 +107,7 @@ export default function LivePhotoPathVariantsCase() {
           state={state}
           expected={spec.expected}
           manual
-          ready={state.phase === 'success'}
+          ready={state.phase === 'success' && completeCount > 0 && errorCount === 0}
         />
       </Panel>
     </>

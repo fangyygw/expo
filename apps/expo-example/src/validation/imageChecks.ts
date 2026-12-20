@@ -1,5 +1,8 @@
 import { Asset } from 'expo-asset';
 import { Image } from 'expo-image';
+import { Platform } from 'react-native';
+
+import { CaseConditionError } from '../registry';
 
 const sample = require('../../assets/image/sample.png');
 const icon = require('../../assets/app-icon.png');
@@ -26,12 +29,11 @@ async function hashes(blur: boolean) {
   try {
     if (blur) {
       const hash = await Image.generateBlurhashAsync(ref, [4, 3]);
-      check(
-        hash &&
-          hash.length === 28 &&
-          hash === (await Image.generateBlurhashAsync(uri, { width: 4, height: 3 })),
-        '两种输入生成的 BlurHash 不一致'
-      );
+      const uriHash =
+        Platform.OS === 'android'
+          ? await Image.generateBlurhashAsync(uri, [4, 3])
+          : await Image.generateBlurhashAsync(uri, { width: 4, height: 3 });
+      check(hash && hash.length === 28 && hash === uriHash, '两种输入生成的 BlurHash 不一致');
       await reject(() => Image.generateBlurhashAsync(ref, [0, 3]));
       await reject(() => Image.generateBlurhashAsync(ref, [4, 10]));
       const decoded = await Image.loadAsync({ blurhash: hash, width: 20, height: 12 });
@@ -80,6 +82,9 @@ async function roundtrip() {
   }
 }
 async function limits() {
+  if (Platform.OS === 'android') {
+    throw new CaseConditionError('Image.configureCache 为 iOS / HarmonyOS 支持接口，Android 不适用。');
+  }
   const uri = await uriOf(sample);
   try {
     for (const field of ['maxMemoryCount', 'maxMemoryCost', 'maxDiskSize']) {

@@ -1,11 +1,12 @@
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, Text } from 'react-native';
 import { useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
+  assertCondition,
   assertHarmonyMeshGradient,
   GRID_3X3_COLORS,
   GRID_3X3_POINTS,
@@ -23,15 +24,29 @@ export default function MeshGradientDynamicUpdateCase() {
   const [resolutionIndex, setResolutionIndex] = useState(1);
   const [childClicks, setChildClicks] = useState(0);
   const [showChildText, setShowChildText] = useState(true);
+  const [layout, setLayout] = useState({ width: 0, height: 0 });
 
   const resolution = RESOLUTION_STEPS[resolutionIndex] ?? 8;
   const points = shifted ? GRID_3X3_SHIFTED_POINTS : GRID_3X3_POINTS;
   const colors = reversed ? GRID_3X3_REVERSED_COLORS : GRID_3X3_COLORS;
 
+  function handleLayout(event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    setLayout(prev => (prev.width === width && prev.height === height ? prev : { width, height }));
+  }
+
   function recordStatus(summary: string) {
     void run(() => {
       assertHarmonyMeshGradient();
-      return summary;
+      assertCondition(
+        layout.width > 0 && layout.height > 0,
+        `3×3 MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
+      );
+      assertCondition(
+        points.length === 9 && colors.length === 9,
+        `3×3 网格顶点/颜色数量异常：points=${points.length}, colors=${colors.length}。`
+      );
+      return `${summary}（布局 ${Math.round(layout.width)}×${Math.round(layout.height)} dp）`;
     });
   }
 
@@ -43,6 +58,7 @@ export default function MeshGradientDynamicUpdateCase() {
         points={points}
         colors={colors}
         resolution={{ x: resolution, y: resolution }}
+        onLayout={handleLayout}
         style={styles.hero}
       >
         <Text style={styles.heroTitle}>MESH GRADIENT 3×3</Text>

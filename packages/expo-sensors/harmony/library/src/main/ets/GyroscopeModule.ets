@@ -5,7 +5,7 @@ import { SensorBase, Vector } from './SensorBase';
 export class GyroscopeModule extends SensorBase {
   public name: string = 'ExponentGyroscope';
   private reading = (data: sensor.GyroscopeResponse): void => {
-    this.sendEvent(this.event, new Vector(data.x, data.y, data.z, data.timestamp));
+    this.emitReading(new Vector(data.x, data.y, data.z, data.timestamp));
   };
 
   constructor(context: ExpoModuleContext) {
@@ -17,6 +17,10 @@ export class GyroscopeModule extends SensorBase {
   }
 
   protected override stop(): void {
-    sensor.off(sensor.SensorId.GYROSCOPE, this.reading);
+    try {
+      sensor.off(sensor.SensorId.GYROSCOPE, this.reading);
+    } catch (_error) {
+      // Ignore teardown errors when sensor is already stopped or unavailable.
+    }
   }
 }

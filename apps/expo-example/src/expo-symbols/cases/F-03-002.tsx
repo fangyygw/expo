@@ -1,20 +1,42 @@
 import { SymbolView } from 'expo-symbols';
 import type { SymbolType } from 'expo-symbols';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { CaseConditionError } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { SymbolCase } from '../SymbolCase';
 import { symbolCases } from '../config';
-import { HARMONY_SYMBOLS } from '../helpers';
+import { HARMONY_SYMBOLS, assertCondition, getSymbolNativeModule } from '../helpers';
 
 const BASE_PALETTE = ['#007AFF', '#FF9500', '#34C759'];
 
 export default function SymbolTintPriorityCase() {
   const [type, setType] = useState<SymbolType>('palette');
   const [tint, setTint] = useState<string | undefined>('#FF3B30');
+  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
-  function execute() {
-    return `type=${type}，tintColor=${tint ?? 'undefined（已移除）'}，colors=${BASE_PALETTE.join(', ')}`;
+  function execute(): string {
+    if (Platform.OS === 'android') {
+      throw new CaseConditionError('type 与多色调色板（palette / multicolor）着色优先级在 Expo SDK 57 中仅支持 iOS 与 HarmonyOS，Android 不适用。');
+    }
+    if (String(Platform.OS) === 'harmony') {
+      const nativeModule = getSymbolNativeModule();
+      assertCondition(nativeModule !== null, '未检测到 SymbolModule 原生模块。');
+      assertCondition(
+        nativeModule.isSymbolAvailable?.('ohos_folder_badge_plus') === true,
+        'ohos_folder_badge_plus 系统符号不可用。'
+      );
+    }
+    assertCondition(
+      layout !== null && layout.width > 0 && layout.height > 0,
+      '着色预览 SymbolView 尚未完成有效非零尺寸布局。'
+    );
+
+    return [
+      `[1/2] 前置检查通过：ohos_folder_badge_plus 可用，布局 ${Math.round(layout.width)}×${Math.round(layout.height)}`,
+      `[2/2] 当前配置：type=${type}，tintColor=${tint ?? 'undefined（已移除）'}，colors=${BASE_PALETTE.join(', ')}`,
+      '目视核对要点：tintColor 覆盖 colors；transparent 时图形不可见；移除 tintColor 后恢复调色板或系统配色。',
+    ].join('\n');
   }
 
   return (
@@ -30,6 +52,10 @@ export default function SymbolTintPriorityCase() {
               colors={BASE_PALETTE}
               fallback={<Text style={styles.fallback}>图标不可用</Text>}
               name={HARMONY_SYMBOLS.folder}
+              onLayout={({ nativeEvent }) => {
+                const { width, height } = nativeEvent.layout;
+                setLayout({ width, height });
+              }}
               size={88}
               tintColor={tint}
               type={type}
@@ -56,10 +82,10 @@ export default function SymbolTintPriorityCase() {
             />
           </ActionRow>
           <ActionRow>
-            <ActionButton label="红色覆盖" onPress={() => setTint('#FF3B30')} />
-            <ActionButton label="品牌蓝" tone="secondary" onPress={() => setTint('#007AFF')} />
-            <ActionButton label="全透明" tone="secondary" onPress={() => setTint('transparent')} />
-            <ActionButton label="移除 tint" tone="secondary" onPress={() => setTint(undefined)} />
+            <ActionButton label="红色覆盖" tone={tint === '#FF3B30' ? 'primary' : 'secondary'} onPress={() => setTint('#FF3B30')} />
+            <ActionButton label="品牌蓝" tone={tint === '#007AFF' ? 'primary' : 'secondary'} onPress={() => setTint('#007AFF')} />
+            <ActionButton label="全透明" tone={tint === 'transparent' ? 'primary' : 'secondary'} onPress={() => setTint('transparent')} />
+            <ActionButton label="移除 tint" tone={tint === undefined ? 'primary' : 'secondary'} onPress={() => setTint(undefined)} />
           </ActionRow>
           <Note>
             tintColor 优先于 colors；设为 transparent 时图形应完全消失；移除 tintColor 后在 palette 下应恢复三色调色板，在 multicolor 下应恢复系统多色。

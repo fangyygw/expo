@@ -3,18 +3,20 @@ import * as API from 'expo-sensors';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { requireSensor, capture, verifySample } from '../sensorChecks';
+import { requireSensor, capture, useAbortSignal, verifySample } from '../sensorChecks';
 
 const expected = "在等待窗口内收到读数。有限的 x、y、z 和 timestamp。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
+  const { createSignal } = useAbortSignal();
 
   async function verify() {
     const sensor: API.DeviceSensor<API.AccelerometerMeasurement> = API.Accelerometer;
+    const signal = createSignal();
 
     await requireSensor(sensor);
-    const [sample] = await capture((receive) => sensor.addListener(receive), 1);
+    const [sample] = await capture((receive) => sensor.addListener(receive), 1, 5000, signal);
     return verifySample('Accelerometer', sample);
   }
 

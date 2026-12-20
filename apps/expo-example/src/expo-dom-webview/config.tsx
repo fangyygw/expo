@@ -19,7 +19,17 @@ export const sections: CaseSection[] = [
       {
         id: 'F-01-002',
         title: '加载内置页面与消息',
-        desc: '用 DomWebView 渲染内置页面，核对来自 Web 的消息。',
+        desc: '用 DomWebView 渲染内置页面，核对来自 Web 的消息与事件元数据。',
+      },
+      {
+        id: 'F-01-003',
+        title: 'WebView 别名与注入对象/前置脚本',
+        desc: '核对 WebView 别名、injectedJavaScriptObject 与 injectedJavaScriptBeforeContentLoaded。',
+      },
+      {
+        id: 'F-01-004',
+        title: 'iOS / Android 特有属性（平台限定）',
+        desc: '核对仅适用于 iOS / Android 的属性在 HarmonyOS 上明确回报条件不满足。',
       },
     ],
   },

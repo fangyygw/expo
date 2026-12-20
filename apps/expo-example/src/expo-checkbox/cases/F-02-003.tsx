@@ -1,6 +1,6 @@
 import Checkbox from 'expo-checkbox';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Panel } from '../../ui';
 import { checkboxSpecStyles } from '../CheckboxCase';
@@ -15,9 +15,6 @@ export default function CheckboxDisabledCase() {
 
   function verifyDisabled() {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于验证 HarmonyOS 复选框禁用态拦截。');
-      }
       if (touchCount === 0) {
         throw new CaseConditionError('请先点击上方任意一个禁用态复选框，确认触摸计数 >= 1 后再验证。');
       }
