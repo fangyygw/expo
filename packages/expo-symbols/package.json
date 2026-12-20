@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-symbols",
-  "version": "57.0.3-oh.2",
+  "version": "57.0.3-oh.3",
   "description": "HarmonyOS port of expo-symbols",
   "main": "build/index.js",
   "types": "build/index.d.ts",

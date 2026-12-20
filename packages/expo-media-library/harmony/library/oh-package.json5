@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-media-library",
-  "version": "57.0.6-oh.2",
+  "version": "57.0.6-oh.3",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

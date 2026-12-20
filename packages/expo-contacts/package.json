@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-contacts",
-  "version": "57.0.9-oh.1",
+  "version": "57.0.9-oh.2",
   "description": "HarmonyOS port of expo-contacts",
   "main": "src/index.ts",
   "types": "build/index.d.ts",

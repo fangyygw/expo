@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-background-fetch",
-  "version": "57.0.24-oh.1",
+  "version": "57.0.24-oh.2",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

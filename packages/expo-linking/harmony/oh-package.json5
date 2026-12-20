@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh-internal/expo-linking",
   "modelVersion": "5.0.0",
-  "version": "57.0.14-oh.2",
+  "version": "57.0.14-oh.3",
   "dependencies": {
     "@expo-rnoh/expo-linking": "./library"
   },

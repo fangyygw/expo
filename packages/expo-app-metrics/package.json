@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh/expo-app-metrics",
   "title": "Expo App Metrics",
-  "version": "57.0.25-oh.1",
+  "version": "57.0.25-oh.2",
   "description": "HarmonyOS port of expo-app-metrics",
   "main": "src/index.ts",
   "types": "build/index.d.ts",

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-image-manipulator",
-  "version": "57.0.23-oh.1",
+  "version": "57.0.23-oh.2",
   "description": "HarmonyOS port of expo-image-manipulator",
   "main": "src/index.ts",
   "types": "build/index.d.ts",

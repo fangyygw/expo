@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-keep-awake",
-  "version": "57.0.2-oh.1",
+  "version": "57.0.2-oh.2",
   "description": "HarmonyOS port of expo-keep-awake",
   "main": "src/index.ts",
   "types": "build/index.d.ts",

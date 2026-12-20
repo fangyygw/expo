@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-cellular",
-  "version": "57.0.2-oh.2",
+  "version": "57.0.2-oh.3",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

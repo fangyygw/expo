@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-constants",
-  "version": "57.0.25-oh.1",
+  "version": "57.0.25-oh.2",
   "description": "HarmonyOS port of expo-constants",
   "main": "build/Constants.js",
   "types": "build/Constants.d.ts",

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-image-picker",
-  "version": "57.0.22-oh.1",
+  "version": "57.0.22-oh.2",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

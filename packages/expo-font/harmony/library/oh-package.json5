@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-font",
-  "version": "57.0.4-oh.1",
+  "version": "57.0.4-oh.2",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

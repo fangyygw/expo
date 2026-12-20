@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-video-thumbnails",
-  "version": "57.0.2-oh.1",
+  "version": "57.0.2-oh.2",
   "description": "HarmonyOS port of expo-video-thumbnails",
   "main": "build/VideoThumbnails.js",
   "types": "build/VideoThumbnails.d.ts",

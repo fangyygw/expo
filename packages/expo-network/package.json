@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-network",
-  "version": "57.0.3-oh.1",
+  "version": "57.0.3-oh.2",
   "description": "HarmonyOS port of expo-network",
   "main": "build/Network.js",
   "types": "build/Network.d.ts",

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-image-picker",
-  "version": "57.0.22-oh.1",
+  "version": "57.0.22-oh.2",
   "description": "HarmonyOS port of expo-image-picker",
   "main": "src/ImagePicker.ts",
   "types": "build/ImagePicker.d.ts",

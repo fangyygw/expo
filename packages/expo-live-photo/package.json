@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh/expo-live-photo",
   "title": "Expo Video",
-  "version": "57.0.2-oh.1",
+  "version": "57.0.2-oh.2",
   "description": "HarmonyOS port of expo-live-photo",
   "main": "src/index.ts",
   "types": "build/index.d.ts",

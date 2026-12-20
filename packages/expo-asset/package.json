@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-asset",
-  "version": "57.0.22-oh.1",
+  "version": "57.0.22-oh.2",
   "description": "HarmonyOS port of expo-asset",
   "main": "build/index.js",
   "types": "build/index.d.ts",

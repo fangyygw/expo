@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-modules-core",
-  "version": "57.0.26-oh.3",
+  "version": "57.0.26-oh.4",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

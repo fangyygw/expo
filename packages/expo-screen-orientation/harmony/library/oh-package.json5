@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-screen-orientation",
-  "version": "57.0.3-oh.1",
+  "version": "57.0.3-oh.2",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

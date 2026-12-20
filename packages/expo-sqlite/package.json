@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-sqlite",
-  "version": "57.0.6-oh.1",
+  "version": "57.0.6-oh.2",
   "description": "HarmonyOS port of expo-sqlite",
   "main": "build/index.js",
   "types": "build/index.d.ts",

@@ -4,13 +4,13 @@ plugins {
 }
 
 group = 'host.exp.exponent'
-version = '57.0.3-oh.1'
+version = '57.0.3-oh.2'
 
 android {
   namespace "expo.modules.blur"
   defaultConfig {
     versionCode 1
-    versionName "57.0.3-oh.1"
+    versionName "57.0.3-oh.2"
   }
 }
 

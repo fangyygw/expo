@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-brightness",
-  "version": "57.0.2-oh.1",
+  "version": "57.0.2-oh.2",
   "description": "HarmonyOS port of expo-brightness",
   "main": "build/Brightness.js",
   "types": "build/Brightness.d.ts",

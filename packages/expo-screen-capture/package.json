@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-screen-capture",
-  "version": "57.0.4-oh.1",
+  "version": "57.0.4-oh.2",
   "description": "HarmonyOS port of expo-screen-capture",
   "main": "build/ScreenCapture.js",
   "types": "build/ScreenCapture.d.ts",

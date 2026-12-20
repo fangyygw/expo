@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-calendar",
-  "version": "57.0.7-oh.1",
+  "version": "57.0.7-oh.2",
   "description": "HarmonyOS port of expo-calendar",
   "main": "build/index.js",
   "types": "build/index.d.ts",

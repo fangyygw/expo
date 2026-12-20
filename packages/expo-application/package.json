@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-application",
-  "version": "57.0.3-oh.1",
+  "version": "57.0.3-oh.2",
   "description": "HarmonyOS port of expo-application",
   "main": "build/Application.js",
   "types": "build/Application.d.ts",

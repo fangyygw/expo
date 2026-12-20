@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-widgets",
-  "version": "57.0.28-oh.1",
+  "version": "57.0.28-oh.2",
   "description": "HarmonyOS port of expo-widgets",
   "main": "build/index.js",
   "types": "build/index.d.ts",

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-battery",
-  "version": "57.0.3-oh.1",
+  "version": "57.0.3-oh.2",
   "description": "HarmonyOS port of expo-battery",
   "main": "build/Battery.js",
   "types": "build/Battery.d.ts",

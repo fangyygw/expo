@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 57.0.18-oh.3 — 2026-12-20
+
+_This version does not introduce any user-facing changes._
+
 ## 57.0.18-oh.2 — 2026-12-16
 
 - Resolve local HarmonyOS modules and views from `harmony/src/main` alongside existing `harmony/library` projects.
