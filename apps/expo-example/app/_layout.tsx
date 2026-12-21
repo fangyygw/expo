@@ -2,6 +2,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { LogBox, Platform, View } from 'react-native';
@@ -42,6 +43,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <ThemeProvider value={DefaultTheme}>
+          <StatusBar style="dark" />
           {/* Harmony's Navigation paints behind a transparent route. Keep it mounted for back navigation. */}
           <View
             collapsable={false}
@@ -57,7 +59,6 @@ export default function RootLayout() {
                 headerTintColor: palette.signal,
                 headerTitleStyle: { color: palette.text, fontWeight: '700' },
                 statusBarTranslucent: true,
-                statusBarStyle: 'dark',
               }}>
               <Stack.Screen name="index" options={{ headerShown: false }} />
               <Stack.Screen name="nav-tabs" options={{ title: '顶部标签' }} />

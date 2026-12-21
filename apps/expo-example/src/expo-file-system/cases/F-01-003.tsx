@@ -2,7 +2,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { execute, checks } from '../../validation/checks';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
-const expected = '第一次创建收到 created；移除后再次创建，事件次数不增加。';
+const expected =
+  '第一次创建收到目录变更事件（HarmonyOS/Android 为 created，iOS 为 modified）；移除后再次创建，事件次数不增加。';
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
@@ -21,7 +22,7 @@ export default function TestCase() {
           <Text style={styles.text}>{'1. 点击「验证目录订阅」。'}</Text>
           <Text style={styles.text}>
             {
-              '2. 代码先订阅目录，再创建 item.txt。收到 created 后移除订阅，并创建 after-removal.txt。'
+              '2. 代码先订阅目录，再创建 item.txt。收到预期变更事件后移除订阅，并创建 after-removal.txt。'
             }
           </Text>
         </View>

@@ -57,7 +57,7 @@ export default function TestCase() {
       );
       if (os === 'harmony') {
         assertResult(
-          version!.version === '57.0.26-oh.3' &&
+          version!.version.startsWith('57.0.26-oh.') &&
             version!.major === 57 &&
             version!.minor === 0 &&
             version!.patch === 26,

@@ -964,40 +964,45 @@ export const checks: Record<string, Probe[]> = {
         file.delete();
       }
     }),
-    check('目录变化订阅', '创建临时文件应产生 created 事件，结束时取消订阅。', async () => {
-      const { Directory, Paths } = require('expo-file-system');
-      const dir = new Directory(Paths.cache, 'probe-' + token());
-      dir.create();
-      let created = 0;
-      let listener: { remove: () => void } | undefined;
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      try {
-        await new Promise<void>((resolve, reject) => {
-          listener = dir.watch(
-            (event: { type: string }) => {
-              if (event.type === 'created') {
-                created++;
-                resolve();
-              }
-            },
-            { debounce: 0 }
-          );
-          timeout = setTimeout(() => reject(new Error('没有收到 created')), 4000);
-          dir.createFile('item.txt', 'text/plain');
-        });
-        listener?.remove();
-        listener = undefined;
-        const previous = created;
-        dir.createFile('after-removal.txt', 'text/plain');
-        await new Promise((resolve) => setTimeout(resolve, 350));
-        assert(created === previous, '移除订阅后仍收到事件');
-        return '收到 created，取消后未收到新事件';
-      } finally {
-        clearTimeout(timeout);
-        listener?.remove();
-        dir.delete();
+    check(
+      '目录变化订阅',
+      '创建临时文件应产生目录变更事件（HarmonyOS/Android 为 created，iOS 为 modified），结束时取消订阅。',
+      async () => {
+        const { Directory, Paths } = require('expo-file-system');
+        const expectedEvent = Platform.OS === 'ios' ? 'modified' : 'created';
+        const dir = new Directory(Paths.cache, 'probe-' + token());
+        dir.create();
+        let created = 0;
+        let listener: { remove: () => void } | undefined;
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await new Promise<void>((resolve, reject) => {
+            listener = dir.watch(
+              (event: { type: string }) => {
+                if (event.type === expectedEvent) {
+                  created++;
+                  resolve();
+                }
+              },
+              { debounce: 0 }
+            );
+            timeout = setTimeout(() => reject(new Error(`没有收到 ${expectedEvent}`)), 4000);
+            dir.createFile('item.txt', 'text/plain');
+          });
+          listener?.remove();
+          listener = undefined;
+          const previous = created;
+          dir.createFile('after-removal.txt', 'text/plain');
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          assert(created === previous, '移除订阅后仍收到事件');
+          return `收到 ${expectedEvent}，取消后未收到新事件`;
+        } finally {
+          clearTimeout(timeout);
+          listener?.remove();
+          dir.delete();
+        }
       }
-    }),
+    ),
     check(
       '复制、改名与摘要',
       '复制后覆盖源文件并移动副本，副本 MD5 应为 abc 的标准值。',
@@ -1032,7 +1037,7 @@ export const checks: Record<string, Probe[]> = {
     check('复制边界与失败清理', '拒绝覆盖自身、复制到子树和无效目标，失败后保持源目录完整。', () =>
       require('./fileChecks').verifyCopyBoundaries()
     ),
-    check('读取 HAP 资源', '列出内置资源，核对 PNG 文件头与副本摘要，并拒绝写入。', () =>
+    check('读取内置资源', '列出内置资源，核对 PNG 文件头与副本摘要，并拒绝写入。', () =>
       require('./fileChecks').verifyBundleAssets()
     ),
   ],

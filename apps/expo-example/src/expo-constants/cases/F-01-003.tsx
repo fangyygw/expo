@@ -67,8 +67,19 @@ export default function RuntimeEnvironmentCase() {
       );
 
       // 3. Runtime flags
-      assertResult(typeof Constants.debugMode === 'boolean', 'debugMode 应为 boolean。');
-      assertResult(Constants.isHeadless === false, 'isHeadless 在前台运行时应为 false。');
+      if (Platform.OS === 'android') {
+        assertResult(
+          Constants.debugMode === undefined || typeof Constants.debugMode === 'boolean',
+          'Android Bare 环境下 debugMode 应为 boolean 或 undefined。'
+        );
+        assertResult(
+          Constants.isHeadless === undefined || Constants.isHeadless === false,
+          'Android Bare 环境下 isHeadless 应为 false 或 undefined。'
+        );
+      } else {
+        assertResult(typeof Constants.debugMode === 'boolean', 'debugMode 应为 boolean。');
+        assertResult(Constants.isHeadless === false, 'isHeadless 在前台运行时应为 false。');
+      }
       assertResult(
         typeof Constants.sessionId === 'string' && Constants.sessionId.length > 0,
         'sessionId 应为非空字符串。'
@@ -79,9 +90,9 @@ export default function RuntimeEnvironmentCase() {
       );
       push(
         '3. debugMode=' +
-          String(Constants.debugMode) +
+          describeValue(Constants.debugMode) +
           ', isHeadless=' +
-          String(Constants.isHeadless) +
+          describeValue(Constants.isHeadless) +
           ', isDetached=' +
           describeValue(Constants.isDetached) +
           ', sessionId.length=' +

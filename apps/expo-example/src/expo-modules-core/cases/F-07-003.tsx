@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { SharedObject, SharedRef } from 'expo-modules-core';
 import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
 
 const expected =
-  'SharedRef 继承 SharedObject，默认 nativeRefType 为 unknown，子类支持自定义 nativeRefType、事件方法和 release()。';
+  'SharedRef 继承 SharedObject；原生 ImageRef 携带 nativeRefType="image"，纯 JS 基类为 unknown 或 undefined，子类支持自定义 nativeRefType、事件方法与 release()。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -32,6 +33,16 @@ export default function TestCase() {
       }
     }
 
+    const nativeImage = await Image.loadAsync(require('../../../assets/image/sample.png'));
+    let nativeImageType = '';
+    let nativeIsSharedRef = false;
+    try {
+      nativeImageType = nativeImage.nativeRefType;
+      nativeIsSharedRef = nativeImage instanceof SharedRef && nativeImage instanceof SharedObject;
+    } finally {
+      nativeImage.release();
+    }
+
     const baseRef = new SharedRef();
     const ref = new DemoSharedRef();
     const listener = (v: number) => values.push(v);
@@ -47,16 +58,22 @@ export default function TestCase() {
 
     const entries = [
       `1. SharedRef === globalThis.expo.SharedRef: ${String(SharedRef === globalThis.expo.SharedRef)}`,
-      `2. 默认 nativeRefType=${baseRef.nativeRefType}, 子类 nativeRefType=${ref.nativeRefType}`,
-      `3. instanceof SharedObject=${String(ref instanceof SharedObject)}, instanceof SharedRef=${String(ref instanceof SharedRef)}`,
-      `4. emit('update', 42) -> [${values.join(', ')}], listenerCount: ${countOne} -> ${countZero} -> ${ref.listenerCount('update')}`,
-      `5. start/stopObserving: [${started.join(', ')}] / [${stopped.join(', ')}], release 次数=${releasedCount}`,
+      `2. 原生 ImageRef: instanceof SharedRef=${String(nativeIsSharedRef)}, nativeRefType=${nativeImageType}`,
+      `3. JS 基类 nativeRefType=${String(baseRef.nativeRefType)}, 子类 nativeRefType=${ref.nativeRefType}`,
+      `4. instanceof SharedObject=${String(ref instanceof SharedObject)}, instanceof SharedRef=${String(ref instanceof SharedRef)}`,
+      `5. emit('update', 42) -> [${values.join(', ')}], listenerCount: ${countOne} -> ${countZero} -> ${ref.listenerCount('update')}`,
+      `6. start/stopObserving: [${started.join(', ')}] / [${stopped.join(', ')}], release 次数=${releasedCount}`,
     ];
     setLog(entries);
     assertResult(SharedRef === globalThis.expo.SharedRef, 'SharedRef 导出与全局引用不一致');
     assertResult(
-      baseRef.nativeRefType === 'unknown' && ref.nativeRefType === 'demoRef',
-      'SharedRef.nativeRefType 值异常'
+      nativeIsSharedRef && nativeImageType === 'image',
+      `原生 ImageRef nativeRefType 异常：${nativeImageType}`
+    );
+    assertResult(
+      (baseRef.nativeRefType === 'unknown' || baseRef.nativeRefType === undefined) &&
+        ref.nativeRefType === 'demoRef',
+      `SharedRef.nativeRefType 值异常：base=${String(baseRef.nativeRefType)}, sub=${ref.nativeRefType}`
     );
     assertResult(
       ref instanceof SharedObject && ref instanceof SharedRef,

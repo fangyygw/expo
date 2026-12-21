@@ -6,6 +6,7 @@ import * as Widgets from 'expo-widgets';
 import { Platform } from 'react-native';
 import { CaseConditionError } from '../registry';
 import {
+  renderSampleCounterWidget,
   sampleCounterWidgetSource,
   type SampleWidgetProps,
 } from './SampleCounterWidget';
@@ -110,15 +111,19 @@ let cachedRenderFn: widgetRuntime.WidgetFunction<SampleWidgetProps, WidgetEnviro
 
 export function getSampleRenderFunction(): widgetRuntime.WidgetFunction<SampleWidgetProps, WidgetEnvironment> {
   if (cachedRenderFn === null) {
-    const classified = widgetRuntime.classifyLayout(sampleCounterWidgetSource);
-    assertCondition(
-      classified.kind === 'component' && typeof classified.source === 'string',
-      `SampleCounterWidget 未被 Babel 替换为源码串（kind=${classified.kind}）。`
-    );
-    cachedRenderFn = widgetRuntime.reviveWidgetFunction<SampleWidgetProps, WidgetEnvironment>(
-      classified.source,
-      swiftUiModifiers as unknown as Record<string, widgetRuntime.ModifierFactory>
-    );
+    if (typeof sampleCounterWidgetSource === 'function') {
+      const classified = widgetRuntime.classifyLayout(sampleCounterWidgetSource);
+      assertCondition(
+        classified.kind === 'component' && typeof classified.source === 'string',
+        `SampleCounterWidget 未被识别为组件布局（kind=${classified.kind}）。`
+      );
+      cachedRenderFn = widgetRuntime.reviveWidgetFunction<SampleWidgetProps, WidgetEnvironment>(
+        classified.source,
+        swiftUiModifiers as unknown as Record<string, widgetRuntime.ModifierFactory>
+      );
+    } else {
+      cachedRenderFn = renderSampleCounterWidget;
+    }
   }
   return cachedRenderFn;
 }

@@ -7,11 +7,12 @@ import { assertResult } from '../../validation/publicTypes';
 import { StepLog, useStepLog } from '../StepLog';
 
 class DemoRef extends SharedRef<'demo'> {
+  override nativeRefType = 'demo' as const;
   label = 'demo-ref';
 }
 
 const expected =
-  'SharedRef 子类同时是 SharedObject；nativeRefType 默认值为 unknown；release() 可重复调用且不抛错。';
+  'SharedRef 子类同时是 SharedObject；纯 JS 基类 nativeRefType 为 unknown 或 undefined，子类可自定义并支持 release() 幂等调用。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -20,15 +21,19 @@ export default function TestCase() {
   async function verify() {
     steps.reset();
     assertResult(typeof SharedRef === 'function', 'expo 未导出 SharedRef 构造函数。');
+    const baseType = new SharedRef().nativeRefType;
     const ref = new DemoRef();
     steps.log(`new DemoRef() → instanceof SharedRef=${ref instanceof SharedRef} · SharedObject=${ref instanceof SharedObject}`);
     assertResult(ref instanceof SharedRef && ref instanceof SharedObject, 'DemoRef 继承关系异常。');
-    steps.log(`nativeRefType → ${String(ref.nativeRefType)} · label → ${ref.label}`);
-    assertResult(ref.nativeRefType === 'unknown', `nativeRefType=${String(ref.nativeRefType)}，预期 unknown。`);
+    steps.log(`base nativeRefType → ${String(baseType)} · subclass → ${String(ref.nativeRefType)} · label → ${ref.label}`);
+    assertResult(
+      (baseType === 'unknown' || baseType === undefined) && ref.nativeRefType === 'demo',
+      `nativeRefType 异常：base=${String(baseType)}, sub=${String(ref.nativeRefType)}`
+    );
     ref.release();
     ref.release();
     steps.log('release() ×2 → 未抛错');
-    return `nativeRefType=${String(ref.nativeRefType)} · release() 两次未抛错`;
+    return `base=${String(baseType)} · subclass=${String(ref.nativeRefType)} · release() 两次未抛错`;
   }
 
   return (

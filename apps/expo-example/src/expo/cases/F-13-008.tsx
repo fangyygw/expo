@@ -13,6 +13,25 @@ const expected =
 
 const postPayload = new Uint8Array([72, 97, 114, 109, 111, 110, 121]); // "Harmony"
 
+async function readBlobByteLength(blob: Blob): Promise<number> {
+  if (typeof blob.arrayBuffer === 'function') {
+    return (await blob.arrayBuffer()).byteLength;
+  }
+  return await new Promise<number>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (result instanceof ArrayBuffer) {
+        resolve(result.byteLength);
+      } else {
+        reject(new Error(`FileReader 未返回 ArrayBuffer：${typeof result}`));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('FileReader 读取 Blob 失败。'));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const steps = useStepLog();
@@ -85,12 +104,19 @@ export default function TestCase() {
       // 6. blob()
       const blobResponse = await fetch(`${host}/bytes/32?seed=9`, { signal: controller.signal });
       const blob = await blobResponse.blob();
-      const blobBuffer = await blob.arrayBuffer();
+      const blobSize = blob.size;
+      const blobType = blob.type;
+      let blobByteLength = 0;
+      try {
+        blobByteLength = await readBlobByteLength(blob);
+      } finally {
+        (blob as Blob & { close?: () => void }).close?.();
+      }
       assertResult(
-        blob.size === 32 && blobBuffer.byteLength === 32,
-        `blob() size=${blob.size} arrayBuffer=${blobBuffer.byteLength}，预期均为 32。`
+        blobSize === 32 && blobByteLength === 32,
+        `blob() size=${blobSize} arrayBuffer=${blobByteLength}，预期均为 32。`
       );
-      steps.log(`blob() → size ${blob.size} · type ${blob.type || '(空)'}`);
+      steps.log(`blob() → size ${blobSize} · type ${blobType || '(空)'}`);
 
       // 7. AbortController → FetchError
       const abortController = new AbortController();

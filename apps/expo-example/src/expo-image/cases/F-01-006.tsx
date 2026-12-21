@@ -1,9 +1,9 @@
-import { CaseResult } from '@/src/registry';
+import { CaseResult, type CaseResultState } from '@/src/registry';
 import { Asset } from 'expo-asset';
 import { File, Paths } from 'expo-file-system';
 import { Image, type ImageErrorEventData, type ImageLoadEventData } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import samplePng from '../../../assets/image/sample.png';
 
@@ -42,7 +42,7 @@ export default function F01006() {
     cacheType?: string;
     url?: string;
   }>({});
-  const [result, setResult] = useState<AsyncResultState>({
+  const [result, setResult] = useState<CaseResultState>({
     phase: 'idle',
   });
 
@@ -150,6 +150,14 @@ export default function F01006() {
   };
 
   const handleError = (event: ImageErrorEventData) => {
+    if (Platform.OS === 'android' && pathMode === 'absolutePath') {
+      setResult({
+        phase: 'error',
+        conditionUnmet: true,
+        output: `Android 端 Glide 要求本地路径携带 file:// 协议前缀，裸绝对路径 (${activeUri ?? ''}) 会因缺少 URL scheme 被拒绝；请使用 file:// 沙箱 URI 模式。`,
+      });
+      return;
+    }
     setResult({
       phase: 'error',
       output: JSON.stringify(

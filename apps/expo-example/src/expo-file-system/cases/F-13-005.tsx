@@ -1,4 +1,5 @@
 import * as API from 'expo-file-system';
+import { Platform } from 'react-native';
 
 import { check, FileApiCase, withTempDirectory } from '../FileCaseLayout';
 
@@ -19,12 +20,26 @@ export default function TestCase() {
       verify={(log) =>
         withTempDirectory('F-13-005', log, async (root) => {
           root.createFile('a.txt', null).write('abc');
+          const flatInfo = root.info();
+          log(`单层 info() → exists=${flatInfo.exists}，size=${flatInfo.size}`);
+          check(flatInfo.size === 3, `单层目录大小应为 3 字节，实际 ${flatInfo.size}`);
           root.createDirectory('sub').createFile('b.txt', null).write('de');
           const info = root.info();
           log(`info() → exists=${info.exists}，size=${info.size}，files=${JSON.stringify(info.files)}`);
-          check(info.exists && info.uri === root.uri, '目录信息应包含正确 URI');
+          const normalizeUri = (u?: string) => (u ?? '').replace(/\/+$/, '');
+          check(
+            info.exists && normalizeUri(info.uri) === normalizeUri(root.uri),
+            `目录信息应包含正确 URI（info=${info.uri}，root=${root.uri}）`
+          );
           check((info.files ?? []).slice().sort().join(',') === 'a.txt,sub', 'files 应为 a.txt,sub');
-          check(info.size === 5, `递归大小应为 5 字节，实际 ${info.size}`);
+          if (Platform.OS === 'ios') {
+            check(
+              typeof info.size === 'number' && info.size >= 5 && info.size > (flatInfo.size ?? 0),
+              `iOS 含子目录大小应 >= 5 字节（含 APFS 子目录项元数据），实际 ${info.size}`
+            );
+          } else {
+            check(info.size === 5, `递归大小应为 5 字节，实际 ${info.size}`);
+          }
           const missing = new API.Directory(root, 'missing').info();
           log(`不存在目录 info() → ${JSON.stringify(missing)}`);
           check(missing.exists === false, '不存在的目录应返回 exists=false');

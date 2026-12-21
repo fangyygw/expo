@@ -542,6 +542,9 @@ importers:
       expo-brownfield:
         specifier: workspace:@expo-rnoh/expo-brownfield@*
         version: link:../../packages/expo-brownfield
+      expo-build-properties:
+        specifier: workspace:@expo-rnoh/expo-build-properties@*
+        version: link:../../packages/expo-build-properties
       expo-calendar:
         specifier: workspace:@expo-rnoh/expo-calendar@*
         version: link:../../packages/expo-calendar

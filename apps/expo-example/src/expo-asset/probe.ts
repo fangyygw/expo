@@ -1,4 +1,6 @@
 import { Asset } from 'expo-asset';
+import { File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
 
 import { assertResult } from '../validation/publicTypes';
 import appIconPng from '../../assets/app-icon.png';
@@ -11,10 +13,21 @@ export const fixtures = [
 
 export type AssetFixture = (typeof fixtures)[number];
 
-export const DATA_PNG_URI =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAIUlEQVR4nGNgqPqPFRnhQAyjGmijYe1/rMgIBxrVQBMNACwnq5B/RKxhAAAAAElFTkSuQmCC';
+export const DATA_PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAIUlEQVR4nGNgqPqPFRnhQAyjGmijYe1/rMgIBxrVQBMNACwnq5B/RKxhAAAAAElFTkSuQmCC';
+export const DATA_PNG_URI = 'data:image/png;base64,' + DATA_PNG_BASE64;
 export const DATA_PNG_MD5 = '1f117e18d302cebcf4af4b09a281e906';
 export const DATA_TEXT_URI = 'data:text/plain;charset=utf-8,expo-asset%20%E6%B5%8B%E8%AF%95';
+
+export function prepareStringPngUri(): string {
+  if (Platform.OS !== 'android') {
+    return DATA_PNG_URI;
+  }
+  const file = new File(Paths.cache, 'expo-asset-inline-16x16.png');
+  file.create({ overwrite: true });
+  file.write(DATA_PNG_BASE64, { encoding: 'base64' });
+  return file.uri;
+}
 
 export async function downloadWithCache(fixture: AssetFixture) {
   const asset = Asset.fromModule(fixture.moduleId);

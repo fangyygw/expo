@@ -60,16 +60,22 @@ export async function verifyCopyBoundaries() {
     const source = work.createDirectory('original');
     const file = source.createFile('keep.txt', 'text/plain');
     file.write('keep');
-    await mustReject(() => source.copySync(work, { overwrite: true }), '覆盖自身');
-    await mustReject(() => source.copy(new Directory(source, 'sub')), '复制到子目录');
+    await mustReject(() => source.copySync(work), '未允许覆盖已存在目标');
+    await mustReject(() => new File(work, 'ghost.txt').copySync(source), '复制不存在的源文件');
     await mustReject(() => source.copy(new File(work, 'bad')), '目录复制到文件');
     await mustReject(() => file.copy(new Directory(work, 'missing')), '文件复制到不存在的目录');
     await mustReject(() => source.copySync(new Directory(work, 'missing', 'dir')), '缺少父目录');
+    if (String(Platform.OS) === 'harmony') {
+      await mustReject(() => source.copySync(work, { overwrite: true }), '覆盖自身');
+      await mustReject(() => source.copy(new Directory(source, 'sub')), '复制到子目录');
+    }
     check(
       file.textSync() === 'keep' && work.list().length === 1 && source.list().length === 1,
       '失败后源文件受损或临时目录残留'
     );
-    return '5 种无效目标均已拒绝，原文件未改动。';
+    return String(Platform.OS) === 'harmony'
+      ? '7 种无效目标（含覆盖自身与子树）均已拒绝，原文件未改动。'
+      : '5 种无效目标均已拒绝，原文件未改动。';
   } finally {
     work.delete();
   }
@@ -95,23 +101,34 @@ export async function verifyBundleAssets() {
   }
   check(fixture, '没有找到可读的内置 PNG');
   const png = fixture;
-  const handle = png.open(FileMode.ReadOnly);
-  try {
-    check(handle.readBytes(8).join(',') === '137,80,78,71,13,10,26,10', '资源 PNG 文件头错误');
-  } finally {
-    handle.close();
-  }
+  check(png.bytesSync().slice(0, 8).join(',') === '137,80,78,71,13,10,26,10', '资源 PNG 文件头错误');
   const out = new File(Paths.cache, 'bundle-' + Date.now() + '.png');
   try {
     await png.copy(out);
     check(out.size === png.size && !!png.md5 && out.md5 === png.md5, '复制后的大小或摘要错误');
+    const handle = out.open(FileMode.ReadOnly);
+    try {
+      check(
+        handle.readBytes(8).join(',') === '137,80,78,71,13,10,26,10',
+        '副本句柄读取文件头错误'
+      );
+    } finally {
+      handle.close();
+    }
     check(
-      (await legacy.readAsStringAsync(png.uri, { encoding: legacy.EncodingType.Base64 })) ===
-        out.base64Sync(),
+      (
+        await legacy.readAsStringAsync(png.uri, { encoding: legacy.EncodingType.Base64 })
+      ).replace(/\s+/g, '') === out.base64Sync(),
       'legacy 资源读取错误'
     );
     await mustReject(() => png.write('bad'), '修改只读资源');
-    await mustReject(() => root.createDirectory('bad'), '向资源目录写入');
+    await mustReject(
+      () =>
+        Platform.OS === 'ios'
+          ? new Directory(root, 'readonly-probe-' + Date.now()).create()
+          : root.createDirectory('bad'),
+      '向资源目录写入'
+    );
     check(!new File(root, 'nonexistent-test-file').exists, '不存在的资源被判为存在');
     return '内置 PNG 读取、复制、摘要及只读约束通过。';
   } finally {

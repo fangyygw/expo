@@ -49,8 +49,8 @@ export const sections: CaseSection[] = [
       },
       {
         id: 'F-06-002',
-        title: '原生 ExpoError 错误码回传',
-        desc: '调用原生模块缺失方法，核对同步/异步错误码 ERR_UNKNOWN_METHOD。',
+        title: '原生错误码回传',
+        desc: '调用原生模块传入非法参数，核对同步与异步均回传带 code 的错误。',
       },
     ],
   },

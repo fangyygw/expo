@@ -9,7 +9,7 @@ import { SpecPanel, StepLog, describeValue } from '../caseKit';
 
 const PREVIEW_FONT_COUNT = 4;
 const expected =
-  'deviceName 为非空字符串或 undefined；systemVersion 在 HarmonyOS 为正整数 API 版本；statusBarHeight 为有限非负数（HarmonyOS 单位 vp）且与色条高度和真实状态栏一致；systemFonts 为去重升序的字符串数组，字体预览可正常渲染。';
+  'deviceName 为非空字符串或 undefined；systemVersion 在 HarmonyOS 为正整数 API 版本、Android 为非空系统版本字符串（Build.VERSION.RELEASE）、iOS 为 undefined；statusBarHeight 为有限非负数且与色条高度和真实状态栏一致；systemFonts 为非空字符串数组，字体预览可正常渲染。';
 
 export default function DeviceInfoCase() {
   const { state, run } = useCaseResult();
@@ -39,16 +39,24 @@ export default function DeviceInfoCase() {
       push('1. deviceName=' + describeValue(deviceName));
 
       // 2. systemVersion
-      const systemVersion = Constants.systemVersion;
+      const systemVersion: unknown = Constants.systemVersion;
       if (isHarmony) {
         assertResult(
           typeof systemVersion === 'number' && Number.isInteger(systemVersion) && systemVersion > 0,
           'HarmonyOS 下 systemVersion 应为正整数 API 版本。'
         );
+      } else if (Platform.OS === 'android') {
+        assertResult(
+          (typeof systemVersion === 'string' && systemVersion.trim().length > 0) ||
+            typeof systemVersion === 'number',
+          'Android 下 systemVersion 应为非空字符串或数字。'
+        );
       } else {
         assertResult(
-          systemVersion === undefined || typeof systemVersion === 'number',
-          'systemVersion 应为 number 或 undefined。'
+          systemVersion === undefined ||
+            typeof systemVersion === 'number' ||
+            typeof systemVersion === 'string',
+          'systemVersion 类型异常。'
         );
       }
       push('2. systemVersion=' + describeValue(systemVersion));

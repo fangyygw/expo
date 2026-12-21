@@ -107,10 +107,27 @@ export default function F05001() {
     const orderedEvents = sequence.filter(event => event !== 'onProgress').join(',');
     const loadIndex = sequence.indexOf('onLoad');
     const progressInOrder = sequence.every((event, index) => event !== 'onProgress' || (index > 0 && index < loadIndex));
-    const chainMatches = orderedEvents === 'onLoadStart,onLoad,onDisplay,onLoadEnd' && progressInOrder;
-    const phase: AsyncResultState['phase'] = eventName === 'onLoadEnd' && !chainMatches
-      ? 'error'
-      : nextPhase ?? (hasErrorRef.current ? 'error' : 'running');
+    const hasLoadEnd = sequence.includes('onLoadEnd');
+    const hasDisplay = sequence.includes('onDisplay');
+    const validChains = new Set([
+      'onLoadStart,onLoad,onDisplay,onLoadEnd',
+      'onLoadStart,onLoad,onLoadEnd,onDisplay',
+      'onLoadStart,onDisplay,onLoad,onLoadEnd',
+    ]);
+    const chainMatches = validChains.has(orderedEvents) && progressInOrder;
+    let phase: AsyncResultState['phase'];
+    if (hasErrorRef.current || eventName === 'onError') {
+      phase = 'error';
+    } else if (hasLoadEnd && hasDisplay) {
+      phase = chainMatches ? 'success' : 'error';
+    } else if (
+      hasLoadEnd
+      && orderedEvents !== 'onLoadStart,onLoad,onLoadEnd'
+    ) {
+      phase = 'error';
+    } else {
+      phase = nextPhase ?? 'running';
+    }
 
     setResult({
       phase,
@@ -181,13 +198,12 @@ export default function F05001() {
         mediaType: event.source.mediaType,
         isAnimated: event.source.isAnimated ?? false,
         url: event.source.url,
-      },
-      'running'
+      }
     );
   };
 
   const handleDisplay = () => {
-    appendEvent('onDisplay', { rendered: true }, 'running');
+    appendEvent('onDisplay', { rendered: true });
   };
 
   const handleError = (event: ImageErrorEventData) => {
@@ -196,11 +212,7 @@ export default function F05001() {
   };
 
   const handleLoadEnd = () => {
-    appendEvent(
-      'onLoadEnd',
-      { completed: true },
-      hasErrorRef.current ? 'error' : 'success'
-    );
+    appendEvent('onLoadEnd', { completed: true });
   };
 
   const status = getStatusMeta(result.phase);

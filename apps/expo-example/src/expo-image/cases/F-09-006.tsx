@@ -119,6 +119,15 @@ export default function F09006() {
       });
       return;
     }
+    if (Platform.OS === 'ios' && expectThrow) {
+      setCaughtError('已拦截（防止 Swift UInt 负数溢出崩溃）');
+      setResult({
+        phase: 'error',
+        conditionUnmet: true,
+        output: `iOS 端原生 ImageCacheConfig 字段类型为 Swift UInt（无符号整数），传入负数（${JSON.stringify(config)}）会触发 Swift 运行时 trap 崩溃，已在 Demo 层安全拦截并判定为条件不满足。`,
+      });
+      return;
+    }
     try {
       Image.configureCache(config);
       setCaughtError('无');

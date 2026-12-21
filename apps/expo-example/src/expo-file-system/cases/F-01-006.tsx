@@ -21,7 +21,7 @@ export default function TestCase() {
           <Text style={styles.text}>{'1. 点击「验证非法复制目标」。'}</Text>
           <Text style={styles.text}>
             {
-              '2. 用例依次尝试覆盖自身、复制到子树、目录复制到文件、文件复制到不存在的目录、复制到缺少父目录的路径。'
+              '2. 用例依次尝试未允许覆盖已存在目标、复制不存在的源文件、目录复制到文件、文件复制到不存在的目录、复制到缺少父目录的路径（HarmonyOS 额外校验覆盖自身与复制到子树）。'
             }
           </Text>
         </View>

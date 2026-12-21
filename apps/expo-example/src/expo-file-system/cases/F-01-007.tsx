@@ -29,7 +29,7 @@ export default function TestCase() {
           <Text style={styles.text}>• {expected}</Text>
         </View>
       </Panel>
-      <Panel eyebrow="交互测试" title={'读取 HAP 资源'}>
+      <Panel eyebrow="交互测试" title={'读取内置资源'}>
         <ActionButton
           label={'验证内置 PNG'}
           disabled={state.phase === 'running'}

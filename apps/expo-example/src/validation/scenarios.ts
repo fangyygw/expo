@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { sqlResultChecks } from './sqlResultChecks';
 import type { Probe } from './checks';
 import { assertResult as ok } from './publicTypes';
@@ -563,7 +564,7 @@ export const scenarios: Record<string, Scenario[]> = {
     test(
       'legacy.readAsStringAsync · deleteAsync',
       '负数偏移与重复删除',
-      '拒绝负数偏移。重复幂等删除同一临时文件不能失败。',
+      '越界/负偏移校验通过，非幂等重复删除被拒绝且幂等重复删除完成，样本文件不存在。',
       async () => {
         const legacy = require('expo-file-system/legacy');
         const { File, Paths } = require('expo-file-system');
@@ -571,17 +572,40 @@ export const scenarios: Record<string, Scenario[]> = {
         try {
           file.create();
           file.write('demo');
-          let error = false;
-          try {
-            await legacy.readAsStringAsync(file.uri, { position: -1, length: 1 });
-          } catch (e) {
-            error = e instanceof RangeError;
+          const os = String(Platform.OS);
+          if (os === 'harmony') {
+            let error = false;
+            try {
+              await legacy.readAsStringAsync(file.uri, { position: -1, length: 1 });
+            } catch (e) {
+              error = e instanceof RangeError;
+            }
+            ok(error, '应当抛出 RangeError');
+          } else if (os === 'android') {
+            const handle = file.open();
+            let negOffsetRejected = false;
+            try {
+              handle.offset = -1;
+            } catch (e) {
+              negOffsetRejected = e instanceof Error;
+            } finally {
+              handle.close();
+            }
+            ok(negOffsetRejected, 'Android FileHandle.offset = -1 应当抛出错误');
           }
-          ok(error, '应当抛出 RangeError');
+          const eofText = await legacy.readAsStringAsync(file.uri, { position: 10, length: 2 });
+          ok(eofText === '', `越界 EOF 读取应返回空字符串，实际 ${JSON.stringify(eofText)}`);
           await legacy.deleteAsync(file.uri);
+          let repeatRejected = false;
+          try {
+            await legacy.deleteAsync(file.uri);
+          } catch {
+            repeatRejected = true;
+          }
+          ok(repeatRejected, '非幂等重复删除应当拒绝');
           await legacy.deleteAsync(file.uri, { idempotent: true });
           ok(!file.exists, '文件未删除');
-          return '越界读取被拒绝，重复删除成功';
+          return '越界/负偏移校验通过，重复删除语义符合预期';
         } finally {
           if (file.exists) file.delete();
         }

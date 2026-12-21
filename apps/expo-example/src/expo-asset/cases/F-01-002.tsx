@@ -1,13 +1,19 @@
 import { Asset } from 'expo-asset';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, Platform } from 'react-native';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, Panel, palette } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-import { DATA_PNG_URI, fixtures, loadAssetBatch, type AssetFixture } from '../probe';
+import {
+  DATA_PNG_URI,
+  fixtures,
+  loadAssetBatch,
+  prepareStringPngUri,
+  type AssetFixture,
+} from '../probe';
 
 type PreviewItem = { key: string; label: string; uri: string };
 
@@ -74,6 +80,36 @@ export default function AssetBatchScenario() {
   function verifyDataUri() {
     resetPreview();
     void run(async () => {
+      if (Platform.OS === 'android') {
+        let dataRejected = false;
+        try {
+          await Asset.fromModule({ uri: DATA_PNG_URI, width: 16, height: 16 }).downloadAsync();
+        } catch {
+          dataRejected = true;
+        }
+        assertResult(dataRejected, 'Android OkHttp 预期应拒绝 data: URI。');
+        const targetUri = prepareStringPngUri();
+        const assets = await Asset.loadAsync(targetUri);
+        assertResult(assets.length === 1, '字符串 URI 参数应返回长度为 1 的数组。');
+        const asset = assets[0];
+        assertResult(
+          asset?.downloaded && typeof asset.localUri === 'string' && asset.type === 'png',
+          'file:// 字符串 URI 加载结果或类型不符。'
+        );
+        setImages([
+          {
+            key: 'data-uri',
+            label: '字符串 PNG URI (16×16 · Android file://)',
+            uri: asset.localUri,
+          },
+        ]);
+        return (
+          'Android 已确认 OkHttp 拒绝 data: URI，并完成 file:// 单字符串 URI 加载\n类型：' +
+          asset.type +
+          '\nlocalUri：' +
+          asset.localUri
+        );
+      }
       const assets = await Asset.loadAsync(DATA_PNG_URI);
       assertResult(assets.length === 1, '字符串 URI 参数应返回长度为 1 的数组。');
       const asset = assets[0];
@@ -142,6 +178,11 @@ export default function AssetBatchScenario() {
               source={{ uri: item.uri }}
               style={styles.image}
               onLoad={() =>
+                setLoaded((previous) =>
+                  previous.includes(item.key) ? previous : [...previous, item.key]
+                )
+              }
+              onDisplay={() =>
                 setLoaded((previous) =>
                   previous.includes(item.key) ? previous : [...previous, item.key]
                 )

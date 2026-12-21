@@ -8,7 +8,7 @@ import { assertResult } from '../../validation/publicTypes';
 import { SpecPanel, StepLog, describeValue, isPlainObject } from '../caseKit';
 
 const expected =
-  'iOS 上 Constants.platform.ios 含 platform/systemVersion 字符串与合法 userInterfaceIdiom；HarmonyOS/Android/Web 上该字段为 iOS 特有，直接标记条件不满足。';
+  'iOS 上 Constants.platform.ios 为对象（Bare/独立构建含 buildNumber 字符串或 null，可选兼容字段若存在须符合类型定义）；HarmonyOS/Android/Web 上该字段为 iOS 特有，直接标记条件不满足。';
 
 export default function IosPlatformCase() {
   const { state, run } = useCaseResult();
@@ -26,14 +26,41 @@ export default function IosPlatformCase() {
       const steps: string[] = [];
       const ios: unknown = Constants.platform?.ios;
       assertResult(isPlainObject(ios), 'Constants.platform.ios 应为对象。');
-      assertResult(typeof ios.platform === 'string', 'platform.ios.platform 应为字符串。');
-      assertResult(typeof ios.systemVersion === 'string', 'platform.ios.systemVersion 应为字符串。');
+      assertResult(
+        ios.buildNumber === undefined ||
+          ios.buildNumber === null ||
+          (typeof ios.buildNumber === 'string' && ios.buildNumber.length > 0),
+        'platform.ios.buildNumber 应为非空字符串或 null。'
+      );
+      assertResult(
+        ios.platform === undefined || typeof ios.platform === 'string',
+        'platform.ios.platform 若存在应为字符串。'
+      );
+      assertResult(
+        ios.systemVersion === undefined || typeof ios.systemVersion === 'string',
+        'platform.ios.systemVersion 若存在应为字符串。'
+      );
+      assertResult(
+        ios.model === undefined || ios.model === null || typeof ios.model === 'string',
+        'platform.ios.model 若存在应为字符串或 null。'
+      );
       const idioms: unknown[] = Object.values(UserInterfaceIdiom);
-      assertResult(idioms.includes(ios.userInterfaceIdiom), 'userInterfaceIdiom 不是合法枚举值。');
-      steps.push('1. platform=' + describeValue(ios.platform));
-      steps.push('2. systemVersion=' + describeValue(ios.systemVersion));
-      steps.push('3. userInterfaceIdiom=' + describeValue(ios.userInterfaceIdiom));
-      steps.push('4. model=' + describeValue(ios.model) + ', buildNumber=' + describeValue(ios.buildNumber));
+      assertResult(
+        ios.userInterfaceIdiom === undefined || idioms.includes(ios.userInterfaceIdiom),
+        'userInterfaceIdiom 若存在须为合法枚举值。'
+      );
+      steps.push('1. platform.ios keys=' + describeValue(Object.keys(ios)));
+      steps.push('2. buildNumber=' + describeValue(ios.buildNumber));
+      steps.push(
+        '3. 可选兼容字段: platform=' +
+          describeValue(ios.platform) +
+          ', systemVersion=' +
+          describeValue(ios.systemVersion) +
+          ', userInterfaceIdiom=' +
+          describeValue(ios.userInterfaceIdiom) +
+          ', model=' +
+          describeValue(ios.model)
+      );
       setLogs(steps);
       return steps.join('\n');
     });

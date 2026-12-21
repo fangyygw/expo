@@ -150,6 +150,7 @@
     "expo-updates-interface": "workspace:@expo-rnoh/expo-updates-interface@*",
     "expo-manifests": "workspace:@expo-rnoh/expo-manifests@*",
     "expo-json-utils": "workspace:@expo-rnoh/expo-json-utils@*",
+    "expo-build-properties": "workspace:@expo-rnoh/expo-build-properties@*",
     "expo-structured-headers": "workspace:@expo-rnoh/expo-structured-headers@*"
   },
   "devDependencies": {

@@ -37,7 +37,7 @@ export const sections: CaseSection[] = [
       },
       {
         id: 'F-01-007',
-        title: '读取 HAP 资源',
+        title: '读取内置资源',
         desc: '读取内置 PNG，核对文件头、复制摘要与只读限制。',
       },
     ],

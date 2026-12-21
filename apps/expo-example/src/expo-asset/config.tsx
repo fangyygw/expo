@@ -46,7 +46,7 @@ export const expoAssetSections: CaseSection[] = [
       {
         id: 'F-01-005',
         title: 'Config Plugin 预置资源',
-        desc: '通过裸资源名 app-icon 读取插件预置到 rawfile/expo-assets 的资源。',
+        desc: '按平台校验预置资源（HarmonyOS rawfile/expo-assets、iOS Images.xcassets、Android res/drawable）。',
       },
     ],
   },

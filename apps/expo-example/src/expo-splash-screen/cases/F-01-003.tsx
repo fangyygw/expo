@@ -1,4 +1,5 @@
 import * as SplashScreen from 'expo-splash-screen';
+import { Platform } from 'react-native';
 import { SplashScreenCase } from '../SplashScreenCase';
 import { splashScreenCases } from '../config';
 import { assertCondition, getSplashNativeModule } from '../helpers';
@@ -18,8 +19,9 @@ export async function execute() {
 
   const nativeHideAsyncResult = await nativeModule.hideAsync?.();
   assertCondition(
-    nativeHideAsyncResult === undefined,
-    `原生 hideAsync() 预期返回 undefined，实际 ${String(nativeHideAsyncResult)}。`
+    nativeHideAsyncResult === undefined
+      || (Platform.OS === 'android' && nativeHideAsyncResult === null),
+    `原生 hideAsync() 预期返回 undefined（Android 为 null），实际 ${String(nativeHideAsyncResult)}。`
   );
   logs.push(`[3/5] await nativeModule.hideAsync() -> ${String(nativeHideAsyncResult)} (PASS)`);
 

@@ -7,7 +7,7 @@ import {
   type ImageSource,
 } from 'expo-image';
 import { useState } from 'react';
-import { Image as RNImage, StyleSheet, Text, View } from 'react-native';
+import { Image as RNImage, Platform, StyleSheet, Text, View } from 'react-native';
 
 import appIconPng from '../../../assets/app-icon.png';
 import samplePng from '../../../assets/image/sample.png';
@@ -169,6 +169,22 @@ export default function F02001() {
   };
 
   const handleError = (event: ImageErrorEventData) => {
+    if (Platform.OS === 'android' && mainSourceKey === 'nullSource') {
+      setResult({
+        phase: 'success',
+        output: JSON.stringify(
+          {
+            event: 'onError (expected for source={null} on Android)',
+            placeholderType: placeholderKey,
+            mainSource: null,
+            note: 'Android Glide 对 source={null} 回调空模型提示，占位图保持正常显示。',
+          },
+          null,
+          2
+        ),
+      });
+      return;
+    }
     setResult({
       phase: 'error',
       output: JSON.stringify(

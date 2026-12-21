@@ -3,7 +3,7 @@ import { execute } from '../../validation/checks';
 import { scenarios } from '../../validation/scenarios';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
-const expected = '负偏移抛出 RangeError，两次删除均完成，样本文件不存在。';
+const expected = '越界/负偏移校验通过，非幂等重复删除被拒绝且幂等重复删除完成，样本文件不存在。';
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
@@ -21,7 +21,9 @@ export default function TestCase() {
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>{'1. 点击「验证负偏移与重复删除」。'}</Text>
           <Text style={styles.text}>
-            {'2. 用例先传入 -1 偏移，随后用幂等选项删除临时文件两次。'}
+            {
+              '2. 用例按平台校验负偏移拒绝（HarmonyOS 测 legacy -1，Android 测 FileHandle.offset = -1，iOS 避免 UInt64 崩溃），随后校验越界 EOF 读取、非幂等与幂等重复删除。'
+            }
           </Text>
         </View>
         <View style={styles.block}>

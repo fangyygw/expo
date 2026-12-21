@@ -7,7 +7,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-import { DATA_PNG_MD5, DATA_PNG_URI, DATA_TEXT_URI } from '../probe';
+import { DATA_PNG_MD5, DATA_PNG_URI, DATA_TEXT_URI, prepareStringPngUri } from '../probe';
 
 const expected =
   'new Asset、fromURI（含 base64 下载与引用复用）、fromMetadata、fromModule(object) 均符合预期。';
@@ -50,17 +50,24 @@ export default function AssetFactoriesScenario() {
       );
       steps.push('1. new Asset(descriptor): OK (' + constructed.name + '.' + constructed.type + ')');
 
-      // 2. Asset.fromURI(uri) interning + base64 download
-      const fromUriA = Asset.fromURI(DATA_PNG_URI);
-      const fromUriB = Asset.fromURI(DATA_PNG_URI);
-      assertResult(fromUriA === fromUriB, 'Asset.fromURI 对相同 URI 未复用实例。');
-      assertResult(fromUriA.type === 'png', 'Asset.fromURI 未正确解析 base64 MIME 类型 png。');
-      await fromUriA.downloadAsync();
+      // 2. Asset.fromURI(uri) interning + base64/file download
+      const fromDataA = Asset.fromURI(DATA_PNG_URI);
+      const fromDataB = Asset.fromURI(DATA_PNG_URI);
+      assertResult(fromDataA === fromDataB, 'Asset.fromURI 对相同 URI 未复用实例。');
+      assertResult(fromDataA.type === 'png', 'Asset.fromURI 未正确解析 base64 MIME 类型 png。');
+      const downloadableUri = prepareStringPngUri();
+      const dlAssetA = Asset.fromURI(downloadableUri);
+      const dlAssetB = Asset.fromURI(downloadableUri);
       assertResult(
-        fromUriA.downloaded && typeof fromUriA.localUri === 'string' && fromUriA.localUri.length > 0,
-        'base64 data URI 下载失败。'
+        dlAssetA === dlAssetB && dlAssetA.type === 'png',
+        'Asset.fromURI 实例复用或类型解析异常。'
       );
-      steps.push('2. Asset.fromURI(base64): interning=true, localUri=' + fromUriA.localUri);
+      await dlAssetA.downloadAsync();
+      assertResult(
+        dlAssetA.downloaded && typeof dlAssetA.localUri === 'string' && dlAssetA.localUri.length > 0,
+        '字符串 URI 资源下载失败。'
+      );
+      steps.push('2. Asset.fromURI: interning=true, localUri=' + dlAssetA.localUri);
 
       // 3. URL-encoded UTF-8 data URI (empty extension path on HarmonyOS)
       if (String(Platform.OS) === 'harmony') {
@@ -117,7 +124,7 @@ export default function AssetFactoriesScenario() {
       steps.push('5. Asset.fromModule(object): OK (48×48, type=png)');
 
       setLogs(steps);
-      setPreviewUri(fromUriA.localUri!);
+      setPreviewUri(dlAssetA.localUri!);
       return steps.join('\n');
     });
   }
@@ -160,6 +167,7 @@ export default function AssetFactoriesScenario() {
               source={{ uri: previewUri }}
               style={styles.image}
               onLoad={() => setLoaded(true)}
+              onDisplay={() => setLoaded(true)}
               onError={({ error }) => setPreviewError(error || 'data URI 图片加载失败。')}
             />
           </View>

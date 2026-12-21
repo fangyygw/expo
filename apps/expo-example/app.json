@@ -44,10 +44,18 @@
           ]
         }
       ],
-      "expo-file-system"
+      "expo-file-system",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "17.0"
+          }
+        }
+      ]
     ],
     "harmony": {
-      "bundleName": "cn.baoshuo.expoexample",
+      "bundleName": "com.hoperun.expo.example",
       "label": "expo-example",
       "widgets": ["example-counter"],
       "icon": "./assets/app-icon.svg",
@@ -58,13 +66,14 @@
       "userInterfaceStyle": "light"
     },
     "ios": {
-      "bundleIdentifier": "cn.baoshuo.expoharmony.example",
+      "enableSceneSupport": true,
+      "bundleIdentifier": "com.hoperun.expo.example",
       "infoPlist": {
-        "UIViewControllerBasedStatusBarAppearance": true
+        "UIViewControllerBasedStatusBarAppearance": false
       }
     },
     "android": {
-      "package": "cn.baoshuo.expoharmony.example"
+      "package": "com.hoperun.expo.example"
     },
     "extra": {
       "eas": {

@@ -1,4 +1,6 @@
+import { Blob as ExpoBlob } from 'expo-blob';
 import * as API from 'expo-file-system';
+import { Platform } from 'react-native';
 
 import { check, FileApiCase, withTempDirectory } from '../FileCaseLayout';
 
@@ -21,8 +23,22 @@ export default function TestCase() {
           const file = new API.File(root, 'sample.txt');
           file.create();
           file.write('abc');
-          const fragment = file.slice(1, 3, 'text/plain');
-          const value = await fragment.text();
+          const useExpoBlobPolyfill = String(Platform.OS) !== 'harmony';
+          const prevBlob = globalThis.Blob;
+          let fragment: Blob;
+          let value: string;
+          if (useExpoBlobPolyfill) {
+            log('Android/iOS 使用 expo-blob 的 WinterCG Blob 执行 File.slice');
+            globalThis.Blob = ExpoBlob as unknown as typeof Blob;
+          }
+          try {
+            fragment = file.slice(1, 3, 'text/plain');
+            value = await fragment.text();
+          } finally {
+            if (useExpoBlobPolyfill) {
+              globalThis.Blob = prevBlob;
+            }
+          }
           log(`slice(1, 3, 'text/plain') → size=${fragment.size}，type=${fragment.type}，text=${value}`);
           check(value === 'bc' && fragment.size === 2 && fragment.type === 'text/plain', '切片应为 bc、2 字节、text/plain');
           return expected;

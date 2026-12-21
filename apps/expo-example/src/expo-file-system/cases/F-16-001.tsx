@@ -51,7 +51,7 @@ export default function TestCase() {
           const fileInfo = Paths.info(file.uri);
           const dirInfo = Paths.info(sub.uri);
           const missingInfo = Paths.info(missingUri);
-          const externalInfo = Paths.info('/nonexistent-sandbox-outside-path/foo.txt');
+          const externalInfo = Paths.info('file:///nonexistent-sandbox-outside-path/foo.txt');
 
           log(`Paths.info(file)=${JSON.stringify(fileInfo)}`);
           log(`Paths.info(dir)=${JSON.stringify(dirInfo)}`);
