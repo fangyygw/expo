@@ -6979,7 +6979,7 @@ importers:
   templates/expo-template-bare-minimum:
     dependencies:
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.4 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.5 <57.0.34
         version: link:../../packages/expo
       expo-status-bar:
         specifier: npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.2 <57.0.1
@@ -6994,7 +6994,7 @@ importers:
   templates/expo-template-blank:
     dependencies:
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.4 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.5 <57.0.34
         version: link:../../packages/expo
       expo-status-bar:
         specifier: npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.2 <57.0.1
@@ -7009,7 +7009,7 @@ importers:
   templates/expo-template-blank-typescript:
     dependencies:
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.4 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.5 <57.0.34
         version: link:../../packages/expo
       expo-status-bar:
         specifier: npm:@expo-rnoh/expo-status-bar@>=57.0.1-oh.2 <57.0.1
@@ -7034,7 +7034,7 @@ importers:
         specifier: npm:@expo-rnoh/ui@>=57.0.26-oh.4 <57.0.26
         version: link:../../packages/expo-ui
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.4 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.5 <57.0.34
         version: link:../../packages/expo
       expo-constants:
         specifier: npm:@expo-rnoh/expo-constants@>=57.0.25-oh.2 <57.0.25
@@ -7049,13 +7049,13 @@ importers:
         specifier: npm:@expo-rnoh/expo-glass-effect@>=57.0.5-oh.2 <57.0.5
         version: link:../../packages/expo-glass-effect
       expo-image:
-        specifier: npm:@expo-rnoh/expo-image@>=57.0.5-oh.2 <57.0.5
+        specifier: npm:@expo-rnoh/expo-image@>=57.0.5-oh.3 <57.0.5
         version: link:../../packages/expo-image
       expo-linking:
         specifier: npm:@expo-rnoh/expo-linking@>=57.0.14-oh.3 <57.0.14
         version: link:../../packages/expo-linking
       expo-router:
-        specifier: npm:@expo-rnoh/expo-router@>=57.0.32-oh.5 <57.0.32
+        specifier: npm:@expo-rnoh/expo-router@>=57.0.32-oh.6 <57.0.32
         version: link:../../packages/expo-router
       expo-splash-screen:
         specifier: npm:@expo-rnoh/expo-splash-screen@>=57.0.12-oh.2 <57.0.12
@@ -7110,7 +7110,7 @@ importers:
   templates/expo-template-tabs:
     dependencies:
       expo:
-        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.4 <57.0.34
+        specifier: npm:@expo-rnoh/expo@>=57.0.34-oh.5 <57.0.34
         version: link:../../packages/expo
       expo-constants:
         specifier: npm:@expo-rnoh/expo-constants@>=57.0.25-oh.2 <57.0.25
@@ -7122,7 +7122,7 @@ importers:
         specifier: npm:@expo-rnoh/expo-linking@>=57.0.14-oh.3 <57.0.14
         version: link:../../packages/expo-linking
       expo-router:
-        specifier: npm:@expo-rnoh/expo-router@>=57.0.32-oh.5 <57.0.32
+        specifier: npm:@expo-rnoh/expo-router@>=57.0.32-oh.6 <57.0.32
         version: link:../../packages/expo-router
       expo-splash-screen:
         specifier: npm:@expo-rnoh/expo-splash-screen@>=57.0.12-oh.2 <57.0.12

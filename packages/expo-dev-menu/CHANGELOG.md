@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 57.0.22-oh.2 — 2026-12-23
+
+_This version does not introduce any user-facing changes._
+
 ## 57.0.22-oh.1 — 2026-12-15
 
 _This version does not introduce any user-facing changes._

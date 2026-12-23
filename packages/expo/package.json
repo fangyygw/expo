@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo",
-  "version": "57.0.34-oh.4",
+  "version": "57.0.34-oh.5",
   "description": "HarmonyOS port of expo",
   "main": "src/Expo.ts",
   "module": "src/Expo.ts",

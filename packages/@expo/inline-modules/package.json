@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/inline-modules",
-  "version": "0.1.10-oh.1",
+  "version": "0.1.10-oh.2",
   "description": "The Expo inline modules",
   "main": "build/index.js",
   "scripts": {

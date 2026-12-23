@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-dev-menu",
-  "version": "57.0.22-oh.1",
+  "version": "57.0.22-oh.2",
   "description": "HarmonyOS port of expo-dev-menu",
   "main": "build/DevMenu.js",
   "types": "build/DevMenu.d.ts",
