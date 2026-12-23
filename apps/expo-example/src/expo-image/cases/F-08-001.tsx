@@ -1,6 +1,6 @@
 import { CaseResult } from '@/src/registry';
 import { Image, useImage } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import animationGif from '../../../assets/image/animation.gif';
@@ -56,10 +56,12 @@ export default function F08001() {
     [reloadTick]
   );
 
+  const lastImage = useRef<typeof imageRef>(null);
   useEffect(() => {
-    if (!imageRef) {
+    if (!imageRef || imageRef === lastImage.current) {
       return;
     }
+    lastImage.current = imageRef;
     const expectAnimated = selected === 'animatedGif';
     const actualAnimated = imageRef.isAnimated ?? false;
     const failures: string[] = [];
@@ -100,6 +102,7 @@ export default function F08001() {
   }, [imageRef, current.label, selected]);
 
   const handleSelect = (key: AssetKey) => {
+    if (key === selected) return;
     setSelected(key);
     setResult({
       phase: 'running',

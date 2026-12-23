@@ -21,7 +21,8 @@ export default function TestCase() {
       await stream.start();
       await waitFor(() => bytes > 0, 'PCM 缓冲');
       assertResult(stream.isStreaming, '流状态未启动');
-      return 'isStreaming=true，缓冲 ' + bytes + ' 字节';
+      assertResult(stream.sampleRate === 48000 && stream.channels === 1, '实际 PCM 采样格式不符');
+      return 'isStreaming=true，48000 Hz 单声道，缓冲 ' + bytes + ' 字节';
     } finally {
       sub.remove();
       if (stream.isStreaming) stream.stop();

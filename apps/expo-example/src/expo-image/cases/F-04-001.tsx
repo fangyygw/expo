@@ -87,6 +87,8 @@ export default function F04001() {
   };
 
   const handleSelectSource = (nextKey: SourceKey) => {
+    // An unchanged source does not trigger a new native load.
+    if (nextKey === sourceKey) return;
     setSourceKey(nextKey);
     setSwitchCount(n => n + 1);
     setLastEvent('switching');

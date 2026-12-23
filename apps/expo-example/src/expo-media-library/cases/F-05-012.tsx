@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 import { Query } from 'expo-media-library';
-import { requireReadAccess, findReadableAlbum } from '../mediaFixtures';
+import { requireAlbumAccess, findReadableAlbum } from '../mediaFixtures';
 import { assertResult } from '../../validation/publicTypes';
 
 import { CaseResult, useCaseResult } from '../../registry';
@@ -12,7 +12,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    await requireReadAccess();
+    await requireAlbumAccess();
     const album = await findReadableAlbum();
     const ids = new Set((await album.getAssets()).map((item) => item.id));
     const selected = await new Query().album(album).limit(5).exe();

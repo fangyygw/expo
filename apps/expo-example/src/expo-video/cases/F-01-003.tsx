@@ -1,7 +1,7 @@
 /* eslint-disable @stylistic/jsx-max-props-per-line */
 import { Panel } from '../../ui';
 import { StyleSheet, Text, View } from 'react-native';
-import { loadSample, VideoCheck } from '../fixture';
+import { loadSample, VideoCheck, waitFor } from '../fixture';
 
 export default function SourceRecoveryCase() {
   return (
@@ -55,7 +55,11 @@ export async function verify(player: import('expo-video').VideoPlayer) {
   } catch (error) {
     rejection = error instanceof Error ? error.message : String(error);
   }
-  if (rejection === undefined) throw new Error('非法协议没有被拒绝。');
+  if (rejection === undefined) {
+    // Native players can accept the URL before reporting a decoder error.
+    await waitFor(() => player.status === 'error', '非法源未报告加载错误。');
+    rejection = 'status=error';
+  }
   await loadSample(player);
   return `非法源拒绝：${rejection}\n本地样例已恢复：${player.status}`;
 }

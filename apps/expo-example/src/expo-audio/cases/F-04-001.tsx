@@ -1,9 +1,9 @@
 import * as api from 'expo-audio';
 
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { sample } from '../fixtures';
+import { localSample, sample } from '../fixtures';
 import { assertResult } from '../../validation/publicTypes';
 
 const expected = "列表由 2 条增加到 3 条。";
@@ -16,7 +16,7 @@ export default function TestCase() {
     const playlist = api.createAudioPlaylist({ sources: [sample, sample] });
     try {
       playlist.muted = true;
-      playlist.add(sample);
+      playlist.add(String(Platform.OS) === 'harmony' ? sample : { uri: await localSample() });
       assertResult(playlist.trackCount === 3, '追加后应为三条');
       return JSON.stringify({ trackCount: playlist.trackCount, currentIndex: playlist.currentIndex, playing: playlist.playing, currentTime: playlist.currentTime });
     } finally {

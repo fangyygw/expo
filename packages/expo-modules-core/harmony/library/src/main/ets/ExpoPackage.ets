@@ -53,6 +53,7 @@ class Registry extends UITurboModule {
     super(ctx);
     this.context = context;
     modules.forEach((module: ExpoModule) => {
+      module.initializeModule();
       if (this.modules.has(module.name)) {
         throw new Error('Duplicate Expo module: ' + module.name);
       }

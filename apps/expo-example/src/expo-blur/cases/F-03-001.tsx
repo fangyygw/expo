@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, type ViewStyle } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
-import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
+import { BlurBackdropScene, BlurSpecPanel, useBlurBackdrop } from '../BlurCase';
 import { blurCases } from '../config';
 import { assertCondition, getBlurNativeModule } from '../helpers';
 
@@ -32,6 +32,7 @@ const SHAPE_PRESETS: readonly ShapePreset[] = [
 export default function BlurClipAndResizeCase() {
   const spec = blurCases['F-03-001'];
   const { state, run } = useCaseResult();
+  const { targetRef, blurProps } = useBlurBackdrop();
   const [shape, setShape] = useState<ShapePreset>(SHAPE_PRESETS[1]!);
   const [expanded, setExpanded] = useState<boolean>(false);
   const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
@@ -58,8 +59,9 @@ export default function BlurClipAndResizeCase() {
     <>
       <BlurSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
-        <BlurBackdropScene height={280}>
+        <BlurBackdropScene targetRef={targetRef} height={280}>
           <BlurView
+            {...blurProps}
             intensity={75}
             tint="systemMaterialLight"
             style={[

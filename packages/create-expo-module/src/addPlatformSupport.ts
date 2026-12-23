@@ -51,7 +51,11 @@ const moduleSourceNamePatterns = [
 export function detectPublicModuleNameFromNativeContent(content: string): string | null {
   const moduleDefinitionIndex = content.indexOf('ModuleDefinition');
   const searchContent = moduleDefinitionIndex >= 0 ? content.slice(moduleDefinitionIndex) : content;
-  return searchContent.match(nativeModuleNamePattern)?.[1] ?? null;
+  return (
+    searchContent.match(nativeModuleNamePattern)?.[1] ??
+    content.match(/\bpublic\s+name(?:\s*:\s*string)?\s*=\s*["']([^"']+)["']/)?.[1] ??
+    null
+  );
 }
 
 export function detectPublicModuleNameFromModuleSourceContent(content: string): string | null {

@@ -3,11 +3,11 @@ import path from 'node:path';
 
 import type { Feature } from './features';
 
-const asyncFunctionPattern = /(?:^|\s)AsyncFunction\s*\(/;
-const functionPattern = /(?:^|\s)Function\s*\(/;
+const asyncFunctionPattern = /(?:^|\s)AsyncFunction\d*\s*(?:<[^>]*>)?\s*\(/;
+const functionPattern = /(?:^|\s)Function\d*\s*(?:<[^>]*>)?\s*\(/;
 const eventsPattern = /(?:^|\s)Events\s*\(/;
 const classPattern = /(?:^|\s)Class\s*\(/;
-const classNamePattern = /Class\s*\((\w+)(?:\.self|::class)/;
+const classNamePattern = /Class\s*\(\s*(?:(\w+)(?:\.self|::class)|["'](\w+)["'])/;
 // Swift form: `ExpoUIView(<Name>.self)`. Excludes Kotlin's generic form `ExpoUIView<...>(`.
 const swiftUIViewPattern = /(?:^|\s)ExpoUIView\s*\(/;
 // Kotlin form: `ExpoUIView<Props>("Name") { ... }`.
@@ -15,7 +15,17 @@ const composeViewPattern = /(?:^|\s)ExpoUIView\s*</;
 const swiftUIModifierPattern = /ViewModifierRegistry\s*\.\s*register\s*\(/;
 // Word boundary excludes `ViewModifierRegistry.register` from matching here.
 const composeModifierPattern = /\bModifierRegistry\s*\.\s*register\s*\(/;
-const IGNORED_SEARCH_DIRS = new Set(['build', 'Pods', '.gradle', 'node_modules', 'DerivedData']);
+const IGNORED_SEARCH_DIRS = new Set([
+  'build',
+  'Pods',
+  '.gradle',
+  'node_modules',
+  'DerivedData',
+  'oh_modules',
+  '.hvigor',
+  '.cxx',
+  '.deps',
+]);
 
 export type DetectedFeatures = {
   features: Feature[];
@@ -42,10 +52,13 @@ export function detectFeaturesFromContent(content: string): DetectedFeatures {
   let sharedObjectName: string | null = null;
 
   type ViewBlockState = 'NOT_IN_VIEW' | 'WAITING_FOR_OPEN' | 'IN_VIEW';
+  type ClassBlockState = 'NOT_IN_CLASS' | 'WAITING_FOR_OPEN' | 'IN_CLASS';
 
   let braceDepth = 0;
   let viewBlockState: ViewBlockState = 'NOT_IN_VIEW';
   let viewBlockEntryBraceDepth = -1; // braceDepth when View block { was seen
+  let classBlockState: ClassBlockState = 'NOT_IN_CLASS';
+  let classBlockEntryBraceDepth = -1; // braceDepth when Class block { was seen
 
   for (const line of lines) {
     // Strip inline comments and surrounding whitespace.
@@ -60,13 +73,16 @@ export function detectFeaturesFromContent(content: string): DetectedFeatures {
     // AsyncFunction must be checked before Function to avoid false positives.
     // helloAsync is always present in a generated module. It does not imply
     // that the optional setValueAsync example was selected.
-    if (
-      asyncFunctionPattern.test(stripped) &&
-      !/AsyncFunction\s*\(\s*["']helloAsync["']/.test(stripped)
-    ) {
-      features.add('AsyncFunction');
-    } else if (functionPattern.test(stripped)) {
-      features.add('Function');
+    // Methods nested inside Class(...) belong to SharedObject, not top-level module features.
+    if (classBlockState !== 'IN_CLASS') {
+      if (
+        asyncFunctionPattern.test(stripped) &&
+        !/AsyncFunction\d*\s*(?:<[^>]*>)?\s*\(\s*["']helloAsync["']/.test(stripped)
+      ) {
+        features.add('AsyncFunction');
+      } else if (functionPattern.test(stripped)) {
+        features.add('Function');
+      }
     }
     if (/this\.constants\[['"]PI['"]\]/.test(stripped)) features.add('Constant');
     if (/this\.syncMethods\.set\(['"]hello['"]/.test(stripped)) features.add('Function');
@@ -96,10 +112,12 @@ export function detectFeaturesFromContent(content: string): DetectedFeatures {
 
     if (classPattern.test(stripped)) {
       features.add('SharedObject');
-      // Extract: Class(MyName.self) or Class(MyName::class)
+      classBlockState = 'WAITING_FOR_OPEN';
+      // Extract: Class(MyName.self), Class(MyName::class), or Class('MyName', ...)
       const match = stripped.match(classNamePattern);
-      if (match?.[1]) {
-        sharedObjectName = match[1];
+      const extracted = match?.[1] ?? match?.[2];
+      if (extracted) {
+        sharedObjectName = extracted;
       }
     }
 
@@ -135,6 +153,16 @@ export function detectFeaturesFromContent(content: string): DetectedFeatures {
       viewBlockState = 'NOT_IN_VIEW';
       viewBlockEntryBraceDepth = -1;
     }
+
+    if (classBlockState === 'WAITING_FOR_OPEN' && opens > 0) {
+      classBlockState = 'IN_CLASS';
+      classBlockEntryBraceDepth = braceDepth;
+    }
+
+    if (classBlockState === 'IN_CLASS' && braceDepth < classBlockEntryBraceDepth) {
+      classBlockState = 'NOT_IN_CLASS';
+      classBlockEntryBraceDepth = -1;
+    }
   }
 
   return { features: Array.from(features), sharedObjectName };
@@ -146,15 +174,20 @@ export function detectFeaturesFromContent(content: string): DetectedFeatures {
  *
  * apple → scans ios/**\/*.swift
  * android → scans android/src/**\/*.kt
+ * harmony → scans harmony/**\/*.ets
  */
 export async function findModuleDefinitionFile(
   moduleRoot: string,
-  platform: 'apple' | 'android'
+  platform: 'apple' | 'android' | 'harmony'
 ): Promise<string | null> {
   const searchDir =
-    platform === 'apple' ? path.join(moduleRoot, 'ios') : path.join(moduleRoot, 'android', 'src');
+    platform === 'apple'
+      ? path.join(moduleRoot, 'ios')
+      : platform === 'android'
+        ? path.join(moduleRoot, 'android', 'src')
+        : path.join(moduleRoot, 'harmony');
 
-  const ext = platform === 'apple' ? '.swift' : '.kt';
+  const ext = platform === 'apple' ? '.swift' : platform === 'android' ? '.kt' : '.ets';
   return findFileWithContent(searchDir, ext, 'ModuleDefinition');
 }
 

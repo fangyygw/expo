@@ -16,13 +16,16 @@ describe('withMediaLibrary (HarmonyOS)', () => {
     await fs.rm(tempRoot, { recursive: true, force: true });
   });
 
-  async function runPlugin(props?: Parameters<typeof withMediaLibrary>[1]): Promise<string[]> {
+  async function runPlugin(
+    props?: Parameters<typeof withMediaLibrary>[1],
+    requests: Record<string, unknown>[] = []
+  ): Promise<string[]> {
     const harmonyRoot = path.join(tempRoot, 'harmony');
     const moduleJsonPath = path.join(harmonyRoot, 'entry/src/main/module.json5');
     await fs.mkdir(path.dirname(moduleJsonPath), { recursive: true });
     await fs.writeFile(
       moduleJsonPath,
-      JSON.stringify({ module: { requestPermissions: [] } }),
+      JSON.stringify({ module: { mainElement: 'GalleryAbility', requestPermissions: requests } }),
       'utf8'
     );
 
@@ -36,6 +39,33 @@ describe('withMediaLibrary (HarmonyOS)', () => {
     const result = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
     return result.module.requestPermissions.map((p: { name: string }) => p.name);
   }
+
+  it('declares user-grant reasons without replacing existing scenes or duplicating requests', async () => {
+    const existing = {
+      name: 'ohos.permission.READ_IMAGEVIDEO',
+      reason: '$string:gallery_read',
+      usedScene: { abilities: ['OtherAbility'], when: 'always' },
+    };
+    const names = await runPlugin({ isAccessMediaLocationEnabled: true }, [
+      existing,
+      { name: 'ohos.permission.WRITE_IMAGEVIDEO' },
+    ]);
+    const file = path.join(tempRoot, 'harmony/entry/src/main/module.json5');
+    const { requestPermissions } = JSON.parse(await fs.readFile(file, 'utf8')).module;
+    expect(new Set(names).size).toBe(names.length);
+    expect(requestPermissions).toContainEqual(existing);
+    const scene = { abilities: ['GalleryAbility'], when: 'inuse' };
+    expect(requestPermissions).toContainEqual({
+      name: 'ohos.permission.WRITE_IMAGEVIDEO',
+      reason: '$string:expo_media_library_write',
+      usedScene: scene,
+    });
+    expect(requestPermissions).toContainEqual({
+      name: 'ohos.permission.MEDIA_LOCATION',
+      reason: '$string:expo_media_library_location',
+      usedScene: scene,
+    });
+  });
 
   it('adds READ_IMAGEVIDEO and WRITE_IMAGEVIDEO permissions by default without MEDIA_LOCATION', async () => {
     const names = await runPlugin();

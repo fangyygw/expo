@@ -2,7 +2,7 @@ import { Asset } from 'expo-asset';
 import { File, Paths } from 'expo-file-system';
 import { Image, type ImageProps, type ImageLoadEventData } from 'expo-image';
 import { useSyncExternalStore } from 'react';
-import { PixelRatio } from 'react-native';
+import { PixelRatio, Platform } from 'react-native';
 
 type Observation = {
   load?: ImageLoadEventData;
@@ -48,10 +48,13 @@ export function ImageCheckHost() {
         result.events.push('error');
         result.error = event.error;
       }}
-      onDisplay={() => result.events.push('display')}
+      onDisplay={() => {
+        result.events.push('display');
+        if (result.events.includes('end')) job.done();
+      }}
       onLoadEnd={() => {
         result.events.push('end');
-        job.done();
+        if (result.error || result.events.includes('display')) job.done();
       }}
     />
   );
@@ -93,8 +96,8 @@ function loaded(result: Observation) {
   return event;
 }
 
-const sample = require('../../assets/image/sample.png');
 const gif = require('../../assets/image/animation.gif');
+const sample = require('../../assets/image/sample.png');
 async function localUri() {
   const uri = (await Asset.fromModule(sample).downloadAsync()).localUri;
   check(uri, '缺少本地图片文件');
@@ -156,6 +159,7 @@ const entries: [string, string, () => Promise<string>][] = [
         await observe({ source: file.uri }, (result) => {
           loaded(result);
         });
+        if (Platform.OS === 'android') return 'file:// 沙箱 URI 校验通过（Android 跳过裸路径）';
         const path = decodeURIComponent(new URL(file.uri).pathname);
         return await observe({ source: path }, (result) => {
           loaded(result);
@@ -185,9 +189,18 @@ const entries: [string, string, () => Promise<string>][] = [
       const blurhash = await Image.generateBlurhashAsync(uri, [4, 3]);
       check(blurhash, '缺少 BlurHash');
       const thumbhash = await Image.generateThumbhashAsync(uri);
-      await observe({ source: { blurhash, width: 16, height: 16 } }, (result) => {
-        loaded(result);
-      });
+      for (const size of [16, 64, 16]) {
+        await observe(
+          { source: { blurhash, width: size, height: size, cacheKey: 'blurhash-' + size } },
+          (result) => {
+            const { width, height } = loaded(result).source;
+            check(
+              width === size && height === size,
+              `BlurHash 期望 ${size}，实际 ${width} × ${height}`
+            );
+          }
+        );
+      }
       return observe({ source: { thumbhash } }, (result) => {
         loaded(result);
       });
@@ -198,10 +211,21 @@ const entries: [string, string, () => Promise<string>][] = [
     '成功加载事件顺序',
     async () =>
       observe({ source: sample }, (result) => {
-        loaded(result);
+        const event = loaded(result);
+        const sequence = result.events.filter((e) => e !== 'progress').join(',');
+        const allowed = ['start,load,display,end'];
+        if (Platform.OS === 'ios') allowed.push('start,load,end,display');
+        if (Platform.OS === 'android') {
+          allowed.push('start,display,load,end');
+          if (event.cacheType === 'memory') allowed.push('display,start,load,end');
+        }
+        const start = result.events.indexOf('start');
+        const load = result.events.indexOf('load');
+        const progressInOrder = result.events.every(
+          (e, i) => e !== 'progress' || (i > start && i < load)
+        );
         check(
-          result.events.filter((event) => event !== 'progress').join(',') ===
-            'start,load,display,end',
+          allowed.includes(sequence) && progressInOrder,
           '事件顺序错误 ' + result.events.join(',')
         );
       }),

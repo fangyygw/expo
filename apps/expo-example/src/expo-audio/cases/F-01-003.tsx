@@ -14,7 +14,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'使用包含系统媒体会话实现的鸿蒙 Demo。'}</Text>
+          <Text style={styles.text}>{'使用包含系统媒体会话实现的原生示例应用。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>

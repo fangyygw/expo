@@ -6,7 +6,7 @@ import {
   type ImageProgressEventData,
 } from 'expo-image';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import samplePng from '../../../assets/image/sample.png';
 
@@ -114,7 +114,13 @@ export default function F05001() {
       'onLoadStart,onLoad,onLoadEnd,onDisplay',
       'onLoadStart,onDisplay,onLoad,onLoadEnd',
     ]);
-    const chainMatches = validChains.has(orderedEvents) && progressInOrder;
+    // A synchronous Glide memory hit can deliver the display event before
+    // the queued start event. This exception does not apply to a network load.
+    const cachedAndroidDisplay = Platform.OS === 'android'
+      && selected === 'localSample'
+      && nextList.find(item => item.event === 'onLoad')?.detail?.cacheType === 'memory'
+      && sequence.join(',') === 'onDisplay,onLoadStart,onLoad,onLoadEnd';
+    const chainMatches = (validChains.has(orderedEvents) && progressInOrder) || cachedAndroidDisplay;
     let phase: AsyncResultState['phase'];
     if (hasErrorRef.current || eventName === 'onError') {
       phase = 'error';
@@ -240,10 +246,10 @@ export default function F05001() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
           <Text style={styles.specText}>
-            • 远程图按序触发 onLoadStart → onProgress（0 或多次）→ onLoad → onDisplay → onLoadEnd。
+            • 加载依次开始、成功、结束。进度事件可以没有或有多次，显示事件在不同平台可能先于成功或晚于结束。
           </Text>
           <Text style={styles.specText}>
-            • 本地图正常触发 onLoadStart → onLoad → onDisplay → onLoadEnd，Result 展示每次事件耗时与参数。
+            • 本地图应各收到一次开始、成功、显示和结束事件。Android 本地图命中内存缓存时，显示事件可能最先送达。重复回调判为失败。
           </Text>
         </View>
       </Panel>
@@ -303,7 +309,7 @@ export default function F05001() {
               : '-'
           }
         />
-        <CaseResult state={result} expected="本次事件链依次包含 onLoadStart、可选的 onProgress、onLoad、onDisplay 和 onLoadEnd。" />
+        <CaseResult state={result} expected="开始、成功和结束事件顺序正确，显示事件仅一次。进度可选；Android 本地图内存命中时允许显示事件先到。" />
       </Panel>
     </>
   );

@@ -142,7 +142,18 @@ const withAudio: ConfigPlugin<Props | void> = (
 
   const harmonyPermissions: string[] = [];
   if (microphonePermission !== false && recordAudioAndroid !== false) {
-    harmonyPermissions.push('ohos.permission.MICROPHONE');
+    config = withHarmonyModuleJson5(config, (config) => {
+      const module = (config.modResults.module ??= {});
+      const ability = module.mainElement ?? module.abilities?.[0]?.name ?? 'EntryAbility';
+      const requests: Record<string, any>[] = (module.requestPermissions ??= []);
+      const name = 'ohos.permission.MICROPHONE';
+      const existing = requests.find((entry) => entry.name === name);
+      const microphone = existing ?? { name };
+      microphone.reason ??= '$string:expo_microphone';
+      microphone.usedScene ??= { abilities: [ability], when: 'inuse' };
+      if (!existing) requests.push(microphone);
+      return config;
+    });
   }
   if (enableBackgroundPlayback || enableBackgroundRecording) {
     harmonyPermissions.push('ohos.permission.KEEP_BACKGROUND_RUNNING');

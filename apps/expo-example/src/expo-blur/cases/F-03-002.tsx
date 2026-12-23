@@ -1,6 +1,6 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
@@ -51,6 +51,8 @@ export default function BlurTargetViewCase() {
             <BlurBackdropScene height={240} />
           </BlurTargetView>
           <BlurView
+            blurTarget={Platform.OS === 'android' ? targetRef : undefined}
+            blurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
             intensity={65}
             tint="default"
             style={styles.blurCard}

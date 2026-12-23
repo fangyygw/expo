@@ -26,7 +26,15 @@ export default function TestCase() {
     entries.push(`[3] canOpenURL("sms:10086") => ${String(smsSupported)} (期望 true)`);
     assertResult(smsSupported === true, 'sms:10086 协议未返回 true。');
 
-    const invalidSupported = await API.canOpenURL('not a valid url');
+    // RN on iOS resolves a relative string as a file URL and rejects the
+    // query. A rejection for some unrelated error must still fail this case.
+    const invalidSupported = await API.canOpenURL('not a valid url').catch((error) => {
+      if (Platform.OS === 'ios' && /Unable to open URL: file:/i.test(String(error))) {
+        entries.push('[4] iOS 拒绝解析为本地文件的无协议地址');
+        return false;
+      }
+      throw error;
+    });
     const expectedInvalid = Platform.OS === 'web';
     entries.push(`[4] canOpenURL("not a valid url") => ${String(invalidSupported)} (期望 ${String(expectedInvalid)})`);
     assertResult(

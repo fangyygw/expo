@@ -48,7 +48,15 @@ export default function TestCase() {
       ['expo-router/js-stack', typeof jsStackSub.Stack === 'function' && typeof jsStackSub.Stack.Screen === 'function'],
       ['expo-router/js-tabs', jsTabsSub.Tabs === API.Tabs],
       ['expo-router/js-top-tabs', typeof jsTopTabsSub.TopTabs === 'function' && typeof jsTopTabsSub.TopTabs.Screen === 'function'],
-      ['expo-router/drawer', typeof drawerSub.Drawer === 'function' && typeof drawerSub.useDrawerStatus === 'function'],
+      [
+        'expo-router/drawer',
+        drawerSub.default === drawerSub.Drawer &&
+          (typeof drawerSub.Drawer === 'function' ||
+            (drawerSub.Drawer?.$$typeof === Symbol.for('react.forward_ref') &&
+              typeof drawerSub.Drawer.render === 'function')) &&
+          typeof drawerSub.Drawer.Screen === 'function' &&
+          typeof drawerSub.useDrawerStatus === 'function',
+      ],
       ['expo-router/ui', typeof uiSub.Tabs === 'function' && typeof uiSub.TabList === 'function' && typeof uiSub.TabSlot === 'function' && typeof uiSub.TabTrigger === 'function'],
       ['expo-router/native-stack', typeof nativeStackSub.createNativeStackNavigator === 'function'],
       ['expo-router/unstable-native-tabs', typeof nativeTabsSub.NativeTabs === 'function' && typeof nativeTabsSub.NativeTabTrigger === 'function'],

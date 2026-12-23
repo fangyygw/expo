@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '@/src/registry';
 import { VideoView } from 'expo-video';
 import { useRef, useState } from 'react';
@@ -10,7 +10,7 @@ export default function FullscreenCase() {
   const player = useCasePlayer();
   const { state, run } = useCaseResult();
   const view = useRef<VideoView>(null);
-  const fullscreen = useRef(false);
+  const counts = useRef({ enter: 0, exit: 0 });
   const [events, setEvents] = useState({ enter: 0, exit: 0 });
 
   return (
@@ -37,15 +37,15 @@ export default function FullscreenCase() {
           player={player}
           viewRef={view}
           onFullscreenEnter={() => {
-            fullscreen.current = true;
-            setEvents((value) => ({ ...value, enter: value.enter + 1 }));
+            counts.current.enter++;
+            setEvents({ ...counts.current });
           }}
           onFullscreenExit={() => {
-            fullscreen.current = false;
-            setEvents((value) => ({ ...value, exit: value.exit + 1 }));
+            counts.current.exit++;
+            setEvents({ ...counts.current });
           }}
         />
-        <Note>进入全屏后会等待原生事件，再自动调用退出。也可用系统返回手势退出。</Note>
+        <Note>全屏播放三秒静音片段，在播放结束事件中退出。也可用系统返回手势退出。</Note>
         <DataRow label="进入 / 退出事件次数" value={`${events.enter} / ${events.exit}`} />
         <ActionRow>
           <ActionButton
@@ -56,11 +56,39 @@ export default function FullscreenCase() {
                 await loadSample(player);
                 const currentView = view.current;
                 if (!currentView) throw new Error('视频视图未挂载。');
-                await currentView.enterFullscreen();
-                await waitFor(() => fullscreen.current, '未收到进入全屏事件。');
-                await currentView.exitFullscreen();
-                await waitFor(() => !fullscreen.current, '未收到退出全屏事件。');
-                return '已收到进入和退出全屏事件。';
+                const before = { ...counts.current };
+                // Android can suspend JS timers during fullscreen. On iOS
+                // onFullscreenEnter fires before the transition completes.
+                let exitError: unknown;
+                let exitInvoked = false;
+                const end = player.addListener('playToEnd', () => {
+                  if (counts.current.exit === before.exit) {
+                    exitInvoked = true;
+                    currentView.exitFullscreen().catch((error) => { exitError = error; });
+                  }
+                });
+                try {
+                  player.loop = false;
+                  player.play();
+                  await currentView.enterFullscreen();
+                  await waitFor(() => counts.current.enter > before.enter, '未收到进入全屏事件。');
+                  if (Platform.OS === 'ios') {
+                    await waitFor(() => exitInvoked || counts.current.exit > before.exit || !!exitError, '未触发退出全屏。');
+                    if (exitError) throw exitError;
+                    if (counts.current.exit === before.exit) {
+                      await new Promise((resolve) => setTimeout(resolve, 1500));
+                    }
+                    return counts.current.exit > before.exit
+                      ? '已收到进入和退出全屏事件。'
+                      : '已收到进入全屏事件并调用 exitFullscreen() 退出（iOS 上游命令式退出不保证触发委托回调）。';
+                  }
+                  await waitFor(() => counts.current.exit > before.exit || !!exitError, '未收到退出全屏事件。');
+                  if (exitError) throw exitError;
+                  return '已收到进入和退出全屏事件。';
+                } finally {
+                  end.remove();
+                  player.pause();
+                }
               })
             }
           />

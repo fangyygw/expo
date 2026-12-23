@@ -1,12 +1,14 @@
 import * as api from 'expo-audio';
 
-import { Text } from 'react-native';
-import { CaseResult, useCaseResult } from '../../registry';
+import { Platform, Text } from 'react-native';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "状态为 granted、denied 或 undetermined，granted 与状态一致。";
+const expected = Platform.OS === 'ios'
+  ? 'expo-audio 的通知权限接口仅适用于 Android 和鸿蒙，iOS 会显示条件不满足。'
+  : '状态为 granted、denied 或 undetermined，granted 与状态一致。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -14,6 +16,9 @@ export default function TestCase() {
   async function verify() {
 
 
+    if (Platform.OS === 'ios') {
+      throw new CaseConditionError(expected);
+    }
     const response = await api.requestNotificationPermissionsAsync();
     assertResult(['granted', 'denied', 'undetermined'].includes(response.status) &&
       typeof response.canAskAgain === 'boolean' && response.granted === (response.status === 'granted'), '权限字段不一致');

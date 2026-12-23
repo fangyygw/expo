@@ -10,7 +10,7 @@ const expected = "内置样例已加载，时长大于 0。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
-  const player = api.useAudioPlayer(sample);
+  const player = api.useAudioPlayer(sample, { downloadFirst: true });
   async function verify() {
 
     await waitFor(() => player.isLoaded && player.duration > 0, 'Hook 播放器加载');

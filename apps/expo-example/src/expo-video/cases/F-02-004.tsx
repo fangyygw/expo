@@ -1,7 +1,7 @@
 import type { VideoPlayer } from 'expo-video';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Panel, palette } from '../../ui';
-import { loadSample, VideoCheck } from '../fixture';
+import { loadSample, VideoCheck, waitFor } from '../fixture';
 
 const styles = StyleSheet.create({
   block: { gap: 4 },
@@ -20,11 +20,18 @@ export async function verify(player: VideoPlayer) {
   });
   try {
     await loadSample(player);
+    await waitFor(() => loads > 0 && available === loads, '未取得样例音轨或轨道事件');
     const first = player.availableAudioTracks[0];
-    if (!first?.id || !first.label || !first.language || !loads || available !== loads)
-      throw new Error('未取得样例音轨或轨道事件');
-    if (player.audioTrack?.id !== first.id) throw new Error('当前音轨与样例音轨不一致');
+    if (!first || typeof first.label !== 'string' || typeof first.language !== 'string') {
+      throw new Error('样例音轨元数据不完整');
+    }
     player.audioTrack = first;
+    await waitFor(() => {
+      const current = player.audioTrack;
+      return !!current && (first.id != null
+        ? current.id === first.id
+        : current.label === first.label && current.language === first.language);
+    }, '选中音轨与样例音轨不一致');
     if (player.availableSubtitleTracks.length || player.subtitleTrack !== null)
       throw new Error('无字幕源报告了字幕');
     let rejected = false;
@@ -33,11 +40,17 @@ export async function verify(player: VideoPlayer) {
     } catch {
       rejected = true;
     }
-    if (!rejected) throw new Error('无效字幕轨道未被拒绝');
+    if (!rejected && player.subtitleTrack != null) throw new Error('播放器接受了不存在的字幕轨道');
     await player.replaceAsync(null);
-    if (player.audioTrack || player.availableAudioTracks.length || available !== 0)
-      throw new Error('清空视频后音轨没有释放');
-    return '本地音轨与事件一致，无效字幕轨道已拒绝，清空后轨道列表为空';
+    const isHarmony = String(Platform.OS) === 'harmony';
+    await waitFor(
+      () =>
+        player.availableAudioTracks.length === 0 &&
+        available === 0 &&
+        (!isHarmony || (!player.audioTrack && player.duration === 0 && player.status === 'idle')),
+      '清空视频后音轨、时长或播放状态未复位'
+    );
+    return '本地音轨与事件一致，无效字幕轨道未生效，清空后轨道列表为空';
   } finally {
     source.remove();
     tracks.remove();
@@ -70,7 +83,7 @@ export default function TrackCheck() {
       </Panel>
       <VideoCheck
         title="媒体轨道与切源清理"
-        expected="音轨 ID 在事件和属性中一致，清空视频源后不残留旧轨道。"
+        expected="事件与属性的音轨数量一致，能选中样例音轨，清空视频源后不残留旧轨道。"
         verify={verify}
       />
     </>

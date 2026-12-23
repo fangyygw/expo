@@ -4,6 +4,22 @@ const assert = require('node:assert/strict');
 const src = path.resolve(__dirname, '../../src');
 const modules = fs.readdirSync(src).filter((id) => fs.existsSync(path.join(src, id, 'meta.ts')));
 const catalog = fs.readFileSync(path.join(src, 'validation/apiCatalog.ts'), 'utf8');
+
+function hasScenarioPanels(dir, text) {
+  const panels = ['用例说明', '交互测试', 'Result'];
+  const hasPanels = (source) => panels.every((label) => source.includes(`eyebrow="${label}"`));
+  if (hasPanels(text)) return true;
+
+  // Some modules share the panel layout while each scenario supplies its own test.
+  const wrapper = text.match(/import\s*\{\s*(\w+Case)\b[^}]*\}\s*from\s*['"]\.\.\/\1['"]/);
+  if (!wrapper) return false;
+  const name = wrapper[1];
+  const opening = text.match(new RegExp(`<${name}\\s+([^>]+)`))?.[1];
+  if (!opening?.includes('spec={') || !opening.includes('execute={')) return false;
+  const source = fs.readFileSync(path.join(dir, name + '.tsx'), 'utf8');
+  return hasPanels(source) && source.includes('<CaseResult') && source.includes('run(execute)');
+}
+
 let routes = 0,
   total = 0,
   scenarios = 0;
@@ -27,12 +43,7 @@ for (const id of modules) {
       assert.ok(text.includes('index={' + (Number(file.slice(-7, -4)) - 1) + '}'), id + '/' + file);
     } else {
       assert.match(text, /export default/, id + '/' + file);
-      assert.ok(
-        text.includes('eyebrow="用例说明"') &&
-          text.includes('eyebrow="交互测试"') &&
-          text.includes('eyebrow="Result"'),
-        'Incomplete standalone scenario ' + id + '/' + file
-      );
+      assert.ok(hasScenarioPanels(dir, text), 'Incomplete standalone scenario ' + id + '/' + file);
     }
     scenarios++;
   }

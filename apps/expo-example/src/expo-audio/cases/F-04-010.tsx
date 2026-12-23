@@ -3,7 +3,7 @@ import * as api from 'expo-audio';
 import { Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { sample, waitFor } from '../fixtures';
+import { localSample, waitFor } from '../fixtures';
 
 
 const expected = "实际位置与 0.1 秒的差小于 0.08 秒。";
@@ -13,10 +13,13 @@ export default function TestCase() {
 
   async function verify() {
 
-    const playlist = api.createAudioPlaylist({ sources: [sample, sample] });
+    const uri = await localSample();
+    const playlist = api.createAudioPlaylist({ sources: [{ uri }, { uri }] });
     try {
       playlist.muted = true;
+      playlist.play();
       await waitFor(() => playlist.isLoaded, '列表首项加载');
+      playlist.pause();
       await playlist.seekTo(0.1);
       await waitFor(() => Math.abs(playlist.currentTime - 0.1) < 0.08, '列表定位');
       return JSON.stringify({ trackCount: playlist.trackCount, currentIndex: playlist.currentIndex, playing: playlist.playing, currentTime: playlist.currentTime });

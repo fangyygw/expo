@@ -1,20 +1,22 @@
 import * as api from 'expo-audio';
 
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "初始流处于停止状态，格式为 48000 Hz 单声道。";
+const expected = "初始流处于停止状态。开始采集前，原生流可尚未确定采样格式。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const { stream, isStreaming } = api.useAudioStream({ sampleRate: 48000, channels: 1 });
   async function verify() {
 
-    assertResult(!isStreaming && !stream.isStreaming && stream.sampleRate === 48000 && stream.channels === 1, '流初值不符');
-    return 'isStreaming=false，48000 Hz，1 声道';
+    const configured = stream.sampleRate === 48000 && stream.channels === 1;
+    const pending = String(Platform.OS) !== 'harmony' && stream.sampleRate === 0 && stream.channels === 0;
+    assertResult(!isStreaming && !stream.isStreaming && (configured || pending), '流初值不符');
+    return configured ? '空闲，48000 Hz，1 声道' : '空闲，实际采样格式在 start() 后可用';
   }
 
   return (

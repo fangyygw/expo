@@ -46,16 +46,29 @@ const withMediaLibrary = (config, { photosPermission, savePhotosPermission, isAc
     }
     const harmonyPermissions = [];
     if (photosPermission !== false) {
-        harmonyPermissions.push('ohos.permission.READ_IMAGEVIDEO');
+        harmonyPermissions.push(['ohos.permission.READ_IMAGEVIDEO', '$string:expo_media_library_read']);
     }
     if (savePhotosPermission !== false) {
-        harmonyPermissions.push('ohos.permission.WRITE_IMAGEVIDEO');
+        harmonyPermissions.push(['ohos.permission.WRITE_IMAGEVIDEO', '$string:expo_media_library_write']);
     }
     if (isAccessMediaLocationEnabled) {
-        harmonyPermissions.push('ohos.permission.MEDIA_LOCATION');
+        harmonyPermissions.push(['ohos.permission.MEDIA_LOCATION', '$string:expo_media_library_location']);
     }
     if (harmonyPermissions.length > 0) {
-        config = (0, config_plugins_1.withHarmonyPermissions)(config, harmonyPermissions);
+        config = (0, config_plugins_1.withHarmonyModuleJson5)(config, (config) => {
+            const module = (config.modResults.module ??= {});
+            const ability = module.mainElement ?? module.abilities?.[0]?.name ?? 'EntryAbility';
+            const permissions = (module.requestPermissions ??= []);
+            for (const [name, reason] of harmonyPermissions) {
+                const existing = permissions.find((entry) => entry.name === name);
+                const entry = existing ?? { name };
+                entry.reason ??= reason;
+                entry.usedScene ??= { abilities: [ability], when: 'inuse' };
+                if (!existing)
+                    permissions.push(entry);
+            }
+            return config;
+        });
     }
     return withMediaLibraryExternalStorage(config);
 };

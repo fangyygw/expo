@@ -16,6 +16,10 @@ function configureHost({ packages, dev, metroPort, ets, manifest, exp, app, raw,
     if (!permissions.some((permission) => permission.name === 'ohos.permission.INTERNET')) {
       permissions.push({ name: 'ohos.permission.INTERNET' });
     }
+    body = body.replace(
+      '    const context = AppStorage',
+      "    if (AppStorage.get<boolean>('ExpoDevMenuOpen') === true) {\n      AppStorage.setOrCreate<boolean>('ExpoDevMenuOpen', false);\n      return true;\n    }\n    const context = AppStorage"
+    );
   }
   if (metroPort && !dev) {
     imports.push("import { MetroJSBundleProvider } from '@rnoh/react-native-openharmony';");
@@ -92,11 +96,9 @@ function configureHost({ packages, dev, metroPort, ets, manifest, exp, app, raw,
     body = body.replace(
       /      ExpoRoot\(\{([^\n]+)\}\)/,
       `      if (this.project === '') {
-        LauncherView({ open: (url: string): void => this.open(url) })
+        LauncherView({ open: (url: string): void => this.open(url)${metroPort ? ", defaultUrl: '" + metroUrl + "'" : ''} })
       } else {
-        ExpoRoot({ bundle: this.provider, enableDebugger: true,$1})
-        Button('开发首页').fontSize(12).height(30).position({x: 12, y: 36})
-          .onClick(() => { this.project = ''; })
+        ExpoRoot({ bundle: this.provider, enableDebugger: true, hostUrl: this.project, onGoHome: (): void => { this.project = ''; },$1})
       }
       ExpoErrors()`
     );

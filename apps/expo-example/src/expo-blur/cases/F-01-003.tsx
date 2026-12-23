@@ -3,13 +3,14 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { DataRow, Note, Panel } from '../../ui';
-import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
+import { BlurBackdropScene, BlurSpecPanel, useBlurBackdrop } from '../BlurCase';
 import { blurCases } from '../config';
 import { assertCondition, getBlurNativeModule } from '../helpers';
 
 export default function BlurTouchAndRefCase() {
   const spec = blurCases['F-01-003'];
   const { state, run } = useCaseResult();
+  const { targetRef, blurProps } = useBlurBackdrop();
   const blurRef = useRef<BlurView>(null);
   const [tapCount, setTapCount] = useState(0);
   const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
@@ -40,8 +41,9 @@ export default function BlurTouchAndRefCase() {
     <>
       <BlurSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
-        <BlurBackdropScene height={240}>
+        <BlurBackdropScene targetRef={targetRef} height={240}>
           <BlurView
+            {...blurProps}
             ref={blurRef}
             intensity={70}
             tint="systemMaterialDark"

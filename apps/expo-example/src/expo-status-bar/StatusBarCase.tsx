@@ -27,7 +27,7 @@ export function StatusBarCase({
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
           <Text style={styles.specText}>
-            {spec.precondition ?? '已安装包含 expo-status-bar 的 HarmonyOS 示例应用。'}
+            {spec.precondition ?? '已安装包含 expo-status-bar 的示例应用。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

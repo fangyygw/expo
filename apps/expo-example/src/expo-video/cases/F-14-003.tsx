@@ -1,5 +1,5 @@
 import * as API from 'expo-video';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
@@ -12,6 +12,7 @@ export default function ClearVideoCacheCase() {
 
   async function verify() {
     const before = API.getCurrentVideoCacheSize();
+    let note = '';
     try {
       await API.clearVideoCacheAsync();
     } catch (error) {
@@ -21,11 +22,19 @@ export default function ClearVideoCacheCase() {
           '当前仍有未释放的 VideoPlayer 实例，请先退出其他视频播放用例后再执行清空缓存。'
         );
       }
-      throw error;
+      if (
+        Platform.OS === 'ios' &&
+        /NSCocoaErrorDomain|doesn.?t exist|no such file|Code=(4|260)\b|不存在|未能打开文件/i.test(message) &&
+        API.getCurrentVideoCacheSize() === 0
+      ) {
+        note = `\n说明：iOS 上游在缓存目录尚未创建或并发删除 sidecar 时抛出 ${message}，当前缓存已为 0 字节。`;
+      } else {
+        throw error;
+      }
     }
     const after = API.getCurrentVideoCacheSize();
     assertResult(after === 0, `清空后缓存仍占用 ${after} 字节。`);
-    return `1. 清空前缓存大小：${before} 字节\n2. clearVideoCacheAsync() 调用完成\n3. 清空后缓存大小：${after} 字节`;
+    return `1. 清空前缓存大小：${before} 字节\n2. clearVideoCacheAsync() 调用完成\n3. 清空后缓存大小：${after} 字节${note}`;
   }
 
   return (

@@ -15,12 +15,14 @@ export default function TestCase() {
         '该 API（presentPermissionsPicker）为 Android 14+ / iOS 有限照片授权模式特有，HarmonyOS 不适用（如需单次选图请使用 expo-image-picker）。'
       );
     }
-    const permission = await getPermissionsAsync();
+    // Match the photo-only request in F-02-001. Including audio/video can
+    // hide a valid limited grant on Android.
+    const permission = await getPermissionsAsync(false, ['photo']);
     if (permission.accessPrivileges !== 'limited') {
       throw new CaseConditionError('请先在系统设置将照片权限改为有限访问。');
     }
     await presentPermissionsPicker(['photo']);
-    return 'accessPrivileges：' + (await getPermissionsAsync()).accessPrivileges;
+    return 'accessPrivileges：' + (await getPermissionsAsync(false, ['photo'])).accessPrivileges;
   }
 
   return (

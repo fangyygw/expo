@@ -4,7 +4,7 @@ import {
   AndroidConfig,
   createRunOncePlugin,
   IOSConfig,
-  withHarmonyPermissions,
+  withHarmonyModuleJson5,
   withInfoPlist,
 } from 'expo/config-plugins';
 
@@ -105,18 +105,30 @@ const withMediaLibrary: ConfigPlugin<Props | void> = (
     });
   }
 
-  const harmonyPermissions: string[] = [];
+  const harmonyPermissions: [string, string][] = [];
   if (photosPermission !== false) {
-    harmonyPermissions.push('ohos.permission.READ_IMAGEVIDEO');
+    harmonyPermissions.push(['ohos.permission.READ_IMAGEVIDEO', '$string:expo_media_library_read']);
   }
   if (savePhotosPermission !== false) {
-    harmonyPermissions.push('ohos.permission.WRITE_IMAGEVIDEO');
+    harmonyPermissions.push(['ohos.permission.WRITE_IMAGEVIDEO', '$string:expo_media_library_write']);
   }
   if (isAccessMediaLocationEnabled) {
-    harmonyPermissions.push('ohos.permission.MEDIA_LOCATION');
+    harmonyPermissions.push(['ohos.permission.MEDIA_LOCATION', '$string:expo_media_library_location']);
   }
   if (harmonyPermissions.length > 0) {
-    config = withHarmonyPermissions(config, harmonyPermissions);
+    config = withHarmonyModuleJson5(config, (config) => {
+      const module = (config.modResults.module ??= {});
+      const ability = module.mainElement ?? module.abilities?.[0]?.name ?? 'EntryAbility';
+      const permissions: Record<string, any>[] = (module.requestPermissions ??= []);
+      for (const [name, reason] of harmonyPermissions) {
+        const existing = permissions.find((entry) => entry.name === name);
+        const entry = existing ?? { name };
+        entry.reason ??= reason;
+        entry.usedScene ??= { abilities: [ability], when: 'inuse' };
+        if (!existing) permissions.push(entry);
+      }
+      return config;
+    });
   }
 
   return withMediaLibraryExternalStorage(config);

@@ -87,50 +87,52 @@ export default function F08002() {
     [depVersion]
   );
 
+  const lastImage = useRef<typeof imageRef>(null);
+  const sequence = useRef(0);
   useEffect(() => {
-    if (!imageRef) {
+    // useImage keeps the previous ref until the new options have finished loading.
+    if (!imageRef || imageRef === lastImage.current) {
       return;
     }
-    setLoadSeq((n) => {
-      const nextSeq = n + 1;
-      const failures: string[] = [];
-      if (!(imageRef.width > 0 && imageRef.height > 0)) {
-        failures.push(`尺寸无效 (${imageRef.width} × ${imageRef.height})`);
-      }
-      if (currentSize.maxWidth !== undefined && imageRef.width > currentSize.maxWidth) {
-        failures.push(`width=${imageRef.width} 超出 maxWidth=${currentSize.maxWidth}`);
-      }
-      if (currentSize.maxHeight !== undefined && imageRef.height > currentSize.maxHeight) {
-        failures.push(`height=${imageRef.height} 超出 maxHeight=${currentSize.maxHeight}`);
-      }
-      setResult({
-        phase: failures.length === 0 ? 'success' : 'error',
-        output: JSON.stringify(
-          {
-            loadSeq: nextSeq,
-            depVersion,
-            trigger: lastTriggerRef.current,
-            assertionsPassed: failures.length === 0,
-            ...(failures.length > 0 ? { assertionErrors: failures } : {}),
-            source: currentSource.label,
-            options: {
-              maxWidth: currentSize.maxWidth ?? null,
-              maxHeight: currentSize.maxHeight ?? null,
-              tintColor: currentTint.color ?? null,
-            },
-            imageRef: {
-              width: imageRef.width,
-              height: imageRef.height,
-              scale: imageRef.scale,
-              nativeRefType: imageRef.nativeRefType,
-            },
-            loadedAt: new Date().toISOString(),
+    lastImage.current = imageRef;
+    const nextSeq = ++sequence.current;
+    setLoadSeq(nextSeq);
+    const failures: string[] = [];
+    if (!(imageRef.width > 0 && imageRef.height > 0)) {
+      failures.push(`尺寸无效 (${imageRef.width} × ${imageRef.height})`);
+    }
+    if (currentSize.maxWidth !== undefined && imageRef.width > currentSize.maxWidth) {
+      failures.push(`width=${imageRef.width} 超出 maxWidth=${currentSize.maxWidth}`);
+    }
+    if (currentSize.maxHeight !== undefined && imageRef.height > currentSize.maxHeight) {
+      failures.push(`height=${imageRef.height} 超出 maxHeight=${currentSize.maxHeight}`);
+    }
+    setResult({
+      phase: failures.length === 0 ? 'success' : 'error',
+      output: JSON.stringify(
+        {
+          loadSeq: nextSeq,
+          depVersion,
+          trigger: lastTriggerRef.current,
+          assertionsPassed: failures.length === 0,
+          ...(failures.length > 0 ? { assertionErrors: failures } : {}),
+          source: currentSource.label,
+          options: {
+            maxWidth: currentSize.maxWidth ?? null,
+            maxHeight: currentSize.maxHeight ?? null,
+            tintColor: currentTint.color ?? null,
           },
-          null,
-          2
-        ),
-      });
-      return nextSeq;
+          imageRef: {
+            width: imageRef.width,
+            height: imageRef.height,
+            scale: imageRef.scale,
+            nativeRefType: imageRef.nativeRefType,
+          },
+          loadedAt: new Date().toISOString(),
+        },
+        null,
+        2
+      ),
     });
   }, [
     imageRef,
@@ -142,6 +144,7 @@ export default function F08002() {
   ]);
 
   const handleSelectSource = (key: SourceKey) => {
+    if (key === sourceKey) return;
     setSourceKey(key);
     setLastTrigger(`切换图片源 -> ${SOURCES[key].label}`);
     setResult({ phase: 'running', output: `切换图片源 -> ${SOURCES[key].label}` });

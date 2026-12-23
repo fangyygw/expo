@@ -47,6 +47,11 @@ describe('withAudio (HarmonyOS)', () => {
     const result = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
     const names = result.module.requestPermissions.map((p: { name: string }) => p.name);
     expect(names).toContain('ohos.permission.MICROPHONE');
+    expect(result.module.requestPermissions).toContainEqual({
+      name: 'ohos.permission.MICROPHONE',
+      reason: '$string:expo_microphone',
+      usedScene: { abilities: ['EntryAbility'], when: 'inuse' },
+    });
     expect(names).toContain('ohos.permission.KEEP_BACKGROUND_RUNNING');
     expect(result.module.abilities[0].backgroundModes).toContain('audioPlayback');
   });

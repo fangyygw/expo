@@ -1,3 +1,4 @@
+import { Asset } from 'expo-asset';
 import { StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult, CaseConditionError } from '@/src/registry';
 import { useState } from 'react';
@@ -8,7 +9,11 @@ import { loadSource, useCasePlayer, VideoPreview } from '../fixture';
 export default function NetworkSourceCase() {
   const player = useCasePlayer();
   const { state, run } = useCaseResult();
-  const [uri, setUri] = useState('');
+  const [uri, setUri] = useState(() => {
+    // Keep the original Metro URL even when another case has cached the clip.
+    const asset = Asset.fromModule(require('../../../assets/live-photo/video.mp4'));
+    return /^https?:\/\//i.test(asset.uri) ? asset.uri : '';
+  });
   const [headers, setHeaders] = useState('{}');
 
   async function verify() {

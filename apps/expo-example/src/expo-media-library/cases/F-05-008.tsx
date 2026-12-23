@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { AssetField, Query } from 'expo-media-library';
 import { withSample } from '../mediaFixtures';
 import { assertResult } from '../../validation/publicTypes';
@@ -13,7 +13,11 @@ export default function TestCase() {
 
   async function verify() {
     return withSample(async (asset) => {
-      const value = (await new Query().eq(AssetField.WIDTH, 160).exeForMetadata()).find((item) => item.id === asset.id);
+      const query =
+        Platform.OS === 'android'
+          ? new Query().gte(AssetField.WIDTH, 160).lte(AssetField.WIDTH, 160)
+          : new Query().eq(AssetField.WIDTH, 160);
+      const value = (await query.exeForMetadata()).find((item) => item.id === asset.id);
       assertResult(value?.width === 160 && value.height === 96, '找不到匹配的样例元数据');
       return '元数据尺寸：' + value.width + ' × ' + value.height;
     });

@@ -130,6 +130,8 @@ export default function F08003() {
   }, [imageRef, current.label]);
 
   const handleSelectSource = (key: SourceKey) => {
+    // useImage keeps the same request for an unchanged URI. Preserve its retry callback.
+    if (key === sourceKey) return;
     retryFnRef.current = null;
     setSourceKey(key);
     setHasRetryFn(false);

@@ -26,11 +26,11 @@ export const secureStoreCases = {
     title: '访问控制常量与 keychainService 隔离',
     desc: '验证 7 个 KeychainAccessibilityConstant 常量导出值，以及不同 keychainService 命名空间互不冲突。',
     action: '校验常量与命名空间隔离',
-    precondition: '已安装包含 expo-secure-store 原生模块的 HarmonyOS 示例应用。',
+    precondition: '在包含 expo-secure-store 的原生示例应用中运行。',
     steps:
-      '1. 点击「校验常量与命名空间隔离」。\n2. 程序核对全部 7 个访问控制常量值（0~6），并在同一 key 下分别使用不同 keychainService 与 keychainAccessible 写入、互验读取并清理。\n3. 观察 Result 步骤日志，确认自动判定为 PASS。',
+      '1. 点击「校验常量与命名空间隔离」。\n2. 向两个 keychainService 写入相同键并分别读回。iOS 和鸿蒙同时核对 7 个访问控制常量。\n3. 检查删除后剩余服务的值及清理结果。',
     expected:
-      '7 个常量均为预期数值（0~6）；相同 key 在不同 keychainService 下互不覆盖，删除其中一个不影响另一个，结束后全部清理。',
+      '相同键在不同服务下互不覆盖，删除只影响指定的服务。支持访问控制的平台同时核对 0 至 6 的常量值。',
   },
   'F-02-002': {
     id: 'F-02-002',

@@ -42,7 +42,7 @@ function updateHarmonyProject({ projectRoot, etsRoot, watchedDirectories, }) {
                 throw new Error('Invalid inline module path: ' + relative);
             const code = node_fs_1.default.readFileSync(file, 'utf8');
             files.set(relative, code);
-            for (const match of code.matchAll(/^\s*export\s+class\s+(\w+)\s+extends\s+ExpoModule\b/gm)) {
+            for (const match of code.matchAll(/^\s*export\s+class\s+(\w+)\s+extends\s+(?:Expo)?Module\b/gm)) {
                 const name = match[1];
                 if (names.has(name))
                     throw new Error('Duplicate Harmony module class: ' + name);

@@ -128,6 +128,7 @@ export abstract class ExpoModule {
     this.context = context;
   }
 
+  public initializeModule(): void {}
   public observe(event: string, active: boolean): void {}
   public onWant(want: Want): void {}
   public onURL(url: string): void {}

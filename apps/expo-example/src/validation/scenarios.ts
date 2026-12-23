@@ -115,7 +115,8 @@ const safeQueries: Record<string, Scenario[]> = {
     ),
   ],
   'expo-camera': [
-    bool('expo-camera', 'CameraView.isAvailableAsync', '相机硬件检测'),
+    test('CameraView.isAvailableAsync', '相机硬件检测', '提供硬件查询时返回布尔值，否则说明平台限制。',
+      async () => String(await require('./systemChecks').cameraAvailable())),
     perm('expo-camera', 'Camera.getCameraPermissionsAsync', '摄像头授权响应'),
     perm('expo-camera', 'Camera.getMicrophonePermissionsAsync', '麦克风授权响应'),
   ],
@@ -305,11 +306,13 @@ export const scenarios: Record<string, Scenario[]> = {
           encoding: 'float32',
         });
         try {
-          ok(stream.sampleRate === 48000 && stream.channels === 1, '采样配置未生效');
+          const configured = stream.sampleRate === 48000 && stream.channels === 1;
+          const pending = String(Platform.OS) !== 'harmony' && stream.sampleRate === 0 && stream.channels === 0;
+          ok(configured || pending, '空闲流采样配置异常');
           stream.stop();
           stream.stop();
           ok(!stream.isStreaming, '重复停止后仍在采集');
-          return '48000 Hz 单通道，未采集音频';
+          return configured ? '48000 Hz 单通道，未采集音频' : '重复停止后仍空闲，采样格式待启动后确认';
         } finally {
           stream.release();
         }

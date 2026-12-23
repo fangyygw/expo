@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import * as store from 'expo-secure-store';
+import { Platform } from 'react-native';
 import { CaseConditionError } from '../../registry';
 import { SecureStoreCase } from '../SecureStoreCase';
 import { secureStoreCases } from '../config';
@@ -26,7 +27,8 @@ export default function TestCase() {
           ['WHEN_UNLOCKED_THIS_DEVICE_ONLY', store.WHEN_UNLOCKED_THIS_DEVICE_ONLY, 6],
         ];
 
-        for (const [name, actual, expected] of expectedConstants) {
+        const supportsAccessibility = Platform.OS !== 'android';
+        for (const [name, actual, expected] of supportsAccessibility ? expectedConstants : []) {
           verify(
             actual === expected,
             `常量 ${name} 异常：期望 ${expected}，实际 ${String(actual)}`
@@ -36,11 +38,11 @@ export default function TestCase() {
         const key = 'expo-svc-' + randomUUID();
         const optsA: store.SecureStoreOptions = {
           keychainService: 'demo.service.alpha',
-          keychainAccessible: store.AFTER_FIRST_UNLOCK,
+          ...(supportsAccessibility && { keychainAccessible: store.AFTER_FIRST_UNLOCK }),
         };
         const optsB: store.SecureStoreOptions = {
           keychainService: 'demo.service.beta',
-          keychainAccessible: store.WHEN_UNLOCKED,
+          ...(supportsAccessibility && { keychainAccessible: store.WHEN_UNLOCKED }),
         };
 
         try {
@@ -62,8 +64,10 @@ export default function TestCase() {
           verify(valBAfter === 'val-beta', '删除 alpha 不应影响 beta 命名空间');
 
           return [
-            `1. 7 个 KeychainAccessibilityConstant 全部核对通过（0~6）`,
-            `2. 写入同 key=${key} 到 alpha(AFTER_FIRST_UNLOCK) 与 beta(WHEN_UNLOCKED)`,
+            supportsAccessibility
+              ? '1. 7 个 KeychainAccessibilityConstant 全部核对通过（0~6）'
+              : '1. Android 不支持 Keychain 访问级别，本次只验证服务隔离。',
+            '2. 将同一临时键写入 alpha 和 beta 两个服务',
             `3. 读取校验：alpha="${valA}", beta="${valB}", default=null`,
             `4. 删除 alpha 后：alpha=null, beta="${valBAfter}"（隔离性通过）`,
           ].join('\n');

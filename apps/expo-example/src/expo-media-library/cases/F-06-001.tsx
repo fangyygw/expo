@@ -1,5 +1,5 @@
 import { Asset as BundledAsset } from 'expo-asset';
-import { Asset, requestPermissionsAsync } from 'expo-media-library';
+import { Asset, getPermissionsAsync, requestPermissionsAsync } from 'expo-media-library';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
@@ -21,7 +21,13 @@ export default function PhotoCheck() {
   const running = state.phase === 'running';
 
   async function verify() {
-    if (!(await requestPermissionsAsync()).granted) {
+    let access = await getPermissionsAsync(false, ['photo']);
+    // On Android, requesting again while already limited opens the system
+    // "select more" dialog. Changing the selection belongs to F-02-004.
+    if (!access.granted && access.status === 'undetermined' && access.canAskAgain) {
+      access = await requestPermissionsAsync(false, ['photo']);
+    }
+    if (!access.granted) {
       throw new CaseConditionError('未授予媒体库读取权限，未创建测试图片。');
     }
     const { localUri } = await BundledAsset.fromModule(sample).downloadAsync();

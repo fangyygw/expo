@@ -1,4 +1,4 @@
-import { CameraView } from 'expo-camera';
+import { cameraAvailable } from '../../validation/systemChecks';
 import { StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
@@ -9,7 +9,7 @@ export default function CameraCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    const available = await CameraView.isAvailableAsync();
+    const available = await cameraAvailable();
     if (typeof available !== 'boolean') throw new Error('没有返回布尔值。');
     return '相机可用：' + available;
   }

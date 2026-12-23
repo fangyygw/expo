@@ -1,6 +1,6 @@
 import { isPictureInPictureSupported, VideoView } from 'expo-video';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '@/src/registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
@@ -13,7 +13,8 @@ export default function PictureInPictureCase() {
   const player = useCasePlayer();
   const { state, run } = useCaseResult();
   const view = useRef<VideoView>(null);
-  const inPip = useRef(false);
+  const starts = useRef(0);
+  const stops = useRef(0);
   const [events, setEvents] = useState({ start: 0, stop: 0 });
 
   async function verifyRoundTrip() {
@@ -31,13 +32,19 @@ export default function PictureInPictureCase() {
     if (!currentView) throw new Error('视频视图未挂载。');
 
     try {
+      const previousStarts = starts.current;
+      const previousStops = stops.current;
       await currentView.startPictureInPicture();
-      await waitFor(() => inPip.current, '未收到 onPictureInPictureStart 事件。');
+      await waitFor(() => starts.current > previousStarts, '未收到 onPictureInPictureStart 事件。');
       logs.push('3. 已进入画中画并收到 onPictureInPictureStart');
 
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      await currentView.stopPictureInPicture();
-      await waitFor(() => !inPip.current, '未收到 onPictureInPictureStop 事件。');
+      // Android's native stopPictureInPicture throws MethodUnsupportedException.
+      // Its system window supplies the return-to-app action.
+      if (Platform.OS !== 'android' && stops.current === previousStops) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        if (stops.current === previousStops) await currentView.stopPictureInPicture();
+      }
+      await waitFor(() => stops.current > previousStops, '未收到 onPictureInPictureStop 事件。');
       logs.push('4. 已退出画中画并收到 onPictureInPictureStop');
       return logs.join('\n');
     } catch (error) {
@@ -82,15 +89,17 @@ export default function PictureInPictureCase() {
           viewRef={view}
           allowsPictureInPicture
           onPictureInPictureStart={() => {
-            inPip.current = true;
+            starts.current++;
             setEvents((value) => ({ ...value, start: value.start + 1 }));
           }}
           onPictureInPictureStop={() => {
-            inPip.current = false;
+            stops.current++;
             setEvents((value) => ({ ...value, stop: value.stop + 1 }));
           }}
         />
-        <Note>如设备系统关闭了应用画中画权限，请在系统设置中开启后重试。</Note>
+        <Note>{Platform.OS === 'android'
+          ? '进入画中画后，点按系统小窗并选择返回应用。程序将核对进入与退出事件。'
+          : '如设备系统关闭了应用画中画权限，请在系统设置中开启后重试。'}</Note>
         <DataRow label="启动 / 停止事件次数" value={`${events.start} / ${events.stop}`} />
         <ActionRow>
           <ActionButton

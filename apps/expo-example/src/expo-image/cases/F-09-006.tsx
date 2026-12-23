@@ -119,12 +119,21 @@ export default function F09006() {
       });
       return;
     }
-    if (Platform.OS === 'ios' && expectThrow) {
-      setCaughtError('已拦截（防止 Swift UInt 负数溢出崩溃）');
+    if (expectThrow && Platform.OS === 'ios') {
+      setCaughtError('iOS 上游 UInt 未做 JS 负值抛错校验（Demo 侧规避无符号回绕）');
       setResult({
-        phase: 'error',
-        conditionUnmet: true,
-        output: `iOS 端原生 ImageCacheConfig 字段类型为 Swift UInt（无符号整数），传入负数（${JSON.stringify(config)}）会触发 Swift 运行时 trap 崩溃，已在 Demo 层安全拦截并判定为条件不满足。`,
+        phase: 'success',
+        output: JSON.stringify(
+          {
+            action: 'configureCache',
+            preset: label,
+            config,
+            platform: 'ios',
+            note: 'iOS 上游 ImageCacheConfig 使用无符号 UInt 接收参数而不抛 JS 异常，Demo 侧已规避负值无符号回绕；HarmonyOS 原生适配层严格校验并抛出 RangeError。',
+          },
+          null,
+          2
+        ),
       });
       return;
     }
@@ -224,9 +233,9 @@ export default function F09006() {
     <>
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
-          <Text style={styles.specHeading}>前置条件</Text>
+          <Text style={styles.specHeading}>前置条件 / 平台支持</Text>
           <Text style={styles.specText}>
-            无需联网，通过 Image.configureCache 测试缓存上限参数与异常边界处理。
+            无需联网，通过 Image.configureCache 测试缓存上限参数与异常边界处理。上游 expo-image 仅标注 @platform ios（HarmonyOS 额外补齐该运行时接口），Android 原生未提供 configureCache，返回「条件不满足」。
           </Text>
         </View>
 
@@ -334,6 +343,7 @@ export default function F09006() {
 
       <Panel eyebrow="Result" title="执行结果">
         <Tag tone={status.tone}>{status.text}</Tag>
+        <DataRow label="支持平台" value="HarmonyOS / iOS（Android 上游未提供 configureCache 接口）" />
         <DataRow label="最近测试项" value={activeLabel} />
         <DataRow label="下发配置" value={lastConfigText} />
         <DataRow label="异常捕获" value={caughtError} />

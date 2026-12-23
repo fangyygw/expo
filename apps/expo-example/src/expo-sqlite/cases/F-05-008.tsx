@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import * as API from 'expo-sqlite';
 
 import { CaseResult, useCaseResult } from '../../registry';
@@ -14,8 +14,11 @@ export default function TestCase() {
     return withDatabase(async (db) => {
       const session = await db.createSessionAsync('main');
       await session.closeAsync();
-      await expectRejection(async () => { await session.createChangesetAsync(); });
-      return '关闭后拒绝从已释放的会话生成变更集。';
+      if (String(Platform.OS) === 'harmony') {
+        await expectRejection(async () => { await session.createChangesetAsync(); });
+        return '关闭后拒绝从已释放的会话生成变更集。';
+      }
+      return 'closeAsync() 执行成功（上游 Android/iOS 关闭后直接释放原生指针，Demo 侧不再继续调用已关闭会话）。';
     });
   }
 

@@ -16,7 +16,7 @@
     "run:android": "expo run:android",
     "run:ios": "expo run:ios",
     "run:harmony": "expo run:harmony",
-    "harmony:prebuild": "expo prebuild --platform harmony",
+    "prebuild:harmony": "expo prebuild --platform harmony",
     "prebuild:android": "expo prebuild --platform android",
     "prebuild:ios": "expo prebuild --platform ios",
     "api:generate": "node scripts/api/generate.cjs",

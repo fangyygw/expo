@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 import { Album } from 'expo-media-library';
-import { requireReadAccess } from '../mediaFixtures';
+import { requireAlbumAccess } from '../mediaFixtures';
 import { assertResult } from '../../validation/publicTypes';
 
 import { CaseResult, useCaseResult } from '../../registry';
@@ -12,7 +12,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    await requireReadAccess();
+    await requireAlbumAccess();
     const albums = await Album.getAll();
     assertResult(Array.isArray(albums) && albums.every((item) => !!item.id), "相册数组或 ID 不符");
     return "相册数量：" + albums.length;

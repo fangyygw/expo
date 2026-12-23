@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
-import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
+import { BlurBackdropScene, BlurSpecPanel, useBlurBackdrop } from '../BlurCase';
 import { blurCases } from '../config';
 import { ALL_BLUR_TINTS, assertCondition, getBlurNativeModule, type BlurTintMeta } from '../helpers';
 
@@ -12,6 +12,7 @@ const TIERS: ReadonlyArray<BlurTintMeta['tier']> = ['极薄', '薄', '常规', '
 export default function BlurTintCoverageCase() {
   const spec = blurCases['F-02-003'];
   const { state, run } = useCaseResult();
+  const { targetRef, blurProps } = useBlurBackdrop();
   const [selectedIndex, setSelectedIndex] = useState<number>(8);
   const [visited, setVisited] = useState<Set<string>>(() => new Set(['default']));
   const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
@@ -42,8 +43,9 @@ export default function BlurTintCoverageCase() {
     <>
       <BlurSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
-        <BlurBackdropScene height={260}>
+        <BlurBackdropScene targetRef={targetRef} height={260}>
           <BlurView
+            {...blurProps}
             intensity={80}
             tint={current.tint}
             style={styles.blurCard}

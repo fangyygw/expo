@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 import { Album } from 'expo-media-library';
-import { requireReadAccess, findReadableAlbum } from '../mediaFixtures';
+import { requireAlbumAccess, findReadableAlbum } from '../mediaFixtures';
 import { assertResult } from '../../validation/publicTypes';
 
 import { CaseResult, useCaseResult } from '../../registry';
@@ -12,7 +12,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    await requireReadAccess();
+    await requireAlbumAccess();
     const existing = await findReadableAlbum();
     const title = await existing.getTitle();
     const match = await Album.get(title);

@@ -455,9 +455,15 @@ function compileHost(
   });
   const manifest = read('entry/src/main/module.json5');
   const privateUpdates = config.getConfig(app, { skipPlugins: true }).exp.updates;
+  const hasDevClient = [
+    'expo-dev-launcher',
+    'expo-dev-menu-interface',
+    'expo-dev-client',
+    '@expo/log-box',
+  ].every((name) => packages.has(name));
   require('./host-options.cjs')({
     packages,
-    dev: args.includes('--dev-client'),
+    dev: args.includes('--dev-client') || Boolean(port && hasDevClient),
     metroPort: port,
     ets,
     manifest,

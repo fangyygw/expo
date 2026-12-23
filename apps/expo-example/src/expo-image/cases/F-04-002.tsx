@@ -7,7 +7,7 @@ import {
   type ImageTransition,
 } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import appIconPng from '../../../assets/app-icon.png';
 import samplePng from '../../../assets/image/sample.png';
@@ -89,7 +89,16 @@ export default function F04002() {
 
   const currentSource = SOURCE_MAP[sourceKey];
 
+  const androidEffectNote =
+    Platform.OS === 'android' && !disabled && effect !== 'cross-dissolve'
+      ? 'Android 上游 ImageTransition.kt 仅解析 duration 字段，其他 effect / timing 与 effect: null 均会按 cross-dissolve 淡入淡出执行。'
+      : undefined;
+
   const reportConfig = (nextProp: ImageTransition | null, action: string) => {
+    const note =
+      Platform.OS === 'android' && nextProp && nextProp.effect !== 'cross-dissolve'
+        ? 'Android 上游 ImageTransition.kt 仅解析 duration 字段，其他 effect / timing 与 effect: null 均会按 cross-dissolve 淡入淡出执行。'
+        : undefined;
     setResult({
       phase: 'success',
       output: JSON.stringify(
@@ -97,6 +106,7 @@ export default function F04002() {
           action,
           source: currentSource.label,
           transition: nextProp,
+          ...(note ? { note } : {}),
         },
         null,
         2
@@ -131,6 +141,8 @@ export default function F04002() {
   };
 
   const handleSwitchSource = (nextKey: SourceKey) => {
+    // An unchanged source does not trigger a new native load.
+    if (nextKey === sourceKey) return;
     setSourceKey(nextKey);
     setSwitchCount(n => n + 1);
     setResult({
@@ -156,6 +168,7 @@ export default function F04002() {
           switchCount,
           transition: transitionProp,
           width: event.source.width,
+          ...(androidEffectNote ? { note: androidEffectNote } : {}),
         },
         null,
         2
@@ -208,10 +221,10 @@ export default function F04002() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
           <Text style={styles.specText}>
-            • 对象配置下所有 effect 与 timing 枚举值切换均无崩溃，支持的平台呈现对应动画，不支持的 effect 平稳降级。
+            • HarmonyOS 与 iOS：支持 cross-dissolve、flip-from-*、curl-up、curl-down、timing 曲线，以及 transition / effect 置 null 关闭过渡。
           </Text>
           <Text style={styles.specText}>
-            • transition 置为 null 或 effect 置为 null 时不播放过渡动画，图片立即切换。
+            • Android：上游 expo-image 规范（Image.types.ts &amp; ImageTransition.kt）仅支持 cross-dissolve 且仅读取 duration，其他 effect / timing 均按淡入淡出降级执行，无崩溃。
           </Text>
         </View>
       </Panel>
@@ -229,6 +242,11 @@ export default function F04002() {
           <Text style={styles.caption}>
             当前 transition：{transitionProp === null ? 'null（已关闭）' : JSON.stringify(transitionProp)}
           </Text>
+          {Platform.OS === 'android' && (
+            <Text style={styles.caption}>
+              平台说明：Android 上游仅支持 cross-dissolve（仅读取 duration），切换其他 effect 仍表现为淡入淡出。
+            </Text>
+          )}
         </View>
 
         <Text style={styles.sectionLabel}>触发图片切换（同实例）</Text>
@@ -300,6 +318,14 @@ export default function F04002() {
         <DataRow
           label="transition"
           value={transitionProp === null ? 'null' : JSON.stringify(transitionProp)}
+        />
+        <DataRow
+          label="平台支持说明"
+          value={
+            Platform.OS === 'android'
+              ? '仅支持 cross-dissolve（上游仅读取 duration）'
+              : '支持 cross-dissolve / flip-* / curl-* / timing / null'
+          }
         />
         <DataRow label="当前图片源" value={currentSource.label} />
         <DataRow label="已切换次数" value={switchCount} />

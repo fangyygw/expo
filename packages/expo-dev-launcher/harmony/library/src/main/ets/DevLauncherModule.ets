@@ -11,7 +11,7 @@ export function metroURL(value: string): string {
   }
   const bundle = match[4] && match[4] !== '/' ? match[4] : '/.expo/.virtual-metro-entry.bundle';
   return (match[1] ?? 'http://') + match[2] + ':' + (match[3] ?? '8081') + bundle +
-    '?platform=harmony&dev=true&minify=false&hot=true';
+    '?platform=harmony&dev=true&minify=false&hot=true&transform.engine=hermes';
 }
 
 export function recentServers(context: common.UIAbilityContext): string[] {

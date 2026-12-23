@@ -1,10 +1,11 @@
-import { screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { act, screen } from '@testing-library/react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 import {
   ScreenStack as _ScreenStack,
   ScreenStackItem as _ScreenStackItem,
 } from 'react-native-screens';
 
+import { router } from '../../../../imperative-api';
 import Stack from '../../../../layouts/StackClient';
 import { renderRouter } from '../../../../testing-library';
 import type { NativeStackNavigationOptions } from '../../types';
@@ -22,6 +23,33 @@ jest.mock('react-native-screens', () => {
 
 const ScreenStack = _ScreenStack as jest.MockedFunction<typeof _ScreenStack>;
 const ScreenStackItem = _ScreenStackItem as jest.MockedFunction<typeof _ScreenStackItem>;
+
+it('keeps a prefetched Harmony screen out of hit testing until navigation', () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'harmony' as typeof Platform.OS);
+  try {
+    renderRouter({
+      _layout: () => <Stack />,
+      index: () => <Text>Home</Text>,
+      details: () => <Text>Details</Text>,
+    });
+    ScreenStackItem.mockClear();
+    act(() => router.prefetch('/details'));
+    const pending = ScreenStackItem.mock.calls.find(([props]) => props.activityState === 0)?.[0];
+    expect(pending).toBeDefined();
+    expect(StyleSheet.flatten(pending!.style)?.display).toBe('none');
+
+    ScreenStackItem.mockClear();
+    act(() => router.navigate('/details'));
+    const active = ScreenStackItem.mock.calls.find(
+      ([props]) => props.screenId === pending!.screenId && props.activityState === 2
+    )?.[0];
+    expect(active).toBeDefined();
+    expect(StyleSheet.flatten(active!.style)?.display).not.toBe('none');
+    expect(screen.getByText('Details')).toBeVisible();
+  } finally {
+    platform.restore();
+  }
+});
 
 function renderStack(options?: NativeStackNavigationOptions) {
   renderRouter({

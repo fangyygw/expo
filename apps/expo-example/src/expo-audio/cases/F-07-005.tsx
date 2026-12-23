@@ -6,15 +6,20 @@ import { ActionButton, Panel } from '../../ui';
 
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "录音器具有 ID，初始未录音且未创建文件。";
+const expected = "录音器具有 ID，初始未录音、未准备且时长为 0。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const recorder = api.useAudioRecorder(api.RecordingPresets.HIGH_QUALITY);
   async function verify() {
 
-    assertResult(!!recorder.id && !recorder.isRecording && recorder.uri === null, '初始录音状态不符');
-    return JSON.stringify({ id: recorder.id, isRecording: recorder.isRecording, uri: recorder.uri });
+    const status = recorder.getStatus();
+    assertResult(
+      !!recorder.id && !recorder.isRecording && !status.isRecording && !status.canRecord &&
+        status.durationMillis === 0,
+      '初始录音状态不符'
+    );
+    return JSON.stringify({ recording: status.isRecording, durationMillis: status.durationMillis, hasUri: !!recorder.uri });
   }
 
   return (

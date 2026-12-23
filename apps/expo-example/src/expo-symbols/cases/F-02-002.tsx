@@ -74,17 +74,28 @@ export default function SymbolWeightCase() {
             ))}
           </View>
           <View style={styles.preview}>
-            <SymbolView
-              name={HARMONY_SYMBOLS.wifi}
-              size={72}
-              tintColor={palette.signal}
-              weight={activeWeight}
-              onLayout={({ nativeEvent }) => {
-                const { width, height } = nativeEvent.layout;
-                setPreviewLayout({ width, height });
-              }}
-              fallback={<Text style={styles.fallback}>图标不可用</Text>}
-            />
+            <View
+              onLayout={
+                Platform.OS === 'android'
+                  ? ({ nativeEvent }) => {
+                      const { width, height } = nativeEvent.layout;
+                      setPreviewLayout({ width, height });
+                    }
+                  : undefined
+              }
+            >
+              <SymbolView
+                name={HARMONY_SYMBOLS.wifi}
+                size={72}
+                tintColor={palette.signal}
+                weight={activeWeight}
+                onLayout={({ nativeEvent }) => {
+                  const { width, height } = nativeEvent.layout;
+                  setPreviewLayout({ width, height });
+                }}
+                fallback={<Text style={styles.fallback}>图标不可用</Text>}
+              />
+            </View>
           </View>
           <DataRow label="当前 weight" value={selected === 'object' ? '{ ios: "bold", android: ... }' : selected} />
           <DataRow label="映射系统字重" value={String(activeNumeric)} />

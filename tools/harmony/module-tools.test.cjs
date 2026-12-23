@@ -276,7 +276,7 @@ test('generated local ArkTS project has consistent npm, OHPM and autolinking ide
   assert.equal(name, 'LocalExampleModule');
   assert.match(
     fs.readFileSync(path.join(dir, 'harmony/src/main/ets/' + name + '.ets'), 'utf8'),
-    /export class LocalExampleModule extends ExpoModule/
+    /export class LocalExampleModule extends Module/
   );
   assert.throws(() => createModule(root, '../invalid'), /lowercase/);
   assert.throws(() => createModule(root, 'local-example'), /EEXIST/);

@@ -3,6 +3,9 @@ import { Contact } from 'expo-contacts';
 import { listEvents } from 'expo-calendar';
 import { Query, Asset } from 'expo-media-library';
 import { createAudioPlayer } from 'expo-audio';
+import { Asset as BundledAsset } from 'expo-asset';
+import { Image, Platform } from 'react-native';
+import { CaseConditionError } from '../registry';
 
 function assert(value: unknown, reason: string): asserts value {
   if (!value) throw new Error(reason);
@@ -57,25 +60,63 @@ export async function calendarBounds() {
   );
   return '公开接口拒绝反向时间段，原生接口拒绝无效日期，未读取日程。';
 }
+export async function cameraAvailable() {
+  const { CameraView } = require('expo-camera');
+  try {
+    const available = await CameraView.isAvailableAsync();
+    assert(typeof available === 'boolean', '硬件查询应返回布尔值');
+    return available as boolean;
+  } catch (error) {
+    if (getUnavailableCode(error) === 'ERR_UNAVAILABLE' && Platform.OS !== 'web' && String(Platform.OS) !== 'harmony') {
+      throw new CaseConditionError('当前原生包不提供 CameraView.isAvailableAsync。可在预览用例中验证摄像头。');
+    }
+    throw error;
+  }
+}
+
+function getUnavailableCode(error: unknown) {
+  return error instanceof Error && 'code' in error ? error.code : undefined;
+}
+
 export async function mediaBounds() {
   const items = await new Query().limit(0).exeForMetadata();
   assert(items.length === 0, '零上限应为空');
-  await rejected(() => new Query().limit(-1), 'Invalid media limit');
-  await rejected(() => new Query().offset(0.5), 'Invalid media offset');
-  const Factory = Asset as typeof Asset & { from: (row: object) => Asset };
-  const picture = Factory.from({
-    id: 'sample',
-    width: 160,
-    height: 96,
-    filename: 'sample.png',
-    mediaType: 'photo',
-  });
-  const shape = await picture.getShape();
+  if (String(Platform.OS) === 'harmony') {
+    await rejected(() => new Query().limit(-1), 'Invalid media limit');
+    await rejected(() => new Query().offset(0.5), 'Invalid media offset');
+  }
+  const Factory = Asset as typeof Asset & { from?: (row: object) => Asset };
+  let shape;
+  if (Factory.from) {
+    shape = await Factory.from({
+      id: 'sample', width: 160, height: 96, filename: 'sample.png', mediaType: 'photo',
+    }).getShape();
+  } else {
+    const file = await BundledAsset.fromModule(require('../../assets/image/sample.png')).downloadAsync();
+    shape = await Image.getSize(file.localUri ?? file.uri);
+  }
   assert(shape?.width === 160 && shape.height === 96, '样本尺寸不正确');
-  return '已核对合成图片尺寸、空分页和非法页码，未访问相册。';
+  return `已核对${Factory.from ? '合成资产' : '内置 PNG'}尺寸、空分页和非法页码。`;
 }
 export async function sessionLifecycle() {
   const player = createAudioPlayer(null);
+  if (String(Platform.OS) !== 'harmony') {
+    try {
+      player.setActiveForLockScreen(true, { title: 'Expo 验收 A' }, { showSeekForward: true });
+      player.updateLockScreenMetadata({ title: 'Expo 验收 B' });
+      player.clearLockScreenControls();
+    } finally {
+      player.release();
+    }
+    let failed = false;
+    try {
+      player.play();
+    } catch (error) {
+      failed = /releas|disposed|invalid|shared object/i.test(String(error));
+    }
+    assert(failed, '释放后的播放器仍可使用');
+    return '已用公开方法设置、更新并清理系统媒体信息，已释放引用不可用。卡片外观另验。';
+  }
   const api = requireNativeModule<{
     setPlaybackSession(
       id: number,

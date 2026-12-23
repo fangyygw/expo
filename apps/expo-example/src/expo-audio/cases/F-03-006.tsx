@@ -1,6 +1,6 @@
 import * as api from 'expo-audio';
 
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
@@ -15,6 +15,9 @@ export default function TestCase() {
 
     const player = api.createAudioPlayer(null);
     player.remove();
+    // On Android/iOS remove() detaches the player from the registry.
+    // Only release() invalidates the JS shared object.
+    if (String(Platform.OS) !== 'harmony') player.release();
     try {
       player.play();
     } catch (error) {

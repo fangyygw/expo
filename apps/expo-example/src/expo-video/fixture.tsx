@@ -84,7 +84,7 @@ export function VideoPreview({ player, viewRef, ...props }: PreviewProps) {
       <DataRow label="状态" value={`${status} · ${isPlaying ? '播放中' : '未播放'}`} />
       <DataRow
         label="进度 / 时长"
-        value={`${currentTime.toFixed(2)} / ${player.duration.toFixed(2)} 秒`}
+        value={`${currentTime.toFixed(2)} / ${Math.max(0, player.duration).toFixed(2)} 秒`}
       />
       {error && <Note>{error.message}</Note>}
     </>

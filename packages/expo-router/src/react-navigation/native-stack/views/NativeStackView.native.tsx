@@ -339,7 +339,11 @@ const SceneView = ({
       <ScreenStackItem
         screenId={route.key}
         activityState={isPreloaded ? 0 : 2}
-        style={StyleSheet.absoluteFill}
+        style={
+          isPreloaded && String(Platform.OS) === 'harmony'
+            ? styles.preloaded
+            : StyleSheet.absoluteFill
+        }
         aria-hidden={!focused}
         customAnimationOnSwipe={animationMatchesGesture}
         fullScreenSwipeEnabled={fullScreenGestureEnabled}
@@ -609,6 +613,8 @@ export function NativeStackView({
 }
 
 const styles = StyleSheet.create({
+  // Exclude inactive RNOH screens and their nested stacks from native hit testing.
+  preloaded: { display: 'none' },
   container: {
     flex: 1,
   },

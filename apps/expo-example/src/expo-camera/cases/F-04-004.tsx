@@ -1,7 +1,7 @@
 import { Asset } from 'expo-asset';
 import { scanFromURLAsync } from 'expo-camera';
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
 
@@ -16,7 +16,12 @@ export default function CameraCase() {
     const uri = asset.localUri ?? asset.uri;
     if (!uri) throw new Error('测试二维码未返回 URI。');
     const results = await scanFromURLAsync(uri, ['qr']);
-    const matched = results.find((item) => item.type === 'qr' && item.data === 'expo-camera-demo');
+    // The Android image scanner serializes ML Kit's FORMAT_QR_CODE as an integer.
+    const matched = results.find(
+      (item) =>
+        (item.type === 'qr' || (Platform.OS === 'android' && Number(item.type) === 256)) &&
+        item.data === 'expo-camera-demo'
+    );
     if (!matched) throw new Error('未识别到固定测试二维码，返回数量：' + results.length);
     return `类型：${matched.type}；内容：${matched.data}`;
   }

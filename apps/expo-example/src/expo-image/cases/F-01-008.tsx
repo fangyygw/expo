@@ -41,7 +41,12 @@ const HASH_PRESETS: Record<
     decodeHint: '指定 64 × 64',
     hashValue: SAMPLE_BLURHASH,
     label: 'BlurHash（64×64）',
-    source: { blurhash: SAMPLE_BLURHASH, height: 64, width: 64 },
+    source: {
+      blurhash: SAMPLE_BLURHASH,
+      cacheKey: 'f01008-blurhash-64x64',
+      height: 64,
+      width: 64,
+    },
   },
   thumbhash: {
     decodeHint: 'ThumbHash 自动比例',
@@ -94,12 +99,17 @@ export default function F01008() {
       cacheType: event.cacheType,
       url: event.source.url,
     };
+    const size = mode === 'blurhashDefault' ? 16 : mode === 'blurhash64' ? 64 : null;
+    const validSize = size === null
+      ? info.width > 0 && info.height > 0
+      : info.width === size && info.height === size;
     setLoadInfo(info);
     setResult({
-      phase: 'success',
+      phase: validSize ? 'success' : 'error',
       output: JSON.stringify(
         {
           event: 'onLoad',
+          validSize,
           mode,
           sourceProp: current.source,
           ...info,

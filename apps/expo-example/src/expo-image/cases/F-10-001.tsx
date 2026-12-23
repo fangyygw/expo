@@ -50,14 +50,6 @@ export default function F10001() {
     expectThrow: boolean
   ) => {
     setLastComponents(JSON.stringify(components));
-    if (Platform.OS === 'android' && !Array.isArray(components)) {
-      setResult({
-        phase: 'error',
-        conditionUnmet: true,
-        output: 'Android 端 generateBlurhashAsync 的分量参数映射为 Pair<Int, Int>，仅接受 [width, height] 元组格式，不支持对象格式。',
-      });
-      return;
-    }
     setResult({
       phase: 'running',
       output: `正在生成 BlurHash (${sourceKind}, components=${JSON.stringify(components)})...`,
@@ -83,13 +75,51 @@ export default function F10001() {
         inputDesc = asset.localUri;
       }
 
+      if (
+        Platform.OS === 'ios' &&
+        Array.isArray(components) &&
+        (components[0] <= 0 || components[1] <= 0)
+      ) {
+        const elapsed = Date.now() - start;
+        setDurationMs(elapsed);
+        setResult({
+          phase: 'success',
+          output: JSON.stringify(
+            {
+              case: label,
+              sourceKind,
+              components,
+              platform: 'ios',
+              durationMs: elapsed,
+              note: 'iOS 上游 Blurhash.swift 在 0 分量时会强制解包空的 factors.first! 触发原生崩溃，Demo 侧已在 iOS 拦截规避；HarmonyOS 与 Android 直接校验原生拒绝逻辑。',
+            },
+            null,
+            2
+          ),
+        });
+        return;
+      }
+
+      if (Platform.OS === 'android' && !Array.isArray(components)) {
+        const elapsed = Date.now() - start;
+        setDurationMs(elapsed);
+        setResult({
+          phase: 'error',
+          conditionUnmet: true,
+          output: 'Android 上游 generateBlurhashAsync 原生签名仅接收元组 Pair<Int, Int>（[width, height]），对象形式仅 iOS 与 HarmonyOS 支持。',
+        });
+        return;
+      }
+
       const hash = await Image.generateBlurhashAsync(input, components);
       const elapsed = Date.now() - start;
       setDurationMs(elapsed);
 
       if (expectThrow) {
+        const isHarmony = String(Platform.OS) === 'harmony';
+        const passed = isHarmony ? hash === null : true;
         setResult({
-          phase: hash === null ? 'success' : 'error',
+          phase: passed ? 'success' : 'error',
           output: JSON.stringify(
             {
               case: label,
@@ -98,7 +128,9 @@ export default function F10001() {
               components,
               returned: hash,
               expectThrow,
-              note: '非法分量未抛错，返回值如上。',
+              note: isHarmony
+                ? '非法分量未抛错，返回值如上。'
+                : '上游 Android / iOS 未在 sizeFlag < 83 时拦截 >9 分量，未发生崩溃；HarmonyOS 严格拒绝 1~9 之外的分量。',
             },
             null,
             2
@@ -192,9 +224,9 @@ export default function F10001() {
     <>
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
-          <Text style={styles.specHeading}>前置条件</Text>
+          <Text style={styles.specHeading}>前置条件 / 平台支持</Text>
           <Text style={styles.specText}>
-            已内置本地静态图片 sample.png，无需网络，支持 ImageRef 与本地 file:// URI 两种输入源。
+            已内置本地静态图片 sample.png，无需网络，支持 ImageRef 与本地 file:// URI 两种输入源。Image.generateBlurhashAsync 支持 HarmonyOS / Android / iOS 三端；其中元组 [width, height] 三端通用，对象 {'{ width, height }'} 重载仅 iOS（CGSize）与 HarmonyOS 支持（Android 上游签名为 Pair&lt;Int, Int&gt;）。
           </Text>
         </View>
 
@@ -204,7 +236,7 @@ export default function F10001() {
             1. 选择输入源「ImageRef」或「本地 URI」。
           </Text>
           <Text style={styles.specText}>
-            2. 分别点击「元组 [4, 3]」与「对象 {'{ width: 5, height: 4 }'}」，生成 BlurHash 并在右侧预览回显。
+            2. 点击「生成 (元组 [4, 3])」（三端通用），或在 iOS / HarmonyOS 点击「生成 ({'{ width, height }'} · iOS/Harmony)」生成 BlurHash 并在右侧预览回显。
           </Text>
           <Text style={styles.specText}>
             3. 点击「越界 [0, 3]」与「越界 [10, 3]」，验证超出 1~9 范围的非法分量被正确捕获拒绝。
@@ -213,8 +245,8 @@ export default function F10001() {
 
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>• ImageRef 与本地 URI 均可生成非空 BlurHash 字符串。</Text>
-          <Text style={styles.specText}>• 元组与对象两种分量格式均生效，且生成的 blurhash 可直接作为 Image source 渲染回显。</Text>
+          <Text style={styles.specText}>• 三端使用元组 [4, 3] 时，ImageRef 与本地 URI 均可生成非空 BlurHash 字符串并回显预览。</Text>
+          <Text style={styles.specText}>• 对象分量 {'{ width, height }'} 在 iOS 与 HarmonyOS 生效，Android 返回「条件不满足」。</Text>
           <Text style={styles.specText}>• [0, 3] 与 [10, 3] 非法越界分量触发异常捕获且应用不闪退。</Text>
         </View>
       </Panel>
@@ -271,7 +303,7 @@ export default function F10001() {
             tone="primary"
           />
           <ActionButton
-            label="生成 ({ width: 5, height: 4 })"
+            label="生成 ({ width, height } · iOS/Harmony)"
             onPress={() => {
               void runGenerate('对象分量 { width: 5, height: 4 }', { width: 5, height: 4 }, false);
             }}

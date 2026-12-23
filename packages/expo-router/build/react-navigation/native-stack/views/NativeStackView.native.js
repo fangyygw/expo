@@ -207,7 +207,9 @@ const SceneView = ({ index, focused, shouldFreeze, descriptor, previousDescripto
                     }
                 },
             });
-    return ((0, jsx_runtime_1.jsx)(native_1.NavigationProvider, { route: route, navigation: navigation, children: (0, jsx_runtime_1.jsx)(react_native_screens_1.ScreenStackItem, { screenId: route.key, activityState: isPreloaded ? 0 : 2, style: react_native_1.StyleSheet.absoluteFill, "aria-hidden": !focused, customAnimationOnSwipe: animationMatchesGesture, fullScreenSwipeEnabled: fullScreenGestureEnabled, fullScreenSwipeShadowEnabled: fullScreenGestureShadowEnabled, freezeOnBlur: freezeOnBlur, gestureEnabled: react_native_1.Platform.OS === 'android'
+    return ((0, jsx_runtime_1.jsx)(native_1.NavigationProvider, { route: route, navigation: navigation, children: (0, jsx_runtime_1.jsx)(react_native_screens_1.ScreenStackItem, { screenId: route.key, activityState: isPreloaded ? 0 : 2, style: isPreloaded && String(react_native_1.Platform.OS) === 'harmony'
+                ? styles.preloaded
+                : react_native_1.StyleSheet.absoluteFill, "aria-hidden": !focused, customAnimationOnSwipe: animationMatchesGesture, fullScreenSwipeEnabled: fullScreenGestureEnabled, fullScreenSwipeShadowEnabled: fullScreenGestureShadowEnabled, freezeOnBlur: freezeOnBlur, gestureEnabled: react_native_1.Platform.OS === 'android'
                 ? // This prop enables handling of system back gestures on Android
                     // Since we handle them in JS side, we disable this
                     false
@@ -331,6 +333,8 @@ function NativeStackView({ state, navigation, descriptors, describe, unstable_na
             }) }) }));
 }
 const styles = react_native_1.StyleSheet.create({
+    // Exclude inactive RNOH screens and their nested stacks from native hit testing.
+    preloaded: { display: 'none' },
     container: {
         flex: 1,
     },

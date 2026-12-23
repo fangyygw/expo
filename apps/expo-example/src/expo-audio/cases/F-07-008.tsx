@@ -1,16 +1,17 @@
 import * as api from 'expo-audio';
-import { useRef } from 'react';
-import { Text } from 'react-native';
+import { useMemo, useRef } from 'react';
+import { Platform, Text } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { sample, waitFor } from '../fixtures';
+import { pureAudioWavSource, waitFor } from '../fixtures';
 
 
 const expected = "支持采样的平台在播放后收到非空帧。当前鸿蒙播放器报告不支持采样时显示条件不满足。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
-  const player = api.useAudioPlayer(sample);
+  const audioSource = useMemo(() => pureAudioWavSource(), []);
+  const player = api.useAudioPlayer(audioSource, { downloadFirst: true });
   const frames = useRef(0);
   api.useAudioSampleListener(player, (data) => {
     frames.current += data.channels[0]?.frames.length ?? 0;
@@ -21,6 +22,14 @@ export default function TestCase() {
       throw new CaseConditionError(
         'HarmonyOS AVPlayer 未向应用开放实时播放音频采样回调（player.isAudioSamplingSupported = false），该能力受系统限制不适用；如需实时麦克风 PCM 采集请使用 useAudioStream。'
       );
+    }
+    if (Platform.OS === 'android') {
+      const permission = await api.getRecordingPermissionsAsync();
+      if (!permission.granted) {
+        throw new CaseConditionError(
+          'Android 音频采样（Visualizer）需要麦克风权限（RECORD_AUDIO），请先在权限用例或系统设置中授权。'
+        );
+      }
     }
     frames.current = 0;
     player.muted = true;

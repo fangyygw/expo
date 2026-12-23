@@ -8,7 +8,7 @@ import { waitFor } from '../fixtures';
 const expected = '页面播放状态和进度可读，系统媒体卡片显示对应标题，移除后卡片消失。';
 
 export default function SessionCheck() {
-  const player = useAudioPlayer(require('../../../assets/live-photo/video.mp4'));
+  const player = useAudioPlayer(require('../../../assets/live-photo/video.mp4'), { downloadFirst: true });
   const status = useAudioPlayerStatus(player);
   const [title, setTitle] = useState('');
   const [changed, setChanged] = useState(false);
@@ -21,7 +21,7 @@ export default function SessionCheck() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text>鸿蒙真机系统控制中心支持媒体卡片。使用内置样例，播放器静音。</Text>
+          <Text>真机系统控制中心支持媒体卡片。使用内置样例，播放器静音。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>

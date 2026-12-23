@@ -3,7 +3,7 @@ import { execute } from '../../validation/checks';
 import { scenarios } from '../../validation/scenarios';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
-const expected = '采样率 48000、通道数 1，重复停止后 isStreaming 为 false。';
+const expected = '空闲时格式为 48000 Hz 单声道或尚未初始化，重复停止后 isStreaming 为 false。';
 export default function TestCase() {
   const { state, run } = useCaseResult();
 

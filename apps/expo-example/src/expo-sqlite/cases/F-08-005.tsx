@@ -1,5 +1,5 @@
 import * as API from 'expo-sqlite';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
@@ -13,7 +13,10 @@ export default function TestCase() {
 
   async function verify() {
     const logs: string[] = [];
-    const db = await API.openDatabaseAsync(':memory:', { useNewConnection: true });
+    const db = await API.openDatabaseAsync(':memory:', {
+      useNewConnection: true,
+      finalizeUnusedStatementsBeforeClosing: String(Platform.OS) === 'harmony',
+    });
     try {
       // 1. FTS5 full-text search
       await db.execAsync(

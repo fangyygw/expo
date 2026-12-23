@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "expo_media_library_read",
+      "value": "用于查询您授权访问的照片和视频"
+    },
+    {
+      "name": "expo_media_library_write",
+      "value": "用于保存照片和视频及管理您选择的媒体文件"
+    },
+    {
+      "name": "expo_media_library_location",
+      "value": "用于读取您选择的照片和视频中的位置信息"
+    }
+  ]
+}

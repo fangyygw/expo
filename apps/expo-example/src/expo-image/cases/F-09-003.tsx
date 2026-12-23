@@ -36,6 +36,7 @@ export default function F09003() {
   const [reloadKey, setReloadKey] = useState(0);
   const [lastQueriedKey, setLastQueriedKey] = useState('-');
   const [cachePath, setCachePath] = useState<string | null | undefined>(undefined);
+  const [clearedKey, setClearedKey] = useState<string | null>(null);
   const [missingKeyResult, setMissingKeyResult] = useState('-');
   const [result, setResult] = useState<CaseResultState>({
     phase: 'idle',
@@ -50,6 +51,7 @@ export default function F09003() {
     }
     setResult({ phase: 'running', output: `正在预取至磁盘缓存: ${activeUrl}` });
     try {
+      setClearedKey(null);
       const ok = await Image.prefetch(activeUrl, 'disk');
       const path = await Image.getCachePathAsync(activeUrl);
       setLastQueriedKey(activeUrl);
@@ -77,6 +79,7 @@ export default function F09003() {
       setResult({ phase: 'error', conditionUnmet: true, output: '请输入有效的远程图片 URL。' });
       return;
     }
+    setClearedKey(null);
     setShowImage(true);
     setReloadKey(n => n + 1);
     setResult({ phase: 'running', output: `通过 <Image> 加载远程图片: ${activeUrl}` });
@@ -93,12 +96,13 @@ export default function F09003() {
       const path = await Image.getCachePathAsync(activeUrl);
       setCachePath(path);
       setResult({
-        phase: path ? 'success' : 'error',
+        phase: (clearedKey === activeUrl ? path === null : !!path) ? 'success' : 'error',
         output: JSON.stringify(
           {
             action: 'getCachePathAsync',
             cacheKey: activeUrl,
             hit: path !== null,
+            expectedHit: clearedKey !== activeUrl,
             path,
           },
           null,
@@ -140,6 +144,7 @@ export default function F09003() {
     try {
       const cleared = await Image.clearDiskCache();
       const pathAfter = await Image.getCachePathAsync(activeUrl);
+      if (cleared) setClearedKey(activeUrl);
       setCachePath(pathAfter);
       setResult({
         phase: cleared && pathAfter === null ? 'success' : 'error',

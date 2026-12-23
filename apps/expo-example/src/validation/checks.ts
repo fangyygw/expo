@@ -182,8 +182,18 @@ export const additionalChecks: Record<string, Probe[]> = {
       const asset = await require('expo-asset')
         .Asset.fromModule(require('../../assets/live-photo/video.mp4'))
         .downloadAsync();
-      const player = require('expo-video').createVideoPlayer({ uri: asset.localUri });
+      const player = require('expo-video').createVideoPlayer(null);
       try {
+        await player.replaceAsync({ uri: asset.localUri });
+        // Harmony extracts the frames from the source URI. A headless player
+        // has no video surface and cannot enter the readyToPlay state.
+        if (String(Platform.OS) !== 'harmony') {
+          const deadline = Date.now() + 10000;
+          while (player.status === 'loading' && Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+          }
+          assert(player.status === 'readyToPlay', '内置视频未完成加载');
+        }
         const frames = await player.generateThumbnailsAsync([0, 0.1]);
         try {
           assert(
@@ -538,7 +548,7 @@ export const checks: Record<string, Probe[]> = {
   ],
   'expo-camera': [
     check('摄像头枚举', '查询设备摄像头是否可用，不启动采集。', async () =>
-      bool(await require('expo-camera').CameraView.isAvailableAsync())
+      bool(await require('./systemChecks').cameraAvailable())
     ),
     permission('摄像头权限', () => require('expo-camera').Camera.getCameraPermissionsAsync()),
     permission('麦克风权限', () => require('expo-camera').Camera.getMicrophonePermissionsAsync()),

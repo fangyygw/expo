@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
-import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
+import { BlurBackdropScene, BlurSpecPanel, useBlurBackdrop } from '../BlurCase';
 import { blurCases } from '../config';
 import { assertCondition, getBlurNativeModule } from '../helpers';
 
@@ -26,6 +26,7 @@ const BOUNDARY_CASES: readonly BoundaryCase[] = [
 export default function BlurIntensityBoundaryCase() {
   const spec = blurCases['F-02-002'];
   const { state, run } = useCaseResult();
+  const { targetRef, blurProps } = useBlurBackdrop();
   const [selected, setSelected] = useState<BoundaryCase>(BOUNDARY_CASES[0]!);
   const [lastValid, setLastValid] = useState<number>(60);
   const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
@@ -43,7 +44,7 @@ export default function BlurIntensityBoundaryCase() {
         setLastValid(clamped);
         return [
           `[前置检查通过] BlurView 尺寸 ${Math.round(layout.width)}×${Math.round(layout.height)}`,
-          `传入 intensity=${String(item.value)} → 原生钳制为 ${clamped}（${item.expectedBehavior}），请目视核对。`,
+          `传入 intensity=${String(item.value)} → ${Platform.OS === 'android' ? '示例在 JS 中' : '原生'}钳制为 ${clamped}（${item.expectedBehavior}），请目视核对。`,
         ].join('\n');
       }
       return [
@@ -56,7 +57,7 @@ export default function BlurIntensityBoundaryCase() {
   }
 
   const renderedIntensity =
-    String(Platform.OS) !== 'harmony' && !Number.isFinite(selected.value)
+    Platform.OS === 'android' || (String(Platform.OS) !== 'harmony' && !Number.isFinite(selected.value))
       ? lastValid
       : selected.value;
 
@@ -64,8 +65,9 @@ export default function BlurIntensityBoundaryCase() {
     <>
       <BlurSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
-        <BlurBackdropScene height={260}>
+        <BlurBackdropScene targetRef={targetRef} height={260}>
           <BlurView
+            {...blurProps}
             intensity={renderedIntensity}
             tint="default"
             style={styles.blurCard}
@@ -92,7 +94,7 @@ export default function BlurIntensityBoundaryCase() {
         </ActionRow>
 
         <DataRow label="传入 intensity" value={String(selected.value)} />
-        <DataRow label="预期原生生效值" value={String(lastValid)} />
+        <DataRow label="预期生效值" value={String(lastValid)} />
         <DataRow
           label="预期 ArkUI 状态"
           value={lastValid === 0 ? 'BlurStyle.NONE (scale=0.00)' : `COMPONENT_REGULAR (scale=${(lastValid / 100).toFixed(2)})`}

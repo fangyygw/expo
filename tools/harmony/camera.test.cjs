@@ -113,7 +113,8 @@ function harness() {
         },
       },
       scanBarcode: {
-        startScan: async (options) => {
+        startScanForResult: async (ability, options) => {
+          assert.equal(ability, fixture.ability);
           fixture.options = options;
           return fixture.results[0];
         },
@@ -167,7 +168,8 @@ function harness() {
     return out;
   }
   fixture.sdk = services['./CameraScanner'] = load('CameraScanner');
-  fixture.native = new (load('CameraModule').CameraModule)({});
+  fixture.ability = {};
+  fixture.native = new (load('CameraModule').CameraModule)({ ability: fixture.ability });
   fixture.scanner = new fixture.sdk.CameraScanner();
   fixture.start = (types = []) =>
     fixture.scanner.start(
@@ -204,6 +206,7 @@ test('camera exposes scanning props and the 13 public formats, filters file and 
   assert.deepEqual(f.options.scanTypes, [11]);
   await f.native.methods.get('launchScanner')([{ barcodeTypes: ['aztec'] }]);
   assert.deepEqual(f.options.scanTypes, [1]);
+  assert.equal(f.options.enableAlbum, true);
   assert.equal(f.events[0].name, 'onModernBarcodeScanned');
   assert.equal(f.events[0].data.type, 'aztec');
 });

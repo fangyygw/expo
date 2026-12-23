@@ -18,7 +18,7 @@
       "harmony"
     ],
     "plugins": [
-      "expo-router",
+      ["expo-router", { "unstable_useServerDataLoaders": true }],
       [
         "expo-font",
         {
@@ -36,6 +36,8 @@
         }
       ],
       "expo-system-ui",
+      ["expo-audio", { "enableBackgroundPlayback": true, "enableBackgroundRecording": false }],
+      ["expo-video", { "supportsPictureInPicture": true }],
       [
         "expo-asset",
         {
@@ -48,8 +50,17 @@
       [
         "expo-build-properties",
         {
+          "android": {
+            "manifestQueries": {
+              "intent": [
+                { "action": "VIEW", "data": { "scheme": "tel" } },
+                { "action": "VIEW", "data": { "scheme": "sms" } }
+              ]
+            }
+          },
           "ios": {
-            "deploymentTarget": "17.0"
+            "deploymentTarget": "17.0",
+            "enableSceneSupport": true
           }
         }
       ]
@@ -65,8 +76,10 @@
       "backgroundColor": "#F2F2F7",
       "userInterfaceStyle": "light"
     },
+    "web": {
+      "output": "server"
+    },
     "ios": {
-      "enableSceneSupport": true,
       "bundleIdentifier": "com.hoperun.expo.example",
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": false

@@ -12,13 +12,12 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    return withSample(async (asset, deleted) => {
+    return withSample(async (asset, remove) => {
       const before = await new Asset(asset.id).getInfo();
       assertResult(before.id === asset.id, '删除前不能读取样例资产。');
-      await Asset.delete([asset]);
+      await remove(() => Asset.delete([asset]));
       const remaining = await new Query().exeForMetadata();
       assertResult(!remaining.some((item) => item.id === asset.id), '删除后依然可以查询到样例。');
-      deleted();
       return '本页生成的 1 项已删除。';
     });
   }

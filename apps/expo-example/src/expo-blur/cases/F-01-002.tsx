@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
-import { BlurBackdropScene, BlurSpecPanel } from '../BlurCase';
+import { BlurBackdropScene, BlurSpecPanel, useBlurBackdrop } from '../BlurCase';
 import { blurCases } from '../config';
 import { assertCondition, getBlurNativeModule } from '../helpers';
 
 export default function BlurBackdropContrastCase() {
   const spec = blurCases['F-01-002'];
   const { state, run } = useCaseResult();
+  const { targetRef, blurProps } = useBlurBackdrop();
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [blurLayout, setBlurLayout] = useState<{ width: number; height: number } | null>(null);
   const [clearLayout, setClearLayout] = useState<{ width: number; height: number } | null>(null);
@@ -40,8 +41,9 @@ export default function BlurBackdropContrastCase() {
     <>
       <BlurSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
-        <BlurBackdropScene theme={theme} height={310}>
+        <BlurBackdropScene targetRef={targetRef} theme={theme} height={310}>
           <BlurView
+            {...blurProps}
             intensity={50}
             tint="default"
             style={[styles.card, styles.blurCard]}
@@ -60,6 +62,7 @@ export default function BlurBackdropContrastCase() {
           </BlurView>
 
           <BlurView
+            {...blurProps}
             intensity={0}
             tint="default"
             style={[styles.card, styles.clearCard]}

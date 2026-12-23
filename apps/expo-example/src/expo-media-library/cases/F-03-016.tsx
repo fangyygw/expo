@@ -14,7 +14,7 @@ export default function TestCase() {
 
   async function verify() {
     if (Platform.OS !== 'ios') {
-      throw new CaseConditionError('该 API（Asset.getOrientation）为 iOS 平台特有，HarmonyOS 不适用。');
+      throw new CaseConditionError('该 API（Asset.getOrientation）为 iOS 平台特有，Android 和 HarmonyOS 不适用。');
     }
     return withSample(async (asset) => {
       const value = await asset.getOrientation();

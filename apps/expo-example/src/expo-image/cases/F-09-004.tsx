@@ -6,7 +6,7 @@ import {
   type ImageLoadEventData,
   type ImageRef,
 } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import samplePng from '../../../assets/image/sample.png';
@@ -44,20 +44,15 @@ export default function F09004() {
   const [result, setResult] = useState<CaseResultState>({
     phase: 'idle',
   });
-  const activeRef = useRef<ImageRef | null>(null);
+  const [previewVersion, setPreviewVersion] = useState(0);
 
   useEffect(() => {
-    return () => {
-      activeRef.current?.release();
-      activeRef.current = null;
-    };
-  }, []);
+    // Release only after React has detached the view using the old handle.
+    return () => previewRef?.release();
+  }, [previewRef]);
 
   const replacePreviewRef = (nextRef: ImageRef | null) => {
-    if (activeRef.current && activeRef.current !== nextRef) {
-      activeRef.current.release();
-    }
-    activeRef.current = nextRef;
+    setPreviewVersion(n => n + 1);
     setPreviewRef(nextRef);
   };
 
@@ -161,9 +156,9 @@ export default function F09004() {
       replacePreviewRef(cachedRef);
       const metaText = `${cachedRef.width} × ${cachedRef.height} (scale=${cachedRef.scale})`;
       setReadMeta(metaText);
-      setPreviewStatus('待渲染');
+      setPreviewStatus('已读回，请核对预览');
       setResult({
-        phase: 'success',
+        phase: cachedRef.width === 160 && cachedRef.height === 96 ? 'success' : 'error',
         output: JSON.stringify(
           {
             action: 'readFromCacheAsync',
@@ -221,7 +216,7 @@ export default function F09004() {
       setReadMeta('-');
       setPreviewStatus('-');
       setResult({
-        phase: 'success',
+        phase: mem && disk ? 'success' : 'error',
         output: JSON.stringify({ action: 'reset', memoryCleared: mem, diskCleared: disk }, null, 2),
       });
     } catch (error) {
@@ -235,6 +230,7 @@ export default function F09004() {
 
   const handlePreviewError = (event: ImageErrorEventData) => {
     setPreviewStatus(`渲染失败: ${event.error}`);
+    setResult({ phase: 'error', output: `缓存引用渲染失败: ${event.error}` });
   };
 
   const status = getStatusMeta(result.phase);
@@ -268,7 +264,7 @@ export default function F09004() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
           <Text style={styles.specText}>• ImageRef 与本地 file:// URI 两种写入方式均成功落盘。</Text>
-          <Text style={styles.specText}>• readFromCacheAsync 返回有效 ImageRef，宽高清零异常并在 Image 中正常渲染。</Text>
+          <Text style={styles.specText}>• readFromCacheAsync 返回 160 × 96 的 ImageRef，两次读取后都能显示同一张图。</Text>
           <Text style={styles.specText}>• 读取不存在的 cacheKey 返回 null。</Text>
         </View>
       </Panel>
@@ -278,7 +274,9 @@ export default function F09004() {
           {previewRef
             ? (
                 <Image
+                  key={previewVersion}
                   contentFit="contain"
+                  onDisplay={() => setPreviewStatus(`已显示 (${previewRef.width} × ${previewRef.height})`)}
                   onError={handlePreviewError}
                   onLoad={handlePreviewLoad}
                   source={previewRef}

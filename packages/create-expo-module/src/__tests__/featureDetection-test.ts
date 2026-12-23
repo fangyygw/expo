@@ -192,6 +192,49 @@ describe('detectFeaturesFromContent', () => {
     expect(features).toContain('SwiftUIModifier');
     expect(features).not.toContain('ComposeModifier');
   });
+
+  it('detects HarmonyOS ModuleDefinition DSL features without false Function inside Class', () => {
+    const { features, sharedObjectName } = detectFeaturesFromContent(`
+      export class MyHarmonyModule extends Module {
+        override definition(): ModuleDefinitionData {
+          return ModuleDefinition(() => {
+            Name('MyHarmony');
+            AsyncFunction('helloAsync', async (): Promise<string> => 'Hello');
+            Events('onChange');
+            Constant('PI', (): number => Math.PI);
+            AsyncFunction1<string>('setValueAsync', async (value: string): Promise<null> => null);
+            View('MyHarmonyView', () => {
+              Events('onTap');
+            });
+            Class('MyHarmonySharedObject', () => {
+              Function('createCounter', (): number => 1);
+              Function('getCount', (args: Object[]): number => 0);
+              Function('setCount', (args: Object[]): null => null);
+            });
+          });
+        }
+      }
+    `);
+    expect(features).toContain('Constant');
+    expect(features).toContain('AsyncFunction');
+    expect(features).toContain('Event');
+    expect(features).toContain('View');
+    expect(features).toContain('ViewEvent');
+    expect(features).toContain('SharedObject');
+    expect(features).not.toContain('Function');
+    expect(sharedObjectName).toBe('MyHarmonySharedObject');
+  });
+
+  it('detects HarmonyOS Function and Function1/2 at module level', () => {
+    const { features } = detectFeaturesFromContent(`
+      ModuleDefinition(() => {
+        Name('MyHarmony');
+        Function1<string>('greet', (name: string): string => name);
+      });
+    `);
+    expect(features).toContain('Function');
+    expect(features).not.toContain('AsyncFunction');
+  });
 });
 
 describe('findModuleDefinitionFile', () => {
@@ -249,5 +292,16 @@ describe('findModuleDefinitionFile', () => {
 
     const result = await findModuleDefinitionFile(tmpDir, 'apple');
     expect(result).toBeNull();
+  });
+
+  it('finds ModuleDefinition file nested in harmony/ for harmony platform', async () => {
+    const etsDir = path.join(tmpDir, 'harmony', 'library', 'src', 'main', 'ets');
+    await fs.promises.mkdir(etsDir, { recursive: true });
+    await fs.promises.writeFile(
+      path.join(etsDir, 'MyModModule.ets'),
+      "export class MyModModule extends Module { override definition(): ModuleDefinitionData { return ModuleDefinition(() => { Name('MyMod'); }); } }"
+    );
+    const result = await findModuleDefinitionFile(tmpDir, 'harmony');
+    expect(result).toBe(path.join(etsDir, 'MyModModule.ets'));
   });
 });

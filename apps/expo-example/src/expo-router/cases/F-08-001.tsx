@@ -1,11 +1,15 @@
 import * as API from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useCaseResult } from '../../registry';
 import { ActionButton, DataRow, palette } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { RouterCase, formatStepLog } from '../RouterCase';
+
+// Android's Compose toolbar renders an IconButton only with an image source.
+const addIcon = Platform.OS === 'android' ? require('../../../assets/image/toolbar-add.png') : undefined;
+const menuIcon = Platform.OS === 'android' ? require('../../../assets/image/toolbar-more.png') : undefined;
 
 const expected =
   '前置组件导出与交互计数断言通过；顶部右侧工具栏及底部悬浮工具栏（含按钮、徽标、菜单项与分隔 Spacer）在鸿蒙端可见且可点击。';
@@ -62,11 +66,11 @@ export default function TestCase() {
         beforePanels={
           <>
             <API.Stack.Toolbar placement="right">
-              <API.Stack.Toolbar.Button onPress={() => setHeaderClicks((n) => n + 1)}>
+              <API.Stack.Toolbar.Button icon={addIcon} accessibilityLabel="顶栏加一" onPress={() => setHeaderClicks((n) => n + 1)}>
                 <API.Stack.Toolbar.Label>+1</API.Stack.Toolbar.Label>
                 <API.Stack.Toolbar.Badge>{String(headerClicks)}</API.Stack.Toolbar.Badge>
               </API.Stack.Toolbar.Button>
-              <API.Stack.Toolbar.Menu title="工具栏菜单">
+              <API.Stack.Toolbar.Menu icon={menuIcon} title="工具栏菜单">
                 <API.Stack.Toolbar.Label>菜单</API.Stack.Toolbar.Label>
                 <API.Stack.Toolbar.MenuAction onPress={() => setLastMenuAction('刷新')}>
                   刷新
@@ -78,7 +82,7 @@ export default function TestCase() {
             </API.Stack.Toolbar>
             {showBottomBar ? (
               <API.Stack.Toolbar placement="bottom">
-                <API.Stack.Toolbar.Button onPress={() => setBottomClicks((n) => n + 1)}>
+                <API.Stack.Toolbar.Button icon={addIcon} accessibilityLabel="底栏按钮" onPress={() => setBottomClicks((n) => n + 1)}>
                   <API.Stack.Toolbar.Label>底栏按钮</API.Stack.Toolbar.Label>
                 </API.Stack.Toolbar.Button>
                 <API.Stack.Toolbar.Spacer width={12} />

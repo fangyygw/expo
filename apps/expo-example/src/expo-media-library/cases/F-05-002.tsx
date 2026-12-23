@@ -1,5 +1,5 @@
-import { Text } from 'react-native';
-import { AssetField, Query } from 'expo-media-library';
+import { Platform, Text } from 'react-native';
+import { AssetField, MediaType, Query } from 'expo-media-library';
 import { withSample } from '../mediaFixtures';
 import { assertResult } from '../../validation/publicTypes';
 
@@ -13,6 +13,14 @@ export default function TestCase() {
 
   async function verify() {
     return withSample(async (asset) => {
+      if (Platform.OS === 'android') {
+        const matches = await new Query().within(AssetField.MEDIA_TYPE, [MediaType.IMAGE, MediaType.VIDEO]).exeForMetadata();
+        const misses = await new Query().within(AssetField.MEDIA_TYPE, [MediaType.AUDIO]).exeForMetadata();
+        const match = matches.find((item) => item.id === asset.id);
+        assertResult(match?.width === 160, '匹配条件未查到 160 像素样例。');
+        assertResult(!misses.some((item) => item.id === asset.id), '不匹配条件仍查到了样例。');
+        return 'Android 上游 within 使用 EitherOfThree<MediaType, Long, Boolean>；MEDIA_TYPE=[IMAGE, VIDEO] 命中宽度 ' + match.width + '，[AUDIO] 已排除';
+      }
       const matches = await new Query().within(AssetField.WIDTH, [160, 320]).exeForMetadata();
       const misses = await new Query().within(AssetField.WIDTH, [159, 320]).exeForMetadata();
       const match = matches.find((item) => item.id === asset.id);

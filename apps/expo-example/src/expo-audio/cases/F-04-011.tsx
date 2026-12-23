@@ -1,6 +1,6 @@
 import * as api from 'expo-audio';
 
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { sample } from '../fixtures';
@@ -15,8 +15,9 @@ export default function TestCase() {
 
     const playlist = api.createAudioPlaylist();
     playlist.destroy();
+    if (String(Platform.OS) !== 'harmony') playlist.release();
     try {
-      playlist.add(sample);
+      playlist.add(String(Platform.OS) === 'harmony' ? sample : { uri: 'file:///disposed-check.wav' });
     } catch (error) {
       const detail = String(error);
       assertResult(/releas|disposed|invalid|shared object/i.test(detail), detail);

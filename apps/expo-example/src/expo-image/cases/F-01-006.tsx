@@ -10,7 +10,6 @@ import samplePng from '../../../assets/image/sample.png';
 import {
   ActionButton,
   ActionRow,
-  type AsyncResultState,
   DataRow,
   Panel,
   Tag,
@@ -21,13 +20,19 @@ type PathMode = 'fileUri' | 'absolutePath';
 
 const SANDBOX_FILE_NAME = 'expo-image-f01006-sample.png';
 
-function getStatusMeta(phase: AsyncResultState['phase']): {
+function sandboxSource(uri: string, mode: PathMode): string {
+  // Harmony file URIs include the bundle name as the authority.
+  return mode === 'fileUri' ? uri : decodeURIComponent(uri.replace(/^file:\/\/[^/]*/, ''));
+}
+
+function getStatusMeta(result: CaseResultState): {
   tone: 'neutral' | 'signal' | 'success' | 'danger';
   text: string;
 } {
-  if (phase === 'success') return { tone: 'success', text: '沙箱文件加载成功' };
-  if (phase === 'error') return { tone: 'danger', text: '加载失败' };
-  if (phase === 'running') return { tone: 'signal', text: '准备 / 加载中' };
+  if (result.conditionUnmet) return { tone: 'neutral', text: '条件不满足' };
+  if (result.phase === 'success') return { tone: 'success', text: '沙箱文件加载成功' };
+  if (result.phase === 'error') return { tone: 'danger', text: '加载失败' };
+  if (result.phase === 'running') return { tone: 'signal', text: '准备 / 加载中' };
   return { tone: 'neutral', text: '待触发' };
 }
 
@@ -73,9 +78,7 @@ export default function F01006() {
       setFileSize(targetFile.size);
       setReloadKey(n => n + 1);
 
-      const activeTarget = nextMode === 'fileUri'
-        ? resolvedUri
-        : resolvedUri.replace(/^file:\/\//, '');
+      const activeTarget = sandboxSource(resolvedUri, nextMode);
 
       setResult({
         phase: 'running',
@@ -103,9 +106,9 @@ export default function F01006() {
     };
   }, [prepareSandboxFile]);
 
-  const activeUri = sandboxFileUri
-    ? (pathMode === 'fileUri' ? sandboxFileUri : sandboxFileUri.replace(/^file:\/\//, ''))
-    : null;
+  const activeUri = sandboxFileUri ? sandboxSource(sandboxFileUri, pathMode) : null;
+  const previewUri =
+    Platform.OS === 'android' && pathMode === 'absolutePath' ? sandboxFileUri : activeUri;
 
   const handleSwitchMode = (nextMode: PathMode) => {
     if (!sandboxFileUri) {
@@ -113,11 +116,26 @@ export default function F01006() {
       return;
     }
     setPathMode(nextMode);
+    const target = sandboxSource(sandboxFileUri, nextMode);
+    if (Platform.OS === 'android' && nextMode === 'absolutePath') {
+      setResult({
+        phase: 'error',
+        conditionUnmet: true,
+        output: JSON.stringify(
+          {
+            pathMode: 'absolutePath',
+            candidatePath: target,
+            platform: 'android',
+            note: 'Android 上游 SourceMap.kt 将无协议前缀字符串按 res/drawable 资源名解析，本地沙箱文件必须使用 file:// URI；HarmonyOS 与 iOS 支持 /... 绝对路径。',
+          },
+          null,
+          2
+        ),
+      });
+      return;
+    }
     setReloadKey(n => n + 1);
     setLoadInfo({});
-    const target = nextMode === 'fileUri'
-      ? sandboxFileUri
-      : sandboxFileUri.replace(/^file:\/\//, '');
     setResult({
       phase: 'running',
       output: `切换路径格式为 ${nextMode === 'fileUri' ? 'file:// URI' : '绝对路径 (/...)'} -> ${target}`,
@@ -133,7 +151,7 @@ export default function F01006() {
     };
     setLoadInfo(info);
     setResult({
-      phase: 'success',
+      phase: fileSize && fileSize > 0 && info.width === 160 && info.height === 96 ? 'success' : 'error',
       output: JSON.stringify(
         {
           event: 'onLoad',
@@ -154,7 +172,17 @@ export default function F01006() {
       setResult({
         phase: 'error',
         conditionUnmet: true,
-        output: `Android 端 Glide 要求本地路径携带 file:// 协议前缀，裸绝对路径 (${activeUri ?? ''}) 会因缺少 URL scheme 被拒绝；请使用 file:// 沙箱 URI 模式。`,
+        output: JSON.stringify(
+          {
+            event: 'onError',
+            pathMode,
+            inputUri: activeUri,
+            note: 'Android 上游原生将无协议前缀的字符串按 drawable 资源名解析，沙箱文件需使用 file:// URI；HarmonyOS 与 iOS 支持 /... 绝对路径。',
+            error: event.error,
+          },
+          null,
+          2
+        ),
       });
       return;
     }
@@ -173,7 +201,7 @@ export default function F01006() {
     });
   };
 
-  const status = getStatusMeta(result.phase);
+  const status = getStatusMeta(result);
 
   return (
     <>
@@ -189,24 +217,24 @@ export default function F01006() {
           <Text style={styles.specHeading}>测试步骤</Text>
           <Text style={styles.specText}>1. 进入页面自动通过 expo-asset 与 expo-file-system 将 sample.png 写入沙箱缓存目录。</Text>
           <Text style={styles.specText}>2. 观察默认「file:// 沙箱 URI」格式加载本地图片。</Text>
-          <Text style={styles.specText}>3. 点击「/... 绝对路径加载」，去掉 file:// 前缀以纯绝对路径加载同一沙箱文件。</Text>
+          <Text style={styles.specText}>3. 点击「/... 绝对路径 (iOS/Harmony)」，验证非 file:// 裸绝对路径的跨平台表现。</Text>
         </View>
 
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
           <Text style={styles.specText}>• 沙箱缓存文件写入成功且文件字节数大于 0。</Text>
-          <Text style={styles.specText}>• file:// URI 与 /... 绝对路径两种方式均可正确渲染 sample.png 并触发 onLoad。</Text>
+          <Text style={styles.specText}>• file:// URI 在三端均应显示同一张 160 × 96 的样例图；/... 绝对路径在 HarmonyOS 与 iOS 上支持（Android 上游要求使用 file:// 协议，返回「条件不满足」且保留当前 file:// 预览）。</Text>
         </View>
       </Panel>
 
       <Panel eyebrow="交互测试" title="操作与预览">
         <View style={styles.previewBox}>
           <Image
-            key={`${pathMode}-${activeUri ?? 'empty'}-${reloadKey}`}
+            key={`${previewUri ?? 'empty'}-${reloadKey}`}
             contentFit="contain"
             onError={handleError}
             onLoad={handleLoad}
-            source={activeUri ? { uri: activeUri } : null}
+            source={previewUri ? { uri: previewUri } : null}
             style={styles.previewImage}
           />
         </View>
@@ -218,7 +246,7 @@ export default function F01006() {
             tone={pathMode === 'fileUri' ? 'primary' : 'secondary'}
           />
           <ActionButton
-            label="/... 绝对路径加载"
+            label="/... 绝对路径 (iOS/Harmony)"
             onPress={() => handleSwitchMode('absolutePath')}
             tone={pathMode === 'absolutePath' ? 'primary' : 'secondary'}
           />

@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { AssetField, Query } from 'expo-media-library';
 import { withSample } from '../mediaFixtures';
 import { assertResult } from '../../validation/publicTypes';
@@ -13,7 +13,11 @@ export default function TestCase() {
 
   async function verify() {
     return withSample(async (asset) => {
-      const value = (await new Query().eq(AssetField.WIDTH, 160).exe()).find((item) => item.id === asset.id);
+      const query =
+        Platform.OS === 'android'
+          ? new Query().gte(AssetField.WIDTH, 160).lte(AssetField.WIDTH, 160)
+          : new Query().eq(AssetField.WIDTH, 160);
+      const value = (await query.exe()).find((item) => item.id === asset.id);
       assertResult(value && (await value.getWidth()) === 160, '结果缺少样例或宽度错误');
       return '找到样例资产，宽度 160';
     });

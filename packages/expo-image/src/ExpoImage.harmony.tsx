@@ -1,5 +1,5 @@
 import { requireNativeViewManager } from 'expo-modules-core';
-import { useState, useEffect, useImperativeHandle, useRef } from 'react';
+import { useState, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
@@ -10,6 +10,7 @@ import {
   type ImageSourcePropType,
   type ViewStyle,
 } from 'react-native';
+
 import type { ImageNativeProps, ImageSource, ImageTransition } from './Image.types';
 import {
   cacheImage,
@@ -33,10 +34,26 @@ type Resolved = {
   cacheType?: 'memory' | 'disk';
 };
 
-type LoadedSnapshot = Loaded & {
+type TransitionStyles = {
+  outgoingStyle?: Animated.WithAnimatedObject<ViewStyle>;
+  incomingStyle: Animated.WithAnimatedObject<ViewStyle>;
+};
+
+type LayerTransition = {
+  duration: number;
+  timing?: ImageTransition['timing'];
+  styles: TransitionStyles;
+};
+
+type RenderLayer = {
+  id: number;
   url: string;
   result: Resolved;
   isAnimated: boolean;
+  anim: Animated.Value;
+  loaded?: Loaded;
+  transition?: LayerTransition;
+  transitionStarted?: boolean;
 };
 
 const Animation = requireNativeViewManager<{
@@ -77,6 +94,149 @@ function resolveEasing(timing?: ImageTransition['timing']) {
     default:
       return Easing.inOut(Easing.ease);
   }
+}
+
+function buildTransitionStyles(
+  progress: Animated.Value,
+  effect: ImageTransition['effect'],
+  hasOutgoing: boolean,
+  boxHeight: number
+): TransitionStyles {
+  if (
+    effect === 'flip-from-left' ||
+    effect === 'flip-from-right' ||
+    effect === 'flip-from-top' ||
+    effect === 'flip-from-bottom'
+  ) {
+    const isHorizontal = effect === 'flip-from-left' || effect === 'flip-from-right';
+    const outDeg =
+      effect === 'flip-from-left' || effect === 'flip-from-bottom' ? '90deg' : '-90deg';
+    const inDeg =
+      effect === 'flip-from-left' || effect === 'flip-from-bottom' ? '-90deg' : '90deg';
+
+    const makeRotateTransform = (deg: Animated.AnimatedInterpolation<string>) =>
+      isHorizontal
+        ? [{ perspective: 800 }, { rotateY: deg }]
+        : [{ perspective: 800 }, { rotateX: deg }];
+
+    if (hasOutgoing) {
+      return {
+        outgoingStyle: {
+          opacity: progress.interpolate({
+            inputRange: [0, 0.49, 0.5, 1],
+            outputRange: [1, 1, 0, 0],
+          }),
+          transform: makeRotateTransform(
+            progress.interpolate({
+              inputRange: [0, 0.5, 1],
+              outputRange: ['0deg', outDeg, outDeg],
+            })
+          ),
+        },
+        incomingStyle: {
+          opacity: progress.interpolate({
+            inputRange: [0, 0.49, 0.5, 1],
+            outputRange: [0, 0, 1, 1],
+          }),
+          transform: makeRotateTransform(
+            progress.interpolate({
+              inputRange: [0, 0.5, 1],
+              outputRange: [inDeg, inDeg, '0deg'],
+            })
+          ),
+        },
+      };
+    }
+
+    return {
+      incomingStyle: {
+        opacity: progress,
+        transform: makeRotateTransform(
+          progress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [inDeg, '0deg'],
+          })
+        ),
+      },
+    };
+  }
+
+  if (effect === 'curl-up') {
+    const travel = Math.max(48, boxHeight * 0.45);
+    return {
+      outgoingStyle: hasOutgoing
+        ? {
+            opacity: progress.interpolate({
+              inputRange: [0, 0.85, 1],
+              outputRange: [1, 0.25, 0],
+            }),
+            transform: [
+              { perspective: 800 },
+              {
+                translateY: progress.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, -travel],
+                }),
+              },
+              {
+                rotateX: progress.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0deg', '35deg'],
+                }),
+              },
+            ],
+          }
+        : undefined,
+      incomingStyle: { opacity: progress },
+    };
+  }
+
+  if (effect === 'curl-down') {
+    const travel = Math.max(48, boxHeight * 0.45);
+    return {
+      outgoingStyle: hasOutgoing
+        ? {
+            opacity: progress.interpolate({
+              inputRange: [0, 1],
+              outputRange: [1, 0],
+            }),
+          }
+        : undefined,
+      incomingStyle: {
+        opacity: progress.interpolate({
+          inputRange: [0, 0.25, 1],
+          outputRange: [0, 0.85, 1],
+        }),
+        transform: [
+          { perspective: 800 },
+          {
+            translateY: progress.interpolate({
+              inputRange: [0, 1],
+              outputRange: [-travel, 0],
+            }),
+          },
+          {
+            rotateX: progress.interpolate({
+              inputRange: [0, 1],
+              outputRange: ['-35deg', '0deg'],
+            }),
+          },
+        ],
+      },
+    };
+  }
+
+  return {
+    outgoingStyle: hasOutgoing
+      ? {
+          opacity: progress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [1, 0],
+          }),
+        }
+      : undefined,
+    incomingStyle: { opacity: progress },
+  };
 }
 
 function useSource(input: ImageNativeProps['source'], policy: string, revision: number) {
@@ -174,9 +334,7 @@ export default function ExpoImage(props: ImageNativeProps) {
   const hasSource = Array.isArray(current) ? current.length > 0 : Boolean(current);
 
   const [box, setBox] = useState({ width: 0, height: 0 });
-  const [loaded, setLoaded] = useState<LoadedSnapshot>();
-  const [fadingPrev, setFadingPrev] = useState<LoadedSnapshot>();
-  const [transitioning, setTransitioning] = useState(false);
+  const [layers, setLayers] = useState<RenderLayer[]>([]);
   const [placeholderSize, setPlaceholderSize] = useState<{
     url: string;
     width: number;
@@ -184,18 +342,33 @@ export default function ExpoImage(props: ImageNativeProps) {
   }>();
   const [paused, pause] = useState(props.autoplay === false);
 
+  const nextLayerIdRef = useRef(1);
+  const activeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const startedAnimLayerIdRef = useRef<number | null>(null);
+  const topLayerIdRef = useRef<number | null>(null);
+
+  const stopActiveAnimation = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    activeAnimRef.current?.stop();
+    activeAnimRef.current = null;
+  };
+
   const currentRecyclingKey = props.recyclingKey ?? null;
   const [lastRecyclingKey, setLastRecyclingKey] = useState<string | null>(currentRecyclingKey);
   if (lastRecyclingKey !== currentRecyclingKey) {
     setLastRecyclingKey(currentRecyclingKey);
-    if (loaded !== undefined) setLoaded(undefined);
-    if (fadingPrev !== undefined) setFadingPrev(undefined);
-    if (transitioning) setTransitioning(false);
+    stopActiveAnimation();
+    startedAnimLayerIdRef.current = null;
+    if (layers.length > 0) setLayers([]);
   }
-  if (!hasSource && (loaded !== undefined || fadingPrev !== undefined || transitioning)) {
-    if (loaded !== undefined) setLoaded(undefined);
-    if (fadingPrev !== undefined) setFadingPrev(undefined);
-    if (transitioning) setTransitioning(false);
+  if (!hasSource && layers.length > 0) {
+    stopActiveAnimation();
+    startedAnimLayerIdRef.current = null;
+    setLayers([]);
   }
 
   const bw = typeof viewStyle.borderWidth === 'number' ? viewStyle.borderWidth : 0;
@@ -221,20 +394,11 @@ export default function ExpoImage(props: ImageNativeProps) {
       : []
     : placeholder;
 
-  const { result, error } = useSource(chosen, props.cachePolicy ?? 'disk', revision);
+  const resolution = useSource(chosen, props.cachePolicy ?? 'disk', revision);
+  const { result, error } = resolution;
   const preview = useSource(chosenPlaceholder, 'none', revision);
   const url = original?.uri ?? result?.uri ?? '';
-  const shown = Boolean(url) && loaded?.url === url;
   const isAnimated = animated(original);
-  const frame =
-    loaded && shown
-      ? imageFrame(innerBox, loaded, contentFit, props.contentPosition)
-      : undefined;
-
-  const underlying = !shown && hasSource ? loaded : fadingPrev;
-  const underlyingFrame = underlying
-    ? imageFrame(innerBox, underlying, contentFit, props.contentPosition)
-    : undefined;
 
   const placeholderFrame =
     placeholderSize && placeholderSize.url === preview.result?.uri
@@ -245,12 +409,10 @@ export default function ExpoImage(props: ImageNativeProps) {
     props.transition && props.transition.effect !== null
       ? Math.max(0, props.transition.duration ?? 0)
       : 0;
-  const transitionAnim = useRef(new Animated.Value(1)).current;
-  const activeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     return () => {
-      activeAnimRef.current?.stop();
+      stopActiveAnimation();
     };
   }, []);
 
@@ -259,23 +421,123 @@ export default function ExpoImage(props: ImageNativeProps) {
   }, [url, props.autoplay]);
 
   useEffect(() => {
-    if (isAnimated && result) onLoadStart?.();
-  }, [result, isAnimated]);
+    if (!result || !url) return;
+    setLayers((prev) => {
+      const top = prev[prev.length - 1];
+      if (top && top.url === url && top.result.uri === result.uri) {
+        return prev;
+      }
+      const base = [...prev].reverse().find((l) => Boolean(l.loaded));
+      const newLayer: RenderLayer = {
+        id: nextLayerIdRef.current++,
+        url,
+        result,
+        isAnimated,
+        anim: new Animated.Value(0),
+      };
+      return base ? [base, newLayer] : [newLayer];
+    });
+  }, [result, url, isAnimated, currentRecyclingKey, revision]);
 
-  const didLoad = ({ width, height, isAnimated: animatedFlag = false, mediaType }: Loaded) => {
-    const previousSnapshot = loaded && loaded.url !== url ? loaded : undefined;
-    const nextSnapshot: LoadedSnapshot = {
-      url,
-      width,
-      height,
-      isAnimated: animatedFlag,
-      mediaType,
-      result: result ?? { uri: url },
+  useEffect(() => {
+    const top = layers[layers.length - 1];
+    if (
+      !top?.loaded ||
+      !top.transition ||
+      top.transitionStarted ||
+      startedAnimLayerIdRef.current === top.id
+    ) {
+      return;
+    }
+    startedAnimLayerIdRef.current = top.id;
+    const { duration, timing } = top.transition;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const anim = Animated.timing(top.anim, {
+        toValue: 1,
+        duration,
+        easing: resolveEasing(timing),
+        useNativeDriver: true,
+      });
+      activeAnimRef.current = anim;
+      anim.start(({ finished }) => {
+        if (activeAnimRef.current === anim) {
+          activeAnimRef.current = null;
+        }
+        if (finished) {
+          setLayers((prev) => {
+            const cur = prev[prev.length - 1];
+            if (!cur || cur.id !== top.id) return prev;
+            return [{ ...cur, transition: undefined, transitionStarted: true }];
+          });
+        }
+      });
+    });
+  }, [layers]);
+
+  // RNOH can send another completion when the decoded dimensions change the
+  // image frame. A request ends once, even if the same node is laid out again.
+  // A new resolution (including a reload of the same URI) gets a fresh cycle.
+  const cycle = useRef<{
+    resolution: typeof resolution;
+    recyclingKey: string | null;
+    started: boolean;
+    finished: boolean;
+  } | null>(null);
+  useLayoutEffect(() => {
+    cycle.current = {
+      resolution,
+      recyclingKey: currentRecyclingKey,
+      started: false,
+      finished: false,
     };
-    setLoaded(nextSnapshot);
+    return () => {
+      cycle.current = null;
+    };
+  }, [resolution, currentRecyclingKey]);
+
+  function beginLoad() {
+    const active = cycle.current;
+    if (
+      !active ||
+      active.resolution !== resolution ||
+      active.recyclingKey !== currentRecyclingKey ||
+      active.finished
+    )
+      return;
+    if (!active.started) {
+      active.started = true;
+      onLoadStart?.();
+    }
+    return active;
+  }
+  function failLoad(message: string, failedLayerId?: number) {
+    if (failedLayerId !== undefined) {
+      setLayers((prev) => prev.filter((l) => l.id !== failedLayerId || Boolean(l.loaded)));
+      if (topLayerIdRef.current !== null && topLayerIdRef.current !== failedLayerId) return;
+    }
+    const active = beginLoad();
+    if (!active) return;
+    active.finished = true;
+    onError?.({ error: message });
+    onLoadEnd?.();
+  }
+  useEffect(() => {
+    if (error) failLoad(error);
+    else if (isAnimated && result) beginLoad();
+  }, [resolution, isAnimated, currentRecyclingKey]);
+
+  const didLoad = (layerId: number, loadedInfo: Loaded) => {
+    if (topLayerIdRef.current !== null && topLayerIdRef.current !== layerId) return;
+    const { width, height, isAnimated: animatedFlag = false, mediaType } = loadedInfo;
+    const active = beginLoad();
+    if (!active) return;
+    active.finished = true;
 
     const resolvedMediaType =
-      mediaType ?? inferMediaType(original?.uri ?? result?.uri) ?? (!Array.isArray(current) && current ? 'image/png' : null);
+      mediaType ??
+      inferMediaType(original?.uri ?? result?.uri) ??
+      (!Array.isArray(current) && current ? 'image/png' : null);
 
     onLoad?.({
       cacheType: result?.cacheType ?? 'none',
@@ -288,41 +550,39 @@ export default function ExpoImage(props: ImageNativeProps) {
       },
     });
     onDisplay?.();
+    onLoadEnd?.();
 
-    activeAnimRef.current?.stop();
-    if (transitionDuration > 0) {
-      if (previousSnapshot) {
-        setFadingPrev(previousSnapshot);
+    stopActiveAnimation();
+    startedAnimLayerIdRef.current = null;
+
+    setLayers((prev) => {
+      const target = prev.find((l) => l.id === layerId);
+      if (!target) return prev;
+      const outgoing = prev.find((l) => l.id !== layerId && Boolean(l.loaded));
+      if (transitionDuration <= 0) {
+        target.anim.setValue(1);
+        return [{ ...target, loaded: loadedInfo, transition: undefined, transitionStarted: true }];
       }
-      setTransitioning(true);
-      transitionAnim.setValue(0);
-      const anim = Animated.timing(transitionAnim, {
-        toValue: 1,
-        duration: transitionDuration,
-        easing: resolveEasing(props.transition?.timing),
-        useNativeDriver: true,
-      });
-      activeAnimRef.current = anim;
-      anim.start(({ finished }) => {
-        if (finished) {
-          setFadingPrev(undefined);
-          setTransitioning(false);
-        }
-      });
-    } else {
-      transitionAnim.setValue(1);
-      setFadingPrev(undefined);
-      setTransitioning(false);
-    }
+      target.anim.setValue(0);
+      const transitionStyles = buildTransitionStyles(
+        target.anim,
+        props.transition?.effect ?? 'cross-dissolve',
+        Boolean(outgoing),
+        innerBox.height
+      );
+      const updatedTarget: RenderLayer = {
+        ...target,
+        loaded: loadedInfo,
+        transition: {
+          duration: transitionDuration,
+          timing: props.transition?.timing,
+          styles: transitionStyles,
+        },
+        transitionStarted: false,
+      };
+      return outgoing ? [{ ...outgoing, transition: undefined }, updatedTarget] : [updatedTarget];
+    });
   };
-
-  useEffect(() => {
-    if (error) {
-      onLoadStart?.();
-      onError?.({ error });
-      onLoadEnd?.();
-    }
-  }, [error]);
 
   useImperativeHandle(
     props.nativeViewRef,
@@ -335,11 +595,12 @@ export default function ExpoImage(props: ImageNativeProps) {
           setLockState({ locked: false });
         },
         async reloadAsync() {
+          stopActiveAnimation();
+          startedAnimLayerIdRef.current = null;
           setLockState((prev) =>
             prev.locked ? { locked: true, source: sourceRef.current } : prev
           );
-          setLoaded(undefined);
-          setFadingPrev(undefined);
+          setLayers([]);
           reload((v) => v + 1);
         },
         async startAnimating() {
@@ -352,43 +613,13 @@ export default function ExpoImage(props: ImageNativeProps) {
     []
   );
 
-  const effect = props.transition?.effect;
-  let animatedForegroundStyle: Animated.WithAnimatedObject<ViewStyle> = {
-    opacity: shown ? transitionAnim : underlying ? 0 : 1,
-  };
-  if (transitionDuration > 0 && shown) {
-    if (effect === 'flip-from-left' || effect === 'flip-from-right') {
-      const startDeg = effect === 'flip-from-left' ? '-90deg' : '90deg';
-      animatedForegroundStyle = {
-        opacity: transitionAnim,
-        transform: [
-          { perspective: 800 },
-          {
-            rotateY: transitionAnim.interpolate({
-              inputRange: [0, 1],
-              outputRange: [startDeg, '0deg'],
-            }),
-          },
-        ],
-      };
-    } else if (effect === 'flip-from-top' || effect === 'flip-from-bottom') {
-      const startDeg = effect === 'flip-from-top' ? '90deg' : '-90deg';
-      animatedForegroundStyle = {
-        opacity: transitionAnim,
-        transform: [
-          { perspective: 800 },
-          {
-            rotateX: transitionAnim.interpolate({
-              inputRange: [0, 1],
-              outputRange: [startDeg, '0deg'],
-            }),
-          },
-        ],
-      };
-    }
-  }
-
-  const instanceKeyPrefix = `${currentRecyclingKey ?? ''}:${revision}:`;
+  const topLayer = layers[layers.length - 1];
+  topLayerIdRef.current = topLayer?.id ?? null;
+  const activeTransitionStyles = topLayer?.loaded ? topLayer.transition?.styles : undefined;
+  const showPlaceholder =
+    Boolean(preview.result) &&
+    !layers.some((l) => l.loaded && !l.transition) &&
+    !(layers.length > 1 && Boolean(layers[0]?.loaded));
 
   return (
     <View
@@ -403,11 +634,13 @@ export default function ExpoImage(props: ImageNativeProps) {
         setBox((old) => (old.width === width && old.height === height ? old : { width, height }));
         props.onLayout?.(e);
       }}>
-      {preview.result && (!shown || transitioning) && !underlying && (
+      {showPlaceholder && preview.result && (
         <Image
           style={placeholderFrame ?? StyleSheet.absoluteFill}
           source={preview.result}
-          resizeMode={placeholderFrame ? 'stretch' : mode(props.placeholderContentFit ?? 'scale-down')}
+          resizeMode={
+            placeholderFrame ? 'stretch' : mode(props.placeholderContentFit ?? 'scale-down')
+          }
           onLoad={(e) => {
             const src = e.nativeEvent.source;
             if (src?.width > 0 && src?.height > 0 && preview.result) {
@@ -420,53 +653,53 @@ export default function ExpoImage(props: ImageNativeProps) {
           }}
         />
       )}
-      {underlying && !underlying.isAnimated && (
-        <Image
-          style={underlyingFrame ?? StyleSheet.absoluteFill}
-          source={underlying.result as ImageSourcePropType}
-          resizeMode={underlyingFrame ? 'stretch' : mode(contentFit)}
-          blurRadius={props.blurRadius}
-          tintColor={effectiveTintColor}
-        />
-      )}
-      {result && isAnimated && (
-        <Animated.View style={[StyleSheet.absoluteFill, animatedForegroundStyle]}>
-          <Animation
-            key={instanceKeyPrefix + url}
-            uri={result.uri}
-            headers={result.headers}
-            paused={paused}
-            style={frame ?? StyleSheet.absoluteFill}
-            onAnimationLoad={(e) => {
-              didLoad(e.nativeEvent);
-              onLoadEnd?.();
-            }}
-            onAnimationError={(e) => {
-              onError?.({ error: e.nativeEvent });
-              onLoadEnd?.();
-            }}
-          />
-        </Animated.View>
-      )}
-      {result && !isAnimated && (
-        <Animated.View style={[StyleSheet.absoluteFill, animatedForegroundStyle]}>
-          <Image
-            key={instanceKeyPrefix + result.uri}
-            style={frame ?? StyleSheet.absoluteFill}
-            source={result as ImageSourcePropType}
-            resizeMode={frame ? 'stretch' : mode(contentFit)}
-            blurRadius={props.blurRadius}
-            tintColor={effectiveTintColor}
-            onLoadStart={() => onLoadStart?.()}
-            onLoadEnd={() => onLoadEnd?.()}
-            onError={(e) => onError?.({ error: e.nativeEvent.error })}
-            onProgress={(e) =>
-              onProgress?.({ loaded: e.nativeEvent.loaded, total: e.nativeEvent.total })
-            }
-            onLoad={(e) => didLoad(e.nativeEvent.source)}
-          />
-        </Animated.View>
-      )}
+      {layers.map((layer) => {
+        const isOutgoing = layers.length > 1 && layer.id !== topLayer?.id;
+        const layerFrame = layer.loaded
+          ? imageFrame(innerBox, layer.loaded, contentFit, props.contentPosition)
+          : undefined;
+        const layerAnimatedStyle: Animated.WithAnimatedObject<ViewStyle> =
+          isOutgoing && activeTransitionStyles?.outgoingStyle
+            ? activeTransitionStyles.outgoingStyle
+            : !isOutgoing && activeTransitionStyles
+              ? activeTransitionStyles.incomingStyle
+              : { opacity: layer.anim };
+
+        return (
+          <Animated.View key={layer.id} style={[StyleSheet.absoluteFill, layerAnimatedStyle]}>
+            {layer.isAnimated ? (
+              <Animation
+                uri={layer.result.uri}
+                headers={layer.result.headers}
+                paused={paused}
+                style={layerFrame ?? StyleSheet.absoluteFill}
+                onAnimationLoad={(e) => didLoad(layer.id, e.nativeEvent)}
+                onAnimationError={(e) => failLoad(e.nativeEvent, layer.id)}
+              />
+            ) : (
+              <Image
+                style={layerFrame ?? StyleSheet.absoluteFill}
+                source={layer.result as ImageSourcePropType}
+                resizeMode={layerFrame ? 'stretch' : mode(contentFit)}
+                blurRadius={props.blurRadius}
+                tintColor={effectiveTintColor}
+                onLoadStart={() => {
+                  if (topLayerIdRef.current === layer.id) {
+                    beginLoad();
+                  }
+                }}
+                onError={(e) => failLoad(e.nativeEvent.error, layer.id)}
+                onProgress={(e) => {
+                  if (topLayerIdRef.current === layer.id && beginLoad()) {
+                    onProgress?.({ loaded: e.nativeEvent.loaded, total: e.nativeEvent.total });
+                  }
+                }}
+                onLoad={(e) => didLoad(layer.id, e.nativeEvent.source)}
+              />
+            )}
+          </Animated.View>
+        );
+      })}
     </View>
   );
 }

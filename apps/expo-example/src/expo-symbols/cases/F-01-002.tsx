@@ -68,17 +68,28 @@ export default function SymbolDynamicNameCase() {
           <View style={styles.preview}>
             {mounted
               ? (
-                  <SymbolView
-                    accessibilityLabel="系统图标预览"
-                    fallback={<Text style={styles.fallback}>图标不可用（fallback）</Text>}
-                    name={symbol}
-                    onLayout={({ nativeEvent }) => {
-                      const { width, height } = nativeEvent.layout;
-                      setLayoutSize({ width, height });
-                    }}
-                    size={64}
-                    tintColor={palette.signal}
-                  />
+                  <View
+                    onLayout={
+                      Platform.OS === 'android'
+                        ? ({ nativeEvent }) => {
+                            const { width, height } = nativeEvent.layout;
+                            setLayoutSize({ width, height });
+                          }
+                        : undefined
+                    }
+                  >
+                    <SymbolView
+                      accessibilityLabel="系统图标预览"
+                      fallback={<Text style={styles.fallback}>图标不可用（fallback）</Text>}
+                      name={symbol}
+                      onLayout={({ nativeEvent }) => {
+                        const { width, height } = nativeEvent.layout;
+                        setLayoutSize({ width, height });
+                      }}
+                      size={64}
+                      tintColor={palette.signal}
+                    />
+                  </View>
                 )
               : <Text style={styles.fallback}>组件已卸载</Text>}
           </View>

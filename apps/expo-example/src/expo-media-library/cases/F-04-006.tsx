@@ -12,10 +12,9 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    return withAlbum(async (album, title, deleted) => {
-      await Album.delete([album], true);
+    return withAlbum(async (album, title, remove) => {
+      await remove(() => Album.delete([album], true));
       assertResult((await Album.get(title)) === null, '仍能查到刚删除的相册。');
-      deleted();
       return '已删除本页创建的相册，按名称查询返回 null。';
     });
   }

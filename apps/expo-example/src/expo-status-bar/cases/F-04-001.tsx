@@ -66,6 +66,13 @@ export default function StatusBarPlatformBoundaryCase() {
     setStepLogs([...logs]);
 
     if (Platform.OS === 'ios') {
+      const iosMajor = Number.parseInt(String(Platform.Version), 10);
+      if (Number.isFinite(iosMajor) && iosMajor >= 27) {
+        throw new CaseConditionError(
+          `不可跨 SDK 原因：虽然 hideTransitionAnimation 在 Expo SDK 57 中标注为 @platform ios，但 Apple 在 iOS 27+ SDK（UIApplication.h）中已停用 React Native 0.86 RCTStatusBarManager 依赖的 UIApplication.setStatusBarHidden:withAnimation:（当前运行 iOS ${String(Platform.Version)}），系统底层将其视为空操作。\n`
+          + '已验证的安全降级行为：none / fade / slide 参数在声明式组件与命令式 setHidden 中均安全接收、不崩溃，栈顶状态正常并已复位。'
+        );
+      }
       return logs.join('\n');
     }
 
@@ -97,7 +104,7 @@ export default function StatusBarPlatformBoundaryCase() {
       </Panel>
       <Panel eyebrow="交互测试" title={spec.title}>
         <Note>
-          SDK 57 中 hideTransitionAnimation 属于 iOS 专属过渡动画选项。本用例会先程序化验证三种取值在 HarmonyOS 下安全降级不崩溃，再在 Result 中明确标注平台限制原因。
+          SDK 57 中 hideTransitionAnimation 属于 iOS 专属过渡动画选项（iOS 26 及以下 SDK 判 PASS）。Android / HarmonyOS 本身不区分淡入/滑出隐藏动画，且 Apple 在 iOS 27+ SDK（UIApplication.h）中停用了 RN 0.86 RCTStatusBarManager 依赖的旧接口；上述环境均先校验不崩溃，再于 Result 中标注「条件不满足」及原因。
         </Note>
         <ActionButton
           label={spec.action}

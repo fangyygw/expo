@@ -47,7 +47,7 @@ export function execute(): string {
   } else {
     logs.push('[3] iOS 平台跳过 currentHeight 与 _defaultProps.backgroundColor 断言');
   }
-  logs.push('结论：伴生门面与 HarmonyOS React Native StatusBar 执行层全部就绪。');
+  logs.push(`结论：伴生门面与 ${Platform.OS} React Native StatusBar 执行层全部就绪。`);
 
   return logs.join('\n');
 }

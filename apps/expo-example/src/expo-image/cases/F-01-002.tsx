@@ -7,7 +7,9 @@ import {
   type ImageSource,
 } from 'expo-image';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image as RNImage, Platform, StyleSheet, Text, View } from 'react-native';
+
+import samplePng from '../../../assets/image/sample.png';
 
 import {
   ActionButton,
@@ -20,6 +22,13 @@ import {
 } from '@/src/ui';
 
 type PresetKey = 'httpsString' | 'httpsObject' | 'httpObject' | 'invalid' | 'custom';
+
+// Test an actual HTTP request without disabling App Transport Security. Metro
+// already serves this asset over the developer's local network on iOS.
+const metroImage = __DEV__ && Platform.OS === 'ios'
+  ? RNImage.resolveAssetSource(samplePng)?.uri
+  : undefined;
+const localHttp = metroImage?.startsWith('http://') ? metroImage : undefined;
 
 const PRESETS: Record<
   Exclude<PresetKey, 'custom'>,
@@ -38,7 +47,7 @@ const PRESETS: Record<
   httpObject: {
     label: 'HTTP 地址',
     sourceType: 'ImageSource',
-    uri: 'http://httpbin.org/image/png',
+    uri: localHttp ?? 'http://httpbin.org/image/png',
   },
   invalid: {
     label: '无效 URL (404)',
@@ -135,7 +144,9 @@ export default function F01002() {
     };
     setLoadInfo(prev => ({ ...prev, ...info }));
     setResult({
-      phase: preset === 'invalid' || !(info.width > 0 && info.height > 0) ? 'error' : 'success',
+      phase: preset === 'invalid' || !(info.width > 0 && info.height > 0)
+        || (preset === 'httpObject' && localHttp && (info.width !== 160 || info.height !== 96))
+        ? 'error' : 'success',
       output: JSON.stringify(
         {
           event: 'onLoad',
@@ -151,16 +162,19 @@ export default function F01002() {
 
   const handleError = (event: ImageErrorEventData) => {
     const durationMs = Date.now() - startTimeRef.current;
+    const blocked = Platform.OS === 'ios' && activeUri.startsWith('http://')
+      && /App Transport Security|NSURLErrorDomain.*-1022/.test(event.error);
     setLoadInfo(prev => ({ ...prev, durationMs }));
     setResult({
       phase: preset === 'invalid' ? 'success' : 'error',
+      conditionUnmet: blocked,
       output: JSON.stringify(
         {
           event: 'onError',
           sourceType,
           uri: activeUri,
           durationMs,
-          error: event.error,
+          error: blocked ? 'iOS 网络安全策略阻止了此明文地址，请使用 HTTPS 或本地 Metro 地址。' : event.error,
         },
         null,
         2
@@ -185,6 +199,13 @@ export default function F01002() {
           <Text style={styles.specText}>1. 进入页面观察默认通过 string 传入 HTTPS URL 的加载效果。</Text>
           <Text style={styles.specText}>2. 点击「HTTPS ({'{ uri }'})」验证对象形式 ImageSource 加载远程图。</Text>
           <Text style={styles.specText}>3. 点击「HTTP 地址」或在输入框填写自定义 URL 后点击「加载输入 URL」。</Text>
+          {Platform.OS === 'ios' && (
+            <Text style={styles.specText}>
+              {localHttp
+                ? '本机使用 Metro 的 HTTP 图片，预期显示 160 × 96 的蓝橙样例。'
+                : '若 iOS 安全策略限制公网 HTTP，请使用 HTTPS 或本地 Metro 地址。'}
+            </Text>
+          )}
           <Text style={styles.specText}>4. 点击「无效 URL (404)」验证失败回调处理。</Text>
         </View>
 

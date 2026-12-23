@@ -9,6 +9,7 @@ import {
   RNPackageContext,
   ResourceJSBundleProvider
 } from '@rnoh/react-native-openharmony';
+import { DevMenuOverlay } from './DevMenuOverlay';
 
 export class ExpoAbility extends RNAbility {
   public override onCreate(want: Want, launch?: AbilityConstant.LaunchParam): void {
@@ -34,7 +35,13 @@ export struct ExpoRoot {
   public bundle: JSBundleProvider | undefined = undefined;
   public extraPackages: (context: RNPackageContext) => RNPackage[] = () => [];
   public splashIcon: Resource | undefined = undefined;
+  public onGoHome: (() => void) | undefined = undefined;
+  public hostUrl: string = '';
   @State private menuItems: string[] | null = null;
+  @State private containerWidth: number = 360;
+  @State private containerHeight: number = 780;
+  @StorageLink('ExpoDevMenuAvailable') private devMenuAvailable: boolean = false;
+  @StorageLink('ExpoDevMenuOpen') private devMenuOpen: boolean = false;
   public createProvider: ((context: RNPackageContext) => ExpoPackage) | undefined = undefined;
   private provider?: ExpoPackage;
   @State private showSplash: boolean = false;
@@ -99,21 +106,30 @@ export struct ExpoRoot {
         rnInstanceConfig: this.options(),
         jsBundleProvider: this.resolveBundleProvider()
       })
-      if (this.menuItems !== null) {
-        Column({space: 12}) {
-          Text('Expo').fontSize(22).fontWeight(FontWeight.Bold)
-          ForEach(this.menuItems, (item: string) => {
-            Button(item).onClick(() => {
-              this.menuItems = null;
-              this.provider?.emitMenu(item);
-            })
-          })
-          Button('React Native').onClick(() => {
+      if ((this.enableDebugger && (this.devMenuAvailable || this.onGoHome !== undefined)) || this.devMenuOpen || this.menuItems !== null) {
+        DevMenuOverlay({
+          splashIcon: this.splashIcon,
+          bundleUrl: this.hostUrl.length > 0 ? this.hostUrl : (this.bundle?.getURL() ?? ''),
+          canGoHome: this.onGoHome !== undefined,
+          onGoHome: (): void => {
             this.menuItems = null;
+            if (this.onGoHome) {
+              this.onGoHome();
+            }
+          },
+          onEmitCustomItem: (item: string): void => {
+            this.provider?.emitMenu(item);
+          },
+          onShowRNMenu: (): void => {
             this.provider?.showRNMenu();
-          })
-          Button('关闭').onClick(() => { this.menuItems = null; })
-        }.padding(24).backgroundColor(Color.White).borderRadius(16)
+          },
+          onDismissLegacyMenu: (): void => {
+            this.menuItems = null;
+          },
+          containerWidth: this.containerWidth,
+          containerHeight: this.containerHeight,
+          legacyMenuItems: this.menuItems,
+        })
       }
       if (this.showSplash) {
         Stack() {
@@ -130,5 +146,15 @@ export struct ExpoRoot {
     }
     .width('100%')
     .height('100%')
+    .onAreaChange((_oldArea: Area, newArea: Area) => {
+      const nextWidth = Number(newArea.width);
+      const nextHeight = Number(newArea.height);
+      if (nextWidth > 0) {
+        this.containerWidth = nextWidth;
+      }
+      if (nextHeight > 0) {
+        this.containerHeight = nextHeight;
+      }
+    })
   }
 }

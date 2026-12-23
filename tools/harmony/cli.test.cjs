@@ -625,6 +625,40 @@ test('Fast Refresh starts without expo-dev-client and does not leak into embedde
   assert.ok(!permissions().some((p) => p.name === 'ohos.permission.INTERNET'));
 });
 
+test('Metro debug build auto-enables Dev Client overlay when dev-client packages are installed', (t) => {
+  const { project, host, tooling } = hostFixture(t, { dev: true });
+  const config = path.join(project, 'signing/signing-config.json5');
+  const old = process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+  process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE = config;
+  t.after(() => {
+    if (old === undefined) delete process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;
+    else process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE = old;
+  });
+  write(path.join(project, 'node_modules/json5/index.js'), 'module.exports=JSON');
+  write(path.join(project, 'signing/material'));
+  write(config, {
+    app: {
+      signingConfigs: [
+        {
+          name: 'default',
+          material: { storeFile: 'material', certpath: 'material', profile: 'material' },
+        },
+      ],
+    },
+  });
+  buildHap(project, ['--sign', '--metro-port=8082'], {
+    tooling,
+    applyMods: () => {},
+    exec: (tool) => {
+      if (tool === 'hvigorw') write(signedHapPath(host));
+    },
+  });
+  const page = fs.readFileSync(path.join(host, 'entry/src/main/ets/pages/Index.ets'), 'utf8');
+  assert.match(page, /LauncherView\(\{ open:[\s\S]*defaultUrl: 'http:\/\/127\.0\.0\.1:8082/);
+  assert.match(page, /onGoHome:/);
+  assert.doesNotMatch(page, /Button\('开发首页'\)/);
+});
+
 test('signed build always restores the unsigned DevEco profile, even on a failed Hvigor execution', (t) => {
   const { project, host, tooling } = hostFixture(t);
   const original = process.env.EXPO_HARMONY_SIGNING_CONFIG_FILE;

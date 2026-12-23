@@ -64,6 +64,7 @@ export default function F07001() {
   const currentAlign = ALIGN_MAP[alignKey];
 
   const handleSelectBg = (key: BgSourceKey) => {
+    if (key === bgKey) return;
     setBgKey(key);
     setResult({
       phase: 'running',

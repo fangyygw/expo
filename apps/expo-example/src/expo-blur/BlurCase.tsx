@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
+import { type ReactNode, type RefObject, useRef } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '../registry';
 import { ActionButton, Panel } from '../ui';
 import type { BlurCaseSpec } from './config';
@@ -12,7 +13,7 @@ export function BlurSpecPanel({ spec }: { spec: BlurCaseSpec }) {
       <View style={blurSpecStyles.specBlock}>
         <Text style={blurSpecStyles.specHeading}>前置条件</Text>
         <Text style={blurSpecStyles.specText}>
-          {spec.precondition ?? '已安装包含 expo-blur 原生模块的 HarmonyOS 示例应用。'}
+          {spec.precondition ?? '已安装包含 expo-blur 原生模块的示例应用。'}
         </Text>
       </View>
       <View style={blurSpecStyles.specBlock}>
@@ -65,18 +66,31 @@ export function BlurCase({
   );
 }
 
+// On Android the native blur must sample a sibling, never its own children.
+export function useBlurBackdrop() {
+  const ref = useRef<View>(null);
+  const targetRef = Platform.OS === 'android' ? ref : undefined;
+  return {
+    targetRef,
+    blurProps: targetRef ? { blurTarget: targetRef, blurMethod: 'dimezisBlurView' as const } : {},
+  };
+}
+
 export function BlurBackdropScene({
+  targetRef,
   theme = 'dark',
   height = 280,
   children,
 }: {
+  targetRef?: RefObject<View | null>;
   theme?: 'dark' | 'light';
   height?: number;
   children?: ReactNode;
 }) {
   const isLight = theme === 'light';
-  return (
-    <View style={[blurSceneStyles.scene, isLight && blurSceneStyles.sceneLight, { height }]}>
+  const background = isLight ? blurSceneStyles.sceneLight : blurSceneStyles.sceneDark;
+  const backdrop = (
+    <>
       <View style={[blurSceneStyles.orb, blurSceneStyles.orbBlue]} />
       <View style={[blurSceneStyles.orb, blurSceneStyles.orbOrange]} />
       <View style={[blurSceneStyles.orb, blurSceneStyles.orbGreen]} />
@@ -93,6 +107,18 @@ export function BlurBackdropScene({
       <Text style={[blurSceneStyles.backdropSub, isLight && blurSceneStyles.backdropSubLight]}>
         0123456789 · 高对比网格与彩球背景
       </Text>
+    </>
+  );
+
+  return (
+    <View style={[blurSceneStyles.scene, background, { height }]}>
+      {targetRef ? (
+        <BlurTargetView ref={targetRef} style={StyleSheet.absoluteFill}>
+          <View style={[StyleSheet.absoluteFill, background]}>{backdrop}</View>
+        </BlurTargetView>
+      ) : (
+        backdrop
+      )}
       {children}
     </View>
   );
@@ -116,10 +142,12 @@ export const blurSpecStyles = StyleSheet.create({
 
 export const blurSceneStyles = StyleSheet.create({
   scene: {
-    backgroundColor: '#1E2A36',
     borderRadius: 14,
     overflow: 'hidden',
     position: 'relative',
+  },
+  sceneDark: {
+    backgroundColor: '#1E2A36',
   },
   sceneLight: {
     backgroundColor: '#EEF2F8',
