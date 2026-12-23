@@ -68,7 +68,7 @@
   "expo-background-task": "npm:@expo-rnoh/expo-background-task@>=57.0.24-oh.2 <57.0.24",
   "expo-battery": "npm:@expo-rnoh/expo-battery@>=57.0.3-oh.2 <57.0.3",
   "expo-blob": "npm:@expo-rnoh/expo-blob@>=57.0.2-oh.1 <57.0.2",
-  "expo-blur": "npm:@expo-rnoh/expo-blur@>=57.0.3-oh.2 <57.0.3",
+  "expo-blur": "npm:@expo-rnoh/expo-blur@>=57.0.3-oh.3 <57.0.3",
   "expo-brightness": "npm:@expo-rnoh/expo-brightness@>=57.0.2-oh.2 <57.0.2",
   "expo-brownfield": "npm:@expo-rnoh/expo-brownfield@>=57.0.26-oh.1 <57.0.26",
   "expo-build-properties": "npm:@expo-rnoh/expo-build-properties@>=57.0.24-oh.1 <57.0.24",
