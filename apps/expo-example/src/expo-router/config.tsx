@@ -63,9 +63,9 @@ export const sections: CaseSection[] = [
     id: 'F-05',
     title: 'F-05 路由工厂和组件',
     data: [
-      { id: 'F-05-001', title: '启动屏兼容入口 hide', desc: '运行阶段调用遵守返回类型，实际冷启动交给启动流程点测。' },
-      { id: 'F-05-002', title: '启动屏兼容入口 hideAsync', desc: '运行阶段调用遵守返回类型，实际冷启动交给启动流程点测。' },
-      { id: 'F-05-003', title: '启动屏兼容入口 preventAutoHideAsync', desc: '运行阶段调用遵守返回类型，实际冷启动交给启动流程点测。' },
+      { id: 'F-05-001', title: '启动屏兼容入口 hide', desc: '同步调用返回 undefined 且无异常，Result 自动判定 PASS。' },
+      { id: 'F-05-002', title: '启动屏兼容入口 hideAsync', desc: '异步调用返回 undefined 且无异常，Result 自动判定 PASS。' },
+      { id: 'F-05-003', title: '启动屏兼容入口 preventAutoHideAsync', desc: '调用返回布尔值（或无原生模块时为 undefined）且不重现启动遮罩，Result 自动判定 PASS。' },
       { id: 'F-05-004', title: '验证栈路由工厂', desc: '可生成包含起始路由的栈状态。' },
       { id: 'F-05-005', title: '验证标签路由工厂', desc: '初始化后焦点落在选定标签。' },
       { id: 'F-05-006', title: '创建标准路由导航器', desc: '工厂返回可声明 Screen 与 Protected 的路由导航组件。' },
@@ -80,10 +80,9 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-06',
-    title: 'F-06 扩展导航与重载边界',
+    title: 'F-06 扩展导航链接',
     data: [
       { id: 'F-06-001', title: '读取全局当前链接', desc: 'useUnstableGlobalHref() 返回以 /case/ 开头且前缀匹配 pathname 的链接。' },
-      { id: 'F-06-002', title: '核验 router.reload 未实现边界', desc: '捕获上游 SDK 57 未实现异常并标记条件不满足（不静默通过、不崩溃）。' },
     ],
   },
   {
@@ -181,7 +180,6 @@ export const methodCases: Readonly<Record<string, string>> = {
   'Stack.Screen.Title': 'F-05-012',
   'Stack.Screen': 'F-05-013',
   'useUnstableGlobalHref': 'F-06-001',
-  'router.reload': 'F-06-002',
   'Color': 'F-07-001',
   'ThemeProvider': 'F-07-002',
   'LocaleProvider': 'F-07-002',

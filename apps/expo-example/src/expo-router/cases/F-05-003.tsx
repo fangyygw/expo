@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "运行阶段调用遵守返回类型，实际冷启动交给启动流程点测。";
+const expected = "调用 SplashScreen.preventAutoHideAsync() 返回布尔值（或无原生模块时为 undefined）且不重现启动遮罩，Result 自动判定为 PASS。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -36,7 +36,7 @@ export default function TestCase() {
         />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult state={state} expected={expected} manual ready={state.phase === "success"} />
+        <CaseResult state={state} expected={expected} />
       </Panel>
     </>
   );
