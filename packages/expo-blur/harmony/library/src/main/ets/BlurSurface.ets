@@ -1,4 +1,9 @@
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
+
+// Align HarmonyOS background blur radius (0~25) with Android (intensity / 4 <= 25),
+// Web (intensity * 0.2 <= 20px), and iOS UIBlurEffect (~20pt) without diluting tint opacity.
+const BASE_MAX_BLUR_RADIUS: number = 25;
 
 interface BlurPropsPayload {
   intensity?: number | null;
@@ -8,59 +13,94 @@ interface BlurPropsPayload {
   blurTargetId?: number | null;
 }
 
-interface ResolvedTintStyle {
-  style: BlurStyle;
-  colorMode: ThemeColorMode;
+class TintEffectSpec {
+  public rgbHex: string;
+  public maxAlpha: number;
+  public radiusScale: number;
+
+  constructor(rgbHex: string, maxAlpha: number, radiusScale: number) {
+    this.rgbHex = rgbHex;
+    this.maxAlpha = maxAlpha;
+    this.radiusScale = radiusScale;
+  }
 }
 
-function resolveTintStyle(tint: string): ResolvedTintStyle {
+function resolveTintEffect(tint: string, isDark: boolean): TintEffectSpec {
   switch (tint) {
     case 'extraLight':
-      return { style: BlurStyle.COMPONENT_ULTRA_THIN, colorMode: ThemeColorMode.LIGHT };
-    case 'systemUltraThinMaterial':
-      return { style: BlurStyle.COMPONENT_ULTRA_THIN, colorMode: ThemeColorMode.SYSTEM };
+      return new TintEffectSpec('f9f9f9', 0.68, 0.85);
     case 'systemUltraThinMaterialLight':
-      return { style: BlurStyle.COMPONENT_ULTRA_THIN, colorMode: ThemeColorMode.LIGHT };
+      return new TintEffectSpec('f9f9f9', 0.55, 0.85);
     case 'systemUltraThinMaterialDark':
-      return { style: BlurStyle.COMPONENT_ULTRA_THIN, colorMode: ThemeColorMode.DARK };
+      return new TintEffectSpec('252525', 0.55, 0.85);
+    case 'systemUltraThinMaterial':
+      return isDark
+        ? new TintEffectSpec('252525', 0.55, 0.85)
+        : new TintEffectSpec('bfbfbf', 0.44, 0.85);
 
     case 'light':
-      return { style: BlurStyle.COMPONENT_THIN, colorMode: ThemeColorMode.LIGHT };
-    case 'systemThinMaterial':
-      return { style: BlurStyle.COMPONENT_THIN, colorMode: ThemeColorMode.SYSTEM };
+      return new TintEffectSpec('f9f9f9', 0.78, 0.92);
     case 'systemThinMaterialLight':
-      return { style: BlurStyle.COMPONENT_THIN, colorMode: ThemeColorMode.LIGHT };
+      return new TintEffectSpec('c7c7c7', 0.78, 0.92);
     case 'systemThinMaterialDark':
-      return { style: BlurStyle.COMPONENT_THIN, colorMode: ThemeColorMode.DARK };
+      return new TintEffectSpec('252525', 0.70, 0.92);
+    case 'systemThinMaterial':
+      return isDark
+        ? new TintEffectSpec('252525', 0.70, 0.92)
+        : new TintEffectSpec('c7c7c7', 0.68, 0.92);
 
     case 'default':
+      return isDark
+        ? new TintEffectSpec('191919', 0.44, 1.0)
+        : new TintEffectSpec('ffffff', 0.36, 1.0);
     case 'regular':
+      return isDark
+        ? new TintEffectSpec('191919', 0.74, 1.0)
+        : new TintEffectSpec('b3b3b3', 0.82, 1.0);
     case 'systemMaterial':
-      return { style: BlurStyle.COMPONENT_REGULAR, colorMode: ThemeColorMode.SYSTEM };
+      return isDark
+        ? new TintEffectSpec('191919', 0.74, 1.0)
+        : new TintEffectSpec('f9f9f9', 0.78, 1.0);
     case 'systemMaterialLight':
-      return { style: BlurStyle.COMPONENT_REGULAR, colorMode: ThemeColorMode.LIGHT };
+      return new TintEffectSpec('f9f9f9', 0.78, 1.0);
     case 'dark':
     case 'systemMaterialDark':
-      return { style: BlurStyle.COMPONENT_REGULAR, colorMode: ThemeColorMode.DARK };
+      return new TintEffectSpec('191919', 0.74, 1.0);
 
-    case 'systemThickMaterial':
-      return { style: BlurStyle.COMPONENT_THICK, colorMode: ThemeColorMode.SYSTEM };
     case 'systemThickMaterialLight':
-      return { style: BlurStyle.COMPONENT_THICK, colorMode: ThemeColorMode.LIGHT };
+      return new TintEffectSpec('f9f9f9', 0.86, 1.1);
     case 'systemThickMaterialDark':
-      return { style: BlurStyle.COMPONENT_THICK, colorMode: ThemeColorMode.DARK };
+      return new TintEffectSpec('252525', 0.90, 1.1);
+    case 'systemThickMaterial':
+      return isDark
+        ? new TintEffectSpec('252525', 0.90, 1.1)
+        : new TintEffectSpec('999999', 0.88, 1.1);
 
     case 'prominent':
     case 'systemChromeMaterial':
-      return { style: BlurStyle.COMPONENT_ULTRA_THICK, colorMode: ThemeColorMode.SYSTEM };
+      return isDark
+        ? new TintEffectSpec('000000', 0.75, 1.2)
+        : new TintEffectSpec('ffffff', 0.75, 1.2);
     case 'systemChromeMaterialLight':
-      return { style: BlurStyle.COMPONENT_ULTRA_THICK, colorMode: ThemeColorMode.LIGHT };
+      return new TintEffectSpec('ffffff', 0.92, 1.2);
     case 'systemChromeMaterialDark':
-      return { style: BlurStyle.COMPONENT_ULTRA_THICK, colorMode: ThemeColorMode.DARK };
+      return new TintEffectSpec('000000', 0.75, 1.2);
 
     default:
-      return { style: BlurStyle.COMPONENT_REGULAR, colorMode: ThemeColorMode.SYSTEM };
+      return isDark
+        ? new TintEffectSpec('191919', 0.44, 1.0)
+        : new TintEffectSpec('ffffff', 0.36, 1.0);
   }
+}
+
+function toHexByte(value: number): string {
+  const clamped = Math.max(0, Math.min(255, Math.round(value)));
+  const hex = clamped.toString(16).toLowerCase();
+  return hex.length < 2 ? '0' + hex : hex;
+}
+
+function formatOverlayColor(rgbHex: string, alpha: number): string {
+  return '#' + toHexByte(alpha * 255) + rgbHex;
 }
 
 @Component
@@ -68,14 +108,26 @@ export struct BlurSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
   @Prop @Watch('update') payload: string = '{}';
-  @State private blurStyle: BlurStyle = BlurStyle.COMPONENT_REGULAR;
-  @State private colorMode: ThemeColorMode = ThemeColorMode.SYSTEM;
-  @State private blurScale: number = 0.5;
+  @State private blurRadius: number = 0.5 * BASE_MAX_BLUR_RADIUS;
+  @State private blurSaturation: number = 1.4;
+  @State private overlayColor: string = '#2effffff';
   private validIntensity: number = 50;
   private currentTint: string = 'default';
 
   aboutToAppear(): void {
     this.update();
+  }
+
+  private isDarkTheme(): boolean {
+    try {
+      const hostContext = this.getUIContext().getHostContext() as common.UIAbilityContext | undefined;
+      if (hostContext === undefined || hostContext.config === undefined) {
+        return false;
+      }
+      return hostContext.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    } catch (_error) {
+      return false;
+    }
   }
 
   private update(): void {
@@ -111,32 +163,37 @@ export struct BlurSurface {
       }
     }
 
-    const resolved: ResolvedTintStyle = resolveTintStyle(this.currentTint);
-    this.colorMode = resolved.colorMode;
     if (this.validIntensity <= 0) {
-      this.blurStyle = BlurStyle.NONE;
-      this.blurScale = 0;
-    } else {
-      this.blurStyle = resolved.style;
-      this.blurScale = this.validIntensity / 100;
+      this.blurRadius = 0;
+      this.blurSaturation = 1;
+      this.overlayColor = '#00000000';
+      return;
     }
+
+    const ratio: number = this.validIntensity / 100;
+    const spec: TintEffectSpec = resolveTintEffect(this.currentTint, this.isDarkTheme());
+    this.blurRadius = ratio * BASE_MAX_BLUR_RADIUS * spec.radiusScale;
+    this.blurSaturation = 1 + 0.8 * ratio;
+    this.overlayColor = formatOverlayColor(spec.rgbHex, ratio * spec.maxAlpha);
   }
 
-  private createBlurOptions(colorMode: ThemeColorMode, scale: number): BackgroundBlurStyleOptions {
-    const blurOptions: BackgroundBlurStyleOptions = {
-      colorMode: colorMode,
+  private createEffectOptions(radius: number, saturation: number, color: string): BackgroundEffectOptions {
+    const effectOptions: BackgroundEffectOptions = {
+      radius: radius,
+      saturation: saturation,
+      brightness: 1.0,
+      color: color,
       adaptiveColor: AdaptiveColor.DEFAULT,
-      scale: scale,
       policy: BlurStyleActivePolicy.ALWAYS_ACTIVE,
     };
-    return blurOptions;
+    return effectOptions;
   }
 
   build() {
     Stack() {}
       .width('100%')
       .height('100%')
-      .backgroundBlurStyle(this.blurStyle, this.createBlurOptions(this.colorMode, this.blurScale))
+      .backgroundEffect(this.createEffectOptions(this.blurRadius, this.blurSaturation, this.overlayColor))
       .hitTestBehavior(HitTestMode.None)
   }
 }

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { StyleSheet, Text, type ColorValue } from 'react-native';
+import { Platform, StyleSheet, Text, type ColorValue } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { GradientSpecPanel } from '../LinearGradientCase';
@@ -79,6 +79,7 @@ export default function LinearGradientLocationsCase() {
       <GradientSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
         <LinearGradient
+          key={Platform.OS === 'android' && preset.locations === null ? 'android-even' : 'gradient'}
           colors={preset.colors}
           locations={preset.locations}
           start={{ x: 0, y: 0.5 }}

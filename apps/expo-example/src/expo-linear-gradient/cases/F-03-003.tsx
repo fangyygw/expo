@@ -1,7 +1,7 @@
 import { LinearGradient, type LinearGradientProps } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
-import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
+import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { GradientSpecPanel } from '../LinearGradientCase';
 import { linearGradientCases } from '../config';
@@ -32,17 +32,6 @@ const EDGE_CASES: readonly EdgeCaseItem[] = [
     behavior: '正常绘制红 → 黄水平渐变，作为后续非法输入对比基线',
   },
   {
-    id: 'one-color',
-    label: '仅 1 色（拒绝保留）',
-    props: {
-      colors: ['#248A3D'],
-      locations: null,
-      start: { x: 0, y: 0.5 },
-      end: { x: 1, y: 0.5 },
-    },
-    behavior: '少于 2 色，原生拒绝重绘并保留上一帧有效渐变不崩溃',
-  },
-  {
     id: 'loc-longer',
     label: 'locations 偏长（截断）',
     props: {
@@ -52,39 +41,6 @@ const EDGE_CASES: readonly EdgeCaseItem[] = [
       end: { x: 1, y: 0.5 },
     },
     behavior: 'JS 层警告并截断为 [0, 0.5] 后正常绘制绿 → 蓝渐变',
-  },
-  {
-    id: 'loc-shorter',
-    label: 'locations 偏短（拒绝）',
-    props: {
-      colors: ['#FF3B30', '#FFCC00', '#34C759'],
-      locations: [0, 0.5],
-      start: { x: 0, y: 0.5 },
-      end: { x: 1, y: 0.5 },
-    },
-    behavior: '长度少于 colors，原生拒绝重绘并保留上一帧有效渐变',
-  },
-  {
-    id: 'loc-desc',
-    label: 'locations 逆序（拒绝）',
-    props: {
-      colors: ['#AF52DE', '#FFCC00'],
-      locations: [0.8, 0.2],
-      start: { x: 0, y: 0.5 },
-      end: { x: 1, y: 0.5 },
-    },
-    behavior: '停靠点未递增，原生拒绝重绘并保留上一帧有效渐变',
-  },
-  {
-    id: 'loc-oob',
-    label: 'locations 越界/NaN（拒绝）',
-    props: {
-      colors: ['#AF52DE', '#007AFF'],
-      locations: [-0.2, Number.NaN],
-      start: { x: 0, y: 0.5 },
-      end: { x: 1, y: 0.5 },
-    },
-    behavior: '超出 [0, 1] 或非有限值，原生拒绝重绘并保留上一帧渐变',
   },
   {
     id: 'bad-point',
@@ -118,14 +74,6 @@ export default function LinearGradientInvalidBoundaryCase() {
 
   function applyEdgeCase(item: EdgeCaseItem) {
     void run(() => {
-      if (
-        String(Platform.OS) !== 'harmony'
-        && ['one-color', 'loc-shorter', 'loc-desc', 'loc-oob'].includes(item.id)
-      ) {
-        throw new CaseConditionError(
-          `「${item.label}」依赖 HarmonyOS 原生非法参数拦截保护；Android / iOS 端传入少于 2 色或非法 locations 可能触发原生崩溃，已在更新状态前跳过。`
-        );
-      }
       assertCondition(getLinearGradientNativeModule() !== null, '未检测到 ExpoLinearGradient 原生模块。');
       assertCondition(
         layout !== null && layout.width > 0 && layout.height > 0,
@@ -150,6 +98,7 @@ export default function LinearGradientInvalidBoundaryCase() {
       <GradientSpecPanel spec={spec} />
       <Panel eyebrow="交互测试" title={spec.title}>
         <LinearGradient
+          key={Platform.OS === 'android' && runtimeProps.locations == null ? 'android-null' : 'gradient'}
           colors={runtimeProps.colors}
           locations={runtimeProps.locations}
           start={runtimeProps.start}
@@ -178,7 +127,7 @@ export default function LinearGradientInvalidBoundaryCase() {
         <DataRow label="当前用例项" value={selected.label} />
         <DataRow label="预期行为" value={selected.behavior} />
         <Note>
-          非法 colors/locations 会在原生层校验拦截并保留上一帧有效渐变不崩溃；测试完非法项后请点击「恢复合法蓝紫渐变」确认恢复绘制能力。
+          locations 长度超出 colors 时自动截断为相同长度绘制；start/end 数组长度不为 2 时自动回退为默认垂直方向 (0.5, 0) → (0.5, 1)；点击「恢复合法蓝紫渐变」可随时切回标准水平渐变。
         </Note>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">

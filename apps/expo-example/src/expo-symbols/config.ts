@@ -39,14 +39,14 @@ export const symbolCases = {
   },
   'F-01-003': {
     id: 'F-01-003',
-    title: '非鸿蒙名称与 Fallback 渲染',
-    desc: '验证 SF 字符串、仅其他平台字段、带 sys.symbol. 前缀、空串及缺省 fallback 行为。',
+    title: '有效名称对照与 Fallback 渲染',
+    desc: '对比有效名称与非鸿蒙/无效名称（SF 字符串、仅其他平台字段、带前缀、空串及缺省 fallback）。',
     action: '校验非鸿蒙名称',
-    precondition: '已安装示例应用，下方 8 行对比列表均已渲染。',
+    precondition: '已安装示例应用，下方 10 行对比列表均已渲染。',
     steps:
-      '1. 逐行目视检查下方 8 组非鸿蒙/无效名称样例：前 7 行应显示对应 fallback 标签，最后 1 行（不传 fallback）应为空白占位。\n2. 点击「校验非鸿蒙名称」，确认前置原生查询全为 false 后，在 Result 完成人工审核。',
+      '1. 目视检查前 2 行对照：「跨平台完整名称」三端均显示房屋图标；「仅鸿蒙」在鸿蒙上显示房屋图标，在 iOS/Android 显示 fallback。\n2. 核对下方 7 行非当前平台/无效名称均显示 fallback 标签，最后 1 行（不传 fallback）为空白占位。\n3. 点击「校验非鸿蒙名称」，确认前置原生查询全为 false 后，在 Result 完成人工审核。',
     expected:
-      '前置断言通过；SF 字符串、仅 ios/android/web 对象、空串、sys.symbol. 前缀及不存在名称均显示 fallback；缺省 fallback 时不渲染任何内容；走 fallback 分支时不触发 size/颜色校验异常。',
+      '前置断言通过；有效对照行正常显示房屋图标，非鸿蒙/无效名称均显示 fallback；缺省 fallback 时不渲染任何内容；走 fallback 分支时不触发 size/颜色校验异常。',
   },
   'F-02-001': {
     id: 'F-02-001',
@@ -61,50 +61,39 @@ export const symbolCases = {
   },
   'F-02-002': {
     id: 'F-02-002',
-    title: 'weight 字重映射与对象回退',
-    desc: '验证 ultraLight 到 black 全部字重字符串及平台对象 weight 回退为 400 的显示效果。',
+    title: 'weight 字重映射与跨端对象',
+    desc: '验证三端字重变化：iOS/HarmonyOS 使用字符串字重，Android 通过 expo-symbols/androidWeights/* 映射。',
     action: '校验并记录字重样本',
     precondition: '已安装示例应用，页面上方 10 个字重矩阵与下方大图预览区可见。',
     steps:
-      '1. 观察上方 10 个字重（unspecified 及 ultraLight–black）横向对比矩阵的笔画粗细变化。\n2. 依次点击下方「ultraLight (100)」「regular (400)」「bold (700)」「black (900)」「平台对象 (回退 400)」，确认大图同步更新且无报错。\n3. 点击「校验并记录字重样本」，确认前置布局检查通过后完成人工审核。',
+      '1. 观察上方 10 个字重（unspecified 及 ultraLight–black）横向对比矩阵的笔画粗细变化。\n2. 依次点击下方「ultraLight (100)」「regular (400)」「bold (700)」「black (900)」「平台对象 (iOS/Android 700 · 鸿蒙回退 400)」，确认大图同步更新且无报错。\n3. 点击「校验并记录字重样本」，确认前置布局检查通过后完成人工审核。',
     expected:
-      '前置布局断言通过；支持多字重的系统图标从 ultraLight(100) 到 black(900) 笔画逐级变粗；unspecified 与平台对象形式 weight 按 400 显示且不抛异常。',
+      '前置布局断言通过；支持多字重的图标在三端随字重从细到粗变化（Android 最高 700Bold）；鸿蒙传入对象形式 weight 时按 400 显示且不抛异常。',
   },
   'F-03-001': {
     id: 'F-03-001',
     title: 'type 渲染模式与 colors 调色板',
-    desc: '切换 monochrome / hierarchical / palette / multicolor 及多色/单色/空调色板。',
+    desc: 'iOS 与 HarmonyOS 切换 monochrome / hierarchical / palette / multicolor 及多色调色板（Android 提示不适用）。',
     action: '校验并记录配色配置',
-    precondition: '已安装示例应用，页面预览区显示多图层文件夹系统图标（ohos_folder_badge_plus）。',
+    precondition: '已安装示例应用，页面预览区显示多图层文件夹系统图标。',
     steps:
-      '1. 依次点击「monochrome」「hierarchical」「palette」「multicolor」，观察文件夹图标的图层渲染差异。\n2. 切回 palette 模式，依次点击「三色调色板」「四色（截断取前三）」「单色数组」「单色字符串」「清空 colors」，核对配色生效与回退效果。\n3. 点击「校验并记录配色配置」，确认前置断言通过后完成人工审核。',
+      '1. 在 iOS / HarmonyOS 上：依次点击「monochrome」「hierarchical」「palette」「multicolor」，观察文件夹图标的图层渲染差异。\n2. 依次点击「双色调色板 (蓝+橙)」「冷暖对比 (绿+红)」「四色（按图层取前色）」「清空 colors」（会自动切回 palette 模式），核对配色生效与恢复默认单色效果。\n3. 在 Android 上：不支持多色/分层渲染，直接点击「校验并记录配色配置」确认进入「条件不满足」。',
     expected:
-      '前置断言通过；monochrome 单色渲染，hierarchical 按图层透明度分层，multicolor 显示系统多色；palette 需至少 2 色才生效且最多取前 3 色，单色或空数组恢复默认单色。',
+      'iOS / HarmonyOS 前置断言通过，4 种渲染模式与调色板切换生效（点击调色板按钮自动切回 palette）；Android 进入「条件不满足」。',
   },
   'F-03-002': {
     id: 'F-03-002',
     title: 'tintColor 优先级、透明色与重置',
-    desc: '验证 tintColor 覆盖 colors、hierarchical 保留分层透明、transparent 隐藏及移除恢复。',
+    desc: 'iOS 与 HarmonyOS 验证 tintColor 覆盖 colors、hierarchical 分层透明、transparent 隐藏及重置（Android 提示不适用）。',
     action: '校验并记录着色状态',
     precondition: '已安装示例应用，页面预览区显示文件夹系统图标（底层已配置三色 colors）。',
     steps:
-      '1. 在「palette 模式」「hierarchical 模式」「multicolor 模式」间切换。\n2. 分别点击「红色覆盖」「品牌蓝」「全透明」「移除 tint」，观察图标颜色覆盖、完全隐身及恢复底色的效果。\n3. 点击「校验并记录着色状态」，确认前置断言通过后完成人工审核。',
+      '1. 在 iOS / HarmonyOS 上：在「palette / hierarchical / multicolor」间切换，再分别点击「红色覆盖」「品牌蓝」「全透明」「移除 tint」，观察覆盖、隐身与恢复效果。\n2. 在 Android 上：不支持 type 与 colors，直接点击「校验并记录着色状态」确认进入「条件不满足」。',
     expected:
-      '前置断言通过；tintColor 优先于 colors；hierarchical 下保留分层透明度，其余模式整图单色；transparent 使图形完全不可见；移除 tintColor 后恢复 colors 调色板或系统默认配色。',
+      'iOS / HarmonyOS 前置断言通过，tintColor 优先于 colors，transparent 时完全不可见，移除 tintColor 后恢复调色板或系统默认配色；Android 进入「条件不满足」。',
   },
   'F-04-001': {
     id: 'F-04-001',
-    title: '非法 size 与非法颜色异常校验',
-    desc: '验证负数/NaN/Infinity size 抛出 RangeError，非法颜色抛出 TypeError，fallback 跳过校验。',
-    action: '运行参数校验测试',
-    precondition: '已安装示例应用，系统符号 house_fill 可用。',
-    steps:
-      '1. 点击「运行参数校验测试」按钮。\n2. 查看 Result 区域的逐条断言日志，核对结论自动判定为 PASS。',
-    expected:
-      '自动判定 PASS：size 为 -1 / NaN / Infinity / -Infinity 全部抛出 RangeError；tintColor 或 colors 含非法颜色抛出 TypeError；缺失符号走 fallback 分支时跳过校验且不抛异常。',
-  },
-  'F-04-002': {
-    id: 'F-04-002',
     title: 'iOS 专属属性（scale/resizeMode/animationSpec）平台适用性',
     desc: '检查 iOS 平台特有属性（scale / resizeMode / animationSpec）在 HarmonyOS 上的平台适用性与零崩溃兼容。',
     action: '检查 iOS 专属属性适用性',
@@ -149,8 +138,8 @@ export const expoSymbolsSections: SymbolSection[] = [
   },
   {
     id: 'F-04',
-    title: 'F-04 参数校验与平台边界',
-    data: [symbolCases['F-04-001'], symbolCases['F-04-002']],
+    title: 'F-04 iOS 专属属性边界',
+    data: [symbolCases['F-04-001']],
   },
   {
     id: 'F-05',

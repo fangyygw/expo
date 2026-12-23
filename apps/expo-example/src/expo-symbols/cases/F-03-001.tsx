@@ -18,34 +18,28 @@ type PalettePreset = {
 
 const PALETTE_PRESETS: readonly PalettePreset[] = [
   {
-    id: 'three',
-    label: '三色调色板',
-    colors: ['#007AFF', '#FF9500', '#34C759'],
-    summary: '[#007AFF, #FF9500, #34C759]',
+    id: 'twoBlueOrange',
+    label: '双色调色板 (蓝+橙)',
+    colors: ['#007AFF', '#FF9500'],
+    summary: '[#007AFF, #FF9500]',
+  },
+  {
+    id: 'twoGreenRed',
+    label: '冷暖对比 (绿+红)',
+    colors: ['#34C759', '#FF3B30'],
+    summary: '[#34C759, #FF3B30]',
   },
   {
     id: 'four',
-    label: '四色（截断取前三）',
+    label: '四色（按图层取前色）',
     colors: ['#AF52DE', '#FF2D55', '#32ADE6', '#000000'],
-    summary: '[#AF52DE, #FF2D55, #32ADE6, #000000]（仅生效前三）',
-  },
-  {
-    id: 'singleArray',
-    label: '单色数组（退回默认）',
-    colors: ['#FF9500'],
-    summary: '[#FF9500]（少于 2 色，保持默认单色）',
-  },
-  {
-    id: 'singleString',
-    label: '单色字符串（退回默认）',
-    colors: '#FF3B30',
-    summary: '"#FF3B30"（单色字符串，保持默认单色）',
+    summary: '[#AF52DE, #FF2D55, #32ADE6, #000000]',
   },
   {
     id: 'empty',
     label: '清空 colors',
     colors: [],
-    summary: '[]（未设置调色板）',
+    summary: '[]（恢复默认单色）',
   },
 ];
 
@@ -102,27 +96,36 @@ export default function SymbolTypePaletteCase() {
           </View>
           <DataRow label="type" value={type} />
           <DataRow label="colors" value={preset.summary} />
-          <ActionRow>
-            {ALL_SYMBOL_TYPES.map(item => (
-              <ActionButton
-                key={item}
-                label={item}
-                tone={type === item ? 'primary' : 'secondary'}
-                onPress={() => setType(item)}
-              />
-            ))}
-          </ActionRow>
-          <ActionRow>
-            {PALETTE_PRESETS.map((item, idx) => (
-              <ActionButton
-                key={item.id}
-                label={item.label}
-                tone={presetIndex === idx ? 'primary' : 'secondary'}
-                onPress={() => setPresetIndex(idx)}
-              />
-            ))}
-          </ActionRow>
-          <Note>colors 仅在 type=&quot;palette&quot; 且未设置 tintColor 时生效，至少 2 色才启用多色调色板，最多取前 3 色。</Note>
+          {Platform.OS === 'android' ? (
+            <Note>Android 端 expo-symbols 使用单色 Material Symbols 字体，不支持 type 与多色 colors 调色板（@platform ios + HarmonyOS）。请直接点击下方「{symbolCases['F-03-001'].action}」确认进入「条件不满足」。</Note>
+          ) : (
+            <>
+              <ActionRow>
+                {ALL_SYMBOL_TYPES.map(item => (
+                  <ActionButton
+                    key={item}
+                    label={item}
+                    tone={type === item ? 'primary' : 'secondary'}
+                    onPress={() => setType(item)}
+                  />
+                ))}
+              </ActionRow>
+              <ActionRow>
+                {PALETTE_PRESETS.map((item, idx) => (
+                  <ActionButton
+                    key={item.id}
+                    label={item.label}
+                    tone={type === 'palette' && presetIndex === idx ? 'primary' : 'secondary'}
+                    onPress={() => {
+                      setType('palette');
+                      setPresetIndex(idx);
+                    }}
+                  />
+                ))}
+              </ActionRow>
+              <Note>colors 仅在 type=&quot;palette&quot; 且未设置 tintColor 时生效；点击任意调色板按钮会自动切换至 palette 模式。至少 2 色才启用多色调色板，按图标图层取前色。</Note>
+            </>
+          )}
         </>
       )}
     />

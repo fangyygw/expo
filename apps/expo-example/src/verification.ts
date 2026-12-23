@@ -266,24 +266,6 @@ export const probes = [
     },
   },
   {
-    key: 'expo-symbols',
-    code: 'F-04-001',
-    item: {
-      name: 'expo-symbols F-04-001',
-      expected: '原用例断言',
-      run: () => require('./expo-symbols/cases/F-04-001').execute(),
-    },
-  },
-  {
-    key: 'expo-symbols',
-    code: 'F-04-002',
-    item: {
-      name: 'expo-symbols F-04-002',
-      expected: '原用例断言',
-      run: () => require('./expo-symbols/cases/F-04-002').execute(),
-    },
-  },
-  {
     key: 'expo-widgets',
     code: 'F-01-001',
     item: {

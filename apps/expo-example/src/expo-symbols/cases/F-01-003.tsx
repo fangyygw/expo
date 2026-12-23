@@ -21,7 +21,7 @@ export function execute(): string {
     }
     return [
       `[前置检查通过] ${checks.length} 项非鸿蒙/无效名称查询全部返回 false`,
-      '目视核对要点：上方前 7 行均渲染对应的 fallback 标签，最后 1 行（不传 fallback）显示为空白占位且无报错。',
+      '目视核对要点：前 2 行有效鸿蒙名称正常显示房屋图标；下方 7 行非鸿蒙/无效名称均渲染 fallback 标签，最后 1 行（不传 fallback）为空白占位。',
     ].join('\n');
   }
   return [
@@ -38,6 +38,14 @@ export default function SymbolFallbackCase() {
       manual
       extraContent={(
         <>
+          <DataRow
+            label="跨平台完整名称 (对照)"
+            value={<SymbolView name={HARMONY_SYMBOLS.home} size={24} tintColor={palette.signal} fallback={<Tag tone="signal">fallback</Tag>} />}
+          />
+          <DataRow
+            label="仅鸿蒙 ({ harmony: 'house_fill' })"
+            value={<SymbolView name={harmonySymbol('house_fill')} size={24} tintColor={palette.text} fallback={<Tag tone="signal">fallback</Tag>} />}
+          />
           <DataRow
             label="SF 字符串 ('house.fill')"
             value={<SymbolView name="house.fill" fallback={<Tag tone="signal">fallback</Tag>} />}
