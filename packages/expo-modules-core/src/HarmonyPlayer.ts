@@ -24,6 +24,8 @@ type Update = {
   buffered?: number;
   buffering?: boolean;
   live?: boolean;
+  samples?: number[];
+  muted?: boolean;
 };
 interface PlayerApi {
   setPlaybackSession(
@@ -215,6 +217,23 @@ export class HarmonyPlayer extends Base {
   }
   private update(e: Update) {
     if (this.released) return;
+    if (e.state === 'sample') {
+      if (e.samples && e.samples.length > 0) {
+        this.emit('audioSampleUpdate', {
+          channels: [{ frames: e.samples }],
+          timestamp: e.position,
+        });
+      }
+      return;
+    }
+    if (e.state === 'mute') {
+      if (typeof e.muted === 'boolean' && e.muted !== this._muted) {
+        const oldMuted = this._muted;
+        this._muted = e.muted;
+        this.emit('mutedChange', { muted: this._muted, oldMuted });
+      }
+      return;
+    }
     const oldIsPlaying = this.playing;
     this.duration = e.duration;
     this._time = e.position;
@@ -389,6 +408,9 @@ export class HarmonyPlayer extends Base {
   }
   setPlaybackRate(rate: number) {
     this.playbackRate = rate;
+  }
+  setAudioSamplingEnabled(enabled: boolean) {
+    this.send('sample', Number(!!enabled));
   }
   replace(source: PlayerSource) {
     void this.replaceAsync(source).catch(() => {});

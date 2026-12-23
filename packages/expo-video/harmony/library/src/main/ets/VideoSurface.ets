@@ -15,6 +15,23 @@ interface VideoPosition {
 interface FullscreenOptions {
   enable?: boolean;
 }
+const AUTO_HIDE_DELAY_MS: number = 3000;
+
+function padTwo(value: number): string {
+  return value < 10 ? '0' + String(value) : String(value);
+}
+
+function formatTimecode(seconds: number): string {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  if (hours > 0) {
+    return String(hours) + ':' + padTwo(minutes) + ':' + padTwo(secs);
+  }
+  return padTwo(minutes) + ':' + padTwo(secs);
+}
+
 interface Props {
   player?: number;
   contentFit?: string;
@@ -25,6 +42,7 @@ interface Props {
   buttonOptions?: VideoButtons;
   contentPosition?: VideoPosition;
   fullscreenOptions?: FullscreenOptions;
+  showsTimecodes?: boolean;
 }
 class VideoEvent {
   public type: string;
@@ -58,19 +76,42 @@ export struct VideoSurface {
   @State private elapsed: number = 0;
   @State private duration: number = 0;
   @State private caption: string = '';
+  @State private isMuted: boolean = false;
+  @State private volume: number = 1;
+  @State private isControlsVisible: boolean = true;
+  @State private isScrubbing: boolean = false;
+  @State private scrubTime: number = 0;
+  private hideTimer: number = -1;
   private observer: PlaybackObserver = {
     onSubtitle: (text: string): void => {
       if (!this.disposed) this.caption = text;
     },
+    onAudio: (muted: boolean, volume: number): void => {
+      if (!this.disposed) {
+        this.isMuted = muted;
+        this.volume = volume;
+      }
+    },
     onPlayback: (state: string, width: number, height: number, time: number, duration: number): void => {
       if (this.disposed) return;
+      const wasPlaying = this.playing;
       if (state === 'frame') this.emit('onFirstFrameRender');
       if (state === 'playing') this.playing = true;
       if (['idle', 'initialized', 'paused', 'completed', 'released', 'stopped', 'error'].includes(state)) {
         this.playing = false;
       }
-      this.elapsed = time;
+      if (!this.isScrubbing) {
+        this.elapsed = time;
+      }
       this.duration = duration;
+      if (!wasPlaying && this.playing) {
+        if (this.isControlsVisible) {
+          this.scheduleAutoHide();
+        }
+      } else if ((wasPlaying && !this.playing) || state === 'completed' || state === 'prepared') {
+        this.clearAutoHide();
+        this.isControlsVisible = true;
+      }
       if (width > 0 && height > 0 && (width !== this.videoWidth || height !== this.videoHeight)) {
         this.videoWidth = width;
         this.videoHeight = height;
@@ -100,6 +141,7 @@ export struct VideoSurface {
 
   aboutToDisappear(): void {
     this.disposed = true;
+    this.clearAutoHide();
     resourcesByAbility.get(this.ctx.uiAbilityContext)?.views.delete(this.viewId);
     this.disconnect();
     const pip = this.pip;
@@ -112,7 +154,91 @@ export struct VideoSurface {
     this.pip = undefined;
   }
 
+  private clearAutoHide(): void {
+    if (this.hideTimer !== -1) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = -1;
+    }
+  }
+
+  private scheduleAutoHide(): void {
+    this.clearAutoHide();
+    if (!this.playing || this.isScrubbing || !this.isControlsVisible || this.disposed) {
+      return;
+    }
+    this.hideTimer = setTimeout(() => {
+      this.hideTimer = -1;
+      if (!this.disposed && this.playing && !this.isScrubbing) {
+        this.isControlsVisible = false;
+      }
+    }, AUTO_HIDE_DELAY_MS);
+  }
+
+  private toggleControls(): void {
+    if (this.isControlsVisible) {
+      this.clearAutoHide();
+      this.isControlsVisible = false;
+    } else {
+      this.isControlsVisible = true;
+      this.scheduleAutoHide();
+    }
+  }
+
+  private togglePlayPause(): void {
+    if (!this.target) {
+      return;
+    }
+    this.target.command(this.playing ? 'pause' : 'play', 0);
+    this.isControlsVisible = true;
+    this.scheduleAutoHide();
+  }
+
+  private seekRelative(deltaSeconds: number): void {
+    if (!this.target) {
+      return;
+    }
+    const base = this.isScrubbing ? this.scrubTime : this.elapsed;
+    const upper = this.duration > 0 ? this.duration : base + Math.max(0, deltaSeconds);
+    const next = Math.max(0, Math.min(upper, base + deltaSeconds));
+    this.elapsed = next;
+    this.target.command('seek', next);
+    this.isControlsVisible = true;
+    this.scheduleAutoHide();
+  }
+
+  private toggleMute(): void {
+    if (!this.target) {
+      return;
+    }
+    const effectivelyMuted = this.isMuted || this.volume <= 0;
+    if (effectivelyMuted) {
+      if (this.volume <= 0) {
+        this.target.command('volume', 1);
+      }
+      this.target.command('mute', 0);
+    } else {
+      this.target.command('mute', 1);
+    }
+    this.isControlsVisible = true;
+    this.scheduleAutoHide();
+  }
+
+  private handleScrub(value: number, mode: SliderChangeMode): void {
+    if (mode === SliderChangeMode.Begin || mode === SliderChangeMode.Moving) {
+      this.isScrubbing = true;
+      this.scrubTime = value;
+      this.clearAutoHide();
+    } else if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) {
+      this.isScrubbing = false;
+      this.scrubTime = value;
+      this.elapsed = value;
+      this.target?.command('seek', value);
+      this.scheduleAutoHide();
+    }
+  }
+
   private disconnect(): void {
+    this.clearAutoHide();
     this.target?.unsubscribe(this.observer);
     this.target?.detach(this.largeSurface || this.smallSurface);
     this.target = undefined;
@@ -120,6 +246,10 @@ export struct VideoSurface {
     this.playing = false;
     this.elapsed = 0;
     this.duration = 0;
+    this.isScrubbing = false;
+    this.scrubTime = 0;
+    this.isMuted = false;
+    this.volume = 1;
     this.videoWidth = 0;
     this.videoHeight = 0;
   }
@@ -135,6 +265,7 @@ export struct VideoSurface {
     const resources = resourcesByAbility.get(this.ctx.uiAbilityContext);
     if (this.target?.id !== id) {
       this.disconnect();
+      this.isControlsVisible = true;
       if (id && resources) {
         try {
           this.target = resources.get(id, 'player') as ExpoPlayer;
@@ -203,6 +334,8 @@ export struct VideoSurface {
   private async command(action: string): Promise<undefined> {
     if (action === 'exitFullscreen') {
       this.full = false;
+      this.isControlsVisible = true;
+      this.scheduleAutoHide();
     } else if (action === 'stopPictureInPicture') {
       await this.stopPip();
     } else if (!this.target || !this.smallSurface) {
@@ -213,6 +346,8 @@ export struct VideoSurface {
       }
       await this.stopPip();
       this.full = true;
+      this.isControlsVisible = true;
+      this.scheduleAutoHide();
       this.autoPip();
     } else if (action === 'startPictureInPicture') {
       if (!this.options.allowsPictureInPicture || this.full) {
@@ -236,44 +371,225 @@ export struct VideoSurface {
 
   @Builder
   controls(large: boolean) {
-    if (large || this.options.buttonOptions?.showBottomBar !== false) {
-      Row({ space: 8 }) {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor(this.isControlsVisible ? '#22000000' : '#00000000')
+      .animation({ duration: 180, curve: Curve.EaseOut })
+      .accessibilityText(this.isControlsVisible ? '隐藏播放控制栏' : '显示播放控制栏')
+      .onClick(() => {
+        this.toggleControls();
+      })
+
+    if (this.isControlsVisible) {
+      Column()
+        .width('100%')
+        .height(large ? 84 : 48)
+        .position({ top: 0, left: 0 })
+        .linearGradient({
+          direction: GradientDirection.Bottom,
+          colors: [['#88000000', 0.0], ['#00000000', 1.0]]
+        })
+        .hitTestBehavior(HitTestMode.None)
+
+      if (large || this.options.buttonOptions?.showBottomBar !== false) {
+        Column()
+          .width('100%')
+          .height(large ? 96 : 64)
+          .position({ bottom: 0, left: 0 })
+          .linearGradient({
+            direction: GradientDirection.Bottom,
+            colors: [['#00000000', 0.0], ['#B3000000', 1.0]]
+          })
+          .hitTestBehavior(HitTestMode.None)
+      }
+
+      if (large) {
+        Stack({ alignContent: Alignment.Center }) {
+          SymbolGlyph($r('sys.symbol.chevron_backward'))
+            .fontSize(18)
+            .fontWeight(FontWeight.Medium)
+            .fontColor([Color.White])
+        }
+        .width(36)
+        .height(36)
+        .borderRadius(18)
+        .backgroundColor('#59000000')
+        .position({ top: 36, left: 12 })
+        .accessibilityText('退出全屏')
+        .onClick(() => {
+          this.command('exitFullscreen').catch((e: Error) => console.warn(e.message));
+        })
+      }
+
+      Stack({ alignContent: Alignment.Center }) {
+        SymbolGlyph(
+          this.isMuted || this.volume <= 0
+            ? $r('sys.symbol.speaker_slash_fill')
+            : $r('sys.symbol.speaker_wave_2_fill')
+        )
+          .fontSize(18)
+          .fontWeight(FontWeight.Medium)
+          .fontColor([Color.White])
+      }
+      .width(36)
+      .height(36)
+      .borderRadius(18)
+      .backgroundColor('#59000000')
+      .position({ top: large ? 36 : 10, right: 12 })
+      .accessibilityText(this.isMuted || this.volume <= 0 ? '取消静音' : '静音')
+      .onClick(() => {
+        this.toggleMute();
+      })
+
+      Row({ space: large ? 32 : 20 }) {
+        if (!this.options.requiresLinearPlayback && this.options.buttonOptions?.showSeekBackward !== false) {
+          Stack({ alignContent: Alignment.Center }) {
+            SymbolGlyph($r('sys.symbol.gobackward_10'))
+              .fontSize(large ? 22 : 19)
+              .fontWeight(FontWeight.Medium)
+              .fontColor([Color.White])
+          }
+          .width(large ? 44 : 38)
+          .height(large ? 44 : 38)
+          .borderRadius(large ? 22 : 19)
+          .backgroundColor('#59000000')
+          .accessibilityText('快退 10 秒')
+          .onClick(() => {
+            this.seekRelative(-10);
+          })
+        }
+
         if (this.options.buttonOptions?.showPlayPause !== false) {
-          Button(this.playing ? '暂停' : '播放')
-            .onClick(() => { this.target?.command(this.playing ? 'pause' : 'play', 0); })
+          Stack({ alignContent: Alignment.Center }) {
+            SymbolGlyph(this.playing ? $r('sys.symbol.pause') : $r('sys.symbol.play_fill'))
+              .fontSize(large ? 28 : 24)
+              .fontWeight(FontWeight.Medium)
+              .fontColor([Color.White])
+          }
+          .width(large ? 60 : 50)
+          .height(large ? 60 : 50)
+          .borderRadius(large ? 30 : 25)
+          .backgroundColor('#73000000')
+          .accessibilityText(this.playing ? '暂停' : '播放')
+          .onClick(() => {
+            this.togglePlayPause();
+          })
         }
-        if (!this.options.requiresLinearPlayback && this.duration > 0) {
-          Slider({ value: this.elapsed, min: 0, max: this.duration, step: 0.1 })
-            .layoutWeight(1)
-            .onChange((v: number, mode: SliderChangeMode) => {
-              if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) this.target?.command('seek', v);
+
+        if (!this.options.requiresLinearPlayback && this.options.buttonOptions?.showSeekForward !== false) {
+          Stack({ alignContent: Alignment.Center }) {
+            SymbolGlyph($r('sys.symbol.goforward_10'))
+              .fontSize(large ? 22 : 19)
+              .fontWeight(FontWeight.Medium)
+              .fontColor([Color.White])
+          }
+          .width(large ? 44 : 38)
+          .height(large ? 44 : 38)
+          .borderRadius(large ? 22 : 19)
+          .backgroundColor('#59000000')
+          .accessibilityText('快进 10 秒')
+          .onClick(() => {
+            this.seekRelative(10);
+          })
+        }
+      }
+
+      if (large || this.options.buttonOptions?.showBottomBar !== false) {
+        Row({ space: 8 }) {
+          if (this.options.showsTimecodes !== false) {
+            Text(formatTimecode(this.isScrubbing ? this.scrubTime : this.elapsed))
+              .fontSize(12)
+              .fontColor(Color.White)
+              .fontWeight(FontWeight.Medium)
+          }
+          if (!this.options.requiresLinearPlayback) {
+            Slider({
+              value: this.isScrubbing ? this.scrubTime : this.elapsed,
+              min: 0,
+              max: this.duration > 0 ? this.duration : 1,
+              step: 0.05,
+              style: SliderStyle.OutSet
             })
-        }
-        if (large || this.options.fullscreenOptions?.enable !== false) {
-          Button(large ? '退出全屏' : '全屏')
+              .layoutWeight(1)
+              .height(28)
+              .trackThickness(3)
+              .trackColor('#4DFFFFFF')
+              .selectedColor('#FFFFFFFF')
+              .blockColor('#FFFFFFFF')
+              .blockSize({ width: 12, height: 12 })
+              .enabled(this.duration > 0)
+              .onChange((v: number, mode: SliderChangeMode) => {
+                this.handleScrub(v, mode);
+              })
+          } else {
+            Progress({
+              value: this.elapsed,
+              total: this.duration > 0 ? this.duration : 1,
+              type: ProgressType.Linear
+            })
+              .color('#FFFFFFFF')
+              .backgroundColor('#4DFFFFFF')
+              .layoutWeight(1)
+          }
+          if (this.options.showsTimecodes !== false) {
+            Text(this.duration > 0 ? formatTimecode(this.duration) : '--:--')
+              .fontSize(12)
+              .fontColor('#CCFFFFFF')
+              .fontWeight(FontWeight.Medium)
+          }
+          if (large || this.options.fullscreenOptions?.enable !== false) {
+            Stack({ alignContent: Alignment.Center }) {
+              SymbolGlyph(
+                large
+                  ? $r('sys.symbol.arrow_down_right_and_arrow_up_left')
+                  : $r('sys.symbol.arrow_up_left_and_arrow_down_right')
+              )
+                .fontSize(17)
+                .fontWeight(FontWeight.Medium)
+                .fontColor([Color.White])
+            }
+            .width(32)
+            .height(32)
+            .borderRadius(16)
+            .backgroundColor('#00000000')
+            .accessibilityText(large ? '退出全屏' : '全屏')
             .onClick(() => {
               this.command(large ? 'exitFullscreen' : 'enterFullscreen').catch((e: Error) => console.warn(e.message));
             })
+          }
         }
-      }.width('100%').padding(8).backgroundColor('#65000000').position({ bottom: 0 })
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+        .padding({ left: 12, right: 12, top: 4, bottom: large ? 28 : 8 })
+        .position({ bottom: 0, left: 0 })
+        .onClick(() => {
+          this.scheduleAutoHide();
+        })
+      }
     }
   }
 
   @Builder
-  subtitles() {
+  subtitles(large: boolean) {
     if (this.caption.length > 0) {
       Column() {
         Text(this.caption).fontSize(16).fontColor(Color.White).backgroundColor('#99000000')
           .textAlign(TextAlign.Center).padding(4).maxLines(3)
       }.width('94%').height('100%').justifyContent(FlexAlign.End)
-        .padding({ bottom: this.options.nativeControls === false ? 8 : 52 })
+        .padding({
+          bottom: (large || (this.options.nativeControls !== false && this.options.buttonOptions?.showBottomBar !== false))
+            && this.isControlsVisible
+            ? (large ? 82 : 54)
+            : 12
+        })
         .hitTestBehavior(HitTestMode.None)
     }
   }
 
   @Builder
   fullscreen() {
-    Stack() {
+    Stack({ alignContent: Alignment.Center }) {
       XComponent({ id: this.viewId + '-full', type: XComponentType.SURFACE, controller: this.fullController })
         .width(this.measure('x')).height(this.measure('y'))
         .onLoad(() => {
@@ -289,7 +605,7 @@ export struct VideoSurface {
           this.emit('onFullscreenExit');
           this.autoPip();
         })
-      this.subtitles()
+      this.subtitles(true)
       this.controls(true)
     }.width('100%').height('100%').backgroundColor(Color.Black).clip(true)
       .onAreaChange((_old: Area, area: Area) => {
@@ -299,7 +615,7 @@ export struct VideoSurface {
   }
 
   build() {
-    Stack() {
+    Stack({ alignContent: Alignment.Center }) {
       XComponent({ id: this.viewId, type: XComponentType.SURFACE, controller: this.controller })
         .width(this.full ? '100%' : this.measure('x')).height(this.full ? '100%' : this.measure('y'))
         .translate({ x: this.options.contentPosition?.dx ?? 0, y: this.options.contentPosition?.dy ?? 0 })
@@ -312,7 +628,7 @@ export struct VideoSurface {
           this.target?.detach(this.smallSurface);
           this.smallSurface = '';
         })
-      this.subtitles()
+      this.subtitles(false)
       if (this.target && this.options.nativeControls !== false) {
         this.controls(false)
       }

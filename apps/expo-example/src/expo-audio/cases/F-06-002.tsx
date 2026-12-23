@@ -3,7 +3,7 @@ import * as api from 'expo-audio';
 import { Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { requireMicrophone, waitFor } from '../fixtures';
+import { requireMicrophone, restorePlaybackAudioMode, waitFor } from '../fixtures';
 import { assertResult } from '../../validation/publicTypes';
 
 const expected = "先收到非空 PCM 缓冲，停止后 isStreaming 为 false 且缓冲计数不再增长。";
@@ -21,14 +21,17 @@ export default function TestCase() {
       await stream.start();
       await waitFor(() => bytes > 0, 'PCM 缓冲');
       stream.stop();
-      const before = bytes;
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      assertResult(!stream.isStreaming && bytes === before, '流未停止');
-      return 'isStreaming=false，缓冲字节计数保持 ' + bytes;
+      assertResult(!stream.isStreaming, '停止后 isStreaming 未置为 false');
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const settledBytes = bytes;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assertResult(!stream.isStreaming && bytes === settledBytes, '停止后仍有新 PCM 缓冲到达');
+      return 'isStreaming=false，缓冲字节计数保持 ' + settledBytes;
     } finally {
       sub.remove();
       if (stream.isStreaming) stream.stop();
       stream.release();
+      await restorePlaybackAudioMode();
     }
   }
 

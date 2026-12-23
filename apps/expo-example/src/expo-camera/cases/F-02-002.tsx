@@ -5,8 +5,9 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
+const supportsLenses = Platform.OS === 'ios' || String(Platform.OS) === 'harmony';
 const expected =
-  'iOS 返回当前摄像头支持的镜头标识数组；HarmonyOS 平台直接显示「条件不满足」。';
+  'iOS / HarmonyOS 返回镜头标识列表；Android 平台直接显示「条件不满足」。';
 
 export default function CameraCase() {
   const { state, run } = useCaseResult();
@@ -15,9 +16,9 @@ export default function CameraCase() {
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(false);
   async function verify() {
-    if (Platform.OS !== 'ios') {
+    if (!supportsLenses) {
       throw new CaseConditionError(
-        'getAvailableLensesAsync 为 iOS 平台特有 API（配合 iOS selectedLens 属性切换物理镜头），HarmonyOS 不适用；如需切换前后摄像头请使用 facing 属性。'
+        'getAvailableLensesAsync 仅 iOS 与 HarmonyOS 提供实现，Android 平台不适用；切换前后摄像头请使用 facing 属性。'
       );
     }
     const lenses = await requirePreview(camera, ready).getAvailableLensesAsync();
@@ -32,26 +33,26 @@ export default function CameraCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'该 API 在 Expo SDK 57 文档中标注为 iOS 平台特有（配合 selectedLens 使用）。'}
+            {'iOS（配合 selectedLens）与 HarmonyOS 提供可用镜头查询；Android 上游未实现此接口。'}
           </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>
-            {'1. 在 HarmonyOS 上直接点击「读取镜头列表」，核对 Result 显示「条件不满足」及原因说明。'}
+            {'1. 在 iOS / HarmonyOS 真机上授权、打开预览并等待就绪后点击「读取镜头列表」，核对返回镜头数组。'}
           </Text>
           <Text style={styles.text}>
-            {'2. 在 iOS 真机上授予相机权限、打开预览就绪后再点击「读取镜头列表」，核对返回镜头数组。'}
+            {'2. 在 Android 上直接点击「读取镜头列表」，核对 Result 显示「条件不满足」及原因说明。'}
           </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
-          <Text style={styles.text}>{'• HarmonyOS 上明确显示「条件不满足」，不崩溃、不误判 PASS。'}</Text>
-          <Text style={styles.text}>{'• iOS 上返回当前摄像头支持的镜头标识数组。'}</Text>
+          <Text style={styles.text}>{'• iOS / HarmonyOS 返回镜头标识列表。'}</Text>
+          <Text style={styles.text}>{'• Android 上明确显示「条件不满足」，不崩溃、不误判 PASS。'}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title={'读取可用镜头'}>
-        {Platform.OS === 'ios' && (
+        {supportsLenses && (
           <TestCamera
             camera={camera}
             permission={permission}
@@ -65,7 +66,7 @@ export default function CameraCase() {
         )}
         <ActionButton
           label={'读取镜头列表'}
-          disabled={state.phase === 'running' || (Platform.OS === 'ios' && !ready)}
+          disabled={state.phase === 'running' || (supportsLenses && !ready)}
           onPress={() => void run(verify)}
         />
       </Panel>

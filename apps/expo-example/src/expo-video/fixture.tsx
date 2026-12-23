@@ -58,9 +58,9 @@ type PreviewProps = Pick<
   | 'onFullscreenExit'
   | 'onPictureInPictureStart'
   | 'onPictureInPictureStop'
-> & { player: Player; viewRef?: Ref<VideoView> };
+> & { player: Player; viewRef?: Ref<VideoView>; videoKey?: string };
 
-export function VideoPreview({ player, viewRef, ...props }: PreviewProps) {
+export function VideoPreview({ player, viewRef, videoKey, ...props }: PreviewProps) {
   const { status, error } = useEvent(player, 'statusChange', { status: player.status });
   const { currentTime } = useEvent(player, 'timeUpdate', {
     currentTime: player.currentTime,
@@ -74,6 +74,7 @@ export function VideoPreview({ player, viewRef, ...props }: PreviewProps) {
     <>
       <View style={styles.preview}>
         <VideoView
+          key={videoKey}
           ref={viewRef}
           player={player}
           style={styles.video}

@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '返回相机支持的宽高列表。 预览就绪后列表不应为空。';
+const expected =
+  '返回相机支持的分辨率（宽×高）或 iOS 系统预设（Photo / High / Medium / Low）列表，且不为空。';
 
 export default function CameraCase() {
   const { state, run } = useCaseResult();
@@ -16,8 +17,8 @@ export default function CameraCase() {
   async function verify() {
     const sizes = await requirePreview(camera, ready).getAvailablePictureSizesAsync();
     if (!sizes.length) throw new Error('预览就绪后仍没有照片尺寸。');
-    if (sizes.some((size) => !/^\d+\s*[x×]\s*\d+$/i.test(size)))
-      throw new Error('照片尺寸格式不符合宽 × 高。');
+    if (sizes.some((size) => !/^(\d+\s*[x×]\s*\d+|Photo|High|Medium|Low)$/i.test(size)))
+      throw new Error('照片尺寸或预设标识格式无效：' + sizes.join('、'));
     return sizes.join('、');
   }
 
@@ -39,7 +40,9 @@ export default function CameraCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
-          <Text style={styles.text}>{'• 返回相机支持的宽高列表。'}</Text>
+          <Text style={styles.text}>
+            {'• 返回相机支持的分辨率（宽×高）或 iOS 系统预设（Photo / High / Medium / Low）列表。'}
+          </Text>
           <Text style={styles.text}>{'• 预览就绪后列表不应为空。'}</Text>
         </View>
       </Panel>

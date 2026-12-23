@@ -5,7 +5,7 @@ import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
 const expected =
-  'iOS 扫码界面打开后自动关闭；HarmonyOS 平台直接显示「条件不满足」。';
+  'iOS 扫码界面打开后自动关闭；Android / HarmonyOS 平台直接显示「条件不满足」。';
 
 export default function CameraCase() {
   const { state, run } = useCaseResult();
@@ -13,7 +13,7 @@ export default function CameraCase() {
   async function verify() {
     if (Platform.OS !== 'ios') {
       throw new CaseConditionError(
-        'dismissScanner() 为 iOS 平台特有 API（HarmonyOS 系统扫码页在识别或取消后自动关闭），HarmonyOS 不适用。'
+        'dismissScanner() 为 iOS 平台特有 API（Android 与 HarmonyOS 的系统扫码页在识别或取消后自动关闭，不支持主动关闭），当前平台不适用。'
       );
     }
     if (!CameraView.isModernBarcodeScannerAvailable)
@@ -35,19 +35,23 @@ export default function CameraCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'iOS 设备支持现代条码扫码器。'}</Text>
+          <Text style={styles.text}>
+            {'iOS 设备支持 DataScannerViewController；Android / HarmonyOS 系统扫码页均在识别或取消后自动关闭。'}
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>
             {'1. 点击「打开并在约 2 秒后关闭」，不要扫描实际二维码。'}
           </Text>
-          <Text style={styles.text}>{'2. 观察系统扫码界面，并等待约两秒后回到 Demo。'}</Text>
+          <Text style={styles.text}>
+            {'2. iOS 上观察扫码页 2 秒后自动返回；Android / HarmonyOS 上核对 Result 显示「条件不满足」。'}
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• iOS 扫码界面打开后自动关闭。'}</Text>
-          <Text style={styles.text}>{'• 鸿蒙未暴露原生 dismissScanner，显示平台条件不满足。'}</Text>
+          <Text style={styles.text}>{'• Android / HarmonyOS 显示「条件不满足」，说明系统扫码页自动关闭。'}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title={'关闭系统扫码器'}>

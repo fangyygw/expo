@@ -6,12 +6,12 @@ import { ActionButton, Panel } from '../../ui';
 import { pureAudioWavSource, waitFor } from '../fixtures';
 
 
-const expected = "支持采样的平台在播放后收到非空帧。当前鸿蒙播放器报告不支持采样时显示条件不满足。";
+const expected = "播放音轨后收到非空实时音频采样帧。";
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const audioSource = useMemo(() => pureAudioWavSource(), []);
-  const player = api.useAudioPlayer(audioSource, { downloadFirst: true });
+  const player = api.useAudioPlayer(audioSource);
   const frames = useRef(0);
   api.useAudioSampleListener(player, (data) => {
     frames.current += data.channels[0]?.frames.length ?? 0;
@@ -31,8 +31,14 @@ export default function TestCase() {
         );
       }
     }
+    await api.setAudioModeAsync({
+      playsInSilentMode: true,
+      allowsRecording: false,
+      interruptionMode: 'doNotMix',
+    });
     frames.current = 0;
-    player.muted = true;
+    player.muted = false;
+    player.volume = 0.02;
     player.loop = true;
     await waitFor(() => player.isLoaded, '音轨加载');
     player.play();

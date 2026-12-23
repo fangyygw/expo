@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '@/src/registry';
 import type { VideoContentFit } from 'expo-video';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
 import { loadSample, useCasePlayer, VideoPreview, waitFor } from '../fixture';
@@ -14,6 +14,26 @@ export default function VideoLayoutCase() {
   const [fit, setFit] = useState<VideoContentFit>('contain');
   const [controls, setControls] = useState(true);
   const [frames, setFrames] = useState(0);
+  const [loadGen, setLoadGen] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          player.loop = true;
+          await loadSample(player);
+          if (active) setLoadGen((g) => g + 1);
+        } catch {
+          // Ignore if route unmounts before initial preload completes.
+        }
+      })();
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [player]);
 
   return (
     <>
@@ -39,6 +59,7 @@ export default function VideoLayoutCase() {
       </Panel>
       <Panel eyebrow="交互测试" title="控制栏与画面适配">
         <VideoPreview
+          videoKey={Platform.OS === 'ios' ? `ios-controls-${loadGen}-${controls ? 'on' : 'off'}` : undefined}
           player={player}
           contentFit={fit}
           nativeControls={controls}
@@ -46,16 +67,25 @@ export default function VideoLayoutCase() {
         />
         <Note>播放后切换画面适配和控制栏，观察黑边、裁剪、拉伸及控制栏显隐。</Note>
         <DataRow label="首帧事件次数" value={String(frames)} />
+        <DataRow
+          label="原生控制栏 (nativeControls)"
+          value={controls ? '显示（播放中自动渐隐时可轻点画面唤出）' : '隐藏（已禁用原生控制层）'}
+        />
+        <DataRow label="画面适配 (contentFit)" value={fit} />
         <ActionRow>
           <ActionButton
             disabled={state.phase === 'running'}
             label="加载并播放"
             onPress={() =>
               void run(async () => {
-                await loadSample(player);
+                if (player.status !== 'readyToPlay') {
+                  await loadSample(player);
+                  setLoadGen((g) => g + 1);
+                }
                 if (player.status !== 'readyToPlay' || player.duration <= 0) {
                   throw new Error(`视频未进入就绪状态：status=${player.status}, duration=${player.duration}`);
                 }
+                player.loop = true;
                 player.play();
                 await waitFor(() => player.playing, '视频未开始播放。');
                 return `前置断言通过（status=${player.status}，playing=true，duration=${player.duration.toFixed(2)}s，contentFit=${fit}，nativeControls=${controls}）。请切换控制栏与适配模式并人工核对画面。`;

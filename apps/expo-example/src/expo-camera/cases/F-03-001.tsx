@@ -4,16 +4,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
+const supportsVideoCodecs = Platform.OS === 'ios' || String(Platform.OS) === 'harmony';
 const expected =
-  'iOS 返回一个或多个有效视频编码标识；HarmonyOS 平台直接显示「条件不满足」。';
+  'iOS / HarmonyOS 返回可用视频编码标识列表；Android 平台直接显示「条件不满足」。';
 
 export default function CameraCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'ios') {
+    if (!supportsVideoCodecs) {
       throw new CaseConditionError(
-        'getAvailableVideoCodecsAsync 为 iOS 平台特有 API（用于查询 AVFoundation 录像编码），HarmonyOS 不适用。'
+        'getAvailableVideoCodecsAsync 仅 iOS 与 HarmonyOS 提供实现，Android 平台不适用。'
       );
     }
     const codecs = await CameraView.getAvailableVideoCodecsAsync();
@@ -28,20 +29,20 @@ export default function CameraCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'该 API 在 Expo SDK 57 文档中标注为 iOS 平台特有（返回 Apple VideoCodec 列表）。'}
+            {'iOS（AVFoundation）与 HarmonyOS 提供可用录像编码查询；Android 上游未实现此接口。'}
           </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>{'1. 点击「读取编码列表」。'}</Text>
           <Text style={styles.text}>
-            {'2. 在 HarmonyOS 上核对 Result 显示「条件不满足」及平台说明；在 iOS 上核对编码列表。'}
+            {'2. 在 iOS / HarmonyOS 上核对编码列表；在 Android 上核对 Result 显示「条件不满足」及说明。'}
           </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
-          <Text style={styles.text}>{'• HarmonyOS 上明确显示「条件不满足」，不崩溃、不误判 PASS。'}</Text>
-          <Text style={styles.text}>{'• iOS 上返回一个或多个有效编码标识。'}</Text>
+          <Text style={styles.text}>{'• iOS / HarmonyOS 返回可用视频编码标识列表。'}</Text>
+          <Text style={styles.text}>{'• Android 上明确显示「条件不满足」，不崩溃、不误判 PASS。'}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title={'查看录像编码'}>

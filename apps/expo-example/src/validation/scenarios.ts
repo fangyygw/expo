@@ -115,7 +115,7 @@ const safeQueries: Record<string, Scenario[]> = {
     ),
   ],
   'expo-camera': [
-    test('CameraView.isAvailableAsync', '相机硬件检测', '提供硬件查询时返回布尔值，否则说明平台限制。',
+    test('CameraView.isAvailableAsync', '相机硬件检测（Web / HarmonyOS）', 'Web / HarmonyOS 返回布尔值；Android / iOS 上游未实现此方法，显示「条件不满足」。',
       async () => String(await require('./systemChecks').cameraAvailable())),
     perm('expo-camera', 'Camera.getCameraPermissionsAsync', '摄像头授权响应'),
     perm('expo-camera', 'Camera.getMicrophonePermissionsAsync', '麦克风授权响应'),

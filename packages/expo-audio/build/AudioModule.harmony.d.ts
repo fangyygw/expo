@@ -9,8 +9,8 @@ interface StreamOptions {
     encoding: string;
 }
 declare class Player extends HarmonyPlayer {
+    isAudioSamplingSupported: boolean;
     constructor(source: PlayerSource, interval?: number);
-    setAudioSamplingEnabled(_enabled: boolean): void;
     play(): void;
     release(): void;
 }

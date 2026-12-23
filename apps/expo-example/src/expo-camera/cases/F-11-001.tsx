@@ -45,7 +45,9 @@ export default function CameraPicture() {
     try {
       if (!(ref.width > 0 && ref.height > 0)) throw new Error('照片描述无效');
       const result = await ref.savePictureAsync({ quality: 0.8, base64: true });
-      const file = new File(result.uri);
+      const savedUri = result.uri || (result as { url?: string }).url;
+      if (!savedUri) throw new Error('导出结果缺少文件 URI');
+      const file = new File(savedUri);
       let retained = false;
       try {
         if (

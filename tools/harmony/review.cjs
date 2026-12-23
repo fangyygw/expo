@@ -24,7 +24,7 @@ const decisions = [
     'AudioRecorder.ets',
     /Audio input selection/,
     '设备条件',
-    '指定输入设备需要 API 26 和 DeviceEnhance',
+    '指定输入设备需要 API 21+ 和 AudioSessionManager',
   ],
   [
     'AudioModule.harmony.ts',

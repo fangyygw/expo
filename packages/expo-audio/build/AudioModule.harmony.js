@@ -8,13 +8,11 @@ const players = new Set();
 let active = true;
 let mode = {};
 class Player extends HarmonyPlayer {
+    isAudioSamplingSupported = true;
     constructor(source, interval = 500) {
         super('ExpoAudio', source, interval / 1000);
         this.staysActiveInBackground = mode.shouldPlayInBackground ?? false;
         players.add(this);
-    }
-    setAudioSamplingEnabled(_enabled) {
-        // Audio sampling is not supported on HarmonyOS AVPlayer (`isAudioSamplingSupported === false`).
     }
     play() {
         if (!active)

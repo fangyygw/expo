@@ -113,7 +113,45 @@ async function readExifProperties(source: image.ImageSource): Promise<Record<str
   return exif;
 }
 
-function selectVideoProfile(profiles: camera.VideoProfile[], quality?: string): camera.VideoProfile {
+function sameAspectRatio(a: camera.Size, b: camera.Size): boolean {
+  if (a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0) {
+    return false;
+  }
+  return Math.abs((a.width / a.height) - (b.width / b.height)) <= 0.03;
+}
+
+function selectPreviewProfile(previews: camera.Profile[], target: camera.Size): camera.Profile {
+  const yuv = previews.filter((p: camera.Profile) =>
+    p.format === camera.CameraFormat.CAMERA_FORMAT_YUV_420_SP
+  );
+  const pool = yuv.length > 0 ? yuv : previews;
+  const matching = pool.filter((p: camera.Profile) => sameAspectRatio(p.size, target));
+  if (matching.length > 0) {
+    const exact = matching.find((p: camera.Profile) =>
+      p.size.width === target.width && p.size.height === target.height
+    );
+    if (exact) {
+      return exact;
+    }
+    let best = matching[0];
+    for (let i = 1; i < matching.length; i++) {
+      const candidate = matching[i];
+      const candidatePixels = candidate.size.width * candidate.size.height;
+      const bestPixels = best.size.width * best.size.height;
+      if (candidate.size.width <= 1920 && (best.size.width > 1920 || candidatePixels > bestPixels)) {
+        best = candidate;
+      }
+    }
+    return best;
+  }
+  return pool[0];
+}
+
+function selectVideoProfile(
+  profiles: camera.VideoProfile[],
+  previews: camera.Profile[],
+  quality?: string
+): camera.VideoProfile {
   let targetWidth = 1280;
   let targetHeight = 720;
   if (quality === '2160p') {
@@ -129,17 +167,34 @@ function selectVideoProfile(profiles: camera.VideoProfile[], quality?: string): 
     targetWidth = 640;
     targetHeight = 480;
   }
-  const exact = profiles.find((v: camera.VideoProfile) =>
+  const sdr = profiles.filter((v: camera.VideoProfile) =>
+    v.format === camera.CameraFormat.CAMERA_FORMAT_YUV_420_SP
+  );
+  const formatPool = sdr.length > 0 ? sdr : profiles;
+  const compatible = formatPool.filter((v: camera.VideoProfile) =>
+    previews.some((p: camera.Profile) => sameAspectRatio(p.size, v.size))
+  );
+  const pool = compatible.length > 0 ? compatible : formatPool;
+  const exact30 = pool.find((v: camera.VideoProfile) =>
+    v.size.width === targetWidth &&
+    v.size.height === targetHeight &&
+    v.frameRateRange.min <= 30 &&
+    v.frameRateRange.max >= 30
+  );
+  if (exact30) {
+    return exact30;
+  }
+  const exact = pool.find((v: camera.VideoProfile) =>
     v.size.width === targetWidth && v.size.height === targetHeight
   );
   if (exact) {
     return exact;
   }
-  const byWidth = profiles.find((v: camera.VideoProfile) => v.size.width === targetWidth);
+  const byWidth = pool.find((v: camera.VideoProfile) => v.size.width === targetWidth);
   if (byWidth) {
     return byWidth;
   }
-  return profiles[0];
+  return pool[0];
 }
 
 function mapStabilizationMode(mode?: string): camera.VideoStabilizationMode {
@@ -171,6 +226,7 @@ export struct CameraSurface {
   private lenses: string[] = [];
   private pending: Promise<void> = Promise.resolve();
   private capturing: boolean = false;
+  private startingRecord: boolean = false;
   private recording?: media.AVRecorder;
   private videoSession?: camera.VideoSession;
   private videoOutput?: camera.VideoOutput;
@@ -215,7 +271,7 @@ export struct CameraSurface {
     const reopen = !this.session || next.facing !== this.options.facing ||
       next.pictureSize !== this.options.pictureSize || next.active !== this.options.active;
     this.options = next;
-    if (this.recording) return;
+    if (this.recording || this.startingRecord) return;
     if (reopen) {
       this.previewRunning = false;
       this.scanner.stop();
@@ -284,12 +340,14 @@ export struct CameraSurface {
     }
     this.sizes = caps.photoProfiles.map((p: camera.Profile) => String(p.size.width) + 'x' + String(p.size.height));
     const selected = Math.max(0, this.sizes.indexOf(this.options.pictureSize ?? ''));
+    const photoProfile = caps.photoProfiles[selected];
+    const previewProfile = selectPreviewProfile(caps.previewProfiles, photoProfile.size);
     const input = manager.createCameraInput(device);
     this.input = input;
     await input.open();
-    const preview = manager.createPreviewOutput(caps.previewProfiles[0], this.surface);
+    const preview = manager.createPreviewOutput(previewProfile, this.surface);
     this.preview = preview;
-    const output = manager.createPhotoOutput(caps.photoProfiles[selected]);
+    const output = manager.createPhotoOutput(photoProfile);
     this.output = output;
     const session = manager.createSession<camera.PhotoSession>(camera.SceneMode.NORMAL_PHOTO);
     this.session = session;
@@ -334,6 +392,11 @@ export struct CameraSurface {
           quality: quality > 0.7 ? camera.QualityLevel.QUALITY_LEVEL_HIGH :
             quality > 0.3 ? camera.QualityLevel.QUALITY_LEVEL_MEDIUM : camera.QualityLevel.QUALITY_LEVEL_LOW
         };
+        try {
+          settings.rotation = output.getPhotoRotation(0);
+        } catch {
+          // Ignore rotation query failure on unsupported devices.
+        }
         if (output.isMirrorSupported()) {
           settings.mirror = options?.mirror ?? this.options.mirror ?? false;
         }
@@ -374,7 +437,10 @@ export struct CameraSurface {
   }
 
   private async record(options?: RecordOptions): Promise<Object> {
-    if (this.recording || this.capturing) throw new ExpoError('ERR_CAMERA_BUSY', 'Camera busy');
+    if (this.recording || this.startingRecord || this.capturing) {
+      throw new ExpoError('ERR_CAMERA_BUSY', 'Camera busy');
+    }
+    this.startingRecord = true;
     const maxDuration = options?.maxDuration ?? 0;
     await this.close();
     let recorder: media.AVRecorder | undefined = undefined;
@@ -385,12 +451,14 @@ export struct CameraSurface {
       if (!caps.previewProfiles.length || !caps.videoProfiles.length) {
         throw new ExpoError('ERR_CAMERA_UNAVAILABLE', 'No video profiles available');
       }
-      const video = selectVideoProfile(caps.videoProfiles, this.options.videoQuality);
+      const video = selectVideoProfile(caps.videoProfiles, caps.previewProfiles, this.options.videoQuality);
+      const previewProfile = selectPreviewProfile(caps.previewProfiles, video.size);
       const input = manager.createCameraInput(device);
       this.input = input;
       await input.open();
       recorder = await media.createAVRecorder();
       this.recording = recorder;
+      this.startingRecord = false;
       this.moviePath = this.ctx.uiAbilityContext.cacheDir + '/' + util.generateRandomUUID(true) + '.mp4';
       this.movieFile = fs.openSync(this.moviePath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
       const requestedBitrate = this.options.videoBitrate;
@@ -403,7 +471,7 @@ export struct CameraSurface {
         videoFrameHeight: video.size.height,
         videoFrameWidth: video.size.width,
         videoBitrate: bitrate,
-        videoFrameRate: Math.min(30, video.frameRateRange.max)
+        videoFrameRate: Math.max(video.frameRateRange.min, Math.min(30, video.frameRateRange.max))
       };
       const config: media.AVRecorderConfig = {
         profile: profile,
@@ -420,7 +488,7 @@ export struct CameraSurface {
       await recorder.prepare(config);
       const session = manager.createSession<camera.VideoSession>(camera.SceneMode.NORMAL_VIDEO);
       this.videoSession = session;
-      const preview = manager.createPreviewOutput(caps.previewProfiles[0], this.surface);
+      const preview = manager.createPreviewOutput(previewProfile, this.surface);
       this.preview = preview;
       const output = manager.createVideoOutput(video, await recorder.getInputSurface());
       this.videoOutput = output;
@@ -436,6 +504,18 @@ export struct CameraSurface {
         }
       } catch {
         // Ignore unsupported video stabilization mode.
+      }
+      try {
+        if (this.options.facing === 'front' && output.isMirrorSupported()) {
+          output.enableMirror(Boolean(this.options.mirror));
+        }
+      } catch {
+        // Ignore mirror errors on unsupported devices.
+      }
+      try {
+        await recorder.updateRotation(output.getVideoRotation(0));
+      } catch {
+        // Ignore rotation update errors on unsupported devices.
       }
       await session.start();
       await output.start();
@@ -453,6 +533,7 @@ export struct CameraSurface {
     } catch (error) {
       clearTimeout(this.stopTimer);
       this.stopTimer = -1;
+      this.startingRecord = false;
       this.recording = undefined;
       this.finish = undefined;
       this.fail = undefined;
@@ -489,8 +570,8 @@ export struct CameraSurface {
     this.finish = undefined;
     this.fail = undefined;
     try {
-      await this.videoOutput?.stop();
       await recorder.stop();
+      await this.videoOutput?.stop().catch(() => {});
       const result: Record<string, string> = { 'uri': fileUri.getUriFromPath(this.moviePath) };
       resolve?.(result);
     } catch (error) {

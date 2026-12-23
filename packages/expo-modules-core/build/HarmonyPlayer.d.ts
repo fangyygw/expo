@@ -134,6 +134,7 @@ export declare class HarmonyPlayer extends Base {
     seekBy(delta: number): void;
     seekTo(time: number): Promise<void>;
     setPlaybackRate(rate: number): void;
+    setAudioSamplingEnabled(enabled: boolean): void;
     replace(source: PlayerSource): void;
     replaceAsync(source: PlayerSource): Promise<void>;
     release(): void;

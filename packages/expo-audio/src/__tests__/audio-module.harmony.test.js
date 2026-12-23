@@ -105,10 +105,24 @@ describe('AudioModule.harmony', () => {
     expect(() => playlist.clear()).toThrow(/released/i);
   });
 
-  it('provides no-op setAudioSamplingEnabled and enforces setIsAudioActiveAsync', async () => {
+  it('supports audio sampling via amplitudeUpdate and enforces setIsAudioActiveAsync', async () => {
     const player = new audio.AudioPlayer(null);
-    expect(player.isAudioSamplingSupported).toBe(false);
+    expect(player.isAudioSamplingSupported).toBe(true);
+    const received = [];
+    const sub = player.addListener('audioSampleUpdate', (sample) => received.push(sample));
     expect(() => player.setAudioSamplingEnabled(true)).not.toThrow();
+    expect(native.command).toHaveBeenCalledWith(42, 'sample', 1);
+
+    channels.get('expo:player:42')?.({
+      state: 'sample',
+      position: 0.25,
+      duration: 1,
+      width: 0,
+      height: 0,
+      samples: [0.5, 0.25],
+    });
+    expect(received).toEqual([{ channels: [{ frames: [0.5, 0.25] }], timestamp: 0.25 }]);
+    sub.remove();
 
     await audio.setIsAudioActiveAsync(false);
     expect(() => player.play()).toThrow('Audio is inactive');

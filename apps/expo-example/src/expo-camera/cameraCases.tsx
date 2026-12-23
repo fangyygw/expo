@@ -146,18 +146,19 @@ export function useCameraOutput() {
   return [uri, show] as const;
 }
 
-export function inspectImage<T extends Pick<CameraCapturedPicture, 'uri' | 'width' | 'height'>>(
-  photo: T | undefined
-) {
-  if (!photo?.uri || !(photo.width > 0 && photo.height > 0)) {
-    removeCameraOutput(photo?.uri);
+export function inspectImage<
+  T extends { uri?: string; url?: string; width: number; height: number }
+>(photo: T | undefined): T & { uri: string } {
+  const resolvedUri = photo?.uri || photo?.url;
+  if (!photo || !resolvedUri || !(photo.width > 0 && photo.height > 0)) {
+    removeCameraOutput(resolvedUri);
     throw new Error('未获得有效图片 URI 和尺寸。');
   }
-  if (photo.uri.startsWith('file:') && new File(photo.uri).size <= 0) {
-    removeCameraOutput(photo.uri);
+  if (resolvedUri.startsWith('file:') && new File(resolvedUri).size <= 0) {
+    removeCameraOutput(resolvedUri);
     throw new Error('照片文件为空。');
   }
-  return photo;
+  return { ...photo, uri: resolvedUri };
 }
 
 export function RecordedVideo({ uri }: { uri: string }) {

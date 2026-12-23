@@ -68,7 +68,9 @@ export async function cameraAvailable() {
     return available as boolean;
   } catch (error) {
     if (getUnavailableCode(error) === 'ERR_UNAVAILABLE' && Platform.OS !== 'web' && String(Platform.OS) !== 'harmony') {
-      throw new CaseConditionError('当前原生包不提供 CameraView.isAvailableAsync。可在预览用例中验证摄像头。');
+      throw new CaseConditionError(
+        'CameraView.isAvailableAsync 在上游 Expo SDK 57 中仅为 Web 接口（HarmonyOS 额外提供了原生适配），Android / iOS 上游未实现该方法（调用抛 ERR_UNAVAILABLE），不适用。'
+      );
     }
     throw error;
   }

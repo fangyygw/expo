@@ -90,7 +90,11 @@ export const expoVideoSections: { id: string; title: string; data: Item[] }[] = 
     title: 'F-14 视频缓存',
     data: [
       { id: 'F-14-001', title: 'getCurrentVideoCacheSize', desc: '返回非负整数，单位为字节。' },
-      { id: 'F-14-002', title: 'setVideoCacheSizeAsync', desc: '负数和小数均返回 RangeError，缓存大小未改变。' },
+      {
+        id: 'F-14-002',
+        title: 'setVideoCacheSizeAsync',
+        desc: '在无活跃 VideoPlayer 时设置缓存上限并恢复默认 1 GB，核对调用成功与缓存字节状态。',
+      },
       { id: 'F-14-003', title: 'clearVideoCacheAsync', desc: '清空视频缓存并核对清空后占用为 0 字节。' },
     ],
   },

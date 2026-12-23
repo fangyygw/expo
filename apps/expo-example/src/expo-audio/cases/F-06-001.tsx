@@ -3,7 +3,7 @@ import * as api from 'expo-audio';
 import { Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
-import { requireMicrophone, waitFor } from '../fixtures';
+import { requireMicrophone, restorePlaybackAudioMode, waitFor } from '../fixtures';
 import { assertResult } from '../../validation/publicTypes';
 
 const expected = "isStreaming 为 true，收到至少一个非空 PCM 缓冲。";
@@ -27,6 +27,7 @@ export default function TestCase() {
       sub.remove();
       if (stream.isStreaming) stream.stop();
       stream.release();
+      await restorePlaybackAudioMode();
     }
   }
 

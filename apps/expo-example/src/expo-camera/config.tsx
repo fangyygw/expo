@@ -29,7 +29,7 @@ export const sections: CaseSection[] = [
     id: 'F-01',
     title: 'F-01 权限与可用性',
     data: [
-      { id: 'F-01-001', title: '检查相机可用性', desc: '查询设备能否访问相机，核对可用状态。' },
+      { id: 'F-01-001', title: '检查相机可用性（Web / HarmonyOS）', desc: 'Web / HarmonyOS 查询相机可用状态；Android / iOS 上游未实现此方法，显示条件不满足。' },
       {
         id: 'F-01-002',
         title: '查询相机权限',
@@ -63,7 +63,7 @@ export const sections: CaseSection[] = [
         title: '查看可用照片尺寸',
         desc: '打开预览后读取支持的照片尺寸，核对宽高格式。',
       },
-      { id: 'F-02-002', title: '读取可用镜头', desc: '读取当前摄像头的镜头标识，核对返回列表。' },
+      { id: 'F-02-002', title: '读取可用镜头', desc: 'iOS / HarmonyOS 返回镜头标识列表；Android 上游未实现此方法，显示条件不满足。' },
       { id: 'F-02-003', title: '读取相机功能标记', desc: '查询独立扫描器和暂停录制两项能力。' },
       { id: 'F-02-004', title: '暂停取景预览', desc: '暂停后移动手机，对照画面是否停止更新。' },
       { id: 'F-02-005', title: '恢复取景预览', desc: '先暂停取景，再恢复并观察画面是否重新更新。' },
@@ -78,7 +78,7 @@ export const sections: CaseSection[] = [
     id: 'F-03',
     title: 'F-03 录像和编码',
     data: [
-      { id: 'F-03-001', title: '查看录像编码', desc: '查看设备返回的录像编解码标识。' },
+      { id: 'F-03-001', title: '查看录像编码', desc: 'iOS / HarmonyOS 返回可用视频编码标识列表；Android 上游未实现此方法，显示条件不满足。' },
       { id: 'F-03-002', title: '录制短视频', desc: '录制三秒测试视频，检查返回的文件并试播。' },
       {
         id: 'F-03-003',
@@ -103,8 +103,8 @@ export const sections: CaseSection[] = [
       },
       {
         id: 'F-04-002',
-        title: '关闭系统扫码器',
-        desc: '在 iOS 打开扫码器并定时关闭，观察是否返回。',
+        title: '关闭系统扫码器（iOS 专用）',
+        desc: '在 iOS 打开扫码器并定时关闭；Android / HarmonyOS 系统扫码页自动关闭，显示条件不满足。',
       },
       {
         id: 'F-04-003',
@@ -149,7 +149,7 @@ export const sections: CaseSection[] = [
     id: 'F-12',
     title: 'F-12 原有接口断言',
     data: [
-      { id: 'F-12-001', title: '相机硬件检测', desc: '查询相机是否可用，核对布尔返回值。' },
+      { id: 'F-12-001', title: '相机硬件检测（Web / HarmonyOS）', desc: 'Web / HarmonyOS 返回布尔值；Android / iOS 上游未实现此方法，显示条件不满足。' },
       { id: 'F-12-002', title: '摄像头授权响应', desc: '查询摄像头权限，核对状态和授权字段。' },
       { id: 'F-12-003', title: '麦克风授权响应', desc: '查询麦克风权限，核对状态和授权字段。' },
     ],

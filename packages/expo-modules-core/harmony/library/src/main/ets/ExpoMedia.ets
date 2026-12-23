@@ -35,6 +35,7 @@ class MediaTrack {
 
 export interface PlaybackObserver {
   onSubtitle?: (text: string) => void;
+  onAudio?: (muted: boolean, volume: number) => void;
   onPlayback: (state: string, width: number, height: number, time: number, duration: number) => void;
 }
 
@@ -50,13 +51,15 @@ class PlayerEvent {
   public live: boolean = false;
   public audioTracks?: MediaTrack[];
   public subtitleTracks?: MediaTrack[];
+  public samples?: number[];
+  public muted?: boolean;
 
-  constructor(state: string, player: media.AVPlayer, error?: string) {
+  constructor(state: string, player?: media.AVPlayer, error?: string) {
     this.state = state;
-    this.duration = Math.max(0, player.duration) / 1000;
-    this.position = Math.max(0, player.currentTime) / 1000;
-    this.width = player.width;
-    this.height = player.height;
+    this.duration = player ? Math.max(0, player.duration) / 1000 : 0;
+    this.position = player ? Math.max(0, player.currentTime) / 1000 : 0;
+    this.width = player ? player.width : 0;
+    this.height = player ? player.height : 0;
     this.error = error;
   }
 }
@@ -84,6 +87,7 @@ export class ExpoPlayer {
   private buffered: number = -1;
   private buffering: boolean = false;
   private disposed: boolean = false;
+  private sampling: boolean = false;
   private tracksRevision: number = 0;
   private audioTracks: MediaTrack[] = [];
   private subtitleTracks: MediaTrack[] = [];
@@ -103,6 +107,7 @@ export class ExpoPlayer {
   public subscribe(observer: PlaybackObserver): void {
     if (this.disposed) throw new ExpoError('ERR_PLAYER_DISPOSED', 'Released player');
     this.observers.add(observer);
+    observer.onAudio?.(this.muted, this.gain);
     const current = this.player;
     if (current) observer.onPlayback(current.state, current.width, current.height,
       Math.max(0, current.currentTime) / 1000, Math.max(0, current.duration) / 1000);
@@ -302,6 +307,20 @@ export class ExpoPlayer {
     player.on('timeUpdate', () => {
       if (player === this.player) this.notify('time');
     });
+    if (!this.video) {
+      player.on('amplitudeUpdate', (values: number[]) => {
+        if (player !== this.player || !this.sampling || values.length === 0) return;
+        const event = new PlayerEvent('sample', player);
+        const normalized: number[] = [];
+        for (let i = 0; i < values.length; i++) {
+          const raw = values[i];
+          const scaled = Math.abs(raw) > 1.0 ? raw / 32768.0 : raw;
+          normalized.push(Math.max(-1.0, Math.min(1.0, scaled)));
+        }
+        event.samples = normalized;
+        this.context.emit('expo:player:' + this.id, event);
+      });
+    }
     player.on('startRenderFrame', () => {
       if (player === this.player) this.notify('frame');
     });
@@ -386,9 +405,25 @@ export class ExpoPlayer {
         this.startTime = Math.max(0, Math.round(value * 1000));
         if (player && this.ready) player.seek(this.startTime, media.SeekMode.SEEK_CLOSEST);
         break;
-      case 'mute': this.muted = !!value; break;
-      case 'volume': this.gain = Math.max(0, Math.min(1, value)); break;
+      case 'mute': {
+        const nextMuted = !!value;
+        const changed = this.muted !== nextMuted;
+        this.muted = nextMuted;
+        this.observers.forEach((observer: PlaybackObserver) => observer.onAudio?.(this.muted, this.gain));
+        if (changed) {
+          const event = new PlayerEvent('mute', player);
+          event.muted = this.muted;
+          this.context.emit('expo:player:' + this.id, event);
+        }
+        break;
+      }
+      case 'volume': {
+        this.gain = Math.max(0, Math.min(1, value));
+        this.observers.forEach((observer: PlaybackObserver) => observer.onAudio?.(this.muted, this.gain));
+        break;
+      }
       case 'loop': this.loop = !!value; break;
+      case 'sample': this.sampling = !!value; break;
       case 'rate':
         if (!Number.isFinite(value) || value < 0.125 || value > 4) {
           throw new ExpoError('ERR_PLAYBACK_RATE', 'Expected a rate between 0.125 and 4');
@@ -407,6 +442,7 @@ export class ExpoPlayer {
 
   public release(): void {
     this.disposed = true;
+    this.sampling = false;
     this.session.close();
     this.cache?.unregister(this.id);
     this.observers.forEach((observer: PlaybackObserver) => observer.onPlayback('released', 0, 0, 0, 0));
@@ -431,6 +467,13 @@ export class ExpoPlayer {
     this.preparing = false;
     this.buffered = -1;
     this.buffering = false;
+    if (player && !this.video) {
+      try {
+        player.off('amplitudeUpdate');
+      } catch (err) {
+        console.warn((err as Error).message);
+      }
+    }
     try {
       await player?.release();
     } finally {

@@ -14,13 +14,15 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>使用测试真机，保持 Demo 在前台。</Text>
+          <Text style={styles.text}>
+            isAvailableAsync 上游仅限 Web（HarmonyOS 额外适配），Android / iOS 预期显示「条件不满足」。
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>1. 点击「查询相机是否可用」。</Text>
           <Text style={styles.text}>
-            2. 核对 Result 是否返回布尔值，带可用相机的设备通常返回 true。
+            2. Web / HarmonyOS 核对布尔返回值；Android / iOS 核对显示「条件不满足」及说明。
           </Text>
         </View>
         <View style={styles.specBlock}>
@@ -29,7 +31,7 @@ export default function TestCase() {
           <Text style={styles.text}>• 查询不打开相机预览，也不主动请求新授权。</Text>
         </View>
       </Panel>
-      <Panel eyebrow="交互测试" title="相机硬件检测">
+      <Panel eyebrow="交互测试" title="相机硬件检测（Web / HarmonyOS）">
         <ActionButton
           label="查询相机是否可用"
           disabled={state.phase === 'running'}

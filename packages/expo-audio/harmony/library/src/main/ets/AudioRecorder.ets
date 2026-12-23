@@ -1,5 +1,5 @@
 import { audio } from '@kit.AudioKit';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { media } from '@kit.MediaKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
@@ -16,8 +16,44 @@ class RecorderInput {
   }
 }
 
+function isValidDevice(device: audio.AudioDeviceDescriptor | undefined): boolean {
+  return !!device && device.deviceType !== audio.DeviceType.INVALID && device.id > 0;
+}
+
 function inputs(): audio.AudioDeviceDescriptors {
-  return audio.getAudioManager().getRoutingManager().getDevicesSync(audio.DeviceFlag.INPUT_DEVICES_FLAG);
+  const result: audio.AudioDeviceDescriptors = [];
+  const seen: Set<number> = new Set();
+  try {
+    const mediaInputs = audio
+      .getAudioManager()
+      .getSessionManager()
+      .getAvailableDevices(audio.DeviceUsage.MEDIA_INPUT_DEVICES);
+    for (let i = 0; i < mediaInputs.length; i++) {
+      const item = mediaInputs[i];
+      if (isValidDevice(item) && !seen.has(item.id)) {
+        seen.add(item.id);
+        result.push(item);
+      }
+    }
+  } catch (error) {
+    console.warn('getAvailableDevices fallback: ' + (error as Error).message);
+  }
+  try {
+    const routingInputs = audio
+      .getAudioManager()
+      .getRoutingManager()
+      .getDevicesSync(audio.DeviceFlag.INPUT_DEVICES_FLAG);
+    for (let i = 0; i < routingInputs.length; i++) {
+      const item = routingInputs[i];
+      if (isValidDevice(item) && !seen.has(item.id)) {
+        seen.add(item.id);
+        result.push(item);
+      }
+    }
+  } catch (error) {
+    console.warn('getDevicesSync fallback: ' + (error as Error).message);
+  }
+  return result;
 }
 
 interface Options {
@@ -43,15 +79,28 @@ export function bindRecorder(module: ExpoModule, context: ExpoModuleContext): vo
   });
   module.methods.set('getCurrentInput', async (args: Object[]) => {
     const recorder = context.resources.get(args[0] as number, 'recorder') as media.AVRecorder;
+    const available = inputs();
     let input: audio.AudioDeviceDescriptor | undefined = undefined;
     try {
-      const info = await recorder.getCurrentAudioCapturerInfo();
-      input = info.deviceDescriptors[0];
+      const selected = audio.getAudioManager().getSessionManager().getSelectedMediaInputDevice();
+      if (isValidDevice(selected)) {
+        input = available.find((device: audio.AudioDeviceDescriptor) => device.id === selected.id) ?? selected;
+      }
     } catch (error) {
-      console.warn('getCurrentAudioCapturerInfo fallback: ' + (error as Error).message);
+      console.warn('getSelectedMediaInputDevice fallback: ' + (error as Error).message);
+    }
+    if (!input && (recorder.state === 'started' || recorder.state === 'paused')) {
+      try {
+        const info = await recorder.getCurrentAudioCapturerInfo();
+        const candidate = info.deviceDescriptors[0];
+        if (isValidDevice(candidate)) {
+          input = available.find((device: audio.AudioDeviceDescriptor) => device.id === candidate.id);
+        }
+      } catch (error) {
+        console.warn('getCurrentAudioCapturerInfo fallback: ' + (error as Error).message);
+      }
     }
     if (!input) {
-      const available = inputs();
       input = available[0];
     }
     if (!input) throw new ExpoError('ERR_AUDIO_INPUT', 'No active audio input');
@@ -59,12 +108,41 @@ export function bindRecorder(module: ExpoModule, context: ExpoModuleContext): vo
   });
   module.methods.set('setInput', async (args: Object[]): Promise<undefined> => {
     context.resources.get(args[0] as number, 'recorder');
-    const input = inputs().find((device: audio.AudioDeviceDescriptor) => String(device.id) === args[1]);
-    if (!input) throw new ExpoError('ERR_AUDIO_INPUT', 'Unknown audio input ID');
-    if (deviceInfo.sdkApiVersion < 26 || !canIUse('SystemCapability.Multimedia.Audio.DeviceEnhance')) {
-      throw new ExpoError('ERR_UNAVAILABLE', 'Audio input selection requires DeviceEnhance on API 26');
+    if (deviceInfo.sdkApiVersion < 21 || !canIUse('SystemCapability.Multimedia.Audio.Device')) {
+      throw new ExpoError('ERR_UNAVAILABLE', 'Audio input selection requires AudioSessionManager on API 21+');
     }
-    await audio.getAudioManager().getDeviceEnhanceManager().selectInputDevice(input);
+    const targetUid = String(args[1]);
+    const available = inputs();
+    const matched = available.find(
+      (device: audio.AudioDeviceDescriptor) => String(device.id) === targetUid
+    );
+    if (!matched) {
+      throw new ExpoError('ERR_AUDIO_INPUT', 'Unknown audio input ID');
+    }
+    const sessionManager = audio.getAudioManager().getSessionManager();
+    let selectable: audio.AudioDeviceDescriptors = [];
+    try {
+      selectable = sessionManager.getAvailableDevices(audio.DeviceUsage.MEDIA_INPUT_DEVICES);
+    } catch (error) {
+      console.warn('getAvailableDevices failed: ' + (error as Error).message);
+    }
+    const selectableInput = selectable.find(
+      (device: audio.AudioDeviceDescriptor) => String(device.id) === targetUid
+    );
+    if (selectableInput) {
+      await sessionManager.selectMediaInputDevice(selectableInput);
+      return undefined;
+    }
+    try {
+      await sessionManager.selectMediaInputDevice(matched);
+    } catch (error) {
+      const err = error as BusinessError;
+      if (selectable.length === 0 || err.code === 6800101) {
+        await sessionManager.clearSelectedMediaInputDevice();
+      } else {
+        throw error as Error;
+      }
+    }
     return undefined;
   });
   module.methods.set('prepareRecorder', async (args: Object[]) => {

@@ -1,9 +1,19 @@
 import { CameraView } from 'expo-camera';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '收到 type=qr 的回调且 data 非空。 取消时显示未收到回调，结束后移除监听。';
+const expected =
+  '收到二维码回调（HarmonyOS 为 qr，Android 为 256，iOS 为 VNBarcodeSymbologyQR）且 data 非空；取消时提示条件不满足。';
+
+function isQrBarcodeType(type: unknown): boolean {
+  return (
+    type === 'qr' ||
+    type === 256 ||
+    type === '256' ||
+    (typeof type === 'string' && /qr/i.test(type))
+  );
+}
 
 export default function CameraCase() {
   const { state, run } = useCaseResult();
@@ -11,24 +21,50 @@ export default function CameraCase() {
   async function verify() {
     if (!CameraView.isModernBarcodeScannerAvailable)
       throw new CaseConditionError('系统未声明现代条码扫描能力。');
-    let onScan: ((hit: { type: string; data: string }) => void) | undefined;
-    const received = new Promise<{ type: string; data: string }>((resolve) => {
+    let settled = false;
+    let onScan: ((hit: { rawType: string; data: string }) => void) | undefined;
+    const received = new Promise<{ rawType: string; data: string }>((resolve) => {
       onScan = resolve;
     });
-    const subscription = CameraView.onModernBarcodeScanned(({ type, data }) => {
-      if (type === 'qr' && data) onScan?.({ type, data });
+    const subscription = CameraView.onModernBarcodeScanned((event) => {
+      if (
+        !settled &&
+        isQrBarcodeType(event.type) &&
+        typeof event.data === 'string' &&
+        event.data.length > 0
+      ) {
+        settled = true;
+        onScan?.({ rawType: String(event.type), data: event.data });
+        if (Platform.OS === 'ios') {
+          void CameraView.dismissScanner().catch(() => {});
+        }
+      }
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await CameraView.launchScanner({ barcodeTypes: ['qr'] });
+      try {
+        await CameraView.launchScanner({ barcodeTypes: ['qr'] });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (/cancel/i.test(message)) {
+          throw new CaseConditionError('已取消扫码，请重新打开并扫描测试二维码。');
+        }
+        throw error;
+      }
+      const waitMs = Platform.OS === 'ios' ? 30_000 : 2_500;
       const hit = await Promise.race([
         received,
         new Promise<undefined>((resolve) => {
-          timer = setTimeout(resolve, 1500);
+          timer = setTimeout(resolve, waitMs);
         }),
       ]);
-      if (!hit) throw new CaseConditionError('未收到有效 QR 回调，请扫码后返回。');
-      return `已收到扫码回调 · 类型：${hit.type}，内容：${hit.data}`;
+      if (!hit) {
+        if (Platform.OS === 'ios') {
+          await CameraView.dismissScanner().catch(() => {});
+        }
+        throw new CaseConditionError('未收到有效 QR 回调，请重新打开并对准二维码扫描。');
+      }
+      return `已收到 QR 扫码回调 · 平台类型标识：${hit.rawType}，内容：${hit.data}`;
     } finally {
       clearTimeout(timer);
       subscription.remove();

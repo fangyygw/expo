@@ -23,7 +23,7 @@ export class VideoModule extends ExpoModule {
     this.methods.set('clearVideoCacheAsync', () => cache.clear());
     this.views['VideoView'] = new ExpoViewConfig(
       ['player', 'contentFit', 'nativeControls', 'allowsPictureInPicture', 'startsPictureInPictureAutomatically',
-       'fullscreenOptions', 'requiresLinearPlayback', 'buttonOptions', 'contentPosition'],
+       'fullscreenOptions', 'requiresLinearPlayback', 'buttonOptions', 'contentPosition', 'showsTimecodes'],
       ['onFirstFrameRender', 'onFullscreenEnter', 'onFullscreenExit', 'onPictureInPictureStart', 'onPictureInPictureStop'],
       ['enterFullscreen', 'exitFullscreen', 'startPictureInPicture', 'stopPictureInPicture']);
     this.methods.set('thumbnail', async (args: Object[]) => {
