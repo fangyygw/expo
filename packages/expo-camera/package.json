@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-camera",
-  "version": "57.0.6-oh.3",
+  "version": "57.0.6-oh.4",
   "description": "HarmonyOS port of expo-camera",
   "main": "build/index.js",
   "types": "build/index.d.ts",

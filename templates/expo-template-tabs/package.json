@@ -3,7 +3,7 @@
   "main": "expo-router/entry",
   "description": "The Tab Navigation project template includes several example screens.",
   "license": "0BSD",
-  "version": "57.0.36-oh.6",
+  "version": "57.0.36-oh.7",
   "harmony": {
     "alias": "expo-template-tabs"
   },
@@ -14,7 +14,7 @@
     "web": "expo start --web"
   },
   "dependencies": {
-    "expo": "npm:@expo-rnoh/expo@>=57.0.34-oh.5 <57.0.34",
+    "expo": "npm:@expo-rnoh/expo@>=57.0.34-oh.6 <57.0.34",
     "expo-constants": "npm:@expo-rnoh/expo-constants@>=57.0.25-oh.2 <57.0.25",
     "expo-font": "npm:@expo-rnoh/expo-font@>=57.0.4-oh.2 <57.0.4",
     "expo-linking": "npm:@expo-rnoh/expo-linking@>=57.0.14-oh.3 <57.0.14",

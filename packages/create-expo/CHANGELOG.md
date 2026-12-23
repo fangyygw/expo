@@ -10,6 +10,10 @@
 
 ### 💡 Others
 
+## 5.0.5-oh.10 — 2026-12-23
+
+_This version does not introduce any user-facing changes._
+
 ## 5.0.5-oh.9 — 2026-12-23
 
 _This version does not introduce any user-facing changes._

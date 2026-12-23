@@ -147,3 +147,8 @@ tsconfig.tsbuildinfo
 /secrets/expotools.env
 *.har
 .agents
+/packages/*/overlay/build/
+/packages/@expo/*/overlay/build/
+/packages/*/plugin/build/
+/packages/@expo/*/plugin/build/
+/packages/@expo/*/node/
