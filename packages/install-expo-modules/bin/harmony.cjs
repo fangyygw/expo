@@ -71,7 +71,7 @@ function configure(project, sdk) {
       ].includes(key)
     )
       deps[key] = value;
-    pkg.pnpm.overrides[key] = value;
+    if (release || value.startsWith('npm:')) pkg.pnpm.overrides[key] = value;
   }
   pkg.scripts['prebuild:harmony'] ??= 'expo prebuild --platform harmony';
   pkg.scripts['build:harmony'] ??= 'expo build:harmony';

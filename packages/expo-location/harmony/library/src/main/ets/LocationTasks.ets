@@ -245,6 +245,10 @@ export class LocationTasks {
       if (keys.has(region.identifier)) throw new ExpoError('ERR_LOCATION_INVALID_REGION', 'Duplicate identifier');
       keys.add(region.identifier);
     }
+    if (this.has(name, 'geofencing')) {
+      await this.stop(name, 'geofencing');
+    }
+    if (this.closed) throw new ExpoError('ERR_LOCATION_CLOSED', 'Location runtime has been disposed');
     const ids: number[] = [];
     let active = false;
     let renewal: number = -1;
@@ -311,5 +315,13 @@ export class LocationTasks {
 
   public destroy(): void {
     this.closed = true;
+    const tasks = this.store.list();
+    for (const task of tasks) {
+      if (task.taskType === 'location' || task.taskType === 'geofencing') {
+        this.stop(task.taskName, task.taskType).catch((error: Error) => {
+          console.warn('Failed to stop location task on destroy: ' + error.message);
+        });
+      }
+    }
   }
 }

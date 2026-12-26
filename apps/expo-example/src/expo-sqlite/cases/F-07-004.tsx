@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '写入 key-a="样例" 后调用 store.getAllKeys() 返回 ["key-a"]。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -16,7 +16,7 @@ export default function TestCase() {
       await store.setItemAsync('key-a', '样例');
       const result = await store.getAllKeys();
       assertResult(result.length === 1 && result[0] === 'key-a', '键值查询结果不符。');
-      return JSON.stringify(result);
+      return 'getAllKeys() = ' + JSON.stringify(result);
     });
   }
 

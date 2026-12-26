@@ -12,7 +12,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('即时消息地址（imAddresses）为 iOS 平台特有接口，HarmonyOS 不适用。');
+    if (Platform.OS !== 'ios') throw new CaseConditionError(`即时消息地址（imAddresses）为 iOS 平台特有接口，当前平台（${Platform.OS}）不适用。`);
     return withContact(async (contact, name, markDeleted) => {
       requireMember(contact, 'updateImAddress');
       requireMember(contact, 'addImAddress');

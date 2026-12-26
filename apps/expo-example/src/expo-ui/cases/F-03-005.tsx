@@ -15,13 +15,14 @@ export default function TestCase() {
   const selection = useNativeState({ start: 0, end: 0 });
   async function verify() {
     if (!ref.current) throw new CaseConditionError('输入框还未挂载。');
-    if (String(Platform.OS) === 'harmony') {
+    const os = String(Platform.OS);
+    const isIos18Plus = os === 'ios' && parseInt(String(Platform.Version), 10) >= 18;
+    const isHarmony = os === 'harmony';
+    if (!isIos18Plus && !isHarmony) {
       throw new CaseConditionError(
-        'TextInputRef#setSelection() 为 iOS 18+ 平台特有 API（@platform ios 18.0+），HarmonyOS 不适用。跨平台文本控制请使用 value（useNativeState）、clear()、focus()、blur() 与 isFocused()。'
+        `TextInputRef#setSelection() 仅支持 iOS 18+ 与 HarmonyOS（@platform ios 18.0+），当前平台（${os}）上游未实现该接口。跨平台文本控制请使用 value（useNativeState）、clear()、focus()、blur() 与 isFocused()。`
       );
     }
-    if (Platform.OS !== 'ios' || parseInt(String(Platform.Version), 10) < 18)
-      throw new CaseConditionError('公开的 setSelection() 用例仅适用于 iOS 18 或更新系统。');
     if (value.get() !== 'ABCDE') throw new CaseConditionError('请将样本恢复为 ABCDE。');
     if (!ref.current.isFocused()) throw new CaseConditionError('请先点输入框获得焦点。');
     await ref.current.setSelection(1, 3);
@@ -49,10 +50,10 @@ export default function TestCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>
-            {'1. 在 iOS 18 或更新系统上，将输入框保留为 ABCDE，并点击输入框使它获得焦点。'}
+            {'1. 在 iOS 18+ 或 HarmonyOS 上，将输入框保留为 ABCDE，并点击输入框使它获得焦点。'}
           </Text>
           <Text style={styles.text}>
-            {'2. 点击「选中固定文本区间」，观察第 2、第 3 个字符是否高亮。'}
+            {'2. 点击「选中固定文本区间」，观察第 2、第 3 个字符是否高亮；Android 与 iOS 18 以下将提示条件不满足。'}
           </Text>
         </View>
         <View style={styles.block}>

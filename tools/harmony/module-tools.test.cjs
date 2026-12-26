@@ -10,6 +10,7 @@ const {
 } = require('../../packages/create-expo-module/scripts/prepare-template.cjs');
 const {
   registryAliases,
+  companionVersions,
   releaseName,
   revisionAlias,
   syncNativeRevision,
@@ -41,7 +42,8 @@ test('rotating device logs preserve only contiguous assertions from one process 
 });
 const { apply, generate } = require('../../packages/patch-project/bin/harmony.cjs');
 const { compileModsAsync } = require('../../packages/@expo/config-plugins');
-const { withBuildProperties } = require('../../packages/expo-build-properties');
+require('./companion/local.cjs')(path.resolve(__dirname, '../../apps/expo-example'));
+const withBuildProperties = require('../../packages/expo-build-properties/app.plugin.js');
 
 function app(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-module-tools-'));
@@ -53,25 +55,21 @@ function write(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 }
 
-// The offline SDK assembler stages a copy without the npm "files" allowlist.
-// Test the actual publish directory so exclusions such as "!src" cannot
-// silently drop nested Android or HarmonyOS sources.
+// Exercise both package managers in the actual package directory, including prepack.
 for (const manager of ['pnpm', 'npm']) {
   test(manager + ' packs the native Router sources needed for autolinking', (t) => {
     const dest = app(t);
     const cwd = path.resolve(__dirname, '../../packages/expo-router');
-    const args =
-      manager === 'pnpm'
-        ? ['--config.ignore-scripts=true', 'pack']
-        : ['pack', '--ignore-scripts', '--offline'];
+    const upstream = path.resolve(__dirname, '../../apps/expo-example/node_modules/expo-router');
     const result = spawnSync(
       process.platform === 'win32' ? manager + '.cmd' : manager,
-      [...args, '--pack-destination', dest],
+      ['pack', '--pack-destination', dest],
       {
         cwd,
         encoding: 'utf8',
         env: {
           ...process.env,
+          npm_config_ignore_scripts: 'false',
           npm_config_offline: 'true',
           npm_config_cache: path.join(dest, 'cache'),
         },
@@ -80,17 +78,30 @@ for (const manager of ['pnpm', 'npm']) {
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const archives = fs.readdirSync(dest).filter((entry) => entry.endsWith('.tgz'));
     assert.equal(archives.length, 1);
+    const meta = spawnSync('tar', ['-xOf', path.join(dest, archives[0]), 'package/package.json'], {
+      encoding: 'utf8',
+    });
+    assert.equal(meta.status, 0, meta.stderr);
+    const manifest = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8'));
+    // pnpm 10 omits the prepack hook after executing it.
+    if (manager === 'pnpm') delete manifest.scripts.prepack;
+    assert.deepEqual(JSON.parse(meta.stdout), manifest);
     const listing = spawnSync('tar', ['tf', path.join(dest, archives[0])], { encoding: 'utf8' });
     assert.equal(listing.status, 0, listing.stderr);
     const files = new Set(listing.stdout.split(/\r?\n/));
     for (const file of [
       'harmony/library/src/main/module.json5',
       'harmony/library/src/main/ets/RouterModule.ets',
+      'overlay/build/native-tabs/NativeTabsView.harmony.js',
+      'harmony/library.har',
+    ])
+      assert.ok(files.has('package/' + file), 'Missing ' + file);
+    for (const file of [
       'android/src/main/java/expo/modules/router/ExpoRouterModule.kt',
       'ios/ExpoRouter.podspec',
     ])
-      assert.ok(files.has('package/' + file), 'Missing ' + file);
-    assert.doesNotMatch(listing.stdout, /^package\/(src|plugin\/src)\//m);
+      assert.ok(fs.existsSync(path.join(upstream, file)), 'Missing upstream ' + file);
+    assert.doesNotMatch(listing.stdout, /^package\/(ios|android|src|plugin\/src)\//m);
   });
 }
 test('publishing a fix updates both Harmony manifests but keeps dependency minimums', (t) => {
@@ -128,9 +139,13 @@ test('native packages include their release HAR in npm and keep it out of Git', 
   let checked = 0;
   for (const file of manifests) {
     const pkg = require(path.join(root, file));
-    if (!pkg.scripts?.['harmony:build']) continue;
+    if (pkg.harmony?.companion ? !pkg.harmony.native : !pkg.scripts?.['harmony:build']) continue;
     const native = path.resolve(root, path.dirname(file), 'harmony');
-    if (pkg.files) assert.ok(pkg.files.includes('harmony'), file + ' lacks harmony in files');
+    if (pkg.files)
+      assert.ok(
+        pkg.files.includes(pkg.harmony?.companion ? 'harmony/library.har' : 'harmony'),
+        file + ' lacks the release HAR'
+      );
     assert.match(fs.readFileSync(path.join(native, '.gitignore'), 'utf8'), /^\*\.har$/m);
     assert.equal(fs.readFileSync(path.join(native, '.npmignore'), 'utf8'), rules, file);
     checked++;
@@ -181,6 +196,15 @@ test('installed module initializer only reads its own Harmony template, without 
   assert.match(missing.stderr, /Missing bundled template/);
   assert.equal(fs.existsSync(path.join(root, 'missing')), false);
   prepareTemplate(bundle);
+  const { aliases } = JSON.parse(fs.readFileSync(path.join(bundle, 'template.json'), 'utf8'));
+  const versions = companionVersions();
+  for (const key of ['expo-modules-core', '@expo/ui']) {
+    assert.equal(aliases[key], versions[key]);
+    assert.match(aliases[key], /^57\./);
+  }
+  for (const key of ['@expo/package-manager', 'expo-apple-authentication', 'expo-processing']) {
+    assert.equal(aliases[key], undefined);
+  }
   const created = run('my-sensor');
   assert.equal(created.status, 0, created.stderr);
   const example = JSON.parse(fs.readFileSync(path.join(root, 'my-sensor/example/package.json')));
@@ -352,7 +376,12 @@ test('unsigned HAP cache invalidates source, HAR and toolchain changes and rejec
   const host = path.join(root, 'harmony');
   const file = path.join(host, 'entry/build/default/entry-default-unsigned.hap');
   const archive = path.join(root, 'sample.har');
-  const provider = path.resolve(__dirname, '../../packages/@expo/local-build-cache-provider');
+  const provider = path.join(
+    require('./companion/local.cjs')(path.resolve(__dirname, '../../apps/expo-example')).modules[
+      '@expo/local-build-cache-provider'
+    ].dir,
+    'node'
+  );
   write(path.join(host, 'entry/src/main/module.json5'), { version: 1 });
   fs.writeFileSync(archive, 'native');
   const key = () => fingerprint(host, { sample: archive }, ['debug']);

@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withCellular from '../withCellular';
+import withCellular from 'expo-cellular/app.plugin.js';
 
 describe('withCellular (HarmonyOS)', () => {
   let tempRoot: string;

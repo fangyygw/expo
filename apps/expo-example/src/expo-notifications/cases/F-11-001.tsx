@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
+import { rethrowReminderLimitAsCondition } from '../notificationFixtures';
 
 async function cleanup(id: string) {
   // Scope both operations to the random identifier created for this case.
@@ -68,15 +69,21 @@ export default function LocalNotificationCase() {
     const at = await Notifications.getNextTriggerDateAsync(trigger);
     if (!at || at <= Date.now()) throw new Error('计算出的触发时间无效');
     if (!mounted.current) return '页面已关闭';
-    const actualId = await Notifications.scheduleNotificationAsync({
-      identifier: id,
-      content: {
-        title: 'Expo 本地提醒',
-        body: '这是一条用户主动预约的测试通知。',
-        data: { testId: id },
-      },
-      trigger,
-    });
+    let actualId: string;
+    try {
+      actualId = await Notifications.scheduleNotificationAsync({
+        identifier: id,
+        content: {
+          title: 'Expo 本地提醒',
+          body: '这是一条用户主动预约的测试通知。',
+          data: { testId: id },
+        },
+        trigger,
+      });
+    } catch (error) {
+      await rethrowReminderLimitAsCondition(error);
+      throw error;
+    }
     if (!mounted.current) {
       await cleanup(actualId);
       return '页面已关闭，已清理本次预约';

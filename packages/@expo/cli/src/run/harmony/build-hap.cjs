@@ -2,6 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { execToolSync, withDevEcoSdkEnv } = require('./spawn.cjs');
+const { scopeOf } = require('./sdk-names.cjs');
 const { compatibleRevision } = require('./revisions.cjs');
 const { metroPort } = require('./metro.cjs');
 const { inlineProfile, withProjectSigning, findSigning, instructions } = require('./signing.cjs');
@@ -179,7 +181,11 @@ function applyHarmonyMods(app, destination, packageDir) {
       packageDir(app, '@expo/prebuild-config'),
       destination,
     ],
-    { cwd: app, stdio: 'inherit' }
+    {
+      cwd: app,
+      stdio: 'inherit',
+      env: { ...process.env, EXPO_HARMONY_PLUGIN_ROOT: fs.realpathSync(app) },
+    }
   );
 }
 
@@ -212,6 +218,11 @@ function buildHap(
   if (port && ((!sign && !args.includes('--emulator')) || prepare))
     throw new Error('Metro is only supported for run:harmony.');
   const destination = override ? path.resolve(override) : hostDirectory(app);
+  if (!override && destination === path.join(app, '.expo/harmony-host')) {
+    console.warn(
+      'Existing harmony/ is unmanaged. Building the separate generated project at ' + destination
+    );
+  }
   // A staged project must remain a sibling of harmony/ so relative HAR references survive promotion.
   if (override && path.dirname(destination) !== path.resolve(app)) {
     throw new Error('A staged Harmony host must be directly inside the application directory');
@@ -267,6 +278,13 @@ function compileHost(
 ) {
   const { packageDir, resolve, linking } = tooling;
   const modules = resolve(app);
+  const nativeNames = new Map(modules.map(mod=>[mod.packageName,mod.ohPackageName]));
+  const nativeScope = scopeOf(nativeNames.get('expo-modules-core'));
+  const nativeName = (key) => {
+    const name=nativeNames.get(key);
+    if(!scopeOf(name)) throw Error('Missing or invalid native package for '+key);
+    return name;
+  };
   const packages = new Map(
     modules.map((mod) => [
       mod.packageName,
@@ -275,16 +293,24 @@ function compileHost(
   );
   const cpp = (name, file) => path.join(packages.get(name), 'harmony/library/src/main/cpp', file);
   const raw = path.join(destination, 'entry/src/main/resources/rawfile');
-  const rnoh = path.dirname(
-    require.resolve('@react-native-oh/react-native-harmony/package.json', { paths: [app] })
-  );
+  const companions = require('./modules.cjs').companionIndex(app);
+  // Respect local source overrides chosen by autolinking. A companion contains
+  // only native files that differ from the installed official module.
+  function pair(name) {
+    const item = companions?.modules[name];
+    return item && packages.get(name) === item.dir ? item : undefined;
+  }
+  const rnoh = companions
+    ? packageDir(app, '@react-native-oh/react-native-harmony')
+    : path.dirname(
+        require.resolve('@react-native-oh/react-native-harmony/package.json', { paths: [app] })
+      );
   const env = {
-    ...process.env,
-    DEVECO_SDK_HOME: process.env.DEVECO_SDK_HOME || '/Applications/DevEco-Studio.app/Contents/sdk',
+    ...withDevEcoSdkEnv(process.env),
     EXPO_METRO_TARGET: 'harmony',
     NODE_ENV: port ? 'development' : 'production',
   };
-  const run = (cwd, command, params) => exec(command, params, { cwd, env, stdio: 'inherit' });
+  const run = (cwd, command, params) => execToolSync(exec, command, params, { cwd, env, stdio: 'inherit' });
   const write = (file, data) =>
     fs.writeFileSync(path.join(destination, file), JSON.stringify(data, null, 2) + '\n');
   const config = require(packageDir(app, '@expo/config'));
@@ -295,6 +321,7 @@ function compileHost(
     app,
     cache: !override && destination === path.join(app, '.expo/harmony-host'),
     tasks: packages.has('expo-task-manager'),
+    nativeNames,
   });
   const read = (file) => JSON.parse(fs.readFileSync(path.join(destination, file), 'utf8'));
   if (variant === 'debugOptimized') {
@@ -325,15 +352,33 @@ function compileHost(
     }
     for (const file of ['sqlite3.c', 'sqlite3.h']) {
       copyChanged(
-        path.join(packages.get('expo-sqlite'), 'vendor/sqlite3', file),
+        path.join(
+          pair('expo-sqlite')?.source ?? packages.get('expo-sqlite'),
+          'vendor/sqlite3',
+          file
+        ),
         path.join(cppDir, file)
       );
     }
   }
   if (packages.has('expo-gl')) {
-    copyTree(path.join(packages.get('expo-gl'), 'common'), path.join(cppDir, 'gl'), {
-      recursive: true,
-    });
+    const gl = pair('expo-gl');
+    const source = path.join(gl?.source ?? packages.get('expo-gl'), 'common');
+    const output = path.join(cppDir, 'gl');
+    if (gl?.cpp) {
+      fs.mkdirSync(output, { recursive: true });
+      const replaced = new Set(gl.cpp);
+      for (const file of fs.readdirSync(source)) {
+        const input = replaced.has(file)
+          ? path.join(gl.dir, 'common', file)
+          : path.join(source, file);
+        if (fs.lstatSync(input).isFile()) copyChanged(input, path.join(output, file));
+        replaced.delete(file);
+      }
+      if (replaced.size) throw Error('Missing Expo GL sources: ' + [...replaced].join(', '));
+    } else {
+      copyTree(source, output, { recursive: true });
+    }
     for (const file of ['ExpoGL.cpp', 'ExpoGL.h']) {
       copyChanged(cpp('expo-gl', file), path.join(cppDir, file));
     }
@@ -352,7 +397,7 @@ function compileHost(
     const page = path.join(ets, 'pages/Index.ets');
     fs.writeFileSync(
       page,
-      "import { PrintRenderer } from '@expo-rnoh/expo-print';\n" +
+      `import { PrintRenderer } from '${nativeName('expo-print')}';\n` +
         fs
           .readFileSync(page, 'utf8')
           .replace('    }\n    .width', '      PrintRenderer()\n    }\n    .width')
@@ -378,7 +423,7 @@ function compileHost(
     if (
       mod.sourceModule ||
       (!project.split(path.sep).includes('node_modules') &&
-        !mod.ohPackageName.startsWith('@expo-rnoh/'))
+        (!nativeScope || scopeOf(mod.ohPackageName) !== nativeScope))
     ) {
       if (moduleNames.has(name)) throw new Error('Duplicate HarmonyOS project module: ' + name);
       moduleNames.add(name);
@@ -463,6 +508,7 @@ function compileHost(
   ].every((name) => packages.has(name));
   require('./host-options.cjs')({
     packages,
+    nativeName,
     dev: args.includes('--dev-client') || Boolean(port && hasDevClient),
     metroPort: port,
     ets,
@@ -570,7 +616,10 @@ function compileHost(
       '3',
     ]);
   }
-  if (!args.includes('--no-install')) run(destination, 'ohpm', ['install']);
+  if (!args.includes('--no-install')) {
+    run(destination, 'ohpm', ['install']);
+    if (companions?.dependencies) require('./companion-cache.cjs').pruneLegacy(app);
+  }
   if (prepare) return destination;
   // Read after plugin evaluation so signing does not replace custom SDK settings.
   const profile = read('build-profile.json5');

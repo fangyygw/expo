@@ -1,27 +1,55 @@
 import { identifier } from '@kit.AdsKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
-import { ExpoPermission, ExpoPermissions } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoModuleContext,
+  ExpoPermission,
+  ExpoPermissions,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy
+} from '@expo-rnoh/expo-modules-core';
 
-export class TrackingTransparencyModule extends ExpoModule {
-  public name: string = 'ExpoTrackingTransparency';
+export class TrackingTransparencyModule extends Module {
   private advertisingId: string | null = null;
   private permissions: ExpoPermissions;
+
   constructor(context: ExpoModuleContext) {
     super(context);
     this.permissions = new ExpoPermissions(context);
-    this.methods.set('getPermissionsAsync', () => this.access(false));
-    this.methods.set('requestPermissionsAsync', () => this.access(true));
-    this.syncMethods.set('getAdvertisingId', () => {
-      if (!this.permissions.check('ohos.permission.APP_TRACKING_CONSENT').granted) this.advertisingId = null;
-      return this.advertisingId;
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoTrackingTransparency');
+      AsyncFunction('getPermissionsAsync', () => this.access(false));
+      AsyncFunction('requestPermissionsAsync', () => this.access(true));
+      Function('getAdvertisingId', (): string | null => {
+        if (!this.permissions.check('ohos.permission.APP_TRACKING_CONSENT').granted) {
+          this.advertisingId = null;
+        }
+        return this.advertisingId;
+      });
+      OnDestroy(() => {
+        this.advertisingId = null;
+      });
     });
   }
 
   private async access(request: boolean): Promise<ExpoPermission> {
     const state = request ? await this.permissions.request(['ohos.permission.APP_TRACKING_CONSENT']) :
       this.permissions.check('ohos.permission.APP_TRACKING_CONSENT');
-    this.advertisingId = state.granted ? await identifier.getOAID() : null;
+    if (state.granted) {
+      try {
+        this.advertisingId = await identifier.getOAID();
+      } catch {
+        this.advertisingId = null;
+      }
+    } else {
+      this.advertisingId = null;
+    }
     return state;
   }
-  public override destroy(): void { this.advertisingId = null; }
 }

@@ -13,7 +13,7 @@ export function LivePhotoSpecPanel({ spec }: { spec: LivePhotoCaseSpec }) {
       <View style={livePhotoSpecStyles.specBlock}>
         <Text style={livePhotoSpecStyles.specHeading}>前置条件</Text>
         <Text style={livePhotoSpecStyles.specText}>
-          {spec.precondition ?? '已安装包含 expo-live-photo 原生模块的 HarmonyOS 示例应用，且设备支持实况照片。'}
+          {spec.precondition ?? '已安装包含 expo-live-photo 原生模块的示例应用（iOS / HarmonyOS；Android 不支持实况照片）。'}
         </Text>
       </View>
       <View style={livePhotoSpecStyles.specBlock}>
@@ -54,7 +54,7 @@ export function LivePhotoCase({
           onPress={() => void run(() => {
             if (Platform.OS === 'android' || !LivePhotoView.isAvailable()) {
               throw new CaseConditionError(
-                'expo-live-photo 仅支持 iOS 与 HarmonyOS 平台（当前设备 LivePhotoView.isAvailable()=false）。'
+                `expo-live-photo 仅支持 iOS 与 HarmonyOS 平台（当前平台：${Platform.OS}，LivePhotoView.isAvailable()=${String(LivePhotoView.isAvailable())}）。`
               );
             }
             return execute();

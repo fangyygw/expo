@@ -45,7 +45,7 @@ export async function withWindowBrightness<T>(action: (old: number) => Promise<T
 export async function requireSystemWrite() {
   const os = String(Platform.OS);
   if (os !== 'android' && os !== 'harmony') {
-    throw new CaseConditionError('该 API 为 Android 平台特有，当前平台不适用。');
+    throw new CaseConditionError(`该 API 为 Android（及 HarmonyOS 适配）平台能力，当前平台（${os}）不适用。`);
   }
   const permission = await Brightness.getPermissionsAsync();
   if (!permission.granted) {

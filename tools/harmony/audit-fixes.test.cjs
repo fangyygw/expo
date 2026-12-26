@@ -9,19 +9,20 @@ const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8
 const readText = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 test('P0-1: expo-dev-client, expo-network-addons, expo-dev-launcher do not hijack Android/iOS/Web entry points', () => {
-  const devClient = readJson('packages/expo-dev-client/package.json');
+  const devClient = readJson('apps/expo-example/node_modules/expo-dev-client/package.json');
   assert.equal(devClient['react-native'], undefined);
   assert.equal(devClient.main, 'build/DevClient.js');
   assert.equal(devClient.types, 'build/DevClient.d.ts');
 
-  const netAddons = readJson('packages/expo-network-addons/package.json');
+  const netAddons = readJson('apps/expo-example/node_modules/expo-network-addons/package.json');
   assert.equal(netAddons['react-native'], undefined);
   assert.equal(netAddons.main, 'build/index.js');
   assert.equal(netAddons.types, 'build/index.d.ts');
 
-  const devLauncherIndex = readText('packages/expo-dev-launcher/index.js');
-  assert.doesNotMatch(devLauncherIndex, /requireNativeModule/);
-  const devLauncherHarmony = readText('packages/expo-dev-launcher/index.harmony.js');
+  const devLauncher = readJson('packages/expo-dev-launcher/package.json');
+  assert.equal(devLauncher.main, undefined);
+  assert.deepEqual(devLauncher.harmony.overlay, ['index.harmony.js']);
+  const devLauncherHarmony = readText('packages/expo-dev-launcher/overlay/index.harmony.js');
   assert.match(devLauncherHarmony, /requireNativeModule\('ExpoDevLauncher'\)/);
 });
 
@@ -74,7 +75,10 @@ test('P0-2: Metro Harmony resolver & config are strictly scoped to platform === 
   const harmonyRes = resolver(baseCtx, 'some-pkg', 'harmony');
   assert.equal(harmonyCalled, 2);
   assert.equal(harmonyRes.filePath, '/harmony/some-pkg');
-  assert.equal(lastHarmonyContext.extraNodeModules['@expo-rnoh/expo-symbols'], '/real/expo-symbols');
+  assert.equal(
+    lastHarmonyContext.extraNodeModules['@expo-rnoh/expo-symbols'],
+    '/real/expo-symbols'
+  );
 
   const startSrc = readText('packages/@expo/cli/src/start/index.ts');
   const exportSrc = readText('packages/@expo/cli/src/export/index.ts');
@@ -88,7 +92,10 @@ test('P0-2: Metro Harmony resolver & config are strictly scoped to platform === 
 
 test('P0-3: npm-published CLI packages are self-contained and peerDependencies use valid semver', () => {
   const doctor = readJson('packages/expo-doctor/package.json');
-  assert.ok(doctor.dependencies?.['expo-env-info'], 'expo-doctor must declare expo-env-info dependency');
+  assert.ok(
+    doctor.dependencies?.['expo-env-info'],
+    'expo-doctor must declare expo-env-info dependency'
+  );
 
   const testRunner = readJson('packages/expo-test-runner/package.json');
   assert.ok(
@@ -104,26 +111,49 @@ test('P0-3: npm-published CLI packages are self-contained and peerDependencies u
   assert.ok(nightly.files.includes('bin'));
   assert.equal(nightly.bin['create-expo-nightly'], 'bin/create-expo-nightly.cjs');
 
-  const semver = require(require.resolve('semver', { paths: [path.join(root, 'packages/@expo/cli')] }));
+  const semver = require(
+    require.resolve('semver', { paths: [path.join(root, 'packages/@expo/cli')] })
+  );
   const badPeers = [];
   for (const dir of ['packages', 'packages/@expo']) {
     for (const entry of fs.readdirSync(path.join(root, dir))) {
-      const file = path.join(root, dir, entry, 'package.json');
-      if (!fs.existsSync(file)) continue;
+      const source = path.join(root, dir, entry, 'package.json');
+      if (!fs.existsSync(source)) continue;
+      const manifest = JSON.parse(fs.readFileSync(source, 'utf8'));
+      // Upstream reference trees may carry workspace: ranges until npm packing.
+      // Check the manifest the consumer actually installed instead.
+      const installed = ['apps/expo-example', 'packages/@expo/cli']
+        .map((base) => path.join(root, base, 'node_modules', manifest.name, 'package.json'))
+        .find((candidate) => fs.existsSync(candidate));
+      const file = !manifest.harmony?.alias && installed ? installed : source;
       const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+      assert.equal(pkg.name, manifest.name);
+      assert.equal(pkg.version, manifest.version);
       for (const [dep, range] of Object.entries(pkg.peerDependencies || {})) {
         if (String(range).startsWith('workspace:') || String(range).startsWith('npm:')) {
           badPeers.push(`${file}: ${dep}=${range}`);
         }
-        assert.ok(semver.validRange(range), `Invalid peerDependency semver in ${file}: ${dep}=${range}`);
+        assert.ok(
+          semver.validRange(range),
+          `Invalid peerDependency semver in ${file}: ${dep}=${range}`
+        );
       }
     }
   }
   assert.deepEqual(badPeers, []);
 
-  const routerPeers = readJson('packages/expo-router/package.json').peerDependencies;
-  assert.ok(semver.satisfies('57.0.5-oh.1', routerPeers['@expo/log-box']));
-  assert.ok(semver.satisfies('57.0.5-oh.9', routerPeers['@expo/log-box']));
+  const routerPeers = readJson(
+    'apps/expo-example/node_modules/expo-router/package.json'
+  ).peerDependencies;
+  const router = readJson('packages/expo-router/package.json');
+  assert.deepEqual(router.peerDependencies, {
+    'expo-router': readJson('apps/expo-example/node_modules/expo-router/package.json').version,
+    '@expo-rnoh/expo-modules-core': readJson('packages/expo-modules-core/package.json').version,
+  });
+  assert.equal(
+    readJson('apps/expo-example/node_modules/@expo/log-box/package.json').name,
+    '@expo/log-box'
+  );
   assert.ok(semver.satisfies('57.0.5', routerPeers['@expo/log-box']));
 
   const expoPkg = readJson('packages/expo/package.json');
@@ -131,9 +161,10 @@ test('P0-3: npm-published CLI packages are self-contained and peerDependencies u
   assert.equal(readJson('packages/expo/harmony/oh-package.json5').version, expoPkg.version);
   assert.equal(readJson('packages/expo/harmony/library/oh-package.json5').version, expoPkg.version);
 
-  const corePkg = readJson('packages/expo-modules-core/package.json');
-  assert.equal(corePkg.dependencies?.['expo-modules-jsi'], undefined);
-  assert.ok(corePkg.optionalDependencies?.['expo-modules-jsi']);
+  const corePkg = readJson('apps/expo-example/node_modules/expo-modules-core/package.json');
+  assert.equal(corePkg.name, 'expo-modules-core');
+  assert.ok(corePkg.dependencies?.['expo-modules-jsi']);
+  assert.equal(readJson('packages/expo-modules-core/package.json').dependencies, undefined);
 });
 
 test('P1-1: bundledNativeModules preserves upstream RN ecosystem versions and isolates GL/Camera Harmony hooks', () => {
@@ -147,58 +178,82 @@ test('P1-1: bundledNativeModules preserves upstream RN ecosystem versions and is
   const sdk = readJson('template-files/harmony-app/sdk.json');
   assert.equal(sdk.scripts.web, 'expo start --web');
 
-  const gl = readText('packages/expo-gl/src/GLView.tsx');
-  assert.match(gl, /if \(String\(Platform\.OS\) === 'harmony'\)[\s\S]*workletContextManager\.getContext/);
+  const gl = readText('packages/expo-gl/overlay/src/GLView.tsx');
+  assert.match(
+    gl,
+    /if \(String\(Platform\.OS\) === 'harmony'\)[\s\S]*workletContextManager\.getContext/
+  );
 
-  const cam = readText('packages/expo-camera/src/CameraView.tsx');
+  const cam = readText('packages/expo-camera/overlay/src/CameraView.tsx');
   assert.match(cam, /process\.env\.EXPO_OS === 'harmony' && options\?\.pictureRef/);
 });
 
 test('P1-2 & P1-3: MediaLibrary, FileSystem, Router, @expo/ui universal, and Platform.OS dispatch fixes', () => {
-  const mediaEts = readText('packages/expo-media-library/harmony/library/src/main/ets/MediaLibraryModule.ets');
-  assert.match(mediaEts, /this\.constants\['MediaType'\]/);
-  assert.match(mediaEts, /this\.constants\['SortBy'\]/);
-  assert.match(mediaEts, /this\.constants\['CHANGE_LISTENER_NAME'\] = 'mediaLibraryDidChange'/);
-  assert.match(mediaEts, /this\.methods\.set\('presentPermissionsPickerAsync'/);
+  const mediaEts = readText(
+    'packages/expo-media-library/harmony/library/src/main/ets/MediaLibraryModule.ets'
+  );
+  assert.match(mediaEts, /Constant\('MediaType'/);
+  assert.match(mediaEts, /Constant\('SortBy'/);
+  assert.match(mediaEts, /Constant\('CHANGE_LISTENER_NAME'[\s\S]*'mediaLibraryDidChange'/);
+  assert.match(mediaEts, /AsyncFunction\('presentPermissionsPickerAsync'/);
 
-  const mediaNext = readText('packages/expo-media-library/src/ExpoMediaLibraryNext.harmony.ts');
+  const mediaNext = readText(
+    'packages/expo-media-library/overlay/src/ExpoMediaLibraryNext.harmony.ts'
+  );
   assert.match(mediaNext, /static async create\(/);
   assert.match(mediaNext, /static async delete\(/);
   assert.match(mediaNext, /async delete\(\)/);
 
-  const fsEts = readText('packages/expo-file-system/harmony/library/src/main/ets/FileSystemModule.ets');
-  assert.match(fsEts, /this\.methods\.set\('pickDirectoryAsync'/);
-  const fsHarmony = readText('packages/expo-file-system/src/ExpoFileSystem.harmony.ts');
+  const fsEts = readText(
+    'packages/expo-file-system/harmony/library/src/main/ets/FileSystemModule.ets'
+  );
+  assert.match(fsEts, /AsyncFunction\('pickDirectoryAsync'/);
+  const fsHarmony = readText('packages/expo-file-system/overlay/src/ExpoFileSystem.harmony.ts');
   assert.match(fsHarmony, /async pickDirectoryAsync\(/);
 
   for (const rel of [
-    'packages/expo-router/src/color/materialColor.harmony.ts',
-    'packages/expo-router/src/react-navigation/stack/views/GestureHandler.harmony.tsx',
-    'packages/expo-router/src/react-navigation/elements/MaskedView.harmony.tsx',
-    'packages/expo-router/src/layouts/stack-utils/toolbar/processHeaderItemsForPlatform.harmony.tsx',
-    'packages/expo-router/src/layouts/stack-utils/toolbar/StackToolbarButton/native.harmony.tsx',
-    'packages/expo-router/src/layouts/stack-utils/toolbar/StackToolbarMenu/native.harmony.tsx',
-    'packages/expo-router/src/layouts/stack-utils/toolbar/StackToolbarSpacer/native.harmony.tsx',
-    'packages/expo-router/src/layouts/stack-utils/toolbar/StackToolbarView/native.harmony.tsx',
+    'packages/expo-router/overlay/src/color/materialColor.harmony.ts',
+    'packages/expo-router/overlay/src/react-navigation/stack/views/GestureHandler.harmony.tsx',
+    'packages/expo-router/overlay/src/react-navigation/elements/MaskedView.harmony.tsx',
+    'packages/expo-router/overlay/src/layouts/stack-utils/toolbar/processHeaderItemsForPlatform.harmony.tsx',
+    'packages/expo-router/overlay/src/layouts/stack-utils/toolbar/StackToolbarButton/native.harmony.tsx',
+    'packages/expo-router/overlay/src/layouts/stack-utils/toolbar/StackToolbarMenu/native.harmony.tsx',
+    'packages/expo-router/overlay/src/layouts/stack-utils/toolbar/StackToolbarSpacer/native.harmony.tsx',
+    'packages/expo-router/overlay/src/layouts/stack-utils/toolbar/StackToolbarView/native.harmony.tsx',
   ]) {
     assert.ok(fs.existsSync(path.join(root, rel)), 'Missing ' + rel);
   }
 
   for (const rel of [
-    'packages/expo-ui/src/universal/List/index.harmony.tsx',
-    'packages/expo-ui/src/universal/TextInput/index.harmony.tsx',
-    'packages/expo-ui/src/universal/ListItem/ListItem.harmony.tsx',
-    'packages/expo-ui/src/universal/RNHostView/index.harmony.tsx',
+    'packages/expo-ui/overlay/src/universal/List/index.harmony.tsx',
+    'packages/expo-ui/overlay/src/universal/TextInput/index.harmony.tsx',
+    'packages/expo-ui/overlay/src/universal/ListItem/ListItem.harmony.tsx',
+    'packages/expo-ui/overlay/src/universal/RNHostView/index.harmony.tsx',
   ]) {
     const src = readText(rel);
-    assert.doesNotMatch(src, /overflow[XY]|boxSizing|outlineStyle|transitionProperty|fit-content|cursor:\s*'pointer'/);
+    assert.doesNotMatch(
+      src,
+      /overflow[XY]|boxSizing|outlineStyle|transitionProperty|fit-content|cursor:\s*'pointer'/
+    );
   }
 
-  assert.match(readText('packages/expo-audio/src/utils/options.ts'), /String\(Platform\.OS\) === 'harmony'/);
-  assert.match(readText('packages/expo-cellular/src/Cellular.ts'), /String\(Platform\.OS\) === 'harmony'/);
-  assert.match(readText('packages/expo-notifications/src/scheduleNotificationAsync.ts'), /String\(Platform\.OS\) === 'harmony'/);
-  assert.match(readText('packages/expo-store-review/src/StoreReview.ts'), /String\(Platform\.OS\) === 'harmony'/);
-  assert.match(readText('packages/expo-linking/src/Schemes.ts'), /harmony\?\.bundleName/);
+  assert.match(
+    readText('packages/expo-audio/overlay/src/utils/options.ts'),
+    /String\(Platform\.OS\) === 'harmony'/
+  );
+  assert.match(
+    readText('packages/expo-cellular/overlay/src/Cellular.ts'),
+    /String\(Platform\.OS\) === 'harmony'/
+  );
+  assert.match(
+    readText('packages/expo-notifications/overlay/src/scheduleNotificationAsync.ts'),
+    /String\(Platform\.OS\) === 'harmony'/
+  );
+  assert.match(
+    readText('packages/expo-store-review/overlay/src/StoreReview.ts'),
+    /String\(Platform\.OS\) === 'harmony'/
+  );
+  assert.match(readText('packages/expo-linking/overlay/src/Schemes.ts'), /harmony\?\.bundleName/);
 });
 
 test('P1-4: @expo/config enables harmony without outOfTreePlatforms while keeping Android/iOS/Web untouched', () => {
@@ -209,10 +264,11 @@ test('P1-4: @expo/config enables harmony without outOfTreePlatforms while keepin
     getPlatformsFromConfig(root, { platforms: ['android', 'ios', 'web', 'harmony'] }),
     ['android', 'ios', 'web', 'harmony']
   );
-  assert.deepEqual(
-    getPlatformsFromConfig(root, { platforms: ['android', 'ios', 'web', 'tvos'] }),
-    ['android', 'ios', 'web']
-  );
+  assert.deepEqual(getPlatformsFromConfig(root, { platforms: ['android', 'ios', 'web', 'tvos'] }), [
+    'android',
+    'ios',
+    'web',
+  ]);
 
   const cliBin = readText('packages/@expo/cli/bin/cli.ts');
   assert.match(cliBin, /'build:harmony': buildHarmony/);

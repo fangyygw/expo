@@ -1,5 +1,5 @@
-// Build both the published app templates and the CLI snapshot from the same sources.
-// Generated metadata stays outside templates/ so upstream package discovery is unchanged.
+// New apps consume upstream snapshots. The separate legacy renderer is still
+// used by the original offline SDK and the standalone module example.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -10,7 +10,7 @@ const shared = path.join(root, 'template-files/harmony-app');
 const presets = require('../../template-files/harmony-app/sdk.json');
 const names = ['default', 'tabs', 'blank', 'blank-typescript', 'bare-minimum'];
 
-const { registryAliases } = require('./bundled-versions.cjs');
+const { registryAliases, companionVersions, npmScope, releaseName } = require('./bundled-versions.cjs');
 
 function write(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
@@ -89,14 +89,10 @@ function copyApp(name, dest, scope, aliases) {
   const dir = path.join(source, upstream);
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
   const config = JSON.parse(fs.readFileSync(path.join(dir, 'app.json'), 'utf8')).expo;
-  const app = example ? path.join(dir, 'harmony-examples/battery') : dir;
-  if (
-    pkg.name !== '@expo-rnoh/' + upstream ||
-    pkg.harmony?.alias !== upstream ||
-    !/^57\.\d+\.\d+-oh\.[1-9]\d*$/.test(pkg.version)
-  ) {
-    throw new Error('Invalid SDK 57 HarmonyOS template identity in ' + dir);
-  }
+  const app = example ? path.join(shared, 'examples/battery') : dir;
+  if (pkg.name !== upstream || pkg.version !== '57.0.36')
+    throw new Error('Invalid upstream SDK 57 template in ' + dir);
+  const revision = name === 'bare-minimum' ? 6 : 7;
   const router = pkg.main === 'expo-router/entry';
   const typed = fs.existsSync(path.join(dir, 'tsconfig.json'));
   const scripts = { ...(!example ? pkg.scripts : {}), ...presets.scripts };
@@ -124,11 +120,10 @@ function copyApp(name, dest, scope, aliases) {
   devDependencies['expo-doctor'] = aliases['expo-doctor'];
   if (typed) Object.assign(devDependencies, presets.typescript);
   // Battery is an embedded example, not a sixth published template.
-  const alias = example ? 'expo-example-battery' : pkg.harmony.alias;
-  const packageName = example ? '@expo-rnoh/expo-example-battery' : pkg.name;
+  const alias = example ? 'expo-example-battery' : upstream;
   const info = {
-    name: scope === '@expo-rnoh' ? packageName : packageName.replace(/^@expo-rnoh\//, scope + '/'),
-    version: pkg.version,
+    name: releaseName(alias,scope),
+    version: pkg.version + '-oh.' + revision,
     description: 'Expo SDK 57 ' + name + ' template for Android, iOS and HarmonyOS',
     license: pkg.license,
     main: pkg.main,
@@ -216,12 +211,13 @@ function copyApp(name, dest, scope, aliases) {
     path.join(dest, 'gitignore'),
     [baseIgnoreText, fs.readFileSync(path.join(shared, 'gitignore'), 'utf8')].join('\n\n')
   );
-  const preservedPlugins = !example && Array.isArray(config.plugins)
-    ? config.plugins.filter((entry) => {
-        const pluginName = Array.isArray(entry) ? entry[0] : entry;
-        return typeof pluginName === 'string' && Object.hasOwn(dependencies, pluginName);
-      })
-    : [];
+  const preservedPlugins =
+    !example && Array.isArray(config.plugins)
+      ? config.plugins.filter((entry) => {
+          const pluginName = Array.isArray(entry) ? entry[0] : entry;
+          return typeof pluginName === 'string' && Object.hasOwn(dependencies, pluginName);
+        })
+      : [];
   const webConfig = !example && config.web ? { ...config.web } : undefined;
   if (webConfig?.favicon && !fs.existsSync(path.join(dest, webConfig.favicon))) {
     delete webConfig.favicon;
@@ -260,22 +256,75 @@ function copyApp(name, dest, scope, aliases) {
   return { info, appConfig };
 }
 
-function prepareAssets(out, scope = '@expo-rnoh') {
-  if (!/^@[a-z][a-z0-9-]*$/.test(scope)) throw new Error('Invalid Harmony npm scope');
-  const aliases = registryAliases(scope);
-  fs.mkdirSync(out, { recursive: true });
-  write(path.join(out, 'aliases.json'), aliases);
+// Package each unmodified template using its own .npmignore. No template
+// install hooks, app dependency overrides, or registry access at build time.
+function prepareAssets(out, scope = npmScope) {
+  if (!/^@[a-z0-9][a-z0-9._-]*$/.test(scope)) throw new Error('Invalid npm scope');
+  const { npmVersion } = require('./companion/release-version.cjs');
+  const expo = require('../../packages/expo/package.json');
+  const apps = path.join(out, 'apps');
+  fs.mkdirSync(apps, { recursive: true });
+  write(path.join(out, 'aliases.json'), {
+    expo: 'npm:' + scope + '/expo@' + npmVersion(expo.version),
+  });
+  const versions = companionVersions();
   write(path.join(out, 'dev-client.json'), presets.devClient);
+  write(path.join(out, 'optional.json'), {
+    'expo-battery': versions['expo-battery'],
+    'expo-dev-client': versions['expo-dev-client'],
+  });
+  fs.copyFileSync(path.join(shared, 'examples/battery/index.js'), path.join(out, 'battery.js'));
+  fs.copyFileSync(path.join(shared, 'gitignore'), path.join(out, 'gitignore'));
   require('../../packages/@expo/cli/src/run/harmony/host-template.cjs').copyHostTemplates(out);
-  for (const name of [...names, 'battery']) {
-    const folder = path.join(out, 'apps', name);
-    const { info } = copyApp(name, folder, scope, aliases);
-    // Never introduce nested package roots into the CLI source or its build directory.
-    write(path.join(folder, 'template.json'), info);
+  const manifest = {};
+  for (const name of names) {
+    const pkgName = 'expo-template-' + name;
+    const dir = path.join(source, pkgName);
+    const [pkg] = Object.values(
+      JSON.parse(
+        execFileSync(
+          process.platform === 'win32' ? 'npm.cmd' : 'npm',
+          ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', apps],
+          {
+            cwd: dir,
+            encoding: 'utf8',
+            env: { ...process.env, npm_config_dry_run: 'false', npm_config_workspaces: 'false' },
+          }
+        )
+      )
+    );
+    if (
+      pkg.name !== pkgName ||
+      pkg.version !== '57.0.36' ||
+      path.basename(pkg.filename) !== pkg.filename
+    )
+      throw Error('Unexpected upstream template ' + pkgName);
+    for (const { path: file } of pkg.files) {
+      if (file === 'android/app/debug.keystore' && name === 'bare-minimum') {
+        // Only the stock SDK 57 public Android debug fixture may ship.
+        const hash = require('node:crypto')
+          .createHash('sha256')
+          .update(fs.readFileSync(path.join(dir, file)))
+          .digest('hex');
+        if (hash === '221e0a3106aa4c3ccc154e0a418b55020b3f9ea6e84f92e8749cd9e2f39f5e58') continue;
+      }
+      if (
+        /(^|\/)(node_modules|harmony|harmony-app|harmony-examples|signing|\.env[^/]*|\.npmrc|local\.properties)(\/|$)|\.(?:tgz|jks|p12|p7b|keystore|pem|key|cer|hap)$/i.test(
+          file
+        )
+      )
+        throw Error('Unexpected template file: ' + file);
+    }
+    fs.renameSync(path.join(apps, pkg.filename), path.join(apps, name + '.tgz'));
+    manifest[name] = pkg.version;
   }
+  write(path.join(out, 'templates.json'), manifest);
 }
 function prepareTemplatePackage(dest, name, scope) {
-  const { info, appConfig } = copyApp(name, dest, scope, registryAliases(scope));
+  const { info, appConfig } = copyApp(name, dest, scope, {
+    ...registryAliases(scope),
+    ...companionVersions(),
+  });
   write(path.join(dest, 'package.json'), info);
   if (name === 'bare-minimum')
     require('../../packages/@expo/cli/src/run/harmony/host-template.cjs').prepareHostSkeleton(
@@ -284,13 +333,13 @@ function prepareTemplatePackage(dest, name, scope) {
     );
   return info;
 }
-// Share the same three-platform template between the npm release and the initializer.
+// Kept for explicitly requested legacy SDK exports.
 async function withTemplateForPublish(packageName, version, publish) {
-  const name = packageName.replace(/^@expo-rnoh\/expo-template-/, '');
+  const name = names.find(key=>releaseName('expo-template-'+key)===packageName);
   if (!names.includes(name)) throw new Error('Unknown Harmony template ' + packageName);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-rnoh-publish-'));
   try {
-    const pkg = prepareTemplatePackage(dir, name, '@expo-rnoh');
+    const pkg = prepareTemplatePackage(dir,name,npmScope);
     if (pkg.name !== packageName || pkg.version !== version) {
       throw new Error('Template identity differs from release request for ' + packageName);
     }
@@ -300,7 +349,7 @@ async function withTemplateForPublish(packageName, version, publish) {
   }
 }
 
-function writePrebuildTemplate(dest, scope = '@expo-rnoh') {
+function writePrebuildTemplate(dest, scope = npmScope) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-rnoh-prebuild-'));
   try {
     const stage = path.join(tmp, 'bare');

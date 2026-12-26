@@ -1,54 +1,88 @@
 {
   "name": "@expo-rnoh/expo-maps",
-  "version": "57.0.4-oh.2",
-  "description": "HarmonyOS port of expo-maps",
-  "main": "src/index.ts",
-  "types": "build/index.d.ts",
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "test:plugin": "expo-module test plugin",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-maps",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-maps --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-maps"
-  },
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/maps/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/expo/expo.git",
-    "directory": "packages/expo-ui"
-  },
+  "version": "57.0.4-oh.4",
+  "description": "HarmonyOS companion for expo-maps",
   "keywords": [
     "react-native",
     "expo",
-    "UI components",
     "expo-rnoh",
     "harmonyos"
   ],
-  "author": "650 Industries, Inc.",
   "license": "MIT",
-  "dependencies": {
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  "author": "Expo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
+    "directory": "packages/expo-maps"
   },
-  "devDependencies": {
-    "@types/node": "^22.14.0",
-    "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "harmony.d.ts",
+    "app.plugin.js",
+    "overlay/src/HarmonyMaps.tsx",
+    "overlay/build/HarmonyMaps.js",
+    "overlay/src/google/GoogleMapsView.harmony.tsx",
+    "overlay/build/google/GoogleMapsView.harmony.js",
+    "overlay/src/index.ts",
+    "overlay/build/index.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react": "*",
-    "react-native": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-maps": "57.0.4"
+  },
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",
+    "expo-maps": "57.0.4",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-maps"
+    "companion": 1,
+    "upstream": "expo-maps",
+    "version": "57.0.4",
+    "native": true,
+    "overlay": [
+      "src/HarmonyMaps.tsx",
+      "src/google/GoogleMapsView.harmony.tsx",
+      "src/index.ts"
+    ],
+    "compile": "esm",
+    "plugin": true,
+    "types": true
   }
 }

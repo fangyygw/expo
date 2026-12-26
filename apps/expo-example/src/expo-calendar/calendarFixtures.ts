@@ -41,7 +41,7 @@ export async function requireIosCalendar(apiName?: string, alternative?: string)
     const label = apiName ? `（${apiName}）` : '';
     const alt = alternative ? `建议使用 ${alternative}。` : '';
     throw new CaseConditionError(
-      `该 API${label}为 iOS 平台特有，HarmonyOS 不适用。${alt}`
+      `该 API${label}为 iOS 平台特有，当前平台（${Platform.OS}）不适用。${alt}`
     );
   }
   await requireCalendar();
@@ -165,7 +165,7 @@ export async function withReminder(
   if (Platform.OS !== 'ios') {
     const label = apiName ? `（${apiName}）` : '';
     throw new CaseConditionError(
-      `该 API${label}为 iOS 平台特有（提醒事项），HarmonyOS 不适用；如需日程管理请使用日历事件接口（ExpoCalendarEvent）。`
+      `该 API${label}为 iOS 平台特有（提醒事项），当前平台（${Platform.OS}）不适用；如需日程管理请使用日历事件接口（ExpoCalendarEvent）。`
     );
   }
   if (!(await Calendar.getRemindersPermissions()).granted) {

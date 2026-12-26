@@ -2,7 +2,19 @@ import { UIAbility } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 import { pushCommon, pushService } from '@kit.PushKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Events,
+  ExpoError,
+  ExpoModuleContext,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+  OnStartObserving,
+  OnStopObserving,
+} from '@expo-rnoh/expo-modules-core';
 import { TaskStore } from '@expo-rnoh/expo-task-manager';
 import { Delivery, Notice } from './NotificationStore';
 
@@ -134,8 +146,7 @@ export function drainExpoPush(context: ExpoModuleContext): void {
   session(context.ability).drain();
 }
 
-export class PushManager extends ExpoModule {
-  public name: string = 'ExpoPushTokenManager';
+export class PushManager extends Module {
   private state: PushSession;
 
   constructor(context: ExpoModuleContext) {
@@ -143,33 +154,41 @@ export class PushManager extends ExpoModule {
     this.state = session(context.ability);
     this.state.context = context;
     setTimeout(() => this.state.drain(), 0);
-    this.methods.set('getDevicePushTokenAsync', async (): Promise<string> => {
-      this.check();
-      let value: string;
-      try { value = await pushService.getToken(); }
-      catch (error) { throw pushError(error as Error); }
-      if (!value) throw new ExpoError('ERR_PUSH_NOT_CONFIGURED', 'Push Kit returned no token');
-      return value;
-    });
-    this.methods.set('unregisterForNotificationsAsync', async (): Promise<null> => {
-      this.check();
-      try { await pushService.deleteToken(); }
-      catch (error) { throw pushError(error as Error); }
-      this.state.pendingToken = undefined;
-      return null;
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoPushTokenManager');
+      Events('onDevicePushToken');
+      AsyncFunction('getDevicePushTokenAsync', async (): Promise<string> => {
+        this.check();
+        let value: string;
+        try { value = await pushService.getToken(); }
+        catch (error) { throw pushError(error as Error); }
+        if (!value) throw new ExpoError('ERR_PUSH_NOT_CONFIGURED', 'Push Kit returned no token');
+        return value;
+      });
+      AsyncFunction('unregisterForNotificationsAsync', async (): Promise<null> => {
+        this.check();
+        try { await pushService.deleteToken(); }
+        catch (error) { throw pushError(error as Error); }
+        this.state.pendingToken = undefined;
+        return null;
+      });
+      OnStartObserving('onDevicePushToken', () => {
+        setTimeout(() => this.state.drain(), 0);
+      });
+      OnStopObserving('onDevicePushToken', () => {});
+      OnDestroy(() => {
+        if (this.state.context === this.appContext) {
+          this.state.context = undefined;
+        }
+      });
     });
   }
 
   private check(): void {
     if (!this.state.enabled) throw new ExpoError('ERR_PUSH_NOT_CONFIGURED', 'Enable harmony.pushKitEnabled and configure Push Kit for this host');
     if (this.state.error) throw this.state.error;
-  }
-
-  public override observe(event: string, active: boolean): void {
-    if (active) setTimeout(() => this.state.drain(), 0);
-  }
-
-  public override destroy(): void {
-    if (this.state.context === this.context) this.state.context = undefined;
   }
 }

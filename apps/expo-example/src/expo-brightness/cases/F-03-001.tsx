@@ -35,7 +35,7 @@ export default function TestCase() {
   async function verify() {
     if (Platform.OS !== 'ios') {
       throw new CaseConditionError(
-        '该 API（addBrightnessListener）为 iOS 平台特有（@platform ios），HarmonyOS 不适用。如需获取亮度变化，请按需调用 getBrightnessAsync() 或 getSystemBrightnessAsync()。'
+        `该 API（addBrightnessListener）为 iOS 平台特有（@platform ios），当前平台（${Platform.OS}）不适用。如需获取亮度变化，请按需调用 getBrightnessAsync() 或 getSystemBrightnessAsync()。`
       );
     }
     const value = await waitForBrightness();
@@ -48,7 +48,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'iOS 真机。鸿蒙原生模块没有发送该事件。'}</Text>
+          <Text style={styles.text}>{'iOS 真机可接收实时事件；Android / HarmonyOS 不发送该事件。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>
@@ -60,7 +60,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 收到亮度事件并显示 0 到 1 的数值，确认后结束订阅。'}</Text>
-          <Text style={styles.text}>{'• 鸿蒙显示平台条件不满足，不等待事件。'}</Text>
+          <Text style={styles.text}>{'• Android / HarmonyOS 显示平台条件不满足，不等待事件。'}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="订阅亮度变化">

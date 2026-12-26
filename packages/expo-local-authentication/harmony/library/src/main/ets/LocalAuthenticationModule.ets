@@ -1,7 +1,14 @@
 import { userAuth } from '@kit.UserAuthenticationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+} from '@expo-rnoh/expo-modules-core';
 
 interface AuthOptions {
   promptMessage?: string;
@@ -29,6 +36,30 @@ function isSupported(type: userAuth.UserAuthType, enrolled: boolean, level: user
     }
     return !enrolled && code === userAuth.UserAuthResultCode.NOT_ENROLLED;
   }
+}
+
+function resolveUnavailableReason(types: userAuth.UserAuthType[], level: userAuth.AuthTrustLevel): string {
+  let hasNotEnrolled = false;
+  let hasPinExpired = false;
+  for (let i = 0; i < types.length; i++) {
+    try {
+      userAuth.getAvailableStatus(types[i], level);
+    } catch (error) {
+      const code = (error as BusinessError).code;
+      if (code === userAuth.UserAuthResultCode.NOT_ENROLLED) {
+        hasNotEnrolled = true;
+      } else if (code === userAuth.UserAuthResultCode.PIN_EXPIRED) {
+        hasPinExpired = true;
+      }
+    }
+  }
+  if (hasNotEnrolled) {
+    return 'not_enrolled';
+  }
+  if (hasPinExpired) {
+    return 'passcode_not_set';
+  }
+  return 'not_available';
 }
 
 class AuthResult {
@@ -89,52 +120,64 @@ function resolveTitle(promptMessage?: string): string {
   return trimmed.length > MAX_TITLE_LENGTH ? trimmed.slice(0, MAX_TITLE_LENGTH) : trimmed;
 }
 
-export class LocalAuthenticationModule extends ExpoModule {
-  public name: string = 'ExpoLocalAuthentication';
+export class LocalAuthenticationModule extends Module {
   private active: userAuth.UserAuthInstance | undefined = undefined;
   private canceledByApp: boolean = false;
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('hasHardwareAsync', async () => {
-      return isSupported(FACE, false, NORMAL) || isSupported(FINGER, false, NORMAL);
-    });
-    this.methods.set('supportedAuthenticationTypesAsync', async () => {
-      const types: number[] = [];
-      if (isSupported(FINGER, false, NORMAL)) {
-        types.push(1);
-      }
-      if (isSupported(FACE, false, NORMAL)) {
-        types.push(2);
-      }
-      return types;
-    });
-    this.methods.set('isEnrolledAsync', async () => {
-      return isSupported(FACE, true, NORMAL) || isSupported(FINGER, true, NORMAL);
-    });
-    this.methods.set('getEnrolledLevelAsync', async () => {
-      if (isSupported(FACE, true, STRONG) || isSupported(FINGER, true, STRONG)) {
-        return 3;
-      }
-      if (isSupported(FACE, true, NORMAL) || isSupported(FINGER, true, NORMAL)) {
-        return 2;
-      }
-      return isSupported(PIN, true, NORMAL) ? 1 : 0;
-    });
-    this.methods.set('authenticateAsync', (args: Object[]) => {
-      const input = args.length > 0 ? (args[0] as AuthOptions | undefined) : undefined;
-      return this.authenticate(input);
-    });
-    this.methods.set('cancelAuthenticate', async (): Promise<null> => {
-      if (this.active !== undefined) {
-        this.canceledByApp = true;
-        try {
-          this.active.cancel();
-        } catch (_err) {
-          // Ignore if the authentication session already finished.
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoLocalAuthentication');
+      AsyncFunction('hasHardwareAsync', async () => {
+        return isSupported(FACE, false, NORMAL) || isSupported(FINGER, false, NORMAL);
+      });
+      AsyncFunction('supportedAuthenticationTypesAsync', async () => {
+        const types: number[] = [];
+        if (isSupported(FINGER, false, NORMAL)) {
+          types.push(1);
         }
-      }
-      return null;
+        if (isSupported(FACE, false, NORMAL)) {
+          types.push(2);
+        }
+        return types;
+      });
+      AsyncFunction('isEnrolledAsync', async () => {
+        return isSupported(FACE, true, NORMAL) || isSupported(FINGER, true, NORMAL);
+      });
+      AsyncFunction('getEnrolledLevelAsync', async () => {
+        if (isSupported(FACE, true, STRONG) || isSupported(FINGER, true, STRONG)) {
+          return 3;
+        }
+        if (isSupported(FACE, true, NORMAL) || isSupported(FINGER, true, NORMAL)) {
+          return 2;
+        }
+        return isSupported(PIN, true, NORMAL) ? 1 : 0;
+      });
+      AsyncFunction('authenticateAsync', (args: Object[]) => {
+        const input = args.length > 0 ? (args[0] as AuthOptions | undefined) : undefined;
+        return this.authenticate(input);
+      });
+      AsyncFunction('cancelAuthenticate', async (): Promise<null> => {
+        if (this.active !== undefined) {
+          this.canceledByApp = true;
+          try {
+            this.active.cancel();
+          } catch (_err) {
+            // Ignore if the authentication session already finished.
+          }
+        }
+        return null;
+      });
+      OnDestroy(() => {
+        if (this.active !== undefined) {
+          this.canceledByApp = true;
+          try {
+            this.active.cancel();
+          } catch (_err) {
+            // Ignore cleanup errors on module teardown.
+          }
+          this.active = undefined;
+        }
+      });
     });
   }
 
@@ -149,7 +192,7 @@ export class LocalAuthenticationModule extends ExpoModule {
     }
     const available = types.filter((type: userAuth.UserAuthType) => isSupported(type, true, level));
     if (available.length === 0) {
-      return new AuthResult('not_enrolled');
+      return new AuthResult(resolveUnavailableReason(types, level));
     }
 
     const params: userAuth.AuthParam = {
@@ -199,18 +242,6 @@ export class LocalAuthenticationModule extends ExpoModule {
       } catch (_err) {
         // Ignore cleanup errors if the session was already released.
       }
-    }
-  }
-
-  public override destroy(): void {
-    if (this.active !== undefined) {
-      this.canceledByApp = true;
-      try {
-        this.active.cancel();
-      } catch (_err) {
-        // Ignore cleanup errors on module teardown.
-      }
-      this.active = undefined;
     }
   }
 }

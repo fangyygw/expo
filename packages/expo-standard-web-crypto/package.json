@@ -1,6 +1,6 @@
 {
-  "name": "@expo-rnoh/expo-standard-web-crypto",
-  "version": "57.0.4-oh.2",
+  "name": "expo-standard-web-crypto",
+  "version": "57.0.4",
   "description": "A partial implementation of the W3C Crypto API for Expo",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -29,17 +29,11 @@
   "author": "650 Industries, Inc.",
   "license": "MIT",
   "devDependencies": {
-    "expo-crypto": "workspace:@expo-rnoh/expo-crypto@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+    "expo-crypto": "workspace:*",
+    "expo-module-scripts": "workspace:*"
   },
   "peerDependencies": {
-    "expo-crypto": ">=57.0.4-oh.1 <57.0.4 || ^57.0.4"
+    "expo-crypto": "workspace:^57.0.4"
   },
-  "dependencies": {},
-  "publishConfig": {
-    "access": "public"
-  },
-  "harmony": {
-    "alias": "expo-standard-web-crypto"
-  }
+  "dependencies": {}
 }

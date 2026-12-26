@@ -15,7 +15,7 @@ export default function SelectPrinterCase() {
     setPrinter(undefined);
     void run(async () => {
       if (Platform.OS !== 'ios')
-        throw new CaseConditionError('官网将 selectPrinterAsync() 标为 iOS 专属。');
+        throw new CaseConditionError(`官网将 selectPrinterAsync() 标为 iOS 专属（@platform ios），当前平台（${Platform.OS}）不适用。`);
       const selected = await selectPrinterAsync();
       if (!selected?.name || !selected.url) throw new Error('未返回打印机名称和 URL。');
       setPrinter(selected);
@@ -29,7 +29,7 @@ export default function SelectPrinterCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'需要 iOS 真机和系统可发现的打印机。鸿蒙只能核对平台限制提示。'}
+            {'需要 iOS 真机和系统可发现的打印机。Android / HarmonyOS 仅核对平台限制提示。'}
           </Text>
         </View>
         <View style={styles.specBlock}>
@@ -45,7 +45,7 @@ export default function SelectPrinterCase() {
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 选择成功时名称和 URL 非空。'}</Text>
           <Text style={styles.text}>
-            {'• 鸿蒙点击后显示 iOS 专属条件，不会打开虚假的选择面板。'}
+            {'• Android / HarmonyOS 点击后显示 iOS 专属条件，不会打开虚假的选择面板。'}
           </Text>
         </View>
       </Panel>

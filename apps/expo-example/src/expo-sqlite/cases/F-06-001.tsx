@@ -5,7 +5,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withDatabase } from '../sqliteFixtures';
 
-const expected = "模板绑定 id 1 后，返回的对应数据包含该 ID。";
+const expected = 'await db.sql`SELECT id FROM sample WHERE id = ${1}` 返回长度为 1 的对象数组 [{ id: 1 }]。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -14,7 +14,7 @@ export default function TestCase() {
     return withDatabase(async (db) => {
       const result = await db.sql<{ id: number }>`SELECT id FROM sample WHERE id = ${1}`;
       assertResult(Array.isArray(result) && result[0]?.id === 1, '模板查询结果错误。');
-      return JSON.stringify(result);
+      return 'SQLiteDatabase.sql 绑定 id=1 返回：' + JSON.stringify(result);
     });
   }
 

@@ -75,7 +75,7 @@ export default function BottomSheetStopsCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>使用鸿蒙真机，测试中保持屏幕方向一致。弹层初始为半屏。</Text>
+          <Text style={styles.text}>在真机上运行示例应用，测试中保持屏幕方向一致。弹层初始为半屏。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>

@@ -19,7 +19,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用安装了传感器模块的测试包。 遮住再移开光线传感区域。 文档标注 Android，仓库鸿蒙提供对应实现。"}</Text>
+        <Text>{"使用安装了传感器模块的测试包。Android / HarmonyOS 支持环境光传感；iOS 无环境光 API 时返回条件不满足。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{"1. 点击「环境光请求权限」。若出现系统授权对话框，选择允许或拒绝。"}</Text>
         <Text>{"2. 在「执行结果」核对 status、granted 和 canAskAgain。"}</Text>

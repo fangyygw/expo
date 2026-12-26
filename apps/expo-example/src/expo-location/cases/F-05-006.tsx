@@ -1,36 +1,47 @@
+import { useState } from 'react';
 import { Text } from 'react-native';
-import * as API from 'expo-location';
 
 import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { ActionButton, Note, Panel } from '../../ui';
 import { checkTaskLifecycle } from '../locationChecks';
 
-const expected = "通过注册状态确认任务已停止。本页创建的任务最后会清理。";
+const expected = '通过注册状态确认任务已停止。本页创建的任务最后会清理并验证已停止。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
-    return checkTaskLifecycle('fence', true);
+    try {
+      const output = await checkTaskLifecycle('fence', true);
+      setLogs(output.split('\n'));
+      return output;
+    } catch (err) {
+      setLogs([`[结果] ${err instanceof Error ? err.message : String(err)}`]);
+      throw err;
+    }
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用定位服务已开启的设备，在该 Demo 的前台权限页完成授权。 需要后台授权。先停止原手动点测里的同名任务。"}</Text>
+        <Text>
+          {'使用定位服务已开启的设备（iOS / Android / HarmonyOS 通用），先授予前台与后台定位权限，并停止同名手动任务。'}
+        </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「停止后检查状态 · 地理围栏」。如果任务已在运行，先到后台定位场景停止它。"}</Text>
-        <Text>{"2. 查看「执行结果」中对应任务的状态。"}</Text>
+        <Text>{'1. 点击「停止后检查状态 · 地理围栏」。如果任务已在运行，先到后台定位场景停止它。'}</Text>
+        <Text>{'2. 查看「交互测试」中的步骤日志及「执行结果」中对应任务的状态。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"停止后检查状态 · 地理围栏"}>
+      <Panel eyebrow="交互测试" title="停止后检查状态 · 地理围栏">
         <ActionButton
-          label={"停止后检查状态 · 地理围栏"}
+          label="停止后检查状态 · 地理围栏"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />
+        {logs.length > 0 ? <Note>{logs.join('\n')}</Note> : null}
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
         <CaseResult state={state} expected={expected} />

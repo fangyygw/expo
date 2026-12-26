@@ -1,20 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "podspecPath": "./ExpoGL.podspec",
-    "modules": [
-      "ExpoGLModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.gl.GLModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "GLModule"

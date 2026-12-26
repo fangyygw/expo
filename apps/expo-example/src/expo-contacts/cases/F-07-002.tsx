@@ -1,7 +1,7 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import * as API from 'expo-contacts';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
@@ -11,6 +11,11 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
+    if (Platform.OS === 'android' || typeof API.Contact.presentAccessPicker !== 'function') {
+      throw new CaseConditionError(
+        `当前平台（${Platform.OS}）未实现 Contact.presentAccessPicker（iOS 受限通讯录授权选择器 / HarmonyOS 多选联系人适配）。`
+      );
+    }
     const rows = await API.Contact.presentAccessPicker();
     assertResult(
       Array.isArray(rows) && rows.every((row) => typeof row.id === 'string' && row.id.length > 0),

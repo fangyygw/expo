@@ -3,14 +3,32 @@ const path = require('node:path');
 const fs = require('node:fs');
 const ts = require('typescript');
 const app = path.resolve(__dirname, '../..');
+// Prepare the same type augmentations that the development CLI uses.
+require('../../../../tools/harmony/companion/local.cjs')(app);
 const src = path.join(app, 'src');
 const dirs = fs.readdirSync(src).filter((name) => fs.existsSync(path.join(src, name, 'meta.ts')));
 const exists = fs.existsSync;
+const companionRoot = path.resolve(app, '../../packages');
+const ids = require('../../../../tools/harmony/companion/modules.json');
+// expo/devtools re-exports its public API from the installed @expo/devtools.
+const sdkPackages = new Set([...Object.keys(ids), '@expo/devtools']);
+function sdkSource(file) {
+  if (file === path.join(app, '.expo/types/expo-harmony.d.ts')) return true;
+  const dep = file.split('/node_modules/').at(-1);
+  if (dep === file) return file.startsWith(companionRoot + '/');
+  const name = dep
+    .split('/')
+    .slice(0, dep.startsWith('@') ? 2 : 1)
+    .join('/');
+  return sdkPackages.has(name);
+}
 const entries = [];
 for (const id of dirs) {
   const meta = fs.readFileSync(path.join(src, id, 'meta.ts'), 'utf8');
   const name = meta.match(/packageName["']?:\s*['"]([^'"]+)/)[1];
   const dir = fs.realpathSync(path.join(app, 'node_modules', name));
+  sdkPackages.add(name);
+  const companion = ids[name] && path.join(companionRoot, ids[name]);
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json')));
   if (require('./scope.cjs').native.has(id)) continue; // Native service has no JS API. Its probe calls it from ArkTS.
   const add = (sub, file) => {
@@ -19,13 +37,17 @@ for (const id of dirs) {
     entries.push({ id, name: name + sub, file: target });
   };
   if (id === 'expo-log-box') {
-    add('/diagnostics', 'diagnostics.d.ts');
+    add('/diagnostics', path.join(companion, 'overlay/diagnostics.d.ts'));
     add('/utils', 'utils.d.ts');
     continue;
   }
-  if (id === 'expo-dev-client' || id === 'expo-network-addons') {
-    const harmonyTypes = pkg.types.replace(/(?:\.harmony)?\.d\.ts$/, '.harmony.d.ts');
-    add('', harmonyTypes);
+  const platformEntry = {
+    'expo-dev-client': 'src/DevClient.harmony.ts',
+    'expo-network-addons': 'src/index.harmony.ts',
+    'expo-dev-launcher': 'index.d.ts',
+  }[id];
+  if (platformEntry) {
+    add('', path.join(companion, 'overlay', platformEntry));
     continue;
   }
   add(
@@ -75,9 +97,16 @@ for (const id of dirs) {
   }
 }
 const program = ts.createProgram(
-  entries.map((e) => e.file),
+  [...entries.map((e) => e.file), path.join(app, '.expo/types/expo-harmony.d.ts')],
   {
     skipLibCheck: true,
+    paths: {
+      'expo-modules-core': [
+        fs.realpathSync(path.join(app, 'node_modules/expo-modules-core/build/index.d.ts')),
+      ],
+      'expo-dev-menu': [path.join(app, 'node_modules/expo-dev-menu/build/DevMenu.d.ts')],
+    },
+
     allowJs: true,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     module: ts.ModuleKind.ESNext,
@@ -184,8 +213,7 @@ function inspect({ file, ...entry }) {
           const pd = x.valueDeclaration ?? x.declarations?.[0];
           return (
             pd &&
-            pd.getSourceFile().fileName.includes('/packages/') &&
-            !pd.getSourceFile().fileName.includes('/node_modules/') &&
+            sdkSource(pd.getSourceFile().fileName) &&
             !isHidden(x) &&
             !['children', 'key', 'ref'].includes(x.name)
           );
@@ -237,12 +265,7 @@ function inspect({ file, ...entry }) {
         )
           continue;
         const from = d.getSourceFile().fileName;
-        if (
-          !from.includes('/packages/') ||
-          from.includes('/node_modules/') ||
-          from.includes('/react-navigation/core/')
-        )
-          continue;
+        if (!sdkSource(from) || from.includes('/react-navigation/core/')) continue;
         if (
           from.includes('/expo-modules-core/') &&
           !['expo', 'expo-modules-core'].includes(entry.id) &&

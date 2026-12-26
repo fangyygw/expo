@@ -6,6 +6,7 @@ import os from 'node:os';
 import { TarTypeFlag } from 'multitars';
 
 import {
+  sanitizeTemplateAsync,
   defaultRenameConfig,
   getTemplateFilesToRenameAsync,
   renameTemplateAppNameAsync,
@@ -17,8 +18,17 @@ import { applicationPackage, assets, resolveSdk } from './harmonySdk';
 import { promptTemplateAsync } from './legacyTemplates';
 import { initGitRepoAsync } from './utils/git';
 import { extractAsync } from './utils/tar';
+import { extractLocalNpmTarballAsync } from './utils/npm';
+import {
+  resolvePackageManager,
+  configurePackageManager,
+  installDependenciesAsync,
+} from './resolvePackageManager';
 
-const templates = fs.readdirSync(path.join(assets, 'apps'));
+const upstream: Record<string, string> = JSON.parse(
+  fs.readFileSync(path.join(assets, 'templates.json'), 'utf8')
+);
+const templates = [...Object.keys(upstream), 'battery'];
 // The renderer and its assets are copied next to the ncc bundle. Resolve them
 // with Node at runtime so the installed CLI uses its own snapshot.
 const { prepareHostSkeleton } = process
@@ -43,13 +53,8 @@ function normalizeTemplate(template: string, scope: string) {
   const name = template
     .replace(/^(?:@[a-z0-9-]+\/)?expo-template-/, '')
     .replace(/@(?:sdk-)?57$/, '');
-  const versioned = /^([a-z-]+)@(57\.\d+\.\d+-oh\.\d+)$/.exec(name);
-  if (versioned && templates.includes(versioned[1]!)) {
-    const bundled = JSON.parse(
-      fs.readFileSync(path.join(assets, 'apps', versioned[1]!, 'template.json'), 'utf8')
-    );
-    if (bundled.version === versioned[2]) return versioned[1]!;
-  }
+  const versioned = /^([a-z-]+)@(57\.\d+\.\d+)(?:-oh\.\d+)?$/.exec(name);
+  if (versioned && upstream[versioned[1]!] === versioned[2]) return versioned[1]!;
   return name === 'harmony' ? 'default' : name;
 }
 function run(dir: string, command: string, args: string[]) {
@@ -60,7 +65,7 @@ function run(dir: string, command: string, args: string[]) {
       command + ' ' + args.join(' ') + ' failed. The project was kept in ' + dir + ' for retry.'
     );
 }
-function install(dir: string, dev: boolean, bare: boolean) {
+function installLegacy(dir: string, dev: boolean, bare: boolean) {
   // pnpm overrides ensure transitive imports resolve to the same Harmony packages.
   // npm overrides do not accept these file aliases on all supported npm versions.
   // A new standalone app must not update a parent workspace's lockfile.
@@ -183,6 +188,58 @@ async function materialize(
   if (bare) prepareHostSkeleton(path.join(dir, 'harmony'), expo);
 }
 
+// Use the same extraction, native renaming and app metadata as create-expo.
+// Only the SDK entry, Harmony command and application ID vary by default.
+async function createFromUpstream(
+  dir: string,
+  template: string,
+  sdk: ReturnType<typeof resolveSdk>,
+  bundleName: string,
+  dev: boolean
+) {
+  const name = path.basename(dir);
+  const battery = template === 'battery';
+  const bare = template === 'bare-minimum';
+  const archive = path.join(assets, 'apps', (battery ? 'blank' : template) + '.tgz');
+  const ignore = path.join(dir, '.gitignore');
+  const stat = fs.lstatSync(ignore, { throwIfNoEntry: false });
+  if (stat && (!stat.isFile() || stat.nlink !== 1))
+    throw new Error('Expected a regular .gitignore file.');
+  const existing = stat ? fs.readFileSync(ignore, 'utf8') : '';
+  await extractLocalNpmTarballAsync(archive, dir, { expName: name });
+  const files = await getTemplateFilesToRenameAsync({ cwd: dir });
+  await renameTemplateAppNameAsync({ cwd: dir, files, name });
+  await sanitizeTemplateAsync(dir);
+  const pkgFile = path.join(dir, 'package.json'),
+    appFile = path.join(dir, 'app.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
+  const config = JSON.parse(fs.readFileSync(appFile, 'utf8'));
+  const optional = JSON.parse(fs.readFileSync(path.join(assets, 'optional.json'), 'utf8'));
+  pkg.dependencies.expo = sdk.aliases.expo;
+  pkg.scripts.harmony = 'expo run:harmony' + (dev ? ' --dev-client' : '');
+  if (dev) pkg.dependencies['expo-dev-client'] = optional['expo-dev-client'];
+  if (battery) {
+    pkg.dependencies['expo-battery'] = optional['expo-battery'];
+    fs.copyFileSync(path.join(assets, 'battery.js'), path.join(dir, 'index.js'));
+  }
+  config.expo.harmony = { ...config.expo.harmony, bundleName };
+  if (config.expo.platforms && !config.expo.platforms.includes('harmony'))
+    config.expo.platforms.push('harmony');
+  fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2) + '\n');
+  fs.writeFileSync(appFile, JSON.stringify(config, null, 2) + '\n');
+  const patterns = [
+    existing,
+    fs.readFileSync(ignore, 'utf8'),
+    bare ? '' : '/harmony',
+    fs.readFileSync(path.join(assets, 'gitignore'), 'utf8'),
+  ];
+  fs.writeFileSync(ignore, patterns.filter(Boolean).join('\n'));
+  if (bare) {
+    fs.chmodSync(path.join(dir, 'android/gradlew'), 0o755);
+    prepareHostSkeleton(path.join(dir, 'harmony'), config.expo);
+  }
+}
+
 export async function createHarmonyAsync(argv: string[]) {
   const t = argv.findIndex((a) => a === '-t' || a === '--template');
   if (t !== -1 && (!argv[t + 1] || argv[t + 1]?.startsWith('-'))) {
@@ -220,7 +277,9 @@ export async function createHarmonyAsync(argv: string[]) {
   );
   const alias = template === 'battery' ? 'expo-example-battery' : 'expo-template-' + template;
   const archive = sdk.templates[alias];
-  if (archive) {
+  if (!sdk.root) {
+    await createFromUpstream(dir, template, sdk, bundleName, dev);
+  } else if (archive) {
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-template-'));
     try {
       await extractAsync(archive, scratch, {
@@ -232,29 +291,33 @@ export async function createHarmonyAsync(argv: string[]) {
       fs.rmSync(scratch, { recursive: true, force: true });
     }
   } else {
-    await materialize(
-      dir,
-      path.join(assets, 'apps', template),
-      'template.json',
-      alias,
-      dev,
-      sdk,
-      bundleName,
-      slug
-    );
+    throw new Error('Local SDK does not contain template ' + alias);
   }
   if (!args['--no-agents-md']) await generateAgentFiles(dir);
-  if (!args['--no-install']) install(dir, dev, template === 'bare-minimum');
+  // Bare offline extraction must not probe the machine for package managers.
+  const manager = sdk.root
+    ? 'pnpm'
+    : args['--no-install'] && !process.env.npm_config_user_agent
+      ? 'npm'
+      : resolvePackageManager();
+  if (!args['--no-install']) {
+    if (sdk.root) installLegacy(dir, dev, template === 'bare-minimum');
+    else {
+      await configurePackageManager(dir, manager);
+      await installDependenciesAsync(dir, manager);
+      if (template === 'bare-minimum') {
+        run(dir, process.execPath, [
+          path.join(dir, 'node_modules/expo/bin/cli'),
+          'build:harmony',
+          '--prepare-only',
+          ...(dev ? ['--dev-client'] : []),
+        ]);
+      }
+    }
+  }
   if (!args['--no-git']) await initGitRepoAsync(dir);
   console.log('Created Expo SDK 57 project for Android, iOS and HarmonyOS', dir);
-  console.log('Run Android with pnpm android or iOS with pnpm ios.');
+  if (args['--no-install']) console.log('Install dependencies with ' + manager + ' install.');
+  console.log('Run HarmonyOS with ' + manager + ' run harmony.');
   console.log('Bundle name', bundleName);
-  if (args['--no-install'])
-    console.log('Install with pnpm install --ignore-scripts.');
-  console.log(
-    'Run HarmonyOS with pnpm run harmony. A connected phone is preferred. Otherwise a DevEco emulator starts without signing.'
-  );
-  console.log(
-    'To choose a device, run pnpm run harmony --device. The first phone run guides you through Huawei debug signing.'
-  );
 }

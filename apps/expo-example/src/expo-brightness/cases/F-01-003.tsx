@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as Brightness from 'expo-brightness';
+import * as Device from 'expo-device';
 import { requireNear, withWindowBrightness } from '../brightnessChecks';
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
 const expected = '读回目标亮度，并恢复执行前的窗口状态。';
@@ -9,6 +10,11 @@ const expected = '读回目标亮度，并恢复执行前的窗口状态。';
 export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
+    if (Platform.OS === 'ios' && !Device.isDevice) {
+      throw new CaseConditionError(
+        'iOS 模拟器无真实屏幕背光硬件（UIScreen.brightness 恒为固定值 0.5），请在真机验证窗口亮度调节。'
+      );
+    }
     const { previous, target, actual } = await withWindowBrightness(async (prev) => {
       const next = prev < 0.55 ? 0.7 : 0.4;
       await Brightness.setBrightnessAsync(next);

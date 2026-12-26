@@ -3,14 +3,14 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withSQLite, { applyHarmonySQLiteCMakeFlags } from '../withSQLite';
+import withSQLite, { applyHarmonySQLiteCMakeFlags } from '../../../app.plugin.js';
 
 const SAMPLE_CMAKE = `cmake_minimum_required(VERSION 3.16)
 project(expo_harmony)
 
 if(EXPO_WITH_SQLITE)
 add_library(expo_sqlite_engine STATIC sqlite3.c)
-target_compile_definitions(expo_sqlite_engine PUBLIC SQLITE_ENABLE_SESSION SQLITE_ENABLE_PREUPDATE_HOOK SQLITE_ENABLE_FTS5 SQLITE_ENABLE_RTREE SQLITE_OMIT_LOAD_EXTENSION)
+target_compile_definitions(expo_sqlite_engine PUBLIC SQLITE_ENABLE_SESSION SQLITE_ENABLE_PREUPDATE_HOOK SQLITE_ENABLE_FTS4 SQLITE_ENABLE_FTS3_PARENTHESIS SQLITE_ENABLE_FTS5 SQLITE_ENABLE_RTREE SQLITE_ENABLE_BYTECODE_VTAB=1 SQLITE_ENABLE_MATH_FUNCTIONS=1 SQLITE_TEMP_STORE=2 SQLITE_OMIT_LOAD_EXTENSION)
 target_sources(rnoh_app PRIVATE ExpoSQLite.cpp)
 target_compile_definitions(rnoh_app PRIVATE EXPO_SQLITE)
 target_link_libraries(rnoh_app PRIVATE expo_sqlite_engine)

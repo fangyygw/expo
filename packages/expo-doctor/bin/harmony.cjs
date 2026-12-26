@@ -14,7 +14,9 @@ function diagnose(info) {
   for (const [name, pkg] of Object.entries(info.packages)) {
     if (!pkg) errors.push('Missing package ' + name);
     else if (
-      ['expo', 'expo-modules-core'].includes(name) &&
+      (name === 'expo' ||
+        (name === 'expo-modules-core' &&
+          !(pkg.name === name && /^57\.\d+\.\d+$/.test(pkg.version)))) &&
       (!pkg.name.endsWith('/' + name) || !/^57\.\d+\.\d+-oh\.\d+$/.test(pkg.version))
     )
       errors.push('Expected an SDK 57 HarmonyOS alias for ' + name);
@@ -31,10 +33,9 @@ async function diagnoseProject(projectRoot = process.cwd()) {
   const sdk = require(expo);
   if (sdk.harmony?.alias !== 'expo') return errors;
   // Use the same validator as expo install --check, including file: SDKs and exclusions.
+  const cli = require.resolve('@expo/cli/package.json', { paths: [path.dirname(expo)] });
   const { getVersionedDependenciesAsync } = require(
-    require.resolve('@expo/cli/build/src/start/doctor/dependencies/validateDependenciesVersions', {
-      paths: [path.dirname(expo)],
-    })
+    path.join(path.dirname(cli), 'build/src/start/doctor/dependencies/validateDependenciesVersions')
   );
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const mismatches = await getVersionedDependenciesAsync(root, { sdkVersion: sdk.version }, pkg);

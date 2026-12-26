@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '写入 key-a="样例" 后调用 multiGet(["key-a","key-b"]) 返回 [["key-a","样例"],["key-b",null]]。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -16,7 +16,7 @@ export default function TestCase() {
       await store.setItemAsync('key-a', '样例');
       const pairs = await store.multiGet(['key-a', 'key-b']);
       assertResult(pairs.length === 2 && pairs[0]?.[1] === '样例' && pairs[1]?.[1] === null, '批量回读结果错误。');
-      return JSON.stringify(pairs);
+      return 'multiGet(["key-a","key-b"]) = ' + JSON.stringify(pairs);
     });
   }
 

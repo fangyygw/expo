@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withFonts from '../withFonts';
+import withFonts from '../../../app.plugin.js';
 import {
   HARMONY_FONTS_DIR,
   HARMONY_MANIFEST_FILE,

@@ -24,14 +24,24 @@ export const expoHapticsSections: Group[] = [
     id: 'F-02',
     title: 'F-02 参数校验',
     data: [
-      { id: 'F-02-001', title: '非法参数', desc: '核对非法反馈参数返回 ERR_HAPTICS_INVALID_ARGUMENT 且后续有效调用正常。' },
+      { id: 'F-02-001', title: '非法参数', desc: '核对非法反馈参数被原生 CodedError 拒绝（记录实际 code）且后续有效调用正常。' },
     ],
   },
   {
     id: 'F-03',
     title: 'F-03 平台特有 API',
     data: [
-      { id: 'F-03-001', title: 'Android 触感反馈', desc: '核对 performAndroidHapticsAsync（@platform android）在非 Android 平台进入条件不满足。' },
+      { id: 'F-03-001', title: 'Android 触感反馈', desc: '核对 performAndroidHapticsAsync（@platform android）与 AndroidHaptics 枚举，非 Android 平台进入条件不满足。' },
     ],
   },
 ];
+
+export const methodCases: Readonly<Record<string, string>> = {
+  selectionAsync: 'F-01-001',
+  impactAsync: 'F-01-002',
+  notificationAsync: 'F-01-003',
+  performAndroidHapticsAsync: 'F-03-001',
+  ImpactFeedbackStyle: 'F-01-002',
+  NotificationFeedbackType: 'F-01-003',
+  AndroidHaptics: 'F-03-001',
+};

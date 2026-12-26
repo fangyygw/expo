@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withSensors from '../withSensors';
+import withSensors from '../../../app.plugin.js';
 
 describe('withSensors (HarmonyOS)', () => {
   let tempRoot: string;

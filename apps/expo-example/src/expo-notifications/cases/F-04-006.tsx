@@ -20,8 +20,8 @@ export default function TestCase() {
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
         <Text>{"使用独立 Demo 设备，允许通知权限。涉及清理只操作本页样例通知。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「验证通知接收事件」。如果用例预约本地测试通知，等待其显示。"}</Text>
-        <Text>{"2. 点击测试通知以产生回应，用例结果应显示本轮事件或读取状态。"}</Text>
+        <Text>{"1. 点击「验证通知接收事件」，程序登记 addNotificationReceivedListener 并立即投递一条本地测试通知。"}</Text>
+        <Text>{"2. 核对「执行结果」是否收到本轮测试通知 ID 的 received 回调并在结束后自动清理。"}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>

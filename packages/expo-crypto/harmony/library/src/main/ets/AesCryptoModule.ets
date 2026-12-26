@@ -1,5 +1,13 @@
 import { cryptoFramework as crypto } from '@kit.CryptoArchitectureKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  ExpoModuleContext,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 function algorithm(size: number): string {
   if (![128, 192, 256].includes(size)) {
@@ -17,27 +25,28 @@ class KeyRef {
   }
 }
 
-export class AesCryptoModule extends ExpoModule {
-  public name: string = 'ExpoCryptoAES';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('generate', async (args: Object[]) => {
-      const size = args[0] as number;
-      const key = await crypto.createSymKeyGenerator(algorithm(size)).generateSymKey();
-      return new KeyRef(context, key, size);
+export class AesCryptoModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoCryptoAES');
+      AsyncFunction('generate', async (args: Object[]) => {
+        const size = args[0] as number;
+        const key = await crypto.createSymKeyGenerator(algorithm(size)).generateSymKey();
+        return new KeyRef(this.appContext, key, size);
+      });
+      AsyncFunction('importKey', async (args: Object[]) => {
+        const bytes = new Uint8Array(args[0] as number[]);
+        const size = bytes.byteLength * 8;
+        const key = await crypto.createSymKeyGenerator(algorithm(size)).convertKey({ data: bytes });
+        return new KeyRef(this.appContext, key, size);
+      });
+      AsyncFunction('bytes', async (args: Object[]) => {
+        const key = this.appContext.resources.get(args[0] as number, 'aes') as crypto.SymKey;
+        return Array.from(key.getEncoded().data);
+      });
+      AsyncFunction('encryptAsync', (args: Object[]) => this.run(args, true));
+      AsyncFunction('decryptAsync', (args: Object[]) => this.run(args, false));
     });
-    this.methods.set('importKey', async (args: Object[]) => {
-      const bytes = new Uint8Array(args[0] as number[]);
-      const size = bytes.byteLength * 8;
-      const key = await crypto.createSymKeyGenerator(algorithm(size)).convertKey({ data: bytes });
-      return new KeyRef(context, key, size);
-    });
-    this.methods.set('bytes', async (args: Object[]) => {
-      const key = context.resources.get(args[0] as number, 'aes') as crypto.SymKey;
-      return Array.from(key.getEncoded().data);
-    });
-    this.methods.set('encryptAsync', (args: Object[]) => this.run(args, true));
-    this.methods.set('decryptAsync', (args: Object[]) => this.run(args, false));
   }
 
   private async run(args: Object[], encrypt: boolean): Promise<number[]> {

@@ -22,7 +22,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{'HarmonyOS 使用 Contacts Kit addContactViaUI（API 15+）拉起系统新建联系人界面，无需额外通讯录权限。'}</Text>
+        <Text>{'iOS / Android / HarmonyOS 拉起系统新建联系人界面（HarmonyOS 使用 Contacts Kit addContactViaUI），无需额外通讯录读取权限。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{'1. 点击「Contact.presentCreateForm」。\n2. 观察系统是否拉起新建联系人表单且预填「Expo 表单测试」，建议点击取消避免写入测试数据。\n3. 核对「执行结果」返回值并人工确认界面显示正常。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>

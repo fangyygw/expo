@@ -65,7 +65,7 @@ export async function findModulesAsync({
     : autolinkingOptions.searchPaths;
 
   return memoizer.withMemoizer(async () => {
-    return filterMapResolutionResult(
+    const result = await filterMapResolutionResult(
       mergeResolutionResults(
         await Promise.all([
           ...searchPaths.map((searchPath) => scanDependenciesInSearchPath(searchPath)),
@@ -74,5 +74,40 @@ export async function findModulesAsync({
       ),
       (resolution) => resolveExpoModule(resolution, autolinkingOptions.platform, excludeNames)
     );
+    if (autolinkingOptions.platform === 'harmony') {
+      let entry: string | undefined;
+      try {
+        entry = require.resolve('expo/harmony/companion-index.cjs', { paths: [appRoot] });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
+      }
+      if (entry) {
+        const index = require(entry)(appRoot);
+        if (!index) throw new Error('Run expo install --fix to restore Harmony companions.');
+        for (const name of Object.keys(index.modules)) {
+          const record = index.modules[name];
+          if (!record.native || excludeNames.has(name)) continue;
+          if (result[record.name]) {
+            if (!result[name]) {
+              result[name] = { ...result[record.name]!, name };
+            }
+            delete result[record.name];
+            continue;
+          }
+          if (result[name]) continue;
+          const config = await discoverExpoModuleConfigAsync(record.dir);
+          if (!config?.supportsPlatform('harmony'))
+            throw new Error('Invalid Harmony module ' + name);
+          result[name] = {
+            name,
+            path: record.dir,
+            version: record.version,
+            config,
+            duplicates: [],
+          };
+        }
+      }
+    }
+    return result;
   });
 }

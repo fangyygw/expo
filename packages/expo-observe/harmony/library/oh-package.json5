@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-observe",
-  "version": "57.0.29-oh.1",
+  "version": "57.0.29-oh.3",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

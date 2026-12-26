@@ -1,6 +1,14 @@
 import { window } from '@kit.ArkUI';
 import { bundleManager, ConfigurationConstant } from '@kit.AbilityKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  ExpoModuleContext,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name
+} from '@expo-rnoh/expo-modules-core';
 
 const ROOT_VIEW_BACKGROUND_COLOR_KEY = 'expo.harmony.rootViewBackgroundColor';
 const USER_INTERFACE_STYLE_KEY = 'expo.harmony.userInterfaceStyle';
@@ -30,41 +38,47 @@ function toSixDigitHex(color: string): string {
   return lowered;
 }
 
-export class SystemUIModule extends ExpoModule {
-  public name: string = 'ExpoSystemUI';
+export class SystemUIModule extends Module {
   private color: string | null = null;
   private explicitlySet: boolean = false;
 
   constructor(context: ExpoModuleContext) {
     super(context);
     this.applyConfiguredDefaults(context);
-    this.methods.set('getBackgroundColorAsync', async (): Promise<string | null> => this.color);
-    this.methods.set('setBackgroundColorAsync', async (args: Object[]): Promise<null> => {
-      const value = args[0];
-      const host = await window.getLastWindow(context.ability);
-      let windowColor: string;
-      let hexColor: string;
-      if (value === null) {
-        const dark = context.ability.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
-        windowColor = dark ? '#000000' : '#ffffff';
-        hexColor = windowColor;
-      } else if (typeof value === 'number' && Number.isInteger(value)) {
-        const alpha = (value >>> 24) & 0xff;
-        const rgb = (value & 0xffffff).toString(16).padStart(6, '0');
-        windowColor = alpha === 0xff ? '#' + rgb : '#' + alpha.toString(16).padStart(2, '0') + rgb;
-        hexColor = '#' + rgb;
-      } else {
-        throw new ExpoError('ERR_SYSTEM_UI_COLOR', 'Expected an integer color or null');
-      }
-      try {
-        host.setWindowBackgroundColor(windowColor);
-      } catch (error) {
-        const err = error as Error;
-        throw new ExpoError('ERR_SYSTEM_UI_WINDOW', err.message || 'Failed to set window background color');
-      }
-      this.explicitlySet = true;
-      this.color = hexColor;
-      return null;
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      const context = this.appContext;
+      Name('ExpoSystemUI');
+      AsyncFunction('getBackgroundColorAsync', async (): Promise<string | null> => this.color);
+      AsyncFunction('setBackgroundColorAsync', async (args: Object[]): Promise<null> => {
+        const value: Object | null | undefined = args.length > 0 ? args[0] : undefined;
+        const host = await window.getLastWindow(context.ability);
+        let windowColor: string;
+        let hexColor: string;
+        if (value === null) {
+          const dark = context.ability.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+          windowColor = dark ? '#000000' : '#ffffff';
+          hexColor = windowColor;
+        } else if (typeof value === 'number' && Number.isInteger(value)) {
+          const alpha = (value >>> 24) & 0xff;
+          const rgb = (value & 0xffffff).toString(16).padStart(6, '0');
+          windowColor = alpha === 0xff ? '#' + rgb : '#' + alpha.toString(16).padStart(2, '0') + rgb;
+          hexColor = '#' + rgb;
+        } else {
+          throw new ExpoError('ERR_SYSTEM_UI_COLOR', 'Expected an integer color or null');
+        }
+        try {
+          host.setWindowBackgroundColor(windowColor);
+        } catch (error) {
+          const err = error as Error;
+          throw new ExpoError('ERR_SYSTEM_UI_WINDOW', err.message || 'Failed to set window background color');
+        }
+        this.explicitlySet = true;
+        this.color = hexColor;
+        return null;
+      });
     });
   }
 

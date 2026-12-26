@@ -1,16 +1,30 @@
-import { ExpoModule, ExpoModuleContext, ExpoError } from '@expo-rnoh/expo-modules-core';
+import {
+  ExpoError,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
-export class LogBoxModule extends ExpoModule {
-  public name: string = 'ExpoLogBox';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.syncMethods.set('isEnabled', () => context.ability.applicationInfo.debug);
-    this.syncMethods.set('show', (args: Object[]) => {
-      if (!context.ability.applicationInfo.debug) throw new ExpoError('ERR_LOGBOX_DISABLED', 'Debug builds only');
-      const message = args[0] as string;
-      if (!message?.trim()) throw new ExpoError('ERR_LOGBOX_MESSAGE', 'Missing error message');
-      context.emit('expo:ExpoLogBox:message', message);
-      return null;
+export class LogBoxModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoLogBox');
+      Function('isEnabled', (): boolean => {
+        return this.appContext.ability.applicationInfo.debug;
+      });
+      Function('show', (args: Object[]): null => {
+        if (!this.appContext.ability.applicationInfo.debug) {
+          throw new ExpoError('ERR_LOGBOX_DISABLED', 'Debug builds only');
+        }
+        const message = args[0] as string;
+        if (!message?.trim()) {
+          throw new ExpoError('ERR_LOGBOX_MESSAGE', 'Missing error message');
+        }
+        this.appContext.emit('expo:ExpoLogBox:message', message);
+        return null;
+      });
     });
   }
 }

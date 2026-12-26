@@ -13,7 +13,7 @@ export default function TestCase() {
   async function verify() {
     if (Platform.OS !== 'android' && !isHarmony) {
       throw new CaseConditionError(
-        '该测试依赖写入合成参会人（仅 Android 与 HarmonyOS 支持），当前平台不适用。'
+        `该测试依赖写入合成参会人（仅 Android 与 HarmonyOS 支持），当前平台（${Platform.OS}）不适用。`
       );
     }
     return withEvent(async ({ event }) => {

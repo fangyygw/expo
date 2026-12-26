@@ -1,15 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "podspecPath": "ExpoLogBox.podspec"
-  },
-  "android": {
-    "modules": []
-  },
   "harmony": {
     "modules": [
       "LogBoxModule"

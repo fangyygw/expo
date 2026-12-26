@@ -1823,7 +1823,7 @@
       "key": "HeaderButton",
       "kind": "component",
       "group": 24,
-      "sig": "({ ref, disabled, onPress, pressColor, pressOpacity, accessibilityLabel, testID, style, href, children, }: HeaderButtonProps & { ref?: Ref<View | LegacyRef<View>> | undefined; }) => Element",
+      "sig": "({ ref, disabled, onPress, pressColor, pressOpacity, accessibilityLabel, testID, style, href, children, }: HeaderButtonProps & { ref?: Ref<null> | undefined; }) => Element",
       "args": [
         "__0"
       ],

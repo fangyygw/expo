@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { ActionButton, ActionRow, Note, Panel } from '../ui';
 import { CaseResult, useCaseResult } from '../registry';
 import { assertResult } from './publicTypes';
@@ -12,7 +12,7 @@ const intro: Record<string, [string, string]> = {
   ],
   'expo-apple-authentication': [
     '平台能力检测',
-    '鸿蒙上查询 Apple 登录能力应返回 false。不会发起登录。',
+    'iOS 返回 true，Android/HarmonyOS 返回 false，不会发起登录。',
   ],
   'expo-dev-client': ['菜单唤起和关闭', '先打开开发菜单，关闭后点击隐藏或关闭，确认页面状态保留。'],
   'expo-processing': ['实时画布', '启动绘图后观察背景色变化。停止后画布应卸载。'],
@@ -49,7 +49,7 @@ export function Intro({ moduleId: id }: { moduleId: string }) {
     <>
       <Panel eyebrow="用例说明" title={title}>
         <Note>前置条件</Note>
-        <Text>使用当前示例的鸿蒙真机包，保持应用在前台。</Text>
+        <Text>使用当前已安装的示例应用，保持应用在前台运行。</Text>
         <Note>测试步骤与预期结果</Note>
         <Text>{expected}</Text>
       </Panel>
@@ -98,8 +98,12 @@ export function Intro({ moduleId: id }: { moduleId: string }) {
                   return '两种类型均原地写入';
                 }
                 const ready = await require('expo-apple-authentication').isAvailableAsync();
-                assertResult(ready === false, '鸿蒙平台意外声明 Apple 登录能力');
-                return 'isAvailableAsync() = false，仅验证平台能力查询';
+                const expectedAvailable = Platform.OS === 'ios';
+                assertResult(
+                  ready === expectedAvailable,
+                  `平台 ${Platform.OS} 的 Apple 登录能力应为 ${expectedAvailable}，实际为 ${ready}`
+                );
+                return `platform=${Platform.OS} | isAvailableAsync() = ${ready}`;
               })
             }
           />

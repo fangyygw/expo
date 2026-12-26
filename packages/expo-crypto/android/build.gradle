@@ -4,13 +4,13 @@ plugins {
 }
 
 group = 'host.exp.exponent'
-version = '57.0.4-oh.1'
+version = '57.0.4'
 
 android {
   namespace "expo.modules.crypto"
   defaultConfig {
     versionCode 25
-    versionName "57.0.4-oh.1"
+    versionName "57.0.4"
   }
 }
 

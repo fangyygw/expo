@@ -92,7 +92,8 @@ function nativeViews(file, code) {
 function inspect(map, views) {
   const sources = new Map();
   for (const [index, name] of map.sources.entries()) {
-    const file = ('/' + name.replaceAll('\\', '/')).split('/packages/')[1];
+    const normalized = '/' + name.replaceAll('\\', '/');
+    const file = normalized.split('/packages/')[1]?.replace('/overlay/', '/');
     if (file && /\.[jt]sx?$/.test(file) && typeof map.sourcesContent?.[index] === 'string')
       sources.set(file, map.sourcesContent[index]);
   }

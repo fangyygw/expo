@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
+const { execToolSync } = require('./spawn.cjs');
 
 function fingerprint(host, archives, toolchain) {
   const hash = crypto.createHash('sha256');
@@ -44,7 +45,7 @@ function cacheFor(app, host, archives, provider, env, buildMode = 'debug') {
     host,
     'entry/build/default/outputs/default/entry-default-unsigned.hap'
   );
-  const version = execFileSync('hvigorw', ['--version'], {
+  const version = execToolSync(execFileSync, 'hvigorw', ['--version'], {
     cwd: host,
     env,
     encoding: 'utf8',

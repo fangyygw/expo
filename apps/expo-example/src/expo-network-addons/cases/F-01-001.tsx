@@ -15,8 +15,10 @@ export default function TestCase() {
   const [target, setTarget] = useState('gzip');
 
   async function verify() {
-    if (String(Platform.OS) !== 'harmony') {
-      throw new CaseConditionError('该显式压缩检测接口仅由鸿蒙版本提供，当前平台不适用。');
+    if (typeof harmonyAPI.inspectEncodingAsync !== 'function') {
+      throw new CaseConditionError(
+        `当前平台（${Platform.OS}）未暴露 JS 探测函数 inspectEncodingAsync：Android / iOS 的 expo-network-addons 通过原生网络栈（OkHttp/Cronet Brotli）透明生效，不提供独立 JS 方法；HarmonyOS 版本提供该探测接口。`
+      );
     }
     let url: URL;
     try {
@@ -60,7 +62,7 @@ export default function TestCase() {
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
         <Text>
           {
-            '使用鸿蒙测试包并保持网络连通。准备一个有权调用的 HTTPS 测试地址，返回 HTTP 200、小文件及已知的 Content-Encoding。'
+            'Android / iOS 上 expo-network-addons 为编译期原生网络栈插件（JS 层无探测函数，显示条件不满足）；HarmonyOS 上需保持网络连通并填写返回 HTTP 200 的 HTTPS 地址及预期 Content-Encoding。'
           }
         </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>

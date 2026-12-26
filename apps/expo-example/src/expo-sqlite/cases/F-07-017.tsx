@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '批量写入 key-a、key-b 后调用 multiRemove(["key-a","key-b"])，键数从 2 降为 0。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -14,9 +14,11 @@ export default function TestCase() {
   async function verify() {
     return withKeyValueStore(async (store) => {
       await store.multiSet([['key-a', '样例 A'], ['key-b', '样例 B']]);
+      const before = await store.getLengthAsync();
       await store.multiRemove(['key-a', 'key-b']);
-      assertResult((await store.getLengthAsync()) === 0, '仍存在未移除的测试键。');
-      return '测试键数量 2 → 0';
+      const after = await store.getLengthAsync();
+      assertResult(before === 2 && after === 0, '仍存在未移除的测试键。');
+      return 'multiRemove(["key-a","key-b"]) 键数变化：' + before + ' → ' + after;
     });
   }
 

@@ -1,6 +1,6 @@
 /* eslint-disable @stylistic/quotes */
 import { useRouter } from 'expo-router';
-import { View, StyleSheet, Text, SectionList, Pressable } from 'react-native';
+import { View, StyleSheet, Text, Pressable } from 'react-native';
 import { normalizeCaseSections, type DisplayCaseCard } from '../validation/SectionedCaseList';
 import { expoVideoSections, type Item } from './config';
 
@@ -15,33 +15,30 @@ export function ExpoVideo() {
   }
   return (
     <View style={styles.container}>
-      <SectionList
-        style={styles.list}
-        sections={normalizedSections}
-        keyExtractor={(row, _) => row.id}
-        stickySectionHeadersEnabled
-        renderSectionHeader={({ section }) => (
-          <View style={styles.header}>
-            <Text style={styles.headerText}>{section.displayTitle}</Text>
+      <View style={styles.list}>
+        {normalizedSections.map(section => (
+          <View key={section.id}>
+            <View style={styles.header}>
+              <Text style={styles.headerText}>{section.displayTitle}</Text>
+            </View>
+            {section.data.map(row => (
+              <View key={row.id} style={styles.row}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.cell,
+                    pressed && styles.cellPressed,
+                  ]}
+                  onPress={() => itemClick(row)}
+                >
+                  <Text style={styles.text}>{row.displayId} {row.title}</Text>
+                  <Text style={styles.desc}>{row.desc}</Text>
+                </Pressable>
+              </View>
+            ))}
+            <View style={{ height: 8 }} />
           </View>
-        )}
-        renderSectionFooter={() => <View style={{ height: 8 }} />}
-        renderItem={({ item: row }) => (
-          <View style={styles.row}>
-            <Pressable
-              key={row.id}
-              style={({ pressed }) => [
-                styles.cell,
-                pressed && styles.cellPressed,
-              ]}
-              onPress={() => itemClick(row)}
-            >
-              <Text style={styles.text}>{row.displayId} {row.title}</Text>
-              <Text style={styles.desc}>{row.desc}</Text>
-            </Pressable>
-          </View>
-        )}
-      />
+        ))}
+      </View>
     </View>
   );
 }

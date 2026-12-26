@@ -4,7 +4,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withMapsLocation from '../withMapsLocation';
+import withMapsLocation from '../../../app.plugin.js';
 
 describe('withMapsLocation (HarmonyOS)', () => {
   let tempRoot: string;

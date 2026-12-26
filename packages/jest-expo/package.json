@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/jest-expo",
-  "version": "57.0.6-oh.1",
+  "version": "57.0.6-oh.3",
   "description": "HarmonyOS port of jest-expo",
   "license": "MIT",
   "main": "src/index.js",

@@ -121,24 +121,27 @@ function harness() {
       },
     },
     '@kit.CameraKit': {},
-    '@expo-rnoh/expo-modules-core': {
-      ExpoError,
-      ExpoModule: class {
-        views = {};
-        methods = new Map();
-        constants = {};
-        sendEvent(name, data) {
-          fixture.events.push({ name, data });
-        }
-      },
-      ExpoViewConfig: class {
-        constructor(props, events) {
-          this.props = props;
-          this.events = events;
-        }
-      },
-      ExpoPermissions: class {},
-    },
+    '@expo-rnoh/expo-modules-core': (() => {
+      const coreDir = path.resolve(
+        __dirname,
+        '../../packages/expo-modules-core/harmony/library/src/main/ets'
+      );
+      const loadCoreFile = (file, deps) => {
+        const text = fs.readFileSync(path.join(coreDir, file + '.ets'), 'utf8');
+        const { outputText } = ts.transpileModule(text, {
+          compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+        });
+        const out = {};
+        Function('require', 'exports', outputText)((name) => deps[name], out);
+        return out;
+      };
+      const base = loadCoreFile('ExpoModule', { '@kit.AbilityKit': {} });
+      const dsl = loadCoreFile('ModuleDefinition', {
+        '@kit.AbilityKit': {},
+        './ExpoModule': base,
+      });
+      return { ...base, ...dsl, ExpoPermissions: class {} };
+    })(),
   };
   function load(file) {
     const { outputText } = ts.transpileModule(source(file), {
@@ -169,7 +172,11 @@ function harness() {
   }
   fixture.sdk = services['./CameraScanner'] = load('CameraScanner');
   fixture.ability = {};
-  fixture.native = new (load('CameraModule').CameraModule)({ ability: fixture.ability });
+  fixture.native = new (load('CameraModule').CameraModule)({
+    ability: fixture.ability,
+    emit: (name, data) => fixture.events.push({ name, data }),
+  });
+  fixture.native.initializeModule();
   fixture.scanner = new fixture.sdk.CameraScanner();
   fixture.start = (types = []) =>
     fixture.scanner.start(
@@ -184,9 +191,9 @@ function harness() {
 test('camera exposes scanning props and the 13 public formats, filters file and system scans', async () => {
   const f = harness();
   const view = f.native.views.default;
-  assert(view.props.includes('barcodeScannerEnabled'));
-  assert(view.props.includes('barcodeScannerSettings'));
-  assert(view.events.includes('onBarcodeScanned'));
+  assert.equal(view.validAttributes.barcodeScannerEnabled, true);
+  assert.equal(view.validAttributes.barcodeScannerSettings, true);
+  assert.equal(view.directEventTypes.topBarcodeScanned.registrationName, 'onBarcodeScanned');
   assert.deepEqual(
     f.sdk.cameraScanTypes(names),
     names.map((_, i) => i + 1)
@@ -207,7 +214,7 @@ test('camera exposes scanning props and the 13 public formats, filters file and 
   await f.native.methods.get('launchScanner')([{ barcodeTypes: ['aztec'] }]);
   assert.deepEqual(f.options.scanTypes, [1]);
   assert.equal(f.options.enableAlbum, true);
-  assert.equal(f.events[0].name, 'onModernBarcodeScanned');
+  assert.equal(f.events[0].name, 'expo:ExpoCamera:onModernBarcodeScanned');
   assert.equal(f.events[0].data.type, 'aztec');
 });
 

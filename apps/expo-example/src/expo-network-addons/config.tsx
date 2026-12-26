@@ -18,5 +18,7 @@ export const sections: CaseSection[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
+  'default': 'F-01-001',
+  'default.inspectEncodingAsync': 'F-01-001',
   'inspectEncodingAsync': 'F-01-001',
 };

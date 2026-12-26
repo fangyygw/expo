@@ -4,12 +4,12 @@ import type { CameraMoveEvent } from 'expo-maps';
 import { useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { CaseConditionError } from '../../registry';
-import { SHANGHAI, formatCameraMove } from '../helpers';
+import { SHANGHAI, formatCameraMove, hasAndroidGoogleMapsApiKey } from '../helpers';
 const LUJIAZUI = { latitude: 31.2397, longitude: 121.5055 };
 const initial = SHANGHAI;
 const destination = LUJIAZUI;
 import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel, palette, DataRow } from '../../ui';
+import { ActionButton, Note, Panel, palette, DataRow } from '../../ui';
 
 const expected = '地图移动到传入坐标，缩放改变，手势仍可用。';
 
@@ -19,9 +19,15 @@ export default function TestCase() {
   const [mapReady, setMapReady] = useState(false);
   const [lastCamera, setLastCamera] = useState<CameraMoveEvent | null>(null);
   const supported = Platform.OS === 'android' || String(Platform.OS) === 'harmony';
+  const canRenderGoogleMaps = hasAndroidGoogleMapsApiKey();
 
   async function verify() {
     if (!supported) throw new CaseConditionError('此命令需要 Android 或鸿蒙地图实现。');
+    if (!canRenderGoogleMaps) {
+      throw new CaseConditionError(
+        '当前 Android 宿主未配置 Google Maps API Key（com.google.android.geo.API_KEY），挂载 GoogleMaps.View 会触发 GMS SDK IllegalStateException 原生崩溃；请在 app.json 配置 android.config.googleMaps.apiKey 后重编测试。'
+      );
+    }
     if (!ref.current || !mapReady) {
       throw new CaseConditionError('地图尚未就绪，请等待地图初始化完成或检查设备是否支持 HMS Map Kit。');
     }
@@ -49,7 +55,7 @@ export default function TestCase() {
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title={'GoogleMaps 移动地图相机'}>
-        {supported && (
+        {supported && canRenderGoogleMaps ? (
           <GoogleMaps.View
             ref={ref}
             style={{ height: 240 }}
@@ -60,7 +66,11 @@ export default function TestCase() {
               setLastCamera(event);
             }}
           />
-        )}
+        ) : supported ? (
+          <Note>
+            当前 Android 宿主未配置 Google Maps API Key（com.google.android.geo.API_KEY），为避免 GMS Maps SDK 原生崩溃已跳过视图挂载。
+          </Note>
+        ) : null}
         <DataRow
           label="地图状态"
           value={supported ? (mapReady ? '已就绪' : '等待加载') : '当前平台不支持'}

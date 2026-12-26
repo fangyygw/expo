@@ -1,6 +1,6 @@
 {
-  "name": "@expo-rnoh/expo-apple-authentication",
-  "version": "57.0.2-oh.1",
+  "name": "expo-apple-authentication",
+  "version": "57.0.2",
   "description": "A package that provides 'Sign in with Apple' capability for Expo and React Native apps.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -34,18 +34,12 @@
   "devDependencies": {
     "@types/node": "^22.14.0",
     "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+    "expo": "workspace:*",
+    "expo-module-scripts": "workspace:*"
   },
   "peerDependencies": {
     "expo": "*",
     "react": "*",
     "react-native": "*"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "harmony": {
-    "alias": "expo-apple-authentication"
   }
 }

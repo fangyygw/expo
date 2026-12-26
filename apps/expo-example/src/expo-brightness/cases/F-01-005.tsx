@@ -25,7 +25,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'官网标注 Android，当前鸿蒙实现提供系统亮度模式读取。'}</Text>
+          <Text style={styles.text}>{'Android / HarmonyOS 读取系统自动/手动亮度模式；iOS 固定返回 BrightnessMode.UNKNOWN。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>

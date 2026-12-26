@@ -90,7 +90,7 @@ export default function GLReadPixelsCase() {
   return (
     <GLCaseLayout spec={spec} state={state}>
       <View style={styles.glHost}>
-        <GLView onContextCreate={handleContextCreate} style={styles.glView} />
+        <GLView msaaSamples={0} onContextCreate={handleContextCreate} style={styles.glView} />
         <Text style={styles.glFoot}>
           {contextId > 0 ? `上下文 #${contextId} 就绪` : '等待 onContextCreate 握手…'}
         </Text>

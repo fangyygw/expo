@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-gl",
-  "version": "57.0.4-oh.3",
+  "version": "57.0.4-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

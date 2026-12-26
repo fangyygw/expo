@@ -1,4 +1,4 @@
-import { Picker } from '@expo/ui';
+import { Host, Picker } from '@expo/ui';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -57,7 +57,7 @@ export default function PickerSynchronizationCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            使用鸿蒙真机。滚轮与菜单各有 10、20、30、45、60 分钟五项，初始值为 20 分钟。
+            在真机上运行示例应用。滚轮与菜单各有 10、20、30、45、60 分钟五项，初始值为 20 分钟。
           </Text>
         </View>
         <View style={styles.block}>
@@ -89,22 +89,23 @@ export default function PickerSynchronizationCase() {
       </Panel>
       <Panel eyebrow="交互测试" title="切换时长并核对双向同步">
         {appearances.map((appearance) => (
-          <Picker<number>
-            key={appearance}
-            testID={'picker-' + appearance}
-            appearance={appearance}
-            selectedValue={value}
-            enabled={enabled}
-            onValueChange={(next) => {
-              if (enabled && next === value) return;
-              setShowResult(false);
-              setChanges((log) => [...log, { appearance, value: next }]);
-              if (enabled) setValue(next);
-            }}>
-            {durations.map((minutes) => (
-              <Picker.Item key={minutes} value={minutes} label={minutes + ' 分钟'} />
-            ))}
-          </Picker>
+          <Host key={appearance} matchContents style={{ width: '100%' }}>
+            <Picker<number>
+              testID={'picker-' + appearance}
+              appearance={appearance}
+              selectedValue={value}
+              enabled={enabled}
+              onValueChange={(next) => {
+                if (enabled && next === value) return;
+                setShowResult(false);
+                setChanges((log) => [...log, { appearance, value: next }]);
+                if (enabled) setValue(next);
+              }}>
+              {durations.map((minutes) => (
+                <Picker.Item key={minutes} value={minutes} label={minutes + ' 分钟'} />
+              ))}
+            </Picker>
+          </Host>
         ))}
         <ActionButton label={enabled ? '禁用选择' : '启用选择'} onPress={toggleEnabled} />
         <ActionButton

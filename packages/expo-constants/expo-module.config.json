@@ -1,23 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "ConstantsModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.constants.ConstantsModule"
-    ],
-    "services": [
-      "expo.modules.constants.ConstantsService"
-    ]
-  },
   "harmony": {
     "modules": [
       "ConstantsModule"

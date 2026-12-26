@@ -1,7 +1,17 @@
 import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Events,
+  ExpoError,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy
+} from '@expo-rnoh/expo-modules-core';
 
 const STATUS_LINE_REGEX = new RegExp('^HTTP/\\d+(?:\\.\\d+)?\\s+(\\d{3})(?:\\s+(.*))?$');
 const HTTP_SCHEME_REGEX = new RegExp('^https?://', 'i');
@@ -225,37 +235,38 @@ function mapStandardMethod(method: string): http.RequestMethod | null {
   }
 }
 
-export class FetchModule extends ExpoModule {
-  public name: string = 'ExpoFetchModule';
+export class FetchModule extends Module {
   private requests: Map<number, ActiveFetchRequest> = new Map();
   private cancelledIds: Set<number> = new Set();
   private base64Helper: util.Base64Helper = new util.Base64Helper();
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('start', async (args: Object[]): Promise<FetchStartResult> => {
-      return this.startRequest(args);
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoFetchModule');
+      Events('didReceiveResponseData', 'didComplete', 'didFailWithError');
+      AsyncFunction('start', async (args: Object[]): Promise<FetchStartResult> => {
+        return this.startRequest(args);
+      });
+      Function('cancel', (args: Object[]): null => {
+        const rawId: Object | null = args.length > 0 ? args[0] : null;
+        if (rawId !== null && typeof rawId === 'number') {
+          this.cancelRequest(rawId as number);
+        }
+        return null;
+      });
+      OnDestroy(() => {
+        const pending: ActiveFetchRequest[] = [];
+        this.requests.forEach((req: ActiveFetchRequest) => {
+          pending.push(req);
+        });
+        this.requests.clear();
+        this.cancelledIds.clear();
+        for (const req of pending) {
+          req.silent = true;
+          this.abortRequest(req, 'The operation was aborted.');
+        }
+      });
     });
-    this.syncMethods.set('cancel', (args: Object[]): null => {
-      const rawId: Object | null = args.length > 0 ? args[0] : null;
-      if (rawId !== null && typeof rawId === 'number') {
-        this.cancelRequest(rawId as number);
-      }
-      return null;
-    });
-  }
-
-  public override destroy(): void {
-    const pending: ActiveFetchRequest[] = [];
-    this.requests.forEach((req: ActiveFetchRequest) => {
-      pending.push(req);
-    });
-    this.requests.clear();
-    this.cancelledIds.clear();
-    for (const req of pending) {
-      req.silent = true;
-      this.abortRequest(req, 'The operation was aborted.');
-    }
   }
 
   private cancelRequest(id: number): void {
@@ -481,6 +492,15 @@ export class FetchModule extends ExpoModule {
       return;
     }
     req.bytesReceived += chunk.byteLength;
+    if (req.requestDone && !req.dataEnded && req.endTimer !== -1) {
+      this.clearEndTimer(req);
+      req.endTimer = setTimeout(() => {
+        req.endTimer = -1;
+        if (!req.finished) {
+          this.finishRequest(req, true, '');
+        }
+      }, DATA_END_FALLBACK_MS);
+    }
     try {
       const encoded = this.base64Helper.encodeToStringSync(new Uint8Array(chunk));
       this.sendEvent('didReceiveResponseData', new FetchChunkEvent(req.id, encoded));

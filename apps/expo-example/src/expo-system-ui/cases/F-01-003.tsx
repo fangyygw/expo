@@ -23,7 +23,7 @@ export default function RootWindowCase() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
           <Text style={styles.specText}>
-            当前应用提供根窗口观察窗。鸿蒙状态栏底色由导航栏配置单独控制，本用例观察页面内的窗口底色。
+            当前应用提供根窗口观察窗（支持 iOS / Android / HarmonyOS）。部分平台状态栏底色由导航栏配置单独控制，本用例重点观察页面内的窗口底色。
           </Text>
         </View>
         <View style={styles.specBlock}>

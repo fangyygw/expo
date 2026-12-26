@@ -25,6 +25,7 @@ export const sections: CaseSection[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
+  'CellularGeneration': 'F-01-001',
   'getCellularGenerationAsync': 'F-01-001',
   'getCarrierNameAsync': 'F-01-002',
   'getIsoCountryCodeAsync': 'F-01-003',

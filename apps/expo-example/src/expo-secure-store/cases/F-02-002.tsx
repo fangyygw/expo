@@ -19,6 +19,26 @@ function errorInfo(err: unknown): { code?: string; message: string } {
   return { message: String(err) };
 }
 
+async function assertAsyncThrows(label: string, fn: () => Promise<unknown>) {
+  let rejected = false;
+  try {
+    await fn();
+  } catch {
+    rejected = true;
+  }
+  verify(rejected, `${label} 未抛出异常`);
+}
+
+function assertSyncThrows(label: string, fn: () => unknown) {
+  let rejected = false;
+  try {
+    fn();
+  } catch {
+    rejected = true;
+  }
+  verify(rejected, `${label} 未抛出异常`);
+}
+
 export default function TestCase() {
   return (
     <SecureStoreCase
@@ -29,32 +49,39 @@ export default function TestCase() {
         }
 
         const logs: string[] = [];
-
-        // 1. 非法 key 校验
-        for (const badKey of ['', 'bad key', 'key@1']) {
-          let rejected = false;
-          try {
-            await store.getItemAsync(badKey);
-          } catch {
-            rejected = true;
-          }
-          verify(rejected, `非法 key (${JSON.stringify(badKey)}) 未抛出异常`);
-        }
-        logs.push('1. 非法 key（"", "bad key", "key@1"）均在 JS 层正确拦截抛错');
-
-        // 2. 非法 value 校验
-        let badValueRejected = false;
-        try {
-          await store.setItemAsync('valid-key', 123 as unknown as string);
-        } catch {
-          badValueRejected = true;
-        }
-        verify(badValueRejected, '非字符串 value 未抛出异常');
-        logs.push('2. 非字符串 value 正确拦截抛错');
-
         const key = 'expo-edge-' + randomUUID();
+        let succeeded = false;
+
         try {
-          // 3. HarmonyOS 同步接口不支持生物认证弹窗
+          // 1. 非法 key 校验（异步 + 同步）
+          for (const badKey of ['', 'bad key', 'key@1']) {
+            await assertAsyncThrows(`getItemAsync(${JSON.stringify(badKey)})`, () =>
+              store.getItemAsync(badKey)
+            );
+            await assertAsyncThrows(`setItemAsync(${JSON.stringify(badKey)})`, () =>
+              store.setItemAsync(badKey, 'value')
+            );
+            await assertAsyncThrows(`deleteItemAsync(${JSON.stringify(badKey)})`, () =>
+              store.deleteItemAsync(badKey)
+            );
+            assertSyncThrows(`getItem(${JSON.stringify(badKey)})`, () => store.getItem(badKey));
+            assertSyncThrows(`setItem(${JSON.stringify(badKey)})`, () =>
+              store.setItem(badKey, 'value')
+            );
+          }
+          logs.push('1. 异步与同步 API 对非法 key（"", "bad key", "key@1"）均正确拦截抛错');
+
+          // 2. 非法 value 校验（使用临时 key，避免残留静态键）
+          await assertAsyncThrows('setItemAsync(non-string)', () =>
+            store.setItemAsync(key, 123 as unknown as string)
+          );
+          assertSyncThrows('setItem(non-string)', () =>
+            store.setItem(key, 123 as unknown as string)
+          );
+          logs.push(`2. 异步与同步 API 对非字符串 value 均正确拦截抛错（key=${key}）`);
+
+          // 3. 长值与同步生物认证限制（按平台真实断言）
+          const largeValue = 'a'.repeat(1200);
           if (String(Platform.OS) === 'harmony') {
             let syncAuthErr: { code?: string; message: string } | null = null;
             try {
@@ -72,10 +99,9 @@ export default function TestCase() {
               `3. HarmonyOS 同步 setItem(requireAuthentication=true) 正确拒绝：${syncAuthErr?.code ?? syncAuthErr?.message}`
             );
 
-            // 4. HarmonyOS AssetStore 1024 字节明文上限校验
             let tooLargeErr: { code?: string; message: string } | null = null;
             try {
-              await store.setItemAsync(key, 'a'.repeat(1200));
+              await store.setItemAsync(key, largeValue);
             } catch (err) {
               tooLargeErr = errorInfo(err);
             }
@@ -86,16 +112,36 @@ export default function TestCase() {
               `超长明文 (>1024B) 未返回预期错误：${JSON.stringify(tooLargeErr)}`
             );
             logs.push(
-              `4. HarmonyOS 超长值 (>1024B) 正确返回系统限制错误：${tooLargeErr?.code ?? tooLargeErr?.message}`
+              `4. HarmonyOS 超长值 (1200B > 1024B) 正确返回系统限制错误：${tooLargeErr?.code ?? tooLargeErr?.message}`
             );
           } else {
-            logs.push(`3. 当前平台 ${Platform.OS} 跳过 HarmonyOS 专有边界断言`);
+            await store.setItemAsync(key, largeValue);
+            const readBack = await store.getItemAsync(key);
+            verify(
+              readBack === largeValue,
+              `1200 字节字符串回读不一致：期望长度 ${largeValue.length}，实际 ${readBack === null ? 'null' : String(readBack.length)}`
+            );
+            await store.deleteItemAsync(key);
+            const afterDelete = await store.getItemAsync(key);
+            verify(afterDelete === null, `删除 1200 字节测试键后应返回 null，实际 ${JSON.stringify(afterDelete)}`);
+            logs.push(
+              `3. 当前平台 ${Platform.OS} 完成 1200 字节字符串往返并校验删除后为 null`
+            );
           }
-        } finally {
-          await store.deleteItemAsync(key);
-        }
 
-        return logs.join('\n');
+          succeeded = true;
+          return logs.join('\n');
+        } finally {
+          if (succeeded) {
+            await store.deleteItemAsync(key);
+          } else {
+            try {
+              await store.deleteItemAsync(key);
+            } catch {
+              // Preserve primary error.
+            }
+          }
+        }
       }}
     />
   );

@@ -1,22 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "AppMetricsModule"
-    ],
-    "appDelegateSubscribers": [
-      "AppMetricsAppDelegateSubscriber"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.appmetrics.AppMetricsModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "AppMetricsModule"

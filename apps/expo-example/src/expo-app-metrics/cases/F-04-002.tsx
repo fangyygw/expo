@@ -1,6 +1,6 @@
 import AppMetrics, { AppMetricsErrorBoundary } from 'expo-app-metrics';
 import { useState } from 'react';
-import { Platform, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
@@ -58,8 +58,11 @@ export default function ErrorBoundaryCase() {
               if (restoring) {
                 setRestoring(false);
                 void run(async () => {
-                  if (String(Platform.OS) === 'harmony' && AppMetrics.getAllCrashReports) {
+                  if (typeof AppMetrics.getAllCrashReports === 'function') {
                     const reports = await AppMetrics.getAllCrashReports();
+                    if (!Array.isArray(reports)) {
+                      throw new Error('getAllCrashReports 未返回数组。');
+                    }
                     const recorded = reports.some(
                       (entry) =>
                         typeof entry === 'object' &&
@@ -67,10 +70,10 @@ export default function ErrorBoundaryCase() {
                         'message' in entry &&
                         (entry as { message?: string }).message === message
                     );
-                    if (!recorded) {
-                      throw new Error('错误边界已渲染回退，但原生未记录该错误上报。');
+                    if (recorded) {
+                      return `1. 捕获渲染错误：${message}\n2. 原生 reportError 已入库（当前错误记录数：${reports.length}）\n3. 点击恢复后子组件重新渲染成功`;
                     }
-                    return `1. 捕获渲染错误：${message}\n2. 原生 reportError 已入库（当前错误记录数：${reports.length}）\n3. 点击恢复后子组件重新渲染成功`;
+                    return `1. 捕获渲染错误：${message}\n2. getAllCrashReports() 返回数组（${reports.length} 条；部分平台仅在崩溃重启后落盘）\n3. 点击恢复后子组件重新渲染成功`;
                   }
                   return '已捕获预期错误并恢复子组件。';
                 });

@@ -1,6 +1,6 @@
 {
   "name": "create-expo-module-oh",
-  "version": "57.0.1-oh.6",
+  "version": "57.0.1-oh.8",
   "description": "Create local or standalone Expo SDK 57 modules for Android, iOS and HarmonyOS",
   "keywords": [
     "expo",
@@ -44,7 +44,7 @@
     "prepack": "npm run build:prod"
   },
   "devDependencies": {
-    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
+    "@expo/json-file": "11.0.1",
     "@expo/rudder-sdk-node": "^1.1.1",
     "@expo/spawn-async": "^1.8.0",
     "@octokit/types": "^15.0.0",

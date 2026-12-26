@@ -1,7 +1,7 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import * as API from 'expo-notifications';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
@@ -11,7 +11,20 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    const token = await API.getDevicePushTokenAsync();
+    let token: API.DevicePushToken;
+    try {
+      token = await API.getDevicePushTokenAsync();
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      const message = error instanceof Error ? error.message : String(error);
+      if (
+        code === 'ERR_PUSH_NOT_CONFIGURED' ||
+        /pushKitEnabled|not configured|entitlement|FIS_AUTH_ERROR|aps-environment|FirebaseApp is not initialized|googleServicesFile|Firebase Messaging/i.test(message)
+      ) {
+        throw new CaseConditionError(`当前宿主包（${Platform.OS}）未启用推送服务配置：${message}`);
+      }
+      throw error;
+    }
     assertResult(typeof token.type === 'string' && typeof token.data === 'string' && token.data.length > 0, '推送标识结构或内容无效。');
     return '设备推送类型：' + token.type + '；已取得非空标识。';
   }

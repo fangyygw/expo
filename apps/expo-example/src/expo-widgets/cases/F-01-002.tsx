@@ -1,4 +1,4 @@
-import * as widgetRuntime from 'expo-widgets/build/widgetRuntime';
+import { widgets } from '../../validation/harmonyExtras';
 import { createWidget } from 'expo-widgets';
 import { Platform } from 'react-native';
 import { WidgetsCase } from '../WidgetsCase';
@@ -35,7 +35,7 @@ export async function execute(): Promise<string> {
     });
   }
 
-  const classified = widgetRuntime.classifyLayout(JSON_TREE_LAYOUT);
+  const classified = widgets().classifyLayout(JSON_TREE_LAYOUT);
   assertCondition(classified.kind === 'tree', `手写 JSON 树应识别为 tree，实际 kind=${classified.kind}。`);
 
   const treeWidget = createWidget<{ label: string }>('example-json-tree', JSON_TREE_LAYOUT as never);

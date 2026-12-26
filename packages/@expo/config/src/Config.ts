@@ -81,7 +81,10 @@ function getSupportedPlatforms(projectRoot: string, exp: Partial<ExpoConfig>): P
   if (resolveFrom(projectRoot, 'react-dom/package.json')) {
     platforms.push('web');
   }
-  if (resolveFrom(projectRoot, '@react-native-oh/react-native-harmony/package.json')) {
+  if (
+    resolveFrom(projectRoot, '@react-native-oh/react-native-harmony/package.json') ||
+    resolveFrom(projectRoot, 'expo/harmony/companion-index.cjs')
+  ) {
     platforms.push('harmony');
   }
   if (exp.experiments?.outOfTreePlatforms) {
@@ -108,10 +111,7 @@ export function getPlatformsFromConfig(projectRoot: string, exp: Partial<ExpoCon
   if (!exp.experiments?.outOfTreePlatforms) {
     platforms = platforms.filter(
       (platform) =>
-        platform === 'android' ||
-        platform === 'ios' ||
-        platform === 'web' ||
-        platform === 'harmony'
+        platform === 'android' || platform === 'ios' || platform === 'web' || platform === 'harmony'
     );
   }
   return platforms;

@@ -1,11 +1,11 @@
 {
-  "name": "@expo-rnoh/router-server",
-  "version": "57.0.16-oh.2",
+  "name": "@expo/router-server",
+  "version": "57.0.16",
   "description": "Expo Router is a file-based router for React Native and web applications.",
   "author": "650 Industries, Inc.",
   "license": "MIT",
-  "main": "build/routes-manifest",
-  "types": "build/routes-manifest.d.ts",
+  "main": "build/index",
+  "types": "build/index.d.ts",
   "files": [
     "build",
     "node"
@@ -34,12 +34,12 @@
     "expo"
   ],
   "peerDependencies": {
-    "@expo/metro-runtime": ">=57.0.19-oh.1 <57.0.19 || ^57.0.19",
+    "@expo/metro-runtime": "workspace:^57.0.19",
     "expo": "*",
-    "expo-constants": ">=57.0.25-oh.1 <57.0.25 || ^57.0.25",
-    "expo-font": ">=57.0.4-oh.1 <57.0.4 || ^57.0.4",
+    "expo-constants": "workspace:^57.0.25",
+    "expo-font": "workspace:^57.0.4",
     "expo-router": "*",
-    "expo-server": ">=57.0.3-oh.1 <57.0.3 || ^57.0.3",
+    "expo-server": "workspace:^57.0.3",
     "react": "*",
     "react-dom": "*",
     "react-server-dom-webpack": "~19.0.1 || ~19.1.2 || ~19.2.1"
@@ -59,18 +59,14 @@
     }
   },
   "devDependencies": {
-    "@expo/metro-runtime": "workspace:@expo-rnoh/metro-runtime@*",
     "@tsd/typescript": "^6.0.3",
     "@types/debug": "^4.1.7",
     "@types/jest": "^29.2.1",
     "@types/node": "^22.14.0",
     "@types/react": "~19.2.0",
     "@types/react-dom": "^19.1.7",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
-    "expo-font": "workspace:@expo-rnoh/expo-font@*",
-    "expo-router": "workspace:@expo-rnoh/expo-router@*",
-    "expo-server": "workspace:@expo-rnoh/expo-server@*",
+    "expo": "workspace:*",
+    "expo-router": "workspace:*",
     "jest-runner-tsd": "^6.0.0",
     "node-html-parser": "^6.1.5",
     "react-server-dom-webpack": "~19.0.6",
@@ -82,8 +78,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "harmony": {
-    "alias": "@expo/router-server"
   }
 }

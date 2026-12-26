@@ -1,12 +1,23 @@
 import { systemDateTime } from '@kit.BasicServicesKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  Constant,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
-export class InsightsModule extends ExpoModule {
-  public name: string = 'ExpoInsights';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    const started = systemDateTime.getUptime(systemDateTime.TimeType.STARTUP);
-    this.constants['launchTimestamp'] = Date.now();
-    this.syncMethods.set('getElapsedLaunchTime', () => systemDateTime.getUptime(systemDateTime.TimeType.STARTUP) - started);
+export class InsightsModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoInsights');
+      const started = systemDateTime.getUptime(systemDateTime.TimeType.STARTUP);
+      Constant('launchTimestamp', (): number => Date.now());
+      Function(
+        'getElapsedLaunchTime',
+        (): number => systemDateTime.getUptime(systemDateTime.TimeType.STARTUP) - started
+      );
+    });
   }
 }

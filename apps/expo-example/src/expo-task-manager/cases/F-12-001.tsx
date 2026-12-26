@@ -5,7 +5,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = '返回布尔值；在支持 WorkScheduler 的 HarmonyOS 真机上应返回 true。';
+const expected = '返回布尔值；在支持后台任务调度（iOS BGTaskScheduler / Android WorkManager / HarmonyOS WorkScheduler）的真机上应返回 true。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

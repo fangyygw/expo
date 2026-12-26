@@ -1,5 +1,12 @@
 import { data, radio, sim } from '@kit.TelephonyKit';
-import { ExpoModule, ExpoModuleContext, ExpoPermission } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoPermission,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 async function hasActiveSim(slotId: number): Promise<boolean> {
   if (slotId < 0) {
@@ -86,94 +93,94 @@ async function readOperatorNumeric(): Promise<string> {
   }
 }
 
-export class CellularModule extends ExpoModule {
-  public name: string = 'ExpoCellular';
-
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('getCellularGenerationAsync', async (): Promise<number> => {
-      const id = await resolveSlot();
-      if (id < 0) {
-        return 0;
-      }
-      try {
-        let generation = 0;
-        const signals = await radio.getSignalInformation(id);
-        for (const item of signals) {
-          switch (item.signalType) {
-            case radio.NetworkType.NETWORK_TYPE_NR:
-              return 4;
-            case radio.NetworkType.NETWORK_TYPE_LTE:
-              generation = Math.max(generation, 3);
-              break;
-            case radio.NetworkType.NETWORK_TYPE_WCDMA:
-            case radio.NetworkType.NETWORK_TYPE_TDSCDMA:
-              generation = Math.max(generation, 2);
-              break;
-            case radio.NetworkType.NETWORK_TYPE_GSM:
-            case radio.NetworkType.NETWORK_TYPE_CDMA:
-              generation = Math.max(generation, 1);
-              break;
-            default:
-              break;
+export class CellularModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoCellular');
+      AsyncFunction('getCellularGenerationAsync', async (): Promise<number> => {
+        const id = await resolveSlot();
+        if (id < 0) {
+          return 0;
+        }
+        try {
+          let generation = 0;
+          const signals = await radio.getSignalInformation(id);
+          for (const item of signals) {
+            switch (item.signalType) {
+              case radio.NetworkType.NETWORK_TYPE_NR:
+                return 4;
+              case radio.NetworkType.NETWORK_TYPE_LTE:
+                generation = Math.max(generation, 3);
+                break;
+              case radio.NetworkType.NETWORK_TYPE_WCDMA:
+              case radio.NetworkType.NETWORK_TYPE_TDSCDMA:
+                generation = Math.max(generation, 2);
+                break;
+              case radio.NetworkType.NETWORK_TYPE_GSM:
+              case radio.NetworkType.NETWORK_TYPE_CDMA:
+                generation = Math.max(generation, 1);
+                break;
+              default:
+                break;
+            }
           }
+          return generation;
+        } catch (_error) {
+          return 0;
         }
-        return generation;
-      } catch (_error) {
-        return 0;
-      }
-    });
-    // Deprecated Android SIP VoIP API; return null on HarmonyOS consistent with iOS/Web.
-    this.methods.set('allowsVoipAsync', async (): Promise<null> => null);
-    this.methods.set('getIsoCountryCodeAsync', async (): Promise<string | null> => {
-      const id = await resolveReadySlot();
-      if (id < 0) {
-        return null;
-      }
-      try {
-        const code = (await sim.getISOCountryCodeForSim(id)).trim();
-        return code.length > 0 ? code : null;
-      } catch (_error) {
-        return null;
-      }
-    });
-    this.methods.set('getCarrierNameAsync', async (): Promise<string | null> => {
-      const id = await resolveReadySlot();
-      if (id < 0) {
-        return null;
-      }
-      try {
-        const opName = (await sim.getOpName(id)).trim();
-        if (opName.length > 0) {
-          return opName;
+      });
+      // Deprecated Android SIP VoIP API; return null on HarmonyOS consistent with iOS/Web.
+      AsyncFunction('allowsVoipAsync', async (): Promise<null> => null);
+      AsyncFunction('getIsoCountryCodeAsync', async (): Promise<string | null> => {
+        const id = await resolveReadySlot();
+        if (id < 0) {
+          return null;
         }
-      } catch (_error) {
-        // Try SPN fallback below.
-      }
-      try {
-        const spn = (await sim.getSimSpn(id)).trim();
-        if (spn.length > 0) {
-          return spn;
+        try {
+          const code = (await sim.getISOCountryCodeForSim(id)).trim();
+          return code.length > 0 ? code : null;
+        } catch (_error) {
+          return null;
         }
-      } catch (_error) {
-        // Try radio operator name fallback below.
-      }
-      try {
-        const radioName = (await radio.getOperatorName(id)).trim();
-        return radioName.length > 0 ? radioName : null;
-      } catch (_error) {
-        return null;
-      }
+      });
+      AsyncFunction('getCarrierNameAsync', async (): Promise<string | null> => {
+        const id = await resolveReadySlot();
+        if (id < 0) {
+          return null;
+        }
+        try {
+          const opName = (await sim.getOpName(id)).trim();
+          if (opName.length > 0) {
+            return opName;
+          }
+        } catch (_error) {
+          // Try SPN fallback below.
+        }
+        try {
+          const spn = (await sim.getSimSpn(id)).trim();
+          if (spn.length > 0) {
+            return spn;
+          }
+        } catch (_error) {
+          // Try radio operator name fallback below.
+        }
+        try {
+          const radioName = (await radio.getOperatorName(id)).trim();
+          return radioName.length > 0 ? radioName : null;
+        } catch (_error) {
+          return null;
+        }
+      });
+      AsyncFunction('getMobileCountryCodeAsync', async (): Promise<string | null> => {
+        const numeric = await readOperatorNumeric();
+        return numeric.length >= 5 ? numeric.slice(0, 3) : null;
+      });
+      AsyncFunction('getMobileNetworkCodeAsync', async (): Promise<string | null> => {
+        const numeric = await readOperatorNumeric();
+        return numeric.length >= 5 ? numeric.slice(3) : null;
+      });
+      AsyncFunction('getPermissionsAsync', async (): Promise<ExpoPermission> => new ExpoPermission(true, false));
+      AsyncFunction('requestPermissionsAsync', async (): Promise<ExpoPermission> => new ExpoPermission(true, false));
     });
-    this.methods.set('getMobileCountryCodeAsync', async (): Promise<string | null> => {
-      const numeric = await readOperatorNumeric();
-      return numeric.length >= 5 ? numeric.slice(0, 3) : null;
-    });
-    this.methods.set('getMobileNetworkCodeAsync', async (): Promise<string | null> => {
-      const numeric = await readOperatorNumeric();
-      return numeric.length >= 5 ? numeric.slice(3) : null;
-    });
-    this.methods.set('getPermissionsAsync', async (): Promise<ExpoPermission> => new ExpoPermission(true, false));
-    this.methods.set('requestPermissionsAsync', async (): Promise<ExpoPermission> => new ExpoPermission(true, false));
   }
 }

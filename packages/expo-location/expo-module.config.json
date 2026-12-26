@@ -1,19 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "LocationModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.location.LocationModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "LocationModule"

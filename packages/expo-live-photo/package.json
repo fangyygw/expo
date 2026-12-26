@@ -1,63 +1,74 @@
 {
   "name": "@expo-rnoh/expo-live-photo",
-  "title": "Expo Video",
-  "version": "57.0.2-oh.2",
-  "description": "HarmonyOS port of expo-live-photo",
-  "main": "src/index.ts",
-  "types": "build/index.d.ts",
-  "exports": {
-    "./package.json": "./package.json",
-    ".": {
-      "types": "./build/index.d.ts",
-      "default": "./src/index.ts"
-    }
-  },
-  "sideEffects": false,
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-live-photo",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-live-photo --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-live-photo"
-  },
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/live-photo/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/expo/expo.git",
-    "directory": "packages/expo-live-photo"
-  },
+  "version": "57.0.2-oh.4",
+  "description": "HarmonyOS companion for expo-live-photo",
   "keywords": [
     "react-native",
     "expo",
-    "live-photo",
-    "photo",
-    "live",
     "expo-rnoh",
     "harmonyos"
   ],
-  "author": "650 Industries, Inc.",
   "license": "MIT",
-  "dependencies": {
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  "author": "Expo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
+    "directory": "packages/expo-live-photo"
   },
-  "devDependencies": {
-    "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "overlay/src/LivePhotoView.harmony.tsx"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react": "*",
-    "react-native": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-live-photo": "57.0.2"
+  },
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-live-photo": "57.0.2",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-live-photo"
+    "companion": 1,
+    "upstream": "expo-live-photo",
+    "version": "57.0.2",
+    "native": true,
+    "overlay": [
+      "src/LivePhotoView.harmony.tsx"
+    ]
   }
 }

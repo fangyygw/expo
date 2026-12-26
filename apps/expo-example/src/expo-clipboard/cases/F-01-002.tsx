@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { htmlSample, textSample, urlSample } from '../clipboardCases';
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
 const expected = '写入返回成功，回读与选中的测试样本一致。';
@@ -13,6 +13,11 @@ export default function TestCase() {
     if (!(await Clipboard.setStringAsync(sample, { inputFormat: format })))
       throw new Error('写入失败。');
     const value = await Clipboard.getStringAsync({ preferredFormat: format });
+    if (value === '' && (await Clipboard.hasStringAsync())) {
+      throw new CaseConditionError(
+        `剪贴板写入成功（hasStringAsync=true），但当前运行包未获系统剪贴板读取授权返回空串（${Platform.OS}：HarmonyOS API 12+ 读取剪贴板需申请 system_basic 级别的 ohos.permission.READ_PASTEBOARD 或使用安全粘贴控件；iOS 16+ 需在系统粘贴弹窗允许）。`
+      );
+    }
     if (value !== sample) throw new Error('回读与样本不符。');
     return '已写入并读回：' + format;
   }

@@ -1,5 +1,5 @@
 // expo prebuild and expo build:harmony --prepare-only use the same renderer and autolinking code.
-// Only the explicit prebuild command opts into creating a visible harmony/ project.
+// Explicit prebuild always targets harmony/ and never redirects to a separate host.
 const fs = require('node:fs');
 const path = require('node:path');
 const { buildHap } = require('./build-hap.cjs');

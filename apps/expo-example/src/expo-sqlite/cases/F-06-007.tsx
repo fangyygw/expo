@@ -5,7 +5,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withDatabase } from '../sqliteFixtures';
 
-const expected = "模板绑定 id 1 后，返回的对应数据包含该 ID。";
+const expected = 'await query.then((rows) => rows[0]?.id) 解析行数组并提取首行 id 等于 1。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -15,7 +15,7 @@ export default function TestCase() {
       const query = db.sql<{ id: number }>`SELECT id FROM sample WHERE id = ${1}`;
       const result = await query.then((rows) => rows[0]?.id);
       assertResult(result === 1, '模板查询结果错误。');
-      return JSON.stringify(result);
+      return 'SQLiteTaggedQuery.then 回调提取 rows[0].id = ' + JSON.stringify(result);
     });
   }
 

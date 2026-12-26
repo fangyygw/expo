@@ -1,7 +1,20 @@
 import { util } from '@kit.ArkTS';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Events,
+  ExpoError,
+  ExpoModuleContext,
+  ExpoPermissions,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+  OnStartObserving,
+  OnStopObserving,
+} from '@expo-rnoh/expo-modules-core';
 
 class Change {
   public contentTypes: string[] = [];
@@ -22,10 +35,15 @@ interface ImageOptions {
   jpegQuality?: number;
 }
 
-export class ClipboardModule extends ExpoModule {
-  public name: string = 'ExpoClipboard';
+export class ClipboardModule extends Module {
   private board: pasteboard.SystemPasteboard = pasteboard.getSystemPasteboard();
+  private permissions: ExpoPermissions;
   private subscribed: boolean = false;
+
+  constructor(context: ExpoModuleContext) {
+    super(context);
+    this.permissions = new ExpoPermissions(context);
+  }
   private changed = (): void => {
     const change = new Change();
     if (this.board.hasDataType(pasteboard.MIMETYPE_TEXT_PLAIN)) {
@@ -40,31 +58,63 @@ export class ClipboardModule extends ExpoModule {
     this.sendEvent('onClipboardChanged', change);
   };
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('hasStringAsync', async (): Promise<boolean> => {
-      return this.board.hasDataType(pasteboard.MIMETYPE_TEXT_PLAIN) ||
-        this.board.hasDataType(pasteboard.MIMETYPE_TEXT_HTML);
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoClipboard');
+      Events('onClipboardChanged');
+      OnStartObserving('onClipboardChanged', () => {
+        if (this.subscribed) {
+          return;
+        }
+        this.board.on('update', this.changed);
+        this.subscribed = true;
+      });
+      OnStopObserving('onClipboardChanged', () => {
+        this.stopObserver();
+      });
+      OnDestroy(() => {
+        this.stopObserver();
+      });
+      AsyncFunction('hasStringAsync', async (): Promise<boolean> => {
+        return this.board.hasDataType(pasteboard.MIMETYPE_TEXT_PLAIN) ||
+          this.board.hasDataType(pasteboard.MIMETYPE_TEXT_HTML);
+      });
+      AsyncFunction('getStringAsync', async (args: Object[]): Promise<string> => {
+        const hasString = this.board.hasDataType(pasteboard.MIMETYPE_TEXT_PLAIN) ||
+          this.board.hasDataType(pasteboard.MIMETYPE_TEXT_HTML);
+        if (!hasString) {
+          return '';
+        }
+        await this.ensureReadAccess();
+        const options = args[0] as Record<string, string>;
+        const data = await this.board.getData();
+        if (options?.['preferredFormat'] === 'html') {
+          return data.getPrimaryHtml() ?? '';
+        }
+        return data.getPrimaryText() ?? '';
+      });
+      AsyncFunction('setStringAsync', async (args: Object[]): Promise<boolean> => {
+        const options = args[1] as Record<string, string>;
+        const type = options?.['inputFormat'] === 'html' ? pasteboard.MIMETYPE_TEXT_HTML : pasteboard.MIMETYPE_TEXT_PLAIN;
+        await this.board.setData(pasteboard.createData(type, args[0] as string));
+        return true;
+      });
+      AsyncFunction('hasImageAsync', async (): Promise<boolean> => {
+        return this.board.hasDataType(pasteboard.MIMETYPE_PIXELMAP);
+      });
+      AsyncFunction('getImageAsync', (args: Object[]) => this.getImage(args[0] as ImageOptions));
+      AsyncFunction('setImageAsync', (args: Object[]) => this.setImage(args[0] as string));
     });
-    this.methods.set('getStringAsync', async (args: Object[]): Promise<string> => {
-      const options = args[0] as Record<string, string>;
-      const data = await this.board.getData();
-      if (options?.['preferredFormat'] === 'html') {
-        return data.getPrimaryHtml() ?? '';
+  }
+
+  private async ensureReadAccess(): Promise<void> {
+    if (!this.permissions.check('ohos.permission.READ_PASTEBOARD').granted) {
+      try {
+        await this.permissions.request(['ohos.permission.READ_PASTEBOARD']);
+      } catch {
+        // Undeclared system_basic ACL permission falls back to empty PasteData per upstream denied contract
       }
-      return data.getPrimaryText() ?? '';
-    });
-    this.methods.set('setStringAsync', async (args: Object[]): Promise<boolean> => {
-      const options = args[1] as Record<string, string>;
-      const type = options?.['inputFormat'] === 'html' ? pasteboard.MIMETYPE_TEXT_HTML : pasteboard.MIMETYPE_TEXT_PLAIN;
-      await this.board.setData(pasteboard.createData(type, args[0] as string));
-      return true;
-    });
-    this.methods.set('hasImageAsync', async (): Promise<boolean> => {
-      return this.board.hasDataType(pasteboard.MIMETYPE_PIXELMAP);
-    });
-    this.methods.set('getImageAsync', (args: Object[]) => this.getImage(args[0] as ImageOptions));
-    this.methods.set('setImageAsync', (args: Object[]) => this.setImage(args[0] as string));
+    }
   }
 
   private async getImage(options: ImageOptions): Promise<ClipboardImage | null> {
@@ -74,6 +124,7 @@ export class ClipboardModule extends ExpoModule {
     if (options.format !== 'png' && options.format !== 'jpeg') {
       throw new ExpoError('ERR_CLIPBOARD_IMAGE_FORMAT', 'Expected png or jpeg');
     }
+    await this.ensureReadAccess();
     const pixel = (await this.board.getData()).getPrimaryPixelMap();
     if (!pixel) {
       return null;
@@ -107,19 +158,11 @@ export class ClipboardModule extends ExpoModule {
     return null;
   }
 
-  public override observe(event: string, active: boolean): void {
-    if (event !== 'onClipboardChanged' || active === this.subscribed) {
+  private stopObserver(): void {
+    if (!this.subscribed) {
       return;
     }
-    if (active) {
-      this.board.on('update', this.changed);
-    } else {
-      this.board.off('update', this.changed);
-    }
-    this.subscribed = active;
-  }
-
-  public override destroy(): void {
-    this.observe('onClipboardChanged', false);
+    this.board.off('update', this.changed);
+    this.subscribed = false;
   }
 }

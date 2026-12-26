@@ -33,6 +33,10 @@ export async function withKeyValueStore(run: (store: SQLiteStorage) => Promise<s
     return await run(store);
   } finally {
     await store.closeAsync();
-    await SQLite.deleteDatabaseAsync(name);
+    try {
+      await SQLite.deleteDatabaseAsync(name);
+    } catch {
+      // ignore if lazy storage database was never opened
+    }
   }
 }

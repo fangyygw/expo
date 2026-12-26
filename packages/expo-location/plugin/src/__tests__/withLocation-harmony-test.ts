@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withLocation from '../withLocation';
+import withLocation from '../../../app.plugin.js';
 
 describe('withLocation (HarmonyOS)', () => {
   let tempRoot: string;
@@ -170,5 +170,103 @@ describe('withLocation (HarmonyOS)', () => {
     expect(locationEntries).toHaveLength(1);
     expect(locationEntries[0].reason).toBe('$string:custom_location_reason');
     expect(result.module.abilities[0].backgroundModes).toEqual(['audioPlayback', 'location']);
+  });
+
+  it.each([
+    { isIosBackgroundLocationEnabled: true },
+    { isAndroidBackgroundLocationEnabled: true },
+    { isAndroidForegroundServiceEnabled: true },
+  ])(
+    'falls back to upstream background location flag %j when Harmony flag is undefined',
+    async (props) => {
+      const { harmonyRoot, moduleJsonPath } = await setupHarmonyProject();
+
+      const config = withLocation({ name: 'test', slug: 'test' }, props);
+      await compileModsAsync(config, {
+        projectRoot: tempRoot,
+        harmonyProjectRoot: harmonyRoot,
+        platforms: ['harmony'],
+      });
+
+      const result = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
+      const names = result.module.requestPermissions.map((p: { name: string }) => p.name);
+      expect(names).toContain('ohos.permission.KEEP_BACKGROUND_RUNNING');
+      expect(names).toContain('ohos.permission.LOCATION_IN_BACKGROUND');
+      expect(result.module.abilities[0].backgroundModes).toEqual(['location']);
+    }
+  );
+
+  it('falls back to isAndroidMotionActivityEnabled when isHarmonyMotionActivityEnabled is undefined', async () => {
+    const { harmonyRoot, moduleJsonPath } = await setupHarmonyProject();
+
+    const config = withLocation(
+      { name: 'test', slug: 'test' },
+      { isAndroidMotionActivityEnabled: true }
+    );
+    await compileModsAsync(config, {
+      projectRoot: tempRoot,
+      harmonyProjectRoot: harmonyRoot,
+      platforms: ['harmony'],
+    });
+
+    const result = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
+    const names = result.module.requestPermissions.map((p: { name: string }) => p.name);
+    expect(names).toContain('ohos.permission.ACTIVITY_MOTION');
+  });
+
+  it('lets explicit Harmony false flags override upstream and config.harmony flags', async () => {
+    const { harmonyRoot, moduleJsonPath } = await setupHarmonyProject();
+
+    const config = withLocation(
+      { name: 'test', slug: 'test', harmony: { backgroundLocation: true } } as any,
+      {
+        isHarmonyBackgroundLocationEnabled: false,
+        isHarmonyMotionActivityEnabled: false,
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+        isAndroidMotionActivityEnabled: true,
+      }
+    );
+    await compileModsAsync(config, {
+      projectRoot: tempRoot,
+      harmonyProjectRoot: harmonyRoot,
+      platforms: ['harmony'],
+    });
+
+    const result = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
+    const names = result.module.requestPermissions.map((p: { name: string }) => p.name);
+    expect(names).not.toContain('ohos.permission.KEEP_BACKGROUND_RUNNING');
+    expect(names).not.toContain('ohos.permission.LOCATION_IN_BACKGROUND');
+    expect(names).not.toContain('ohos.permission.ACTIVITY_MOTION');
+    expect(result.module.abilities[0].backgroundModes).toBeUndefined();
+  });
+
+  it('lets explicit Harmony true flags override upstream false flags', async () => {
+    const { harmonyRoot, moduleJsonPath } = await setupHarmonyProject();
+
+    const config = withLocation(
+      { name: 'test', slug: 'test' },
+      {
+        isHarmonyBackgroundLocationEnabled: true,
+        isHarmonyMotionActivityEnabled: true,
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
+        isAndroidMotionActivityEnabled: false,
+      }
+    );
+    await compileModsAsync(config, {
+      projectRoot: tempRoot,
+      harmonyProjectRoot: harmonyRoot,
+      platforms: ['harmony'],
+    });
+
+    const result = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
+    const names = result.module.requestPermissions.map((p: { name: string }) => p.name);
+    expect(names).toContain('ohos.permission.KEEP_BACKGROUND_RUNNING');
+    expect(names).toContain('ohos.permission.LOCATION_IN_BACKGROUND');
+    expect(names).toContain('ohos.permission.ACTIVITY_MOTION');
+    expect(result.module.abilities[0].backgroundModes).toEqual(['location']);
   });
 });

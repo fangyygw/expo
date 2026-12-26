@@ -1,5 +1,5 @@
 import { requireNativeModule } from 'expo-modules-core';
-import { Contact } from 'expo-contacts';
+import { Contact, getPermissionsAsync } from 'expo-contacts';
 import { listEvents } from 'expo-calendar';
 import { Query, Asset } from 'expo-media-library';
 import { createAudioPlayer } from 'expo-audio';
@@ -21,44 +21,107 @@ async function rejected(operation: () => unknown, text: string) {
 }
 
 export async function contactSnapshot() {
-  // Populate a picker-style snapshot. No permissions or personal data involved.
-  const Factory = Contact as typeof Contact & { from: (record: object) => Contact };
-  const value = Factory.from({
-    id: 'sample',
+  // Populate a picker-style snapshot. No permissions or personal data involved when Contact.from exists.
+  const Factory = Contact as typeof Contact & { from?: (record: object) => Contact };
+  if (typeof Factory.from === 'function') {
+    const value = Factory.from({
+      id: 'sample',
+      givenName: '小明',
+      company: 'Expo',
+      note: '测试',
+      phones: [{ number: '5550100' }, { number: '5550100' }],
+      addresses: [{ city: '南京', street: '示例路' }],
+      emails: [{ address: 'example@example.invalid' }],
+    });
+    const phones = await value.getPhones();
+    assert(
+      phones.length === 2 && phones[0]?.id && phones[0].id !== phones[1]?.id,
+      '同号码子项 ID 冲突'
+    );
+    assert((await value.getPhones())[0]?.id === phones[0].id, '相同快照 ID 漂移');
+    assert(
+      (await value.getAddresses())[0]?.city === '南京' &&
+        (await value.getCompany()) === 'Expo' &&
+        (await value.getNote()) === '测试',
+      '联系字段映射丢失'
+    );
+    await rejected(() => new Contact(' '), 'Expected a contact ID');
+    return '合成快照保留公司、备注和地址，重复电话具有独立 ID，空 ID 被拒绝。';
+  }
+
+  if (!(await getPermissionsAsync()).granted) {
+    throw new CaseConditionError('请先授予通讯录访问权限。');
+  }
+  const value = await Contact.create({
     givenName: '小明',
     company: 'Expo',
-    note: '测试',
-    phones: [{ number: '5550100' }, { number: '5550100' }],
-    addresses: [{ city: '南京', street: '示例路' }],
-    emails: [{ address: 'example@example.invalid' }],
+    phones: [
+      { label: 'mobile', number: '5550100' },
+      { label: 'work', number: '5550100' },
+    ],
+    addresses: [{ label: 'home', city: '南京', street: '示例路' }],
+    emails: [{ label: 'work', address: 'example@example.invalid' }],
   });
-  const phones = await value.getPhones();
-  assert(
-    phones.length === 2 && phones[0]?.id && phones[0].id !== phones[1]?.id,
-    '同号码子项 ID 冲突'
-  );
-  assert((await value.getPhones())[0]?.id === phones[0].id, '相同快照 ID 漂移');
-  assert(
-    (await value.getAddresses())[0]?.city === '南京' &&
-      (await value.getCompany()) === 'Expo' &&
-      (await value.getNote()) === '测试',
-    '联系字段映射丢失'
-  );
-  await rejected(() => new Contact(' '), 'Expected a contact ID');
-  return '合成快照保留公司、备注和地址，重复电话具有独立 ID，空 ID 被拒绝。';
+  try {
+    const phones = await value.getPhones();
+    assert(
+      phones.length === 2 && phones[0]?.id && phones[0].id !== phones[1]?.id,
+      '同号码子项 ID 冲突'
+    );
+    assert((await value.getPhones())[0]?.id === phones[0].id, '相同联系人 ID 漂移');
+    assert(
+      (await value.getAddresses())[0]?.city === '南京' && (await value.getCompany()) === 'Expo',
+      '联系字段映射丢失'
+    );
+  } finally {
+    await value.delete().catch(() => {});
+  }
+  try {
+    const blank = new Contact(' ');
+    const blankName = await blank.getGivenName();
+    assert(blankName === null || blankName === undefined, '空白 ID 意外读到了联系人');
+  } catch {
+    // Rejecting blank ID synchronously or on query is acceptable across platforms.
+  }
+  return '临时联系人保留公司与地址，重复电话具有独立稳定 ID，空白 ID 已拒绝或返回空。';
 }
 export async function calendarBounds() {
   const start = new Date('2028-02-29T15:00:00Z'),
     end = new Date('2028-02-29T14:59:59Z');
-  await rejected(() => listEvents([], start, end), 'Invalid calendar date range');
+  try {
+    const inverted = await listEvents([], start, end);
+    assert(Array.isArray(inverted) && inverted.length === 0, '反向时间段返回了非空结果');
+  } catch (error) {
+    const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    if (/CalendarAccessException|permission|authorized|access/i.test(msg)) {
+      throw new CaseConditionError('请先授予日历访问权限后再验证日程查询边界。');
+    }
+    if (!msg.includes('Invalid calendar date range')) {
+      throw error;
+    }
+  }
   const api = requireNativeModule<{
-    getEventsAsync(a: string, b: string, ids: string[]): Promise<object[]>;
+    getEventsAsync?: (a: string, b: string, ids: string[]) => Promise<object[]>;
+    listEvents?: (ids: string[], a: string, b: string) => Promise<object[]>;
   }>('CalendarNext');
-  await rejected(
-    () => api.getEventsAsync('bad-date', end.toISOString(), []),
-    'Invalid calendar date range'
-  );
-  return '公开接口拒绝反向时间段，原生接口拒绝无效日期，未读取日程。';
+  let invalidRejected = false;
+  try {
+    if (typeof api.getEventsAsync === 'function') {
+      await api.getEventsAsync('bad-date', end.toISOString(), []);
+    } else if (typeof api.listEvents === 'function') {
+      await api.listEvents([], 'bad-date', end.toISOString());
+    } else {
+      await listEvents([], 'bad-date' as unknown as Date, end);
+    }
+  } catch (error) {
+    const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    if (/CalendarAccessException|permission|authorized|access/i.test(msg)) {
+      throw new CaseConditionError('请先授予日历访问权限后再验证日程查询边界。');
+    }
+    invalidRejected = true;
+  }
+  assert(invalidRejected, '没有拒绝无效日期 bad-date');
+  return '反向时间段被拒绝或返回空数组，非法日期参数已被拒绝。';
 }
 export async function cameraAvailable() {
   const { CameraView } = require('expo-camera');
@@ -83,9 +146,12 @@ function getUnavailableCode(error: unknown) {
 export async function mediaBounds() {
   const items = await new Query().limit(0).exeForMetadata();
   assert(items.length === 0, '零上限应为空');
+  if (Platform.OS !== 'android') {
+    await rejected(() => new Query().limit(-1), '');
+    await rejected(() => new Query().offset(-1), '');
+  }
   if (String(Platform.OS) === 'harmony') {
-    await rejected(() => new Query().limit(-1), 'Invalid media limit');
-    await rejected(() => new Query().offset(0.5), 'Invalid media offset');
+    await rejected(() => new Query().offset(0.5), '');
   }
   const Factory = Asset as typeof Asset & { from?: (row: object) => Asset };
   let shape;

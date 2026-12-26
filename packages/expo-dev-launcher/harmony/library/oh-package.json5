@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-dev-launcher",
-  "version": "57.0.23-oh.3",
+  "version": "57.0.23-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

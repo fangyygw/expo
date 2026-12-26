@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withBrightness from '../withBrightness';
+import withBrightness from 'expo-brightness/app.plugin.js';
 
 describe('withBrightness (HarmonyOS)', () => {
   let tempRoot: string;

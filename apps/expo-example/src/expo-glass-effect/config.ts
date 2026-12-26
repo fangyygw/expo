@@ -94,6 +94,8 @@ export const glassEffectCases = {
 } satisfies Record<string, GlassEffectCaseSpec>;
 
 export const methodCases: Readonly<Record<string, string>> = {
+  GlassView: 'F-02-001',
+  GlassContainer: 'F-03-001',
   isGlassEffectAPIAvailable: 'F-04-001',
   isLiquidGlassAvailable: 'F-04-002',
 };
@@ -129,14 +131,14 @@ export const expoGlassEffectSections: GlassEffectSection[] = [
         title: '玻璃 API 可用性',
         desc: '连续查询三次，核对当前设备的能力标记。',
         action: '查询玻璃 API 可用性',
-        expected: '三次结果均为布尔值。鸿蒙当前返回 false。',
+        expected: '三次结果均为布尔值。iOS 26+ 返回 true，旧版 iOS / Android / HarmonyOS 返回 false。',
       },
       {
         id: 'F-04-002',
         title: '液态玻璃可用性',
         desc: '连续查询三次，核对当前设备的能力标记。',
         action: '查询液态玻璃可用性',
-        expected: '三次结果均为布尔值。鸿蒙当前返回 false。',
+        expected: '三次结果均为布尔值。iOS 26+ 返回 true，旧版 iOS / Android / HarmonyOS 返回 false。',
       },
     ],
   },

@@ -11,6 +11,9 @@ const HEADING_UNAVAILABLE_CODES = new Set([
   'ERR_SENSOR_MANAGER_UNAVAILABLE',
 ]);
 
+const HEADING_UNAVAILABLE_PATTERN =
+  /heading.*(not available|unavailable)|orientation.*unavailable|朝向.*不可用|ERR_LOCATION_HEADING_UNAVAILABLE|ERR_HEADING_UNAVAILABLE|ERR_SENSOR_MANAGER_UNAVAILABLE/i;
+
 const expected = "磁北以 0 到小于 360 度表示；真北不可用时允许 -1。";
 
 export default function TestCase() {
@@ -27,8 +30,17 @@ export default function TestCase() {
       return headingSummary(heading);
     } catch (err) {
       const code = errorCode(err);
+      const reasonText =
+        typeof err === 'string'
+          ? err
+          : err instanceof Error
+            ? err.message
+            : '';
       if (code && HEADING_UNAVAILABLE_CODES.has(code)) {
         throw new CaseConditionError(`当前设备不支持方向传感器（朝向能力不可用：${code}）。`);
+      }
+      if (reasonText && HEADING_UNAVAILABLE_PATTERN.test(reasonText)) {
+        throw new CaseConditionError(`当前设备不支持方向传感器（朝向能力不可用：${reasonText}）。`);
       }
       throw err;
     }

@@ -9,8 +9,8 @@ import { installExpoPackageAsync } from './installExpoPackage';
 import type { Options } from './resolveOptions';
 import * as Log from '../log';
 import { checkPackagesCompatibility } from './utils/checkPackagesCompatibility';
-import { getHarmonyScope } from '../start/doctor/dependencies/harmonyVersions';
 import { getVersionedPackagesAsync } from '../start/doctor/dependencies/getVersionedPackages';
+import { getHarmonyScope } from '../start/doctor/dependencies/harmonyVersions';
 import { env } from '../utils/env';
 import { CommandError } from '../utils/errors';
 import { findUpProjectRootOrAssert } from '../utils/findUp';
@@ -48,7 +48,29 @@ export async function installAsync(
     log: Log.log,
   });
 
+  const companion = require('../run/harmony/companion.cjs');
   const expoVersion = findPackageByName(packages, 'expo');
+  const installed = companion.entry(projectRoot);
+  if (
+    installed &&
+    expoVersion &&
+    expoVersion !== 'expo' &&
+    expoVersion !== 'expo@npm:' + installed.pkg.name + '@' + installed.pkg.version
+  ) {
+    throw new CommandError(
+      'BAD_ARGS',
+      'Change the expo alias to a verified Harmony SDK version in package.json and reinstall.'
+    );
+  }
+  if (installed && expoVersion && !options.check && !options.fix) {
+    // A bare "expo install expo" must not rewrite a pinned companion entry
+    // to a range which also matches the legacy release line.
+    packages = packages.filter((name) => name !== expoVersion);
+    if (!packages.length) {
+      companion.sync(projectRoot);
+      return;
+    }
+  }
   const otherPackages = packages.filter((pkg) => pkg !== expoVersion);
 
   // Abort early when installing `expo@<version>` and other packages with `--fix/--check`
@@ -61,12 +83,14 @@ export async function installAsync(
 
   // Only check/fix packages if `expo@<version>` is not requested
   if (!packageHasVersion(expoVersion) && (options.check || options.fix)) {
-    return await checkPackagesAsync(projectRoot, {
+    await checkPackagesAsync(projectRoot, {
       packages,
       options,
       packageManager,
       packageManagerArguments,
     });
+    if (installed && options.fix) companion.sync(projectRoot);
+    return;
   }
 
   // note(simek): check out the packages compatibility with New Architecture against RND API
@@ -86,13 +110,14 @@ export async function installAsync(
   });
 
   // Resolve the versioned packages, then install them.
-  return installPackagesAsync(projectRoot, {
+  await installPackagesAsync(projectRoot, {
     ...options,
     packageManager,
     packages,
     packageManagerArguments,
     sdkVersion: exp.sdkVersion!,
   });
+  if (installed) companion.sync(projectRoot);
 }
 
 /** Version packages and install in a project. */

@@ -28,9 +28,7 @@ export async function verifyPdf(
   }
 
   const numberOfPages = result.numberOfPages;
-  if (numberOfPages !== undefined || String(Platform.OS) !== 'harmony') {
-    assertResult(Number.isSafeInteger(numberOfPages) && numberOfPages > 0, '返回的 PDF 页数无效。');
-  }
+  assertResult(Number.isSafeInteger(numberOfPages) && numberOfPages > 0, '返回的 PDF 页数无效。');
   if (options?.base64) {
     assertResult(
       result.base64 && result.base64.replace(/\s+/g, '') === (await file.base64()).replace(/\s+/g, ''),

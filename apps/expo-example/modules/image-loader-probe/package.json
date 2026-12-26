@@ -4,7 +4,7 @@
   "private": true,
   "main": "index.ts",
   "dependencies": {
-    "expo-image-loader": "workspace:@expo-rnoh/expo-image-loader@*",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+    "expo-image-loader": "57.0.1",
+    "expo-modules-core": "57.0.26"
   }
 }

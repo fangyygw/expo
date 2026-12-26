@@ -36,6 +36,9 @@ export function describePermission(value: PermissionResponse | MediaLibraryPermi
     throw new Error('权限字段不一致。');
   }
   const access = 'accessPrivileges' in value ? value.accessPrivileges : undefined;
+  if (access !== undefined && !['all', 'limited', 'none'].includes(access)) {
+    throw new Error('未知访问级别：' + String(access));
+  }
   return `status=${value.status}，granted=${value.granted}，canAskAgain=${value.canAskAgain}，expires=${value.expires}${access ? '，accessPrivileges=' + access : ''}`;
 }
 
@@ -46,11 +49,18 @@ export function describePickerResult(result: ImagePickerResult) {
   }
   if (
     !result.assets?.length ||
-    result.assets.some((item) => !item.uri || !(item.width > 0 && item.height > 0))
+    result.assets.some((item) => {
+      if (!item.uri) return true;
+      if (item.type === 'video') return !(item.width >= 0 && item.height >= 0);
+      return !(item.width > 0 && item.height > 0);
+    })
   )
     throw new Error('资源 URI 或宽高无效。');
   const first = result.assets[0]!;
   const details = [`${first.width} × ${first.height}`];
+  if (first.type) details.push(`type=${first.type}`);
+  if (first.mimeType) details.push(`mime=${first.mimeType}`);
+  if (first.duration != null) details.push(`${first.duration} ms`);
   if (first.fileSize) details.push(`${first.fileSize} 字节`);
   if (first.base64) details.push(`Base64 长度 ${first.base64.length}`);
   if (first.exif) details.push(`EXIF ${Object.keys(first.exif).length} 项`);

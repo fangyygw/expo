@@ -1,44 +1,65 @@
+import { useState } from 'react';
 import { Platform, Text } from 'react-native';
 import * as Device from 'expo-device';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
+import { StepLogBox } from '../StepLog';
 
-const expected = 'Android/iOS 返回实验性布尔值（Web 返回 false）；HarmonyOS 受沙箱系统限制未提供免授权本地 Root 检测，显示条件不满足。';
+const expected =
+  'Android 与 iOS 返回实验性布尔值（Web 返回 false）；受沙箱系统限制未提供该能力的平台（抛出 ERR_UNAVAILABLE，如 HarmonyOS）显示条件不满足。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
-    if (String(Platform.OS) === 'harmony') {
-      let unavailableCode = '';
+    const entries: string[] = [];
+    setLogs([]);
+    try {
+      entries.push(`1. 当前平台：${Platform.OS}，调用 Device.isRootedExperimentalAsync()`);
+      let value: boolean;
       try {
-        await Device.isRootedExperimentalAsync();
+        value = await Device.isRootedExperimentalAsync();
       } catch (error) {
-        unavailableCode = typeof error === 'object' && error && 'code' in error ? String(error.code) : String(error);
+        const code =
+          typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
+        entries.push(`2. 捕获异常 code=${code || '无'}，message=${error instanceof Error ? error.message : String(error)}`);
+        if (code === 'ERR_UNAVAILABLE') {
+          entries.push('⚠ 当前平台未开放免授权本地 Root/越狱检测能力（ERR_UNAVAILABLE）');
+          throw new CaseConditionError(
+            `当前平台（${Platform.OS}）系统能力限制：HarmonyOS 沙箱未向三方应用开放免 AGC Profile 授权的本地 Root/越狱检测能力（已验证调用安全抛出 ERR_UNAVAILABLE，不会崩溃）。如需系统完整性校验请使用 expo-app-integrity 并申请 Device Security Kit 权限。`
+          );
+        }
+        throw error;
       }
+
+      entries.push(`2. 实际返回值：${String(value)}（类型：${typeof value}）`);
+      assertResult(typeof value === 'boolean', `返回值不是布尔值：${String(value)}`);
       assertResult(
-        unavailableCode === 'ERR_UNAVAILABLE',
-        `HarmonyOS 调用 isRootedExperimentalAsync 预期抛出 ERR_UNAVAILABLE，实际=${unavailableCode || '未抛错'}`
+        Platform.OS !== 'web' || value === false,
+        `Web 平台预期固定返回 false，实际=${String(value)}`
       );
-      throw new CaseConditionError(
-        'HarmonyOS 系统能力限制：沙箱未向三方应用开放免 AGC Profile 授权的本地 Root/越狱检测能力（已验证调用安全抛出 UnavailabilityError，不会崩溃）。如需系统完整性校验请使用 expo-app-integrity 并申请 Device Security Kit 权限。'
+      entries.push(
+        Platform.OS === 'web'
+          ? '✓ Web 平台安全返回 false'
+          : `✓ ${Platform.OS} 返回有效布尔值：${String(value)}`
       );
+      return entries.join('\n');
+    } finally {
+      setLogs([...entries]);
     }
-    const value = await Device.isRootedExperimentalAsync();
-    assertResult(typeof value === 'boolean' && (Platform.OS !== 'web' || value === false), '返回值不符合平台约定。');
-    return '实验性检测结果：' + value;
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{'使用 Android、iOS 或 Web。HarmonyOS 沙箱未开放免授权本地 Root 检测能力。'}</Text>
+        <Text>{'iOS、Android 与 Web 直接执行检测；HarmonyOS 沙箱未开放免授权本地 Root 检测能力，调用会抛出 ERR_UNAVAILABLE。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{'1. 点击「查询实验性 Root 状态」。'}</Text>
-        <Text>{'2. 在「执行结果」确认：HarmonyOS 显示「条件不满足」且安全抛 UnavailabilityError 无崩溃；其他平台返回布尔值。'}</Text>
+        <Text>{'2. 在「执行步骤日志」与「执行结果」确认：支持平台返回布尔值（Web 为 false）；抛出 ERR_UNAVAILABLE 的平台显示「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
@@ -48,9 +69,10 @@ export default function TestCase() {
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />
+        <StepLogBox logs={logs} />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult expected={expected} state={state} />
+        <CaseResult expected={expected} manual={false} state={state} />
       </Panel>
     </>
   );

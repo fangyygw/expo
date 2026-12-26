@@ -33,8 +33,12 @@ async function resolveModuleAsync(packageName, revision) {
         return null;
     const project = path_1.default.join(revision.path, 'harmony');
     // pnpm can expose this package under either the upstream alias or the scoped name.
-    const manifest = JSON.parse(await promises_1.default.readFile(path_1.default.join(revision.path, 'package.json'), 'utf8'));
-    const alias = manifest.harmony?.alias;
+    // Expo embeds its Harmony project under expo/harmony, with one manifest at the SDK root.
+    const packageRoot = packageName === 'expo' && path_1.default.basename(revision.path) === 'harmony'
+        ? path_1.default.dirname(revision.path)
+        : revision.path;
+    const manifest = JSON.parse(await promises_1.default.readFile(path_1.default.join(packageRoot, 'package.json'), 'utf8'));
+    const alias = manifest.harmony?.alias ?? manifest.harmony?.upstream;
     if (typeof alias === 'string' && /^(?:@[a-z0-9-]+\/)?[a-z0-9-]+$/.test(alias)) {
         packageName = alias;
     }

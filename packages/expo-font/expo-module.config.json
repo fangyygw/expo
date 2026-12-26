@@ -1,22 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "FontLoaderModule",
-      "FontUtilsModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.font.FontLoaderModule",
-      "expo.modules.font.FontUtilsModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "FontLoaderModule",

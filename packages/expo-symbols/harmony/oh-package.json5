@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh-internal/expo-symbols",
   "modelVersion": "5.0.0",
-  "version": "57.0.3-oh.3",
+  "version": "57.0.3-oh.5",
   "dependencies": {
     "@expo-rnoh/expo-symbols": "./library"
   },

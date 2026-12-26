@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '调用 multiSet 写入 key-a="样例 A"、key-b="样例 B"，逐一回读均与写入值一致。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -14,8 +14,10 @@ export default function TestCase() {
   async function verify() {
     return withKeyValueStore(async (store) => {
       await store.multiSet([['key-a', '样例 A'], ['key-b', '样例 B']]);
-      assertResult((await store.getItemAsync('key-a')) === '样例 A' && (await store.getItemAsync('key-b')) === '样例 B', '批量写入的值错误。');
-      return '两个键均读回预期值。';
+      const a = await store.getItemAsync('key-a');
+      const b = await store.getItemAsync('key-b');
+      assertResult(a === '样例 A' && b === '样例 B', '批量写入的值错误。');
+      return 'multiSet 回读：key-a=' + JSON.stringify(a) + '，key-b=' + JSON.stringify(b);
     });
   }
 

@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withDocumentPicker from '../withDocumentPicker';
+import withDocumentPicker from 'expo-document-picker/app.plugin.js';
 
 describe('withDocumentPicker (HarmonyOS)', () => {
   let tempRoot: string;

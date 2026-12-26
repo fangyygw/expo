@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 export type CaseCard = { id: string; title: string; desc: string };
 export type CaseSection = { id: string; title: string; data: CaseCard[] };
@@ -41,40 +41,39 @@ export function SectionedCaseList({
   const router = useRouter();
   const normalizedSections = normalizeCaseSections(sections);
   return (
-    <SectionList
-      style={styles.list}
-      sections={normalizedSections}
-      keyExtractor={(row) => row.id}
-      stickySectionHeadersEnabled
-      renderSectionHeader={({ section }) => (
-        <View style={styles.header}>
-          <Text style={styles.headerText}>{section.displayTitle}</Text>
+    <View style={styles.list}>
+      {normalizedSections.map((section) => (
+        <View key={section.id}>
+          <View style={styles.header}>
+            <Text style={styles.headerText}>{section.displayTitle}</Text>
+          </View>
+          {section.data.map((item) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              testID={`${moduleId}-${item.id}`}
+              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+              onPress={() =>
+                router.navigate({
+                  pathname: '/case/[id]',
+                  params: {
+                    id: item.id,
+                    displayId: item.displayId,
+                    title: item.title,
+                    module: moduleId,
+                  },
+                })
+              }>
+              <Text style={styles.title}>
+                {item.displayId} {item.title}
+              </Text>
+              <Text style={styles.description}>{item.desc}</Text>
+            </Pressable>
+          ))}
+          <View style={styles.footer} />
         </View>
-      )}
-      renderSectionFooter={() => <View style={styles.footer} />}
-      renderItem={({ item }) => (
-        <Pressable
-          accessibilityRole="button"
-          testID={`${moduleId}-${item.id}`}
-          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-          onPress={() =>
-            router.navigate({
-              pathname: '/case/[id]',
-              params: {
-                id: item.id,
-                displayId: item.displayId,
-                title: item.title,
-                module: moduleId,
-              },
-            })
-          }>
-          <Text style={styles.title}>
-            {item.displayId} {item.title}
-          </Text>
-          <Text style={styles.description}>{item.desc}</Text>
-        </Pressable>
-      )}
-    />
+      ))}
+    </View>
   );
 }
 

@@ -72,7 +72,7 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-12',
-    title: 'F-12 授权响应断言',
+    title: 'F-03 授权响应断言与契约校验',
     data: [
       {
         id: 'F-12-001',
@@ -83,6 +83,11 @@ export const sections: CaseSection[] = [
         id: 'F-12-002',
         title: '相册授权查询',
         desc: '读取相册的授权状态，核对是否允许访问和能否再次申请。',
+      },
+      {
+        id: 'F-03-003',
+        title: '公开枚举与参数校验',
+        desc: '校验 7 个公开枚举常量与非法参数错误码 ERR_INVALID_ARGUMENT。',
       },
     ],
   },

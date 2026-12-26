@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '批量写入 key-a={"first":1}、key-b={"first":2} 后调用 multiMerge，分别合并 second:3 与 second:4。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -18,7 +18,7 @@ export default function TestCase() {
       const a = JSON.parse((await store.getItemAsync('key-a')) ?? '{}');
       const b = JSON.parse((await store.getItemAsync('key-b')) ?? '{}');
       assertResult(a.first === 1 && a.second === 3 && b.first === 2 && b.second === 4, '批量合并结果错误。');
-      return JSON.stringify([a, b]);
+      return 'multiMerge 合并结果 = ' + JSON.stringify({ 'key-a': a, 'key-b': b });
     });
   }
 

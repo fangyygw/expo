@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withAudio from '../withAudio';
+import withAudio from '../../../app.plugin.js';
 
 describe('withAudio (HarmonyOS)', () => {
   let tempRoot: string;

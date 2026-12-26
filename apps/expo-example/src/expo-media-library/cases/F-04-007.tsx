@@ -1,8 +1,8 @@
 import { Platform, Text } from 'react-native';
 import { Album, Asset } from 'expo-media-library';
-import { withAlbum } from '../mediaFixtures';
+import { getErrorCode, withAlbum } from '../mediaFixtures';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
@@ -12,13 +12,32 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    return withAlbum(async (album, title, remove) => {
-      const samples = await album.getAssets();
-      await remove(() => album.delete());
-      if (Platform.OS === 'ios') await Asset.delete(samples);
-      assertResult((await Album.get(title)) === null, '仍能查到刚删除的相册。');
-      return '按名称查询返回 null。';
-    });
+    try {
+      return await withAlbum(async (album, title, remove) => {
+        const samples = await album.getAssets();
+        await remove(() => album.delete());
+        if (Platform.OS === 'ios') await Asset.delete(samples);
+        assertResult((await Album.get(title)) === null, '仍能查到刚删除的相册。');
+        return '按名称查询返回 null。';
+      });
+    } catch (error) {
+      if (error instanceof CaseConditionError && error.message.includes('Album.create')) {
+        let deleteCode: string | undefined;
+        try {
+          await new Album('probe').delete();
+        } catch (deleteError) {
+          deleteCode = getErrorCode(deleteError);
+        }
+        assertResult(
+          deleteCode === 'ERR_UNAVAILABLE',
+          `预期 new Album('probe').delete() 抛出 ERR_UNAVAILABLE，实际：${String(deleteCode)}`
+        );
+        throw new CaseConditionError(
+          `${error.message} 且已验证 new Album('probe').delete() 正确拒绝并返回 ERR_UNAVAILABLE。`
+        );
+      }
+      throw error;
+    }
   }
 
   return (

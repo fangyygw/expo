@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '调用 store.setItem("key-a","中文值") 后异步回读等于 "中文值"。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -14,8 +14,9 @@ export default function TestCase() {
   async function verify() {
     return withKeyValueStore(async (store) => {
       await store.setItem('key-a', '中文值');
-      assertResult((await store.getItemAsync('key-a')) === '中文值', '值未持久化。');
-      return '写入后读取到预期测试值。';
+      const value = await store.getItemAsync('key-a');
+      assertResult(value === '中文值', '值未持久化。');
+      return 'setItem("key-a","中文值") 回读 = ' + JSON.stringify(value);
     });
   }
 

@@ -1,0 +1,141 @@
+﻿计划阶段,SDK 57 包名,建议分工,实施与验收重点,显式声明 harmony 原生配置,既有 src 文件差异数,有差异的上游 src 文件,鸿蒙平台源码差异,插件源码差异,当前源码目录
+0 入口验证,@expo/cli,命令入口,优先验证 expo/bin/cli 加载的 CLI。只对鸿蒙相关路径及跨平台 install、start 增加分发，保留官方命令。,否,31,src/customize/templates.ts | src/export/embed/exportEmbedAsync.ts | src/export/embed/index.ts | src/export/embed/resolveOptions.ts | src/export/exportHermes.ts | src/export/index.ts | src/export/resolveOptions.ts | src/install/checkPackages.ts | src/install/fixPackages.ts | src/install/installAsync.ts | src/lint/ESlintPrerequisite.ts | src/prebuild/index.ts | src/prebuild/resolveLocalTemplate.ts | src/prebuild/resolveTemplate.ts | src/run/index.ts | src/run/startBundler.ts | src/start/doctor/dependencies/bundledNativeModules.ts | src/start/doctor/dependencies/getMissingPackages.ts | src/start/doctor/dependencies/getVersionedPackages.ts | src/start/doctor/dependencies/resolvePackages.ts | src/start/doctor/dependencies/validateDependenciesVersions.ts | src/start/index.ts | src/start/server/metro/MetroBundlerDevServer.ts | src/start/server/metro/createExpoAutolinkingResolver.ts | src/start/server/metro/createServerRouteMiddleware.ts | src/start/server/metro/externals.ts | src/start/server/metro/instantiateMetro.ts | src/start/server/metro/withMetroMultiPlatform.ts | src/start/server/middleware/resolvePlatform.ts | src/start/server/platformBundlers.ts | src/utils/findUp.ts,,,packages/@expo/cli
+0 入口验证,expo,核心入口与运行时,从官方发行物生成入口，保留原生目录、公开入口、版本表和脚本。鸿蒙另行接入宿主、启动与运行时。,是,5,src/dom/base.ts | src/launch/registerRootComponent.tsx | src/winter/fetch/createBlob.ts | src/winter/runtime.native.ts | src/winter/url.ts,src/winter/fetch/ExpoFetchModule.harmony.ts,,packages/expo
+1–2 依赖同步,@expo/env,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/env
+1–2 依赖同步,@expo/json-file,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/json-file
+1–2 依赖同步,@expo/package-manager,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/package-manager
+1–2 依赖同步,@expo/require-utils,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/require-utils
+3 命令与配置,@expo/config,配置,平台识别与标准化。显式 platforms 与 outOfTreePlatforms 可减少改动，需覆盖配置推断。,否,3,src/Config.ts | src/Config.types.ts | src/buildCacheProvider.ts,,,packages/@expo/config
+3 命令与配置,@expo/config-types,配置类型,为 ExpoConfig、platforms 及 harmony 字段提供类型入口。必须在 tsc 和编辑器中验证。,否,1,src/ExpoConfig.ts,,,packages/@expo/config-types
+4 运行时与打包,@expo/dom-webview,开发运行时,核对 DOM 组件桥和 WebView 宿主，按目标平台加载。,是,0,,,,packages/@expo/dom-webview
+4 运行时与打包,@expo/log-box,开发运行时,核对错误浮层、子路径和宿主资源，避免重复注册。,是,0,,,,packages/@expo/log-box
+4 运行时与打包,@expo/metro-config,打包工具,组合上游配置，按请求平台处理伴生文件、相对导入和资源，保留用户自定义 resolver。,否,1,src/ExpoMetroConfig.ts,,,packages/@expo/metro-config
+4 运行时与打包,@expo/metro-runtime,开发运行时,检查初始化、副作用及开发错误处理，按鸿蒙平台注入。,否,1,src/index.ts,src/getDevServer.harmony.ts,,packages/@expo/metro-runtime
+4 运行时与打包,babel-preset-expo,打包工具,按平台选择匹配的 worklets 插件并处理 widgets。优先在预设组合层处理。,否,1,src/configs/expo.ts,,,packages/babel-preset-expo
+4 运行时与打包,expo-asset,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,src/AssetSourceResolver.harmony.ts,plugin/src/utils.ts | plugin/src/withAssets.ts | plugin/src/withAssetsHarmony.ts,packages/expo-asset
+4 运行时与打包,expo-constants,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-constants
+4 运行时与打包,expo-dev-client,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,src/DevClient.harmony.ts,,packages/expo-dev-client
+4 运行时与打包,expo-dev-launcher,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-dev-launcher
+4 运行时与打包,expo-dev-menu,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-dev-menu
+4 运行时与打包,expo-dev-menu-interface,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-dev-menu-interface
+4 运行时与打包,expo-file-system,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,1,src/File.ts,src/ExpoFileSystem.harmony.ts | src/legacy/ExponentFileSystem.harmony.ts,plugin/src/withFileSystem.ts,packages/expo-file-system
+4 运行时与打包,expo-font,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,1,src/ExpoFontLoader.ts,,plugin/src/withFonts.ts | plugin/src/withFontsHarmony.ts,packages/expo-font
+4 运行时与打包,expo-keep-awake,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-keep-awake
+4 运行时与打包,expo-modules-core,核心运行时,鸿蒙模块注册、NativeView、共享对象及事件桥。整个鸿蒙依赖图中只允许一套模块注册表。,是,1,src/Platform.ts,src/NativeViewManagerAdapter.harmony.tsx | src/ensureNativeModulesAreInstalled.harmony.ts,,packages/expo-modules-core
+5 自动关联与工程生成,@expo/config-plugins,配置插件,提供鸿蒙 mods 和编译链。若要从 expo/config-plugins 直接导出鸿蒙助手，需接入 Node 导出和类型。,否,3,src/Plugin.types.ts | src/index.ts | src/plugins/mod-compiler.ts,,,packages/@expo/config-plugins
+5 自动关联与工程生成,@expo/prebuild-config,工程生成,读取同一份插件声明，映射鸿蒙插件。不改变 Android/iOS 的 mod 执行。,否,2,src/getPrebuildConfig.ts | src/index.ts,,,packages/@expo/prebuild-config
+5 自动关联与工程生成,expo-build-properties,配置插件,将同一份 build-properties 配置映射到鸿蒙构建选项。,否,2,src/pluginConfig.ts | src/withBuildProperties.ts,,,packages/expo-build-properties
+5 自动关联与工程生成,expo-modules-autolinking,自动关联,按实际安装路径发现上游包，从统一索引读取鸿蒙声明、HAR 和源码。原生注册表去重。,否,7,src/autolinking/generatePackageList.ts | src/commands/autolinkingOptions.ts | src/commands/generateModulesProviderCommand.ts | src/dependencies/resolution.ts | src/index.ts | src/platforms/index.ts | src/types.ts,,,packages/expo-modules-autolinking
+6.1 视图试点,expo-blur,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-blur
+6.2 JS 试点,expo-image,原生伴生与 JS,优先复用上游 Image 入口，映射内部 ImageModule、ExpoImage 与相关鸿蒙工具。,是,0,,src/ExpoImage.harmony.tsx | src/ImageModule.harmony.ts,,packages/expo-image
+6.3 插件试点,expo-camera,原生伴生与 JS,映射 CameraView、PictureRef 和权限插件。,是,1,src/CameraView.tsx,src/PictureRef.harmony.ts,plugin/src/withCamera.ts,packages/expo-camera
+6.4 路由试点,expo-router,路由内部适配,覆盖路由匹配、深链、嵌套栈和子入口，验证相对导入及预加载后前台触控。,是,9,src/color/index.ts | src/fork/extractPathFromURL.ts | src/link/linking.ts | src/matchers.tsx | src/react-navigation/bottom-tabs/views/BottomTabView.tsx | src/react-navigation/drawer/views/DrawerView.tsx | src/react-navigation/native-stack/views/NativeStackView.native.tsx | src/react-navigation/stack/views/Stack/CardStack.tsx | src/ui/TabSlot.tsx,src/color/materialColor.harmony.ts | src/head/ExpoHead.harmony.tsx | src/layouts/experimental-stack/index.harmony.tsx | src/layouts/stack-utils/toolbar/StackToolbarButton/native.harmony.tsx | src/layouts/stack-utils/toolbar/StackToolbarMenu/native.harmony.tsx | src/layouts/stack-utils/toolbar/StackToolbarSpacer/native.harmony.tsx | src/layouts/stack-utils/toolbar/StackToolbarView/native.harmony.tsx | src/layouts/stack-utils/toolbar/processHeaderItemsForPlatform.harmony.tsx | src/native-tabs/NativeTabsView.harmony.tsx | src/react-navigation/elements/MaskedView.harmony.tsx | src/react-navigation/material-top-tabs/views/MaterialTopTabBar.harmony.tsx | src/react-navigation/material-top-tabs/views/MaterialTopTabView.harmony.tsx | src/react-navigation/stack/views/GestureHandler.harmony.tsx | src/split-view/index.harmony.tsx | src/toolbar/native.harmony.tsx,plugin/src/withRouter.ts,packages/expo-router
+7 脚手架与工具,@expo/fingerprint,配套工具,若支持原生指纹和增量构建，纳入鸿蒙配置、插件和原生依赖。,否,5,src/Fingerprint.types.ts | src/Options.ts | src/ProjectWorkflow.ts | src/sourcer/Expo.ts | src/sourcer/Sourcer.ts,,,packages/@expo/fingerprint
+7 脚手架与工具,@expo/local-build-cache-provider,配套工具,按鸿蒙平台隔离缓存和构建产物。,否,1,src/index.ts,,,packages/@expo/local-build-cache-provider
+7 脚手架与工具,create-expo,脚手架,首次创建使用 create-expo-oh 或给现有工程运行一次初始化，保留上游模板主体。,否,4,src/cli.ts | src/cmd.ts | src/createAsync.ts | src/legacyTemplates.ts,,,packages/create-expo
+7 脚手架与工具,create-expo-module,脚手架,保留 create-expo-module-oh 作为扩展入口，覆盖 --local、独立模块、工作区示例和源码联调。,否,9,src/addPlatformSupport.ts | src/create-expo-module.ts | src/createExampleApp.ts | src/featureDetection.ts | src/packageManager.ts | src/prompts.ts | src/snippets.ts | src/templateUtils.ts | src/types.ts,,,packages/create-expo-module
+7 脚手架与工具,expo-doctor,配套工具,识别上游版本和配对的伴生版本。独立 npx expo-doctor 需独立接入。,否,1,src/api/getNativeModuleVersionsAsync.ts,,,packages/expo-doctor
+7 脚手架与工具,expo-module-scripts,配套工具,将 HAR 构建与本地模块编译接到开发工具，不改变已有各端的脚本。,否,0,,,,packages/expo-module-scripts
+7 脚手架与工具,expo-module-template,脚手架,只追加鸿蒙模块模板与声明，复用 Android/iOS 模板。,是,3,src/index.ts | src/{%- project.moduleName %}.ts | src/{%- project.moduleName %}.web.ts,,,packages/expo-module-template
+7 脚手架与工具,jest-expo,配套工具,补充鸿蒙测试预设与模块映射。,否,0,,src/preset/Platform.harmony.js | src/snapshot/resolver.harmony.js,,packages/jest-expo
+7 脚手架与工具,uri-scheme,配套工具,若要用原命令打开鸿蒙链接，需增加目标平台处理。,否,5,src/CLI.ts | src/Options.ts | src/URIScheme.ts | src/index.ts | src/update.ts,,,packages/uri-scheme
+8.1 第一批,expo-image-picker,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,plugin/src/withImagePicker.ts,packages/expo-image-picker
+8.1 第一批,expo-local-authentication,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,plugin/src/withLocalAuthentication.ts,packages/expo-local-authentication
+8.1 第一批,expo-secure-store,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,plugin/src/withSecureStore.ts,packages/expo-secure-store
+8.2 第二批,expo-linear-gradient,原生伴生与 JS,鸿蒙颜色值处理和圆角属性须在 JS 边界处理。,是,1,src/LinearGradient.tsx,src/NativeLinearGradient.harmony.tsx,,packages/expo-linear-gradient
+8.2 第二批,expo-linking,原生伴生与 JS,核对原生 URL 事件、冷启动、scheme、路径解析和路由依赖。,是,4,src/ExpoLinking.ts | src/Linking.ts | src/Schemes.ts | src/createURL.ts,src/RNLinking.harmony.ts,,packages/expo-linking
+8.2 第二批,expo-splash-screen,原生伴生与 JS,接入启动窗口、插件及鸿蒙选项校验。,是,1,src/SplashScreen.native.ts,,plugin/src/getHarmonySplashConfig.ts | plugin/src/types.ts | plugin/src/withHarmonySplashScreen.ts | plugin/src/withSplashScreen.ts,packages/expo-splash-screen
+8.2 第二批,expo-symbols,原生伴生与类型,替换鸿蒙 SymbolView 和资源入口，另补 name.harmony 的类型。Metro 不控制 TypeScript 声明。,是,1,src/SymbolModule.types.ts,src/SymbolView.harmony.tsx | src/materialImageSource.harmony.ts,,packages/expo-symbols
+8.3 第三批,expo-audio,原生伴生与 JS,映射 AudioModule、音频选项、权限及插件，保留上游播放逻辑。,是,2,src/ExpoAudio.ts | src/utils/options.ts,src/AudioModule.harmony.ts,plugin/src/withAudio.ts,packages/expo-audio
+8.3 第三批,expo-media-library,原生伴生与 JS,覆盖 Next 入口、权限和原生服务，逐一核对根、legacy 和 next 子路径。,是,0,,src/ExpoMediaLibraryNext.harmony.ts,plugin/src/withMediaLibrary.ts,packages/expo-media-library
+8.3 第三批,expo-sqlite,原生伴生与 JS,新增鸿蒙数据库实现，共享 SQLiteStatement 的差异需单独审查，不直接迁移到其他平台。,是,1,src/SQLiteStatement.ts,src/ExpoSQLite.harmony.ts,plugin/src/withSQLite.ts,packages/expo-sqlite
+8.3 第三批,expo-video,原生伴生与 JS,原生播放器和视图。公共 JS 的警告行为改动需单独判断是否需要。,是,1,src/VideoPlayer.tsx,src/NativeVideoModule.harmony.ts,plugin/src/withExpoVideo.ts,packages/expo-video
+8.4 其余包,@expo/app-integrity,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,2,src/AppIntegrity.ts | src/ExpoAppIntegrity.types.ts,,,packages/expo-app-integrity
+8.4 其余包,@expo/devtools,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/devtools
+8.4 其余包,@expo/html-elements,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,1,src/elements/Text.tsx,,,packages/html-elements
+8.4 其余包,@expo/image-utils,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/image-utils
+8.4 其余包,@expo/inline-modules,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,1,src/index.ts,,,packages/@expo/inline-modules
+8.4 其余包,@expo/metro-file-map,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/metro-file-map
+8.4 其余包,@expo/osascript,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/osascript
+8.4 其余包,@expo/pkcs12,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/pkcs12
+8.4 其余包,@expo/plist,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/plist
+8.4 其余包,@expo/router-server,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/router-server
+8.4 其余包,@expo/schema-utils,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/schema-utils
+8.4 其余包,@expo/schemer,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/@expo/schemer
+8.4 其余包,@expo/ui,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,2,src/universal/Icon/index.android.tsx | src/universal/Icon/types.ts,src/community/ChoiceList.harmony.tsx | src/community/bottom-sheet/BottomSheet.harmony.tsx | src/community/datetime-picker/DateTimePicker.harmony.tsx | src/community/masked-view/MaskedView.harmony.tsx | src/community/menu/MenuView.harmony.tsx | src/community/pager-view/PagerView.harmony.tsx | src/community/picker/Picker.harmony.tsx | src/community/slider/Slider.harmony.tsx | src/universal/BottomSheet/index.harmony.tsx | src/universal/Button/index.harmony.tsx | src/universal/Checkbox/index.harmony.tsx | src/universal/Collapsible/index.harmony.tsx | src/universal/Column/index.harmony.tsx | src/universal/Host/index.harmony.tsx | src/universal/Icon/index.harmony.tsx | src/universal/List/index.harmony.tsx | src/universal/ListItem/ListItem.harmony.tsx | src/universal/Picker/Picker.harmony.tsx | src/universal/RNHostView/index.harmony.tsx | src/universal/Row/index.harmony.tsx | src/universal/ScrollView/index.harmony.tsx | src/universal/Slider/index.harmony.tsx | src/universal/Switch/index.harmony.tsx | src/universal/Text/index.harmony.tsx | src/universal/TextInput/index.harmony.tsx,plugin/src/babel-plugin.ts,packages/expo-ui
+8.4 其余包,create-expo-nightly,配套工具,仅在需要自行发布 nightly 时扩展。,否,0,,,,packages/create-expo-nightly
+8.4 其余包,eslint-config-expo,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/eslint-config-expo
+8.4 其余包,eslint-config-universe,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/eslint-config-universe
+8.4 其余包,eslint-plugin-expo,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/eslint-plugin-expo
+8.4 其余包,expo-age-range,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-age-range
+8.4 其余包,expo-app-metrics,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/NetworkRequestObserver.harmony.ts | src/module.harmony.ts | src/types.harmony.ts,,packages/expo-app-metrics
+8.4 其余包,expo-apple-authentication,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/expo-apple-authentication
+8.4 其余包,expo-application,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-application
+8.4 其余包,expo-auth-session,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,2,src/providers/Facebook.ts | src/providers/Google.ts,,,packages/expo-auth-session
+8.4 其余包,expo-background-fetch,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,plugin/src/withBackgroundFetch.ts,packages/expo-background-fetch
+8.4 其余包,expo-background-task,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,plugin/src/withBackgroundTask.ts,packages/expo-background-task
+8.4 其余包,expo-battery,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-battery
+8.4 其余包,expo-blob,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,0,,src/ExpoBlob.harmony.ts,,packages/expo-blob
+8.4 其余包,expo-brightness,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/Brightness.ts,,,packages/expo-brightness
+8.4 其余包,expo-brownfield,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/ExpoBrownfieldStateModule.ts,,,packages/expo-brownfield
+8.4 其余包,expo-calendar,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/ExpoCalendar.harmony.ts,plugin/src/withCalendar.ts,packages/expo-calendar
+8.4 其余包,expo-cellular,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/Cellular.ts,,,packages/expo-cellular
+8.4 其余包,expo-checkbox,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,1,src/ExpoCheckbox.tsx,,,packages/expo-checkbox
+8.4 其余包,expo-clipboard,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-clipboard
+8.4 其余包,expo-codemod,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/expo-codemod
+8.4 其余包,expo-contacts,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/ExpoContactsNext.harmony.ts,plugin/src/withContacts.ts,packages/expo-contacts
+8.4 其余包,expo-crypto,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,2,src/Crypto.ts | src/aes/ExpoCryptoAES.web.ts,src/ExpoCrypto.harmony.ts | src/aes/ExpoCryptoAES.harmony.ts,,packages/expo-crypto
+8.4 其余包,expo-device,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/ExpoDevice.harmony.ts,,packages/expo-device
+8.4 其余包,expo-document-picker,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-document-picker
+8.4 其余包,expo-eas-client,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-eas-client
+8.4 其余包,expo-env-info,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,0,,,,packages/expo-env-info
+8.4 其余包,expo-gl,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/GLView.tsx,src/GLBindings.harmony.ts,,packages/expo-gl
+8.4 其余包,expo-glass-effect,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/GlassView.harmony.tsx | src/isGlassEffectAPIAvailable.harmony.ts | src/isLiquidGlassAvailable.harmony.ts,,packages/expo-glass-effect
+8.4 其余包,expo-haptics,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-haptics
+8.4 其余包,expo-image-loader,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-image-loader
+8.4 其余包,expo-image-manipulator,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/NativeImageManipulatorModule.harmony.ts,,packages/expo-image-manipulator
+8.4 其余包,expo-insights,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-insights
+8.4 其余包,expo-intent-launcher,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/ExpoIntentLauncher.harmony.ts,,packages/expo-intent-launcher
+8.4 其余包,expo-json-utils,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-json-utils
+8.4 其余包,expo-live-photo,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/LivePhotoView.harmony.tsx,,packages/expo-live-photo
+8.4 其余包,expo-localization,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-localization
+8.4 其余包,expo-location,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,plugin/src/withLocation.ts,packages/expo-location
+8.4 其余包,expo-mail-composer,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-mail-composer
+8.4 其余包,expo-manifests,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-manifests
+8.4 其余包,expo-maps,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/index.ts,src/google/GoogleMapsView.harmony.tsx,plugin/src/withMapsLocation.ts,packages/expo-maps
+8.4 其余包,expo-mesh-gradient,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-mesh-gradient
+8.4 其余包,expo-modules-jsi,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/expo-modules-jsi
+8.4 其余包,expo-modules-test-core,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,0,,,,packages/expo-modules-test-core
+8.4 其余包,expo-navigation-bar,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/ExpoNavigationBar.harmony.ts | src/NavigationBar.harmony.ts,,packages/expo-navigation-bar
+8.4 其余包,expo-network,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-network
+8.4 其余包,expo-network-addons,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/index.ts,src/index.harmony.ts | src/networkAddons.harmony.ts,,packages/expo-network-addons
+8.4 其余包,expo-notifications,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,5,src/DevicePushTokenAutoRegistration.fx.ts | src/NotificationScheduler.types.ts | src/Tokens.types.ts | src/getExpoPushTokenAsync.ts | src/scheduleNotificationAsync.ts,src/TopicSubscriptionModule.harmony.ts | src/deleteNotificationChannelAsync.harmony.ts | src/deleteNotificationChannelGroupAsync.harmony.ts | src/getNotificationChannelAsync.harmony.ts | src/getNotificationChannelGroupAsync.harmony.ts | src/getNotificationChannelGroupsAsync.harmony.ts | src/getNotificationChannelsAsync.harmony.ts | src/setNotificationChannelAsync.harmony.ts | src/setNotificationChannelGroupAsync.harmony.ts,,packages/expo-notifications
+8.4 其余包,expo-observe,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-observe
+8.4 其余包,expo-print,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-print
+8.4 其余包,expo-processing,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/expo-processing
+8.4 其余包,expo-screen-capture,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-screen-capture
+8.4 其余包,expo-screen-orientation,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/ScreenOrientation.ts,,plugin/src/withScreenOrientation.ts,packages/expo-screen-orientation
+8.4 其余包,expo-sensors,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,plugin/src/withSensors.ts,packages/expo-sensors
+8.4 其余包,expo-server,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/expo-server
+8.4 其余包,expo-sharing,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-sharing
+8.4 其余包,expo-sms,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-sms
+8.4 其余包,expo-speech,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-speech
+8.4 其余包,expo-standard-web-crypto,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/expo-standard-web-crypto
+8.4 其余包,expo-status-bar,配置插件,拆分鸿蒙配置和 JS 差异，避免修改上游插件执行结果。,否,0,,,plugin/src/withStatusBar.ts | plugin/src/withStatusBarHarmony.ts,packages/expo-status-bar
+8.4 其余包,expo-store-review,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/StoreReview.ts,,,packages/expo-store-review
+8.4 其余包,expo-structured-headers,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,,,packages/expo-structured-headers
+8.4 其余包,expo-system-ui,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/SystemUI.ts,,plugin/src/withHarmonySystemUI.ts | plugin/src/withSystemUI.ts,packages/expo-system-ui
+8.4 其余包,expo-task-manager,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,plugin/src/withTaskManager.ts,packages/expo-task-manager
+8.4 其余包,expo-test-runner,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,0,,,,packages/expo-test-runner
+8.4 其余包,expo-tracking-transparency,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/TrackingTransparency.ts,,,packages/expo-tracking-transparency
+8.4 其余包,expo-type-information,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/expo-type-information
+8.4 其余包,expo-updates,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-updates
+8.4 其余包,expo-updates-interface,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-updates-interface
+8.4 其余包,expo-video-thumbnails,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-video-thumbnails
+8.4 其余包,expo-web-browser,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/WebBrowser.ts,,,packages/expo-web-browser
+8.4 其余包,expo-widgets,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/ExpoWidgets.harmony.ts,plugin/src/harmony/withHarmonyWidgets.ts | plugin/src/withWidgets.ts,packages/expo-widgets
+8.4 其余包,install-expo-modules,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,0,,,,packages/install-expo-modules
+8.4 其余包,patch-project,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,0,,,,packages/patch-project
+8.4 其余包,pod-install,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/pod-install
+8.4 其余包,submit-expo-feedback,官方 npm 包,保留 SDK 57 源码目录作对照，排除出 npm 与 pnpm 工作区。使用时解析官方包。,否,0,,,,packages/submit-expo-feedback
+8.4 其余包,unimodules-app-loader,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,,,packages/unimodules-app-loader

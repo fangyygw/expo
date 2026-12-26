@@ -33,7 +33,7 @@ export const localAuthCases = {
     steps:
       '1. 点击「检测生物识别硬件」。\n2. 观察日志中返回的 hasHardware 布尔值与 supportedTypes 数组，核对 Result 自动判定为 PASS。',
     expected:
-      'hasHardwareAsync 返回 boolean，supportedAuthenticationTypesAsync 返回合法的 AuthenticationType 枚举数组，且两者逻辑一致（supportedTypes 非空时 hasHardware 必为 true）。',
+      'hasHardwareAsync 返回 boolean，supportedAuthenticationTypesAsync 返回合法的 AuthenticationType 枚举数组，且两者逻辑一致（hasHardware === (supportedTypes.length > 0)）。',
   },
   'F-02-002': {
     id: 'F-02-002',
@@ -51,7 +51,7 @@ export const localAuthCases = {
     desc: '调用 authenticateAsync 拉起系统生物识别/锁屏密码认证弹窗并核对返回结果结构。',
     action: '发起身份认证',
     precondition:
-      '真机需已声明 ohos.permission.ACCESS_BIOMETRIC 权限；若设备未录入人脸/指纹/锁屏密码，将返回 not_enrolled。',
+      '真机需已配置对应生物识别权限（iOS: NSFaceIDUsageDescription，Android: USE_BIOMETRIC，HarmonyOS: ohos.permission.ACCESS_BIOMETRIC）；若设备未录入人脸/指纹/锁屏密码，将返回 not_enrolled。',
     steps:
       '1. 可先选择是否开启「禁用设备密码回退」或「强生物识别(strong)」。\n2. 点击「发起身份认证」，在弹出的系统验证框中完成验证或点击取消。\n3. 观察日志中的 LocalAuthenticationResult（success / error）并在弹窗体验符合预期后进行人工审核。',
     expected:
@@ -60,23 +60,34 @@ export const localAuthCases = {
   'F-03-002': {
     id: 'F-03-002',
     title: '取消认证与非法参数边界保护',
-    desc: '验证空 promptMessage 抛出参数异常，以及空闲态调用 cancelAuthenticate 安全返回不崩溃。',
+    desc: '验证空 promptMessage 抛出参数异常、空闲态 cancelAuthenticate 行为，以及可选的运行中取消认证交互检查。',
     action: '运行边界与取消校验',
     steps:
-      '1. 点击「运行边界与取消校验」。\n2. 查看日志中空字符串 promptMessage 拦截结果及 cancelAuthenticate 调用结果，核对 Result 自动判定为 PASS。',
+      '1. 点击「运行边界与取消校验」，检查空 promptMessage 拦截与空闲态 cancelAuthenticate()（iOS 预期抛出 UnavailabilityError / ERR_UNAVAILABLE，Android / HarmonyOS 安全 resolve）。\n2. 可选：点击「测试运行中取消认证（约 600ms）」，观察发起认证后自动调用 cancelAuthenticate() 的返回结果（若设备未录入凭据会立即返回 not_enrolled / not_available，不阻塞页面）。',
     expected:
-      '传入 promptMessage: "" 时 JS 层抛出明确错误；空闲状态调用 cancelAuthenticate() 正常 resolve 且不崩溃。',
+      '传入 promptMessage: "" 时 JS 层抛出明确错误；iOS 上 cancelAuthenticate() 拒绝并返回 ERR_UNAVAILABLE，Android / HarmonyOS 空闲态安全 resolve；运行中取消接受 app_cancel、user_cancel、not_enrolled 或 not_available。',
   },
   'F-04-001': {
     id: 'F-04-001',
-    title: 'Android / iOS 平台特有选项与枚举',
-    desc: '说明 Android 特有的 IRIS/promptSubtitle/promptDescription/requireConfirmation 与 iOS 特有的 fallbackLabel 在鸿蒙上不适用。',
-    action: '检查平台特有能力',
-    precondition: '在 HarmonyOS 设备上运行示例应用。',
+    title: 'Android 特有弹窗选项与虹膜枚举',
+    desc: '在 Android 上验证 AuthenticationType.IRIS 与扩展弹窗选项（promptSubtitle / promptDescription / requireConfirmation）；在 iOS / HarmonyOS 上返回条件不满足。',
+    action: '测试 Android 扩展选项',
+    precondition: 'Android 设备支持真实弹窗与枚举断言；iOS / HarmonyOS 设备仅验证「条件不满足」提示。',
     steps:
-      '1. 点击「检查平台特有能力」。\n2. 核对 Result 明确展示「条件不满足」以及各 Android / iOS 特有字段的替代说明，无崩溃。',
+      '1. 点击「测试 Android 扩展选项」。\n2. Android：核对 AuthenticationType.IRIS === 3、supportedAuthenticationTypesAsync() 与带副标题/说明/二次确认按钮的系统弹窗，确认外观后完成人工审核。\n3. iOS / HarmonyOS：核对 Result 明确展示「条件不满足」及当前平台名，无崩溃。',
     expected:
-      '在 HarmonyOS 上进入「条件不满足」，明确说明这些枚举与选项为 Android / iOS 平台特有，不适用于 HarmonyOS。',
+      'Android 上 IRIS === 3 且弹窗正常返回 LocalAuthenticationResult 并进入待人工审核；iOS / HarmonyOS 上进入「条件不满足」。',
+  },
+  'F-04-002': {
+    id: 'F-04-002',
+    title: 'iOS 特有 fallbackLabel 回退文案',
+    desc: '在 iOS 上真实调用 authenticateAsync 验证 fallbackLabel 回退按钮文案；在 Android / HarmonyOS 上返回条件不满足。',
+    action: '测试 iOS 回退文案',
+    precondition: 'iOS 设备支持真实弹窗测试；Android / HarmonyOS 设备仅验证「条件不满足」提示。',
+    steps:
+      '1. 点击「测试 iOS 回退文案」。\n2. iOS：拉起认证弹窗，在认证失败或触发展示时核对回退按钮显示「使用自定义口令」，随后完成人工审核。\n3. Android / HarmonyOS：核对 Result 明确展示「条件不满足」及当前平台名，无崩溃。',
+    expected:
+      'iOS 上正常返回 LocalAuthenticationResult 并进入待人工审核；Android / HarmonyOS 上进入「条件不满足」。',
   },
 } satisfies Record<string, LocalAuthCaseSpec>;
 
@@ -98,7 +109,18 @@ export const expoLocalAuthSections: LocalAuthSection[] = [
   },
   {
     id: 'F-04',
-    title: 'F-04 平台特有能力说明',
-    data: [localAuthCases['F-04-001']],
+    title: 'F-04 平台特有能力',
+    data: [localAuthCases['F-04-001'], localAuthCases['F-04-002']],
   },
 ];
+
+export const methodCases: Readonly<Record<string, string>> = {
+  hasHardwareAsync: 'F-02-001',
+  supportedAuthenticationTypesAsync: 'F-02-001',
+  isEnrolledAsync: 'F-02-002',
+  getEnrolledLevelAsync: 'F-02-002',
+  authenticateAsync: 'F-03-001',
+  cancelAuthenticate: 'F-03-002',
+  AuthenticationType: 'F-01-001',
+  SecurityLevel: 'F-01-001',
+};

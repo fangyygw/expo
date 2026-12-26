@@ -42,10 +42,50 @@ async function findModulesAsync({ appRoot, autolinkingOptions, }) {
         ? [autolinkingOptions.nativeModulesDir, ...autolinkingOptions.searchPaths]
         : autolinkingOptions.searchPaths;
     return memoizer.withMemoizer(async () => {
-        return (0, dependencies_1.filterMapResolutionResult)((0, dependencies_1.mergeResolutionResults)(await Promise.all([
+        const result = await (0, dependencies_1.filterMapResolutionResult)((0, dependencies_1.mergeResolutionResults)(await Promise.all([
             ...searchPaths.map((searchPath) => (0, dependencies_1.scanDependenciesInSearchPath)(searchPath)),
             (0, dependencies_1.scanDependenciesRecursively)(appRoot),
         ])), (resolution) => resolveExpoModule(resolution, autolinkingOptions.platform, excludeNames));
+        if (autolinkingOptions.platform === 'harmony') {
+            let entry;
+            try {
+                entry = require.resolve('expo/harmony/companion-index.cjs', { paths: [appRoot] });
+            }
+            catch (error) {
+                if (error.code !== 'MODULE_NOT_FOUND')
+                    throw error;
+            }
+            if (entry) {
+                const index = require(entry)(appRoot);
+                if (!index)
+                    throw new Error('Run expo install --fix to restore Harmony companions.');
+                for (const name of Object.keys(index.modules)) {
+                    const record = index.modules[name];
+                    if (!record.native || excludeNames.has(name))
+                        continue;
+                    if (result[record.name]) {
+                        if (!result[name]) {
+                            result[name] = { ...result[record.name], name };
+                        }
+                        delete result[record.name];
+                        continue;
+                    }
+                    if (result[name])
+                        continue;
+                    const config = await (0, ExpoModuleConfig_1.discoverExpoModuleConfigAsync)(record.dir);
+                    if (!config?.supportsPlatform('harmony'))
+                        throw new Error('Invalid Harmony module ' + name);
+                    result[name] = {
+                        name,
+                        path: record.dir,
+                        version: record.version,
+                        config,
+                        duplicates: [],
+                    };
+                }
+            }
+        }
+        return result;
     });
 }
 //# sourceMappingURL=findModules.js.map

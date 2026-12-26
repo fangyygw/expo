@@ -34,24 +34,26 @@ export const secureStoreCases = {
   },
   'F-02-002': {
     id: 'F-02-002',
-    title: '参数校验与同步生物认证限制',
-    desc: '验证非法 key/value 拦截、HarmonyOS 同步接口不支持生物认证弹窗，以及超长 Secret 的错误提示。',
+    title: '参数校验、长值存储与平台限制',
+    desc: '验证异步/同步接口的非法 key/value 拦截；iOS / Android 验证 1200 字节往返，HarmonyOS 验证同步生物认证限制与 1024 字节上限。',
     action: '运行边界与限制校验',
-    precondition: '已安装包含 expo-secure-store 原生模块的 HarmonyOS 示例应用。',
+    precondition: '已安装包含 expo-secure-store 原生模块的示例应用（支持 iOS / Android / HarmonyOS）。',
     steps:
-      '1. 点击「运行边界与限制校验」。\n2. 程序依次校验：非法 key（空串、含空格/@）、非法 value（非字符串）、同步接口传入 requireAuthentication: true 报错 ERR_SECURESTORE_ASYNC_REQUIRED、超过 1024 字节明文报错 ERR_SECURESTORE_VALUE_TOO_LARGE。\n3. 查看 Result 步骤日志，确认自动判定为 PASS。',
-    expected: '各类非法参数与系统限制均返回明确错误码，无未捕获崩溃。',
+      '1. 点击「运行边界与限制校验」。\n2. 程序依次在异步与同步 API 上校验非法 key（""、"bad key"、"key@1"）及非字符串 value。\n3. iOS / Android：写入并回读 1200 字节字符串，确认删除后为 null。\n4. HarmonyOS：验证同步接口传入 requireAuthentication: true 报错 ERR_SECURESTORE_ASYNC_REQUIRED，超过 1024 字节报错 ERR_SECURESTORE_VALUE_TOO_LARGE。\n5. 查看 Result 步骤日志，确认自动判定为 PASS。',
+    expected:
+      '三端均在 JS 层拦截非法参数并无未捕获崩溃；iOS / Android 完成 1200 字节往返并清理，HarmonyOS 正确返回同步认证与 1024 字节上限错误码。',
   },
   'F-03-001': {
     id: 'F-03-001',
     title: 'iOS 特有 accessGroup 共享组选项',
-    desc: '说明 options.accessGroup 为 iOS Keychain Access Group 平台特有选项，HarmonyOS 不适用。',
-    action: '检查 accessGroup 选项',
-    precondition: '在 HarmonyOS 设备上运行示例应用。',
+    desc: '在 iOS 上使用 options.accessGroup 执行真实读写删往返（缺少共享组签名能力时返回条件不满足）；在 Android / HarmonyOS 上返回条件不满足。',
+    action: '验证 accessGroup 选项',
+    precondition:
+      'iOS 需在签名配置与 Entitlements 中启用 Keychain Sharing（com.hoperun.expo.example.shared），未启用时将返回「条件不满足」；Android / HarmonyOS 不适用此选项。',
     steps:
-      '1. 点击「检查 accessGroup 选项」。\n2. 核对 Result 区域直接展示「条件不满足」以及平台差异与替代方案说明。',
+      '1. 点击「验证 accessGroup 选项」。\n2. iOS：执行带 accessGroup 的 setItemAsync -> getItemAsync -> deleteItemAsync 往返并核对清理结果（若缺少 entitlement -34018，则展示「条件不满足」）。\n3. Android / HarmonyOS：核对 Result 明确展示「条件不满足」及替代方案（keychainService）。',
     expected:
-      '在 HarmonyOS 上进入「条件不满足」，明确说明 accessGroup 为 iOS 平台特有选项，应用内分组隔离请使用 keychainService。',
+      'iOS 上完成往返并断言删除后为 null（或缺少 entitlement 时进入「条件不满足」）；Android / HarmonyOS 上进入「条件不满足」。',
   },
   'F-11-001': {
     id: 'F-11-001',
@@ -59,7 +61,7 @@ export const secureStoreCases = {
     desc: '用系统生物认证写入并读取临时值（含省略 requireAuthentication 时的自动认证触发），并在结束后清理。',
     action: '运行认证读写',
     precondition:
-      '真机已声明 ohos.permission.ACCESS_BIOMETRIC，已开启锁屏密码并录入满足 ATL3 安全级别的指纹或面容；若未录入将自动返回「条件不满足」。',
+      '真机需已配置对应生物认证权限（iOS: NSFaceIDUsageDescription，Android: USE_BIOMETRIC，HarmonyOS: ohos.permission.ACCESS_BIOMETRIC），已开启锁屏密码并录入满足安全级别要求的指纹或面容；若未录入将自动返回「条件不满足」。',
     steps:
       '1. 点击「运行认证读写」，按系统提示完成生物认证（写入与读取阶段会拉起标题为「验证示例安全存储」的认证弹窗）。\n2. 核对弹窗标题清晰且程序自动断言读回值与随机样本一致、删除后返回 null。\n3. 确认弹窗交互体验符合预期后完成人工审核（也可再次点击并在弹窗中点取消，确认报错且不会泄露数据）。',
     expected:
@@ -128,7 +130,7 @@ export const secureStoreCases = {
   'F-12-007': {
     id: 'F-12-007',
     title: 'canUseBiometricAuthentication',
-    desc: '同步查询当前设备是否满足强生物认证（ATL3）能力要求。',
+    desc: '同步查询当前设备是否满足强生物认证能力要求。',
     action: '读取生物认证能力',
     precondition: '使用 Android、iOS 或已适配的 HarmonyOS 宿主，可在系统设置中核对指纹/面容录入状态。',
     steps:
@@ -155,12 +157,12 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-11',
-    title: 'F-11 生物认证',
+    title: 'F-04 生物认证',
     data: [secureStoreCases['F-11-001']],
   },
   {
     id: 'F-12',
-    title: 'F-12 公开方法',
+    title: 'F-05 公开方法',
     data: [
       secureStoreCases['F-12-001'],
       secureStoreCases['F-12-002'],
@@ -173,7 +175,7 @@ export const sections: CaseSection[] = [
   },
 ];
 
-export const methodCases: Record<string, string> = {
+export const methodCases: Readonly<Record<string, string>> = {
   isAvailableAsync: 'F-12-001',
   setItemAsync: 'F-12-002',
   getItemAsync: 'F-12-003',
@@ -181,4 +183,11 @@ export const methodCases: Record<string, string> = {
   setItem: 'F-12-005',
   getItem: 'F-12-006',
   canUseBiometricAuthentication: 'F-12-007',
+  AFTER_FIRST_UNLOCK: 'F-02-001',
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'F-02-001',
+  ALWAYS: 'F-02-001',
+  WHEN_PASSCODE_SET_THIS_DEVICE_ONLY: 'F-02-001',
+  ALWAYS_THIS_DEVICE_ONLY: 'F-02-001',
+  WHEN_UNLOCKED: 'F-02-001',
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'F-02-001',
 };

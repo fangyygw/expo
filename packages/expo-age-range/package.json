@@ -1,58 +1,70 @@
 {
   "name": "@expo-rnoh/expo-age-range",
-  "version": "57.0.5-oh.1",
-  "description": "HarmonyOS port of expo-age-range",
-  "sideEffects": false,
-  "main": "build/index.js",
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-age-range",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-age-range --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-age-range"
-  },
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/age-range/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/expo/expo.git",
-    "directory": "packages/expo-age-range"
-  },
-  "bugs": {
-    "url": "https://github.com/expo/expo/issues"
-  },
+  "version": "57.0.5-oh.3",
+  "description": "HarmonyOS companion for expo-age-range",
   "keywords": [
     "react-native",
     "expo",
-    "age-range",
-    "ios",
-    "android",
     "expo-rnoh",
     "harmonyos"
   ],
-  "author": "650 Industries, Inc.",
   "license": "MIT",
-  "jest": {
-    "preset": "expo-module-scripts"
+  "author": "Expo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
+    "directory": "packages/expo-age-range"
   },
-  "dependencies": {
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "devDependencies": {
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react-native": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-age-range": "57.0.5"
+  },
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-age-range": "57.0.5",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-age-range"
+    "companion": 1,
+    "upstream": "expo-age-range",
+    "version": "57.0.5",
+    "native": true
   }
 }

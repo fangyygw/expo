@@ -1,71 +1,80 @@
 {
   "name": "@expo-rnoh/expo-navigation-bar",
-  "version": "57.0.3-oh.1",
-  "description": "HarmonyOS port of expo-navigation-bar",
-  "main": "src/index.ts",
-  "types": "build/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./build/index.d.ts",
-      "default": "./src/index.ts"
-    },
-    "./plugin": "./plugin/build/index.js",
-    "./package.json": "./package.json",
-    "./app.plugin.js": "./app.plugin.js"
-  },
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-navigation-bar",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-navigation-bar --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-navigation-bar"
-  },
+  "version": "57.0.3-oh.3",
+  "description": "HarmonyOS companion for expo-navigation-bar",
   "keywords": [
     "react-native",
     "expo",
-    "expo-navigation-bar",
-    "android",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-navigation-bar"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "jest": {
-    "preset": "expo-module-scripts"
-  },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/navigation-bar",
-  "dependencies": {
-    "debug": "^4.3.2",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
-  },
-  "devDependencies": {
-    "@types/debug": "^4.1.7",
-    "@types/node": "^22.14.0",
-    "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "overlay/src/ExpoNavigationBar.harmony.ts",
+    "overlay/build/ExpoNavigationBar.harmony.js",
+    "overlay/src/NavigationBar.harmony.ts",
+    "overlay/build/NavigationBar.harmony.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react": "*",
-    "react-native": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-navigation-bar": "57.0.3"
+  },
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-modules-core": "57.0.26",
+    "expo-navigation-bar": "57.0.3",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-navigation-bar"
+    "companion": 1,
+    "upstream": "expo-navigation-bar",
+    "version": "57.0.3",
+    "native": true,
+    "overlay": [
+      "src/ExpoNavigationBar.harmony.ts",
+      "src/NavigationBar.harmony.ts"
+    ],
+    "compile": "esm"
   }
 }

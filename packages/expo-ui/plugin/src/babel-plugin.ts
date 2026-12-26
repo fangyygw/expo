@@ -43,7 +43,7 @@ type State = {
   namespaceLocalNames?: Set<string>;
 };
 
-const ICON_IMPORT_SOURCES = new Set(['@expo/ui', '@expo-rnoh/ui']);
+const ICON_IMPORT_SOURCES = new Set(['@expo/ui', require('../../package.json').name]);
 
 export default function expoUiPlugin(
   api: ConfigAPI & typeof import('@babel/core')

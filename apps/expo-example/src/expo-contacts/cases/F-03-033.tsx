@@ -4,7 +4,7 @@ import * as API from 'expo-contacts';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withContact, requireMember, fieldMatches } from '../contactFixtures';
+import { withContact, requireMember, fieldMatches, setterSucceeded } from '../contactFixtures';
 
 const expected = "该 API 为 Android 平台特有（@platform android）；HarmonyOS 上显示「条件不满足」。";
 
@@ -12,14 +12,14 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'android') throw new CaseConditionError('联系人收藏（isFavourite）为 Android 平台特有接口，HarmonyOS 不适用。');
+    if (Platform.OS !== 'android') throw new CaseConditionError(`联系人收藏（isFavourite）为 Android 平台特有接口，当前平台（${Platform.OS}）不适用。`);
     return withContact(async (contact, name, markDeleted) => {
       requireMember(contact, 'setIsFavourite');
       requireMember(contact, 'getIsFavourite');
       const sample = true;
       const changed = await contact.setIsFavourite(sample);
       const actual = await contact.getIsFavourite();
-      assertResult(changed && fieldMatches(actual, sample), '样例字段读回不一致。');
+      assertResult(setterSucceeded(changed) && fieldMatches(actual, sample), '样例字段读回不一致。');
       return JSON.stringify(actual);
     });
   }

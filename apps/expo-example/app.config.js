@@ -1,22 +1,18 @@
-/*!
- * @expo-rnoh-copyright
- *
- * Copyright 2026-present, Baoshuo <i@baoshuo.ren> ( https://baoshuo.ren ).
- * Released under MIT license. https://github.com/renbaoshuo/expo-harmony
- */
-
 'use strict';
 
 export default ({config}) => ({
   ...config,
   // The stock Harmony debug profile cannot install HAPs that request
-  // READ_IMAGEVIDEO / WRITE_IMAGEVIDEO. Use the full-library fixture only
-  // with a profile authorized for those permissions.
+  // READ_IMAGEVIDEO / WRITE_IMAGEVIDEO, READ_CONTACTS / WRITE_CONTACTS,
+  // or READ_PASTEBOARD (system_basic ACL permissions). Enable these fixtures
+  // only with a provisioning profile authorized for those permissions.
   plugins: [
     ...(config.plugins ?? []),
     ...(process.env.EXPO_EXAMPLE_MEDIA_LIBRARY_PROFILE === '1'
       ? [['expo-media-library', { granularPermissions: ['photo'] }]]
       : []),
+    ...(process.env.EXPO_EXAMPLE_CONTACTS_PROFILE === '1' ? ['expo-contacts'] : []),
+    ...(process.env.EXPO_EXAMPLE_CLIPBOARD_PROFILE === '1' ? ['expo-clipboard'] : []),
   ],
   runtimeVersion: process.env.EXPO_RUNTIME_VERSION ?? config.runtimeVersion,
   updates: {

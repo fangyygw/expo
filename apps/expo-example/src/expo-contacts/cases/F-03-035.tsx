@@ -4,7 +4,7 @@ import * as API from 'expo-contacts';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withContact, requireMember, fieldMatches } from '../contactFixtures';
+import { withContact, requireMember, fieldMatches, setterSucceeded } from '../contactFixtures';
 
 const expected = "该 API 为 iOS 平台特有（@platform ios）；HarmonyOS 上显示「条件不满足」。";
 
@@ -12,14 +12,14 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'ios') throw new CaseConditionError('非公历生日（nonGregorianBirthday）为 iOS 平台特有接口，HarmonyOS 不适用（公历生日请使用 getBirthday / setBirthday）。');
+    if (Platform.OS !== 'ios') throw new CaseConditionError(`非公历生日（nonGregorianBirthday）为 iOS 平台特有接口，当前平台（${Platform.OS}）不适用（公历生日请使用 getBirthday / setBirthday）。`);
     return withContact(async (contact, name, markDeleted) => {
       requireMember(contact, 'setNonGregorianBirthday');
       requireMember(contact, 'getNonGregorianBirthday');
       const sample = { calendar: API.NonGregorianCalendar.chinese, month: 4, day: 8 };
       const changed = await contact.setNonGregorianBirthday(sample);
       const actual = await contact.getNonGregorianBirthday();
-      assertResult(changed && fieldMatches(actual, sample), '样例字段读回不一致。');
+      assertResult(setterSucceeded(changed) && fieldMatches(actual, sample), '样例字段读回不一致。');
       return JSON.stringify(actual);
     });
   }

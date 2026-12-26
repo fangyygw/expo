@@ -3,7 +3,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const source = path.resolve(__dirname, '../../expo-module-template');
-const { registryAliases } = require('../../../tools/harmony/bundled-versions.cjs');
+const {
+  registryAliases,
+  companionVersions,
+} = require('../../../tools/harmony/bundled-versions.cjs');
 const { prepareTemplatePackage } = require('../../../tools/harmony/templates.cjs');
 const cli = require('../package.json');
 
@@ -66,7 +69,7 @@ function prepareTemplate(dest) {
         version: pkg.version,
         harmony: pkg.harmony,
         app,
-        aliases: registryAliases(),
+        aliases: { ...registryAliases(), ...companionVersions() },
       },
       null,
       2

@@ -1,19 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "DocumentPickerModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.documentpicker.DocumentPickerModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "DocumentPickerModule"

@@ -12,7 +12,7 @@ export default function TestCase() {
 
   async function verify() {
     if (Platform.OS !== 'ios') {
-      throw new CaseConditionError('社交资料（SocialProfiles）为 iOS 平台特有接口，HarmonyOS 不适用。');
+      throw new CaseConditionError(`社交资料（SocialProfiles）为 iOS 平台特有接口，当前平台（${Platform.OS}）不适用。`);
     }
     return withContact(async (contact) => {
       requireMember(contact, 'updateSocialProfile');

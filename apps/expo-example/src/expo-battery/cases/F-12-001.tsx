@@ -1,11 +1,12 @@
 import { Platform, Text } from 'react-native';
 import * as API from 'expo-battery';
+import * as Device from 'expo-device';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = '返回布尔值；鸿蒙宿主声明支持电池服务。';
+const expected = '返回布尔值；真机原生端应返回 true，iOS 模拟器按上游设计返回 false，Web 依浏览器支持情况返回。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -13,7 +14,11 @@ export default function TestCase() {
   async function verify() {
     const value = await API.isAvailableAsync();
     assertResult(typeof value === 'boolean', '可用性不是布尔值。');
-    if (String(Platform.OS) === 'harmony') assertResult(value, '鸿蒙电池服务不可用。');
+    if (Platform.OS === 'ios' && !Device.isDevice) {
+      assertResult(value === false, `iOS 模拟器按上游 BatteryModule.swift 应返回 false，实际为 ${String(value)}。`);
+      return '平台：ios 模拟器；电池服务可用性：不可用 (false，符合上游模拟器设计)';
+    }
+    if (Platform.OS !== 'web') assertResult(value, `当前原生平台（${Platform.OS}）电池服务不可用。`);
     return `平台：${Platform.OS}；电池服务可用性：${value ? '可用 (true)' : '不可用 (false)'}`;
   }
 

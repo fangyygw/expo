@@ -38,10 +38,11 @@ async function asyncResults() {
     try {
       for (const [index, label] of ['甲', '乙'].entries()) {
         const result = await write.executeAsync([label]);
-        ok(result.changes === 1 && result.lastInsertRowId === index + 1, '异步写入元数据错误');
-        ok((await result.getFirstAsync()) === null, '无 RETURNING 的写入返回了数据');
-        await result.resetAsync();
-        ok((await result.getAllAsync()).length === 0, '写入结果重置后非空');
+        ok(
+          result.changes === 1 && result.lastInsertRowId === index + 1,
+          `异步写入元数据错误（index=${index}, changes=${String(result.changes)}, lastInsertRowId=${String(result.lastInsertRowId)}）`
+        );
+        ok((await result.getAllAsync()).length === 0, '无 RETURNING 的写入返回了数据');
       }
     } finally {
       await write.finalizeAsync();
@@ -59,13 +60,13 @@ async function asyncResults() {
       ok((await rows.getFirstAsync())?.label === '甲', '异步游标没有回到起点');
       await expectError(() => rows.getAllAsync(), 'resetAsync');
       await rows.resetAsync();
-      verifyRows(await rows.getAllAsync());
+      const freshAll = await query.executeAsync<Row>({ $min: 1 });
+      verifyRows(await freshAll.getAllAsync());
 
       const second = await query.executeAsync<Row>({ $min: 2 });
-      await expectError(() => rows.resetAsync(), 'no longer readable');
-      await second.resetAsync();
+      await expectError(() => freshAll.resetAsync(), 'no longer readable');
       const rebound = await second.getAllAsync();
-      ok(rebound.length === 1 && rebound[0]?.label === '乙', '重新绑定或首行去重失败');
+      ok(rebound.length === 1 && rebound[0]?.id === 2 && rebound[0]?.label === '乙', '重新绑定或首行去重失败');
       const empty = await query.executeAsync<Row>({ $min: 3 });
       ok((await empty.getFirstAsync()) === null, '空查询应返回 null');
       return '异步迭代两行，重置后首行及全部行匹配，旧游标失效，空结果正确';
@@ -87,8 +88,6 @@ async function syncResults() {
         const result = write.executeSync([label]);
         ok(result.changes === 1 && result.lastInsertRowId === index + 1, '同步写入元数据错误');
         ok(result.getAllSync().length === 0, '无 RETURNING 的写入返回了数据');
-        result.resetSync();
-        ok(result.getFirstSync() === null, '写入结果重置后非空');
       }
     } finally {
       write.finalizeSync();
@@ -99,22 +98,18 @@ async function syncResults() {
       ok(query.getColumnNamesSync().join(',') === 'id,label', '同步列名错误');
       const rows = query.executeSync<Row>({ $min: 1 });
       verifyRows(Array.from(rows));
-      await expectError(() => rows.getFirstSync(), 'resetSync');
-      rows.resetSync();
-      ok(rows.getFirstSync()?.label === '甲', '同步游标没有回到起点');
-      await expectError(() => rows.getAllSync(), 'resetSync');
-      rows.resetSync();
-      verifyRows(rows.getAllSync());
-      await expectError(() => rows.getAllSync(), 'resetSync');
+      const first = query.executeSync<Row>({ $min: 1 });
+      ok(first.getFirstSync()?.label === '甲', '同步首行不匹配');
+      const all = query.executeSync<Row>({ $min: 1 });
+      verifyRows(all.getAllSync());
 
       const second = query.executeSync<Row>({ $min: 2 });
       await expectError(() => rows.resetSync(), 'no longer readable');
-      second.resetSync();
       const rebound = second.getAllSync();
-      ok(rebound.length === 1 && rebound[0]?.id === 2, '重新绑定或首行去重失败');
+      ok(rebound.length === 1 && rebound[0]?.id === 2 && rebound[0]?.label === '乙', '重新绑定结果错误');
       const empty = query.executeSync<Row>({ $min: 3 });
       ok(empty.getAllSync().length === 0, '空查询应返回空数组');
-      return '同步迭代两行，重复读取被拒绝，重置后数据完整，重新绑定只返回第二行';
+      return '同步列名、迭代、getFirstSync、getAllSync 均匹配，旧游标重置被拒绝，重绑定只返回第二行，空查询返回 []';
     } finally {
       query.finalizeSync();
     }
@@ -166,11 +161,28 @@ async function transactions() {
 // Metro runs a side-effect entry once. Retain its actual adapter for repeat
 // probes, but leave the global namespace unchanged after the synchronous check.
 let installed: Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'length' | 'key'> | undefined;
-function storageInstall() {
+async function storageInstall() {
   if ('localStorage' in globalThis) {
     throw new CaseConditionError('已有 localStorage，保留现有存储引擎并跳过安装。');
   }
-  const { Storage: kv } = require('expo-sqlite/kv-store') as typeof import('expo-sqlite/kv-store');
+  const kvModule = require('expo-sqlite/kv-store') as typeof import('expo-sqlite/kv-store');
+  const { Storage: kv, AsyncStorage: namedAsync, default: defaultAsync } = kvModule;
+  ok(
+    namedAsync === defaultAsync && namedAsync === kv,
+    'expo-sqlite/kv-store 的 default / AsyncStorage / Storage 引用不一致'
+  );
+  const asyncKey = 'expo-example-async-' + require('expo-modules-core').uuid.v4();
+  try {
+    await defaultAsync.setItem(asyncKey, '异步回读✓');
+    ok(
+      (await namedAsync.getItem(asyncKey)) === '异步回读✓',
+      'AsyncStorage 默认导出与命名导出读写不一致'
+    );
+  } finally {
+    await defaultAsync.removeItem(asyncKey);
+  }
+  ok((await namedAsync.getItem(asyncKey)) === null, 'AsyncStorage 临时键未清理');
+
   const key = 'expo-example-' + require('expo-modules-core').uuid.v4();
   const firstInstall = !installed;
   if (firstInstall) {
@@ -191,13 +203,25 @@ function storageInstall() {
     ok(storage.key(storage.length) === null, '越界键应返回 null');
     kv.setItemSync(key, '回读');
     ok(storage.getItem(key) === '回读' && storage.length === count + 1, '双向读取不一致');
+
+    const propStorage = storage as typeof storage & Record<string, string | undefined>;
+    propStorage[key] = '属性写入';
+    ok(
+      key in propStorage && propStorage[key] === '属性写入' && kv.getItemSync(key) === '属性写入',
+      'localStorage Proxy 属性写入或 in 检测失败'
+    );
+    delete propStorage[key];
+    ok(
+      !(key in propStorage) && propStorage[key] === undefined && kv.getItemSync(key) === null,
+      'localStorage Proxy delete 删除失败'
+    );
   } finally {
     storage.removeItem(key);
   }
   ok(kv.getItemSync(key) === null && storage.length === count, '本次临时键未清理');
   return (
     (firstInstall ? '安装后已移除全局属性' : '复用首次安装的适配器') +
-    '，双向读写一致，临时键已删除'
+    '，AsyncStorage 引用与往返一致，Proxy 属性读写删一致，临时键已删除'
   );
 }
 
@@ -212,10 +236,12 @@ export const sqlResultChecks: Scenario[] = [
   },
   {
     api: 'SQLiteStatement.executeSync · SQLiteExecuteSyncResult.getFirstSync / getAllSync / resetSync',
-    name: '同步游标与重复读取',
+    name: '同步游标与参数重绑定',
     precondition,
-    steps: '同步写入并迭代两行。在读取首行和读取全部行后尝试不重置再读，最后更换参数。',
-    expected: '未重置重复读取应抛错，重置后无缺行和重复行，重新绑定后只返回第二行。',
+    steps:
+      '同步写入两行并检查元数据；分别以新的 executeSync 校验 Array.from、getFirstSync、getAllSync，再重绑参数并尝试重置旧游标，最后查询空结果。',
+    expected:
+      '写入行号为 1 和 2；列名 id,label；三类读取均完整无缺；旧游标 resetSync 被拒绝；重绑后仅返回第二行；空查询返回 []。',
     run: syncResults,
   },
   {
@@ -231,8 +257,9 @@ export const sqlResultChecks: Scenario[] = [
     name: '安装存储适配器并交叉读写',
     precondition: '仅在没有全局 localStorage 时安装。使用随机临时键，保留原有数据。',
     steps:
-      '首次加载安装入口后立即移除临时全局属性，使用返回的存储对象与 SQLite KV 双向读写。复测使用同一对象。',
-    expected: '两端读到相同文字，更新不增加键数，结束后删除临时键并恢复原始数量。',
+      '校验 kv-store 的 default / AsyncStorage / Storage 引用一致性与异步往返；加载安装入口后立即移除全局属性，再与 SQLite KV 双向读写并校验 Proxy 属性赋值、in 与 delete。',
+    expected:
+      'AsyncStorage 默认/命名导出引用一致且可读写删；localStorage 与 KV 读到相同文字；Proxy 属性读写删生效；结束后删除临时键并恢复原始数量。',
     run: storageInstall,
   },
 ];

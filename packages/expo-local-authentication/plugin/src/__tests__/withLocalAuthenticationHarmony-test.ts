@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withLocalAuthentication from '../withLocalAuthentication';
+import withLocalAuthentication from '../../../app.plugin.js';
 
 describe('withLocalAuthentication (HarmonyOS)', () => {
   let tempRoot: string;

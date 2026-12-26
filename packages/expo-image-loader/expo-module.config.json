@@ -1,13 +1,7 @@
 {
   "platforms": [
-    "android",
     "harmony"
   ],
-  "android": {
-    "services": [
-      "expo.modules.imageloader.ImageLoaderService"
-    ]
-  },
   "harmony": {
     "modules": [],
     "sources": [

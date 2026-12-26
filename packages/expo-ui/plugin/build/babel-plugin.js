@@ -2,7 +2,7 @@
 // Copyright 2015-present 650 Industries. All rights reserved.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = expoUiPlugin;
-const ICON_IMPORT_SOURCES = new Set(['@expo/ui', '@expo-rnoh/ui']);
+const ICON_IMPORT_SOURCES = new Set(['@expo/ui', require('../../package.json').name]);
 function expoUiPlugin(api) {
     const { types: t } = api;
     const platform = api.caller((caller) => caller?.platform);

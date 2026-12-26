@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withMediaLibrary from '../withMediaLibrary';
+import withMediaLibrary from '../../../app.plugin.js';
 
 describe('withMediaLibrary (HarmonyOS)', () => {
   let tempRoot: string;
@@ -89,5 +89,66 @@ describe('withMediaLibrary (HarmonyOS)', () => {
     expect(names).not.toContain('ohos.permission.READ_IMAGEVIDEO');
     expect(names).not.toContain('ohos.permission.WRITE_IMAGEVIDEO');
     expect(names).not.toContain('ohos.permission.MEDIA_LOCATION');
+  });
+
+  it('upserts custom photosPermission and savePhotosPermission strings into string.json', async () => {
+    const harmonyRoot = path.join(tempRoot, 'harmony');
+    const moduleJsonPath = path.join(harmonyRoot, 'entry/src/main/module.json5');
+    const stringJsonPath = path.join(
+      harmonyRoot,
+      'entry/src/main/resources/base/element/string.json'
+    );
+    await fs.mkdir(path.dirname(stringJsonPath), { recursive: true });
+    await fs.writeFile(
+      moduleJsonPath,
+      JSON.stringify({ module: { mainElement: 'EntryAbility', requestPermissions: [] } }),
+      'utf8'
+    );
+    await fs.writeFile(
+      stringJsonPath,
+      JSON.stringify({
+        string: [
+          { name: 'app_name', value: 'GalleryDemo' },
+          { name: 'expo_media_library_read', value: 'old value' },
+        ],
+      }),
+      'utf8'
+    );
+
+    const config = withMediaLibrary(
+      { name: 'GalleryDemo', slug: 'gallery-demo' },
+      {
+        photosPermission: 'Allow $(PRODUCT_NAME) to read photos',
+        savePhotosPermission: 'Allow $(PRODUCT_NAME) to save photos',
+      }
+    );
+    await compileModsAsync(config, {
+      projectRoot: tempRoot,
+      harmonyProjectRoot: harmonyRoot,
+      platforms: ['harmony'],
+    });
+
+    const strings = JSON.parse(await fs.readFile(stringJsonPath, 'utf8'));
+    expect(strings.string).toEqual(
+      expect.arrayContaining([
+        { name: 'app_name', value: 'GalleryDemo' },
+        { name: 'expo_media_library_read', value: 'Allow GalleryDemo to read photos' },
+        { name: 'expo_media_library_write', value: 'Allow GalleryDemo to save photos' },
+      ])
+    );
+
+    const moduleJson = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
+    expect(moduleJson.module.requestPermissions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'ohos.permission.READ_IMAGEVIDEO',
+          reason: '$string:expo_media_library_read',
+        }),
+        expect.objectContaining({
+          name: 'ohos.permission.WRITE_IMAGEVIDEO',
+          reason: '$string:expo_media_library_write',
+        }),
+      ])
+    );
   });
 });

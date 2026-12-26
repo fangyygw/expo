@@ -73,17 +73,17 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-11',
-    title: 'F-11 本地投递场景',
+    title: 'F-06 本地投递场景',
     data: [
       { id: 'F-11-001', title: '本地通知预约与取消', desc: '按本页标识预约、检查、取消并观察投递。' },
     ],
   },
   {
     id: 'F-12',
-    title: 'F-12 预约和触发时间边界',
+    title: 'F-07 预约和触发时间边界',
     data: [
       { id: 'F-12-001', title: '验证无效触发时间输入', desc: '有效的 60 秒间隔可计算，合法过去日期不会生成未来通知。' },
-      { id: 'F-12-002', title: '核对未配置推送端点', desc: '在鸿蒙验证缺少注册端点时的拒绝原因。' },
+      { id: 'F-12-002', title: '核对未配置推送端点', desc: '验证未配置推送注册端点或 projectId 时的拒绝原因。' },
     ],
   },
 ];
@@ -129,4 +129,16 @@ export const methodCases: Readonly<Record<string, string>> = {
   'unsubscribeFromTopicAsync': 'F-05-007',
   'registerTaskAsync': 'F-05-008',
   'unregisterTaskAsync': 'F-05-009',
+  'AndroidAudioContentType': 'F-03-001',
+  'AndroidAudioUsage': 'F-03-001',
+  'AndroidImportance': 'F-03-001',
+  'AndroidNotificationPriority': 'F-03-001',
+  'AndroidNotificationVisibility': 'F-03-001',
+  'BackgroundNotificationTaskResult': 'F-05-008',
+  'DEFAULT_ACTION_IDENTIFIER': 'F-04-001',
+  'IosAlertStyle': 'F-02-006',
+  'IosAllowsPreviews': 'F-02-006',
+  'IosAuthorizationStatus': 'F-01-001',
+  'PermissionStatus': 'F-01-001',
+  'SchedulableTriggerInputTypes': 'F-01-003',
 };

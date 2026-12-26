@@ -141,3 +141,83 @@ it('fails closed if a Harmony SDK still ships the upstream version file', async 
     'Missing HarmonyOS SDK pins'
   );
 });
+
+describe('embedded Harmony companions', () => {
+  const revision = '57.0.34-oh.7';
+  beforeEach(() => {
+    vol.fromJSON(
+      {
+        'node_modules/expo/package.json': JSON.stringify({
+          name: '@expo-rnoh/expo',
+          version: revision,
+          harmony: { alias: 'expo', companion: 1 },
+        }),
+        'node_modules/expo/bundledNativeModules.json': JSON.stringify({
+          'expo-sqlite': '~57.0.6',
+          'react-native-reanimated': '~4.5.1',
+        }),
+        'node_modules/expo/harmony/catalog.json': JSON.stringify({
+          schema: 1,
+          modules: {
+            expo: { name:'@expo-rnoh/expo',revision, version: '57.0.34' },
+            'expo-sqlite': { name:'@expo-rnoh/expo-sqlite',revision: '57.0.6-oh.2', version: '57.0.6' },
+            '@expo/log-box': { name:'@expo-rnoh/log-box',revision: '57.0.5-oh.2', version: '57.0.5' },
+          },
+        }),
+        'node_modules/expo-sqlite/package.json': JSON.stringify({
+          name: 'expo-sqlite',
+          version: '57.0.7',
+        }),
+      },
+      projectRoot
+    );
+  });
+  it('targets the exact upstream version for both bare names and compatible ranges', async () => {
+    const result = await getVersionedPackagesAsync(projectRoot, {
+      sdkVersion,
+      pkg: {},
+      packages: [
+        'expo-sqlite',
+        'expo-sqlite@~57.0.6',
+        '@expo/log-box',
+        'react-native-reanimated',
+        'unrelated',
+      ],
+    });
+    expect(result.packages).toEqual([
+      'expo-sqlite@57.0.6',
+      'expo-sqlite@57.0.6',
+      '@expo/log-box@57.0.5',
+      'react-native-reanimated@~4.5.1',
+      'unrelated',
+    ]);
+    expect((await getCombinedKnownVersionsAsync({ projectRoot, sdkVersion })).expo).toBe(
+      'npm:@expo-rnoh/expo@' + revision
+    );
+  });
+  it('rejects unsupported explicit patches before installing plugins', async () => {
+    await expect(
+      getVersionedPackagesAsync(projectRoot, {
+        sdkVersion,
+        pkg: {},
+        packages: ['expo-sqlite@57.0.7'],
+      })
+    ).rejects.toThrow('expo-sqlite@57.0.6');
+  });
+  it('reports drift even when npm satisfied the bundled tilde range', async () => {
+    expect(
+      await getVersionedDependenciesAsync(
+        projectRoot,
+        { sdkVersion },
+        { dependencies: { 'expo-sqlite': '~57.0.6' } }
+      )
+    ).toEqual([
+      {
+        packageType: 'dependencies',
+        packageName: 'expo-sqlite',
+        actualVersion: '57.0.7',
+        expectedVersionOrRange: '57.0.6',
+      },
+    ]);
+  });
+});

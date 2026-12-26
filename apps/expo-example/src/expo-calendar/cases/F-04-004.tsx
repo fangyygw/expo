@@ -13,7 +13,7 @@ export default function TestCase() {
   async function verify() {
     if (Platform.OS !== 'android' && !isHarmony) {
       throw new CaseConditionError(
-        '该 API（ExpoCalendarAttendee.delete）仅在 Android 与 HarmonyOS 上支持，当前平台不适用。'
+        `该 API（ExpoCalendarAttendee.delete）仅在 Android 与 HarmonyOS 上支持，当前平台（${Platform.OS}）不适用。`
       );
     }
     return withEvent(async ({ event }) => {

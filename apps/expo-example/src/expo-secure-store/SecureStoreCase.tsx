@@ -12,7 +12,7 @@ export function SecureStoreSpecPanel({ spec }: { spec: SecureStoreCaseSpec }) {
       <View style={secureStoreSpecStyles.specBlock}>
         <Text style={secureStoreSpecStyles.specHeading}>前置条件</Text>
         <Text style={secureStoreSpecStyles.specText}>
-          {spec.precondition ?? '已安装包含 expo-secure-store 原生模块的 HarmonyOS 示例应用。'}
+          {spec.precondition ?? '已安装包含 expo-secure-store 原生模块的示例应用（支持 iOS / Android / HarmonyOS）。'}
         </Text>
       </View>
       <View style={secureStoreSpecStyles.specBlock}>

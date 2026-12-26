@@ -57,9 +57,7 @@ for (const id of modules) {
     assert.ok(!ids.has(item.id), 'Duplicate ' + id + ' ' + item.id);
     assert.ok(!keys.has(item.entry + ':' + item.key), 'Duplicate ' + item.entry + ' ' + item.key);
     assert.ok(
-      catalog.includes(
-        JSON.stringify(item.entry) + ': () => require(' + JSON.stringify(item.entry) + ')'
-      ),
+      catalog.includes(JSON.stringify(item.entry) + ': ' + require('./loader.cjs')(item.entry)),
       'Missing loader ' + item.entry
     );
     ids.add(item.id);

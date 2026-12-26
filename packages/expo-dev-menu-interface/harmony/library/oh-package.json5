@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-dev-menu-interface",
-  "version": "57.0.0-oh.1",
+  "version": "57.0.0-oh.3",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

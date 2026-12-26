@@ -76,6 +76,8 @@ export async function checkPackagesAsync(
   );
 
   if (!dependencies.length) {
+    // Report version mismatches (including --json) before checking the native lock.
+    require('../run/harmony/companion.cjs').sync(projectRoot, { check: !fix });
     if (json) {
       console.log(JSON.stringify({ dependencies: [], upToDate: true }));
     } else {
@@ -108,6 +110,7 @@ export async function checkPackagesAsync(
     fix ||
     // Otherwise prompt to fix when not running in CI.
     (!harmony &&
+      !require('../run/harmony/companion.cjs').entry(projectRoot) &&
       isInteractive() &&
       (await confirmAsync({ message: 'Fix dependencies?' }).catch(() => false)));
 

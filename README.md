@@ -79,12 +79,12 @@ Read the [Expo Community Guidelines](https://expo.dev/guidelines) before interac
 
 ## 🗺 Project Layout
 
-- [`packages`](/packages) All the source code for Expo modules, if you want to edit a library or just see how it works this is where you'll find it.
+- [`packages`](/packages) follows the upstream SDK directory layout. It contains the Expo entry, tools, upstream references, and 93 HarmonyOS companions. See the [maintenance and test guide](/packages/README.md).
 - [`apps`](/apps) This is where you can find Expo projects which are linked to the development modules. You'll do most of your testing in here.
 - [`apps/expo-go`](/apps/expo-go) This is where you can find the source code for Expo Go.
 - [`apps/expo-go/ios/Exponent.xcworkspace`](/apps/expo-go/ios) is the Xcode workspace. When developing iOS, always open this instead of `Exponent.xcodeproj` because the workspace also loads the CocoaPods dependencies.
 - [`docs`](/docs) The source code for **https://docs.expo.dev**
-- [`templates`](/templates) contains the five Expo app templates. Their `harmony-app/` directories supply the HarmonyOS variants. The [bare project](/templates/expo-template-bare-minimum/harmony) also supplies the native host for [create-expo](/packages/create-expo/README.md) and `expo prebuild -p harmony`.
+- [`templates`](/templates) contains the five unmodified Expo SDK 57 templates. [create-expo-oh](/packages/create-expo/README.md) configures HarmonyOS during app creation. The [native host](/template-files/harmony-host) is shared with `expo prebuild -p harmony`.
 - [`react-native-lab`](/react-native-lab) This is our fork of `react-native` used to build Expo Go.
 - [`guides`](/guides) In-depth tutorials for advanced topics like contributing to the client.
 - [`tools`](/tools) contain build and configuration tools.

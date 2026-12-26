@@ -42,8 +42,20 @@
         "expo-asset",
         {
           "assets": [
-            "./assets/app-icon.png"
+            "./assets/app-icon.png",
+            "./assets/sqlite/sample.db"
           ]
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidMotionActivityEnabled": true,
+          "isHarmonyBackgroundLocationEnabled": true,
+          "isHarmonyMotionActivityEnabled": true
         }
       ],
       "expo-file-system",

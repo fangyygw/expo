@@ -1,6 +1,12 @@
 import { sensor } from '@kit.SensorServiceKit';
 import { display } from '@kit.ArkUI';
-import { ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Constant,
+  ExpoModuleContext,
+  ModuleDefinition,
+  ModuleDefinitionData,
+} from '@expo-rnoh/expo-modules-core';
 import { GRAVITY, NS_PER_SECOND, SensorBase, Vector } from './SensorBase';
 
 class Angles {
@@ -49,7 +55,6 @@ class Motion {
 }
 
 export class DeviceMotionModule extends SensorBase {
-  public name: string = 'ExponentDeviceMotion';
   private angles: Angles | null = null;
   private rate: Angles | null = null;
   private linear: Vector | null = null;
@@ -78,9 +83,15 @@ export class DeviceMotionModule extends SensorBase {
 
   constructor(context: ExpoModuleContext) {
     super(context, sensor.SensorId.ACCELEROMETER, 'deviceMotionDidUpdate');
-    this.constants['Gravity'] = GRAVITY;
-    this.methods.set('isAvailableAsync', async (): Promise<boolean> => {
-      return await SensorBase.hasSensors([sensor.SensorId.ACCELEROMETER, sensor.SensorId.ORIENTATION]);
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      this.defineSensor('ExponentDeviceMotion');
+      Constant('Gravity', (): number => GRAVITY);
+      AsyncFunction('isAvailableAsync', async (): Promise<boolean> => {
+        return await SensorBase.hasSensors([sensor.SensorId.ACCELEROMETER, sensor.SensorId.ORIENTATION]);
+      });
     });
   }
 

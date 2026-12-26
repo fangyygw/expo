@@ -10,20 +10,6 @@ function resolveFontPath(p: string, projectRoot: string) {
   return Module.createRequire(path.join(projectRoot, 'package.json')).resolve(p);
 }
 
-// rule: File-based resource names must contain only lowercase a-z, 0-9, or underscore
-export function toValidAndroidResourceName(value: string) {
-  const valueWithoutFileExtension = path.parse(value).name;
-
-  const withUnderscores = valueWithoutFileExtension
-    .replace(/([a-z])([A-Z])/g, '$1_$2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2');
-
-  return withUnderscores
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '_')
-    .replace(/_+/g, '_');
-}
-
 export async function resolveFontPaths(fonts: string[], projectRoot: string) {
   const promises = fonts.map(async (p) => {
     let resolvedPath = path.resolve(projectRoot, p);

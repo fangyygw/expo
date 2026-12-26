@@ -1,15 +1,20 @@
 import { sensor } from '@kit.SensorServiceKit';
-import { ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import { ExpoModuleContext, ModuleDefinition, ModuleDefinitionData } from '@expo-rnoh/expo-modules-core';
 import { SensorBase, Vector } from './SensorBase';
 
 export class MagnetometerModule extends SensorBase {
-  public name: string = 'ExponentMagnetometer';
   private reading = (data: sensor.MagneticFieldResponse): void => {
     this.emitReading(new Vector(data.x, data.y, data.z, data.timestamp));
   };
 
   constructor(context: ExpoModuleContext) {
     super(context, sensor.SensorId.MAGNETIC_FIELD, 'magnetometerDidUpdate');
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      this.defineSensor('ExponentMagnetometer');
+    });
   }
 
   protected override start(options: sensor.Options): void {

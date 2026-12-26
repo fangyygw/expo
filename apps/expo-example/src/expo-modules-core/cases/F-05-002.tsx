@@ -13,14 +13,15 @@ export default function TestCase() {
 
   async function verify() {
     const os = String(Platform.OS);
-    const exact = Platform.select({
+    const platformNames = {
       harmony: 'harmony',
       ios: 'ios',
       android: 'android',
       web: 'web',
       native: 'native',
       default: 'default',
-    });
+    };
+    const exact = Platform.select(platformNames);
     const nativeBranch = Platform.select({
       native: 'native',
       default: 'default',

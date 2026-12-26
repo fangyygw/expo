@@ -1,5 +1,6 @@
 import * as swiftUiModifiers from '@expo/ui/swift-ui/modifiers';
-import * as widgetRuntime from 'expo-widgets/build/widgetRuntime';
+import { widgets } from '../validation/harmonyExtras';
+import type * as widgetRuntime from 'expo-widgets/build/widgetRuntime';
 import type { WidgetEnvironment, WidgetNode } from 'expo-widgets/build/widgetRuntime';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import * as Widgets from 'expo-widgets';
@@ -112,12 +113,12 @@ let cachedRenderFn: widgetRuntime.WidgetFunction<SampleWidgetProps, WidgetEnviro
 export function getSampleRenderFunction(): widgetRuntime.WidgetFunction<SampleWidgetProps, WidgetEnvironment> {
   if (cachedRenderFn === null) {
     if (typeof sampleCounterWidgetSource === 'function') {
-      const classified = widgetRuntime.classifyLayout(sampleCounterWidgetSource);
+      const classified = widgets().classifyLayout(sampleCounterWidgetSource);
       assertCondition(
         classified.kind === 'component' && typeof classified.source === 'string',
         `SampleCounterWidget 未被识别为组件布局（kind=${classified.kind}）。`
       );
-      cachedRenderFn = widgetRuntime.reviveWidgetFunction<SampleWidgetProps, WidgetEnvironment>(
+      cachedRenderFn = widgets().reviveWidgetFunction<SampleWidgetProps, WidgetEnvironment>(
         classified.source,
         swiftUiModifiers as unknown as Record<string, widgetRuntime.ModifierFactory>
       );
@@ -133,10 +134,10 @@ export function renderSampleTree(
   family: string = 'systemMedium',
   colorScheme: string = 'light'
 ): WidgetNode {
-  return widgetRuntime.renderWidgetTree(
+  return widgets().renderWidgetTree(
     getSampleRenderFunction(),
     props,
-    widgetRuntime.environmentFor(Date.now(), family, colorScheme)
+    widgets().environmentFor(Date.now(), family, colorScheme)
   );
 }
 

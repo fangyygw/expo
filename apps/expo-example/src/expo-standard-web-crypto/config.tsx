@@ -3,6 +3,7 @@ import type { CaseSection } from '../validation/SectionedCaseList';
 export const methodCases: Readonly<Record<string, string>> = {
   'default.getRandomValues': 'F-01-001',
   polyfillWebCrypto: 'F-01-002',
+  default: 'F-01-001',
 };
 
 export const sections: CaseSection[] = [
@@ -24,7 +25,7 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-12',
-    title: 'F-12 原有接口断言',
+    title: 'F-02 原有接口断言',
     data: [
       {
         id: 'F-12-001',

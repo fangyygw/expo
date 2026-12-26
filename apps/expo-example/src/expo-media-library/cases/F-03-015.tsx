@@ -7,7 +7,7 @@ import { CaseConditionError } from '../../registry';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
-const expected = "刚导入本地的样例返回 false。";
+const expected = 'iOS 端刚导入本地的样例返回 false；Android / HarmonyOS 提示条件不满足。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -27,10 +27,10 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"仅 iOS。允许照片库访问，使用内置静态 PNG。"}</Text>
+        <Text>{'仅 iOS（@platform ios）。允许照片库访问，使用内置静态 PNG；Android / HarmonyOS 将直接提示「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「检查样例云端状态」，代码执行 Asset.getIsInCloud。"}</Text>
-        <Text>{"2. 在「执行结果」核对实际返回和判定。"}</Text>
+        <Text>{'1. 点击「检查样例云端状态」，在 iOS 上执行 Asset.getIsInCloud。'}</Text>
+        <Text>{'2. 在 iOS 上核对返回 false；在 Android / HarmonyOS 上确认 Result 显示「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>

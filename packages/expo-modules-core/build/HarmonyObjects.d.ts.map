@@ -1,1 +1,0 @@
-{"version":3,"file":"HarmonyObjects.d.ts","sourceRoot":"","sources":["../src/HarmonyObjects.ts"],"names":[],"mappings":"AAGA,wBAAgB,oBAAoB,CAAC,aAAa,EAAE,CAAC,EAAE,EAAE,MAAM,KAAK,IAAI,GAAG;IACzE,YAAY,EAAE,cAAc,uBAAuB,EAAE,YAAY,CAAC;IAClE,SAAS,EAAE,cAAc,uBAAuB,EAAE,SAAS,CAAC;CAC7D,CA4CA"}

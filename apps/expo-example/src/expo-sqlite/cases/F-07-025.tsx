@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '写入 key-a="样例" 后调用 store.close() 关闭连接，再读取时自动重开仍返回 "样例"。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -15,8 +15,9 @@ export default function TestCase() {
     return withKeyValueStore(async (store) => {
       await store.setItemAsync('key-a', '样例');
       await store.close();
-      assertResult((await store.getItemAsync('key-a')) === '样例', '关闭并重新打开后未恢复值。');
-      return '关闭并重新打开后读到样例。';
+      const reopened = await store.getItemAsync('key-a');
+      assertResult(reopened === '样例', '关闭并重新打开后未恢复值。');
+      return 'close() 后自动重开读回 key-a = ' + JSON.stringify(reopened);
     });
   }
 

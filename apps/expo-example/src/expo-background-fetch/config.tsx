@@ -20,8 +20,10 @@ export const sections: CaseSection[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
-  'getStatusAsync': 'F-01-001',
-  'registerTaskAsync': 'F-01-002',
-  'unregisterTaskAsync': 'F-02-001',
-  'setMinimumIntervalAsync': 'F-02-002',
+  BackgroundFetchResult: 'F-01-001',
+  BackgroundFetchStatus: 'F-01-001',
+  getStatusAsync: 'F-01-001',
+  registerTaskAsync: 'F-01-002',
+  unregisterTaskAsync: 'F-02-001',
+  setMinimumIntervalAsync: 'F-02-002',
 };

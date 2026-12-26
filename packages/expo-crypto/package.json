@@ -1,61 +1,86 @@
 {
   "name": "@expo-rnoh/expo-crypto",
-  "version": "57.0.4-oh.1",
-  "description": "HarmonyOS port of expo-crypto",
-  "main": "build/Crypto.js",
-  "types": "build/Crypto.d.ts",
-  "sideEffects": false,
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-crypto",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-crypto --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-crypto"
-  },
+  "version": "57.0.4-oh.3",
+  "description": "HarmonyOS companion for expo-crypto",
   "keywords": [
     "react-native",
-    "react-native-web",
     "expo",
-    "crypto",
-    "ios",
-    "android",
-    "web",
-    "native",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-crypto"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/crypto/",
-  "jest": {
-    "preset": "expo-module-scripts"
-  },
-  "dependencies": {
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
-  },
-  "devDependencies": {
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "overlay/src/Crypto.ts",
+    "overlay/build/Crypto.js",
+    "overlay/src/ExpoCrypto.harmony.ts",
+    "overlay/build/ExpoCrypto.harmony.js",
+    "overlay/src/aes/ExpoCryptoAES.harmony.ts",
+    "overlay/build/aes/ExpoCryptoAES.harmony.js",
+    "overlay/src/aes/SealedData.ts",
+    "overlay/build/aes/SealedData.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-crypto": "57.0.4"
+  },
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-crypto": "57.0.4",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-crypto"
+    "companion": 1,
+    "upstream": "expo-crypto",
+    "version": "57.0.4",
+    "native": true,
+    "overlay": [
+      "src/Crypto.ts",
+      "src/ExpoCrypto.harmony.ts",
+      "src/aes/ExpoCryptoAES.harmony.ts",
+      "src/aes/SealedData.ts"
+    ],
+    "compile": "esm"
   }
 }

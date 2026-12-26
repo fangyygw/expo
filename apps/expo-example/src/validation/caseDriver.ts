@@ -5,6 +5,7 @@ export type CaseDriver = {
   started: boolean;
   fail: (error: unknown) => void;
   finish: (output: string, manual: boolean) => void;
+  onOutcome?: (phase: string, output: string | undefined, manual: boolean, unmet?: boolean) => void;
 };
 
 export const DriverContext = createContext<CaseDriver | null>(null);
@@ -37,6 +38,12 @@ export function useCaseOutcome(
   const driver = useContext(DriverContext);
   useEffect(() => {
     if (!driver) return;
+    if (
+      driver.onOutcome &&
+      (phase === 'error' || unmet || (phase === 'success' && (driver.started || !driver.action)))
+    ) {
+      driver.onOutcome(phase, output, manual, unmet);
+    }
     if (phase === 'error' || unmet) driver.fail(new Error(output || '用例没有满足执行条件'));
     else if (phase === 'success' && (driver.started || !driver.action)) {
       driver.finish(output || '', manual);

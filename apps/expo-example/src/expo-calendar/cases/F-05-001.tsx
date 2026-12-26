@@ -14,7 +14,7 @@ export default function TestCase() {
   async function verify() {
     if (Platform.OS !== 'ios') {
       throw new CaseConditionError(
-        '该 API（presentPicker）为 iOS 平台特有（系统日历选择器），HarmonyOS 不适用；如需让用户选择日历，请使用 getCalendars() 自行展示列表。'
+        `该 API（presentPicker）为 iOS 平台特有（系统日历选择器），当前平台（${Platform.OS}）不适用；如需让用户选择日历，请使用 getCalendars() 自行展示列表。`
       );
     }
     const chosen = await API.presentPicker();

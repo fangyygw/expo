@@ -1,4 +1,4 @@
-import { Platform, Text } from 'react-native';
+import { Text } from 'react-native';
 import * as API from 'expo-app-metrics';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
@@ -7,20 +7,17 @@ import { assertResult } from '../../validation/publicTypes';
 import { demoEventName } from '../metricsChecks';
 
 const expected =
-  '只存在一条对应的启动标记，毫秒值非负且类别符合当前平台定义（HarmonyOS 为 loadTime，Android / iOS 为 appStartup）。';
+  '只存在一条 timeToFirstRender 启动标记，毫秒值非负且 category 为 appStartup（iOS / Android / HarmonyOS 一致）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    const isHarmony = String(Platform.OS) === 'harmony';
-    const expectedName = isHarmony ? 'firstRender' : 'timeToFirstRender';
-    const expectedCategory = isHarmony ? 'loadTime' : 'appStartup';
+    const expectedName = 'timeToFirstRender';
+    const expectedCategory = 'appStartup';
     API.default.markFirstRender();
     API.default.markFirstRender();
-    if (!isHarmony) {
-      API.default.logEvent(demoEventName());
-    }
+    API.default.logEvent(demoEventName());
     const readRows = async () =>
       (await API.default.getMainSession().getMetrics()).filter(
         (metric) => metric.name === expectedName
@@ -30,7 +27,7 @@ export default function TestCase() {
       await new Promise((resolve) => setTimeout(resolve, 50));
       rows = await readRows();
     }
-    if (!isHarmony && rows.length === 0) {
+    if (rows.length === 0) {
       throw new CaseConditionError(
         '当前进程已结束启动采集窗口（markInteractive 已调用或系统预热启动），请冷启动应用后优先执行本用例。'
       );

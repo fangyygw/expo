@@ -1,39 +1,50 @@
+import { useState } from 'react';
 import { Text } from 'react-native';
 import * as API from 'expo-location';
 
 import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { ActionButton, Note, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "可用性返回布尔值，且与定位提供器的后台模式字段相同。";
+const expected = '可用性返回布尔值，且与定位提供器的后台模式字段相同。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
+  const [logs, setLogs] = useState<string[]>([]);
 
   async function verify() {
+    const steps: string[] = ['[步骤1] 调用 isBackgroundLocationAvailableAsync()'];
     const actual = await API.isBackgroundLocationAvailableAsync();
+    steps.push(`[步骤2] isBackgroundLocationAvailableAsync=${actual}`);
     const provider = await API.getProviderStatusAsync();
-    assertResult(typeof actual === 'boolean' && actual === provider.backgroundModeEnabled, '后台支持状态与定位提供器状态不同。');
-    return '后台定位可用：' + actual;
+    steps.push(`[步骤3] provider.backgroundModeEnabled=${provider.backgroundModeEnabled}`);
+    assertResult(
+      typeof actual === 'boolean' && actual === provider.backgroundModeEnabled,
+      '后台支持状态与定位提供器状态不同。'
+    );
+    steps.push('[步骤4] 一致性校验通过');
+    setLogs(steps);
+    return steps.join('\n');
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用安装了定位模块的测试设备。"}</Text>
+        <Text>{'使用安装了定位模块的测试设备（iOS / Android / HarmonyOS 通用）。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「查询后台定位支持」。"}</Text>
-        <Text>{"2. 查看「执行结果」，对照当前提供器的 backgroundModeEnabled。"}</Text>
+        <Text>{'1. 点击「查询后台定位支持」。'}</Text>
+        <Text>{'2. 查看「交互测试」中的步骤日志及「执行结果」，对照 backgroundModeEnabled。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"查询后台定位支持"}>
+      <Panel eyebrow="交互测试" title="查询后台定位支持">
         <ActionButton
-          label={"查询后台定位支持"}
+          label="查询后台定位支持"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />
+        {logs.length > 0 ? <Note>{logs.join('\n')}</Note> : null}
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
         <CaseResult state={state} expected={expected} />

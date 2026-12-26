@@ -1,24 +1,39 @@
 import { methodCases as expo } from '../expo/config';
+import { methodCases as ageRange } from '../expo-age-range/config';
+import { methodCases as appIntegrity } from '../expo-app-integrity/config';
+import { methodCases as appleAuth } from '../expo-apple-authentication/config';
 import { methodCases as asset } from '../expo-asset/config';
+import { methodCases as authSession } from '../expo-auth-session/config';
 import { methodCases as blob } from '../expo-blob/config';
 import { methodCases as brightness } from '../expo-brightness/config';
+import { methodCases as brownfield } from '../expo-brownfield/config';
 import { methodCases as camera } from '../expo-camera/config';
 import { methodCases as clipboard } from '../expo-clipboard/config';
 import { methodCases as constants } from '../expo-constants/config';
 import { methodCases as crypto } from '../expo-crypto/config';
 import { methodCases as domWebView } from '../expo-dom-webview/config';
+import { methodCases as easClient } from '../expo-eas-client/config';
 import { methodCases as glassEffect } from '../expo-glass-effect/config';
+import { methodCases as haptics } from '../expo-haptics/config';
 import { methodCases as imageManipulator } from '../expo-image-manipulator/config';
 import { methodCases as imagePicker } from '../expo-image-picker/config';
+import { methodCases as insights } from '../expo-insights/config';
 import { methodCases as livePhoto } from '../expo-live-photo/config';
+import { methodCases as localAuthentication } from '../expo-local-authentication/config';
 import { methodCases as localization } from '../expo-localization/config';
+import { methodCases as mailComposer } from '../expo-mail-composer/config';
 import { methodCases as maps } from '../expo-maps/config';
 import { methodCases as core } from '../expo-modules-core/config';
+import { methodCases as navigationBar } from '../expo-navigation-bar/config';
+import { methodCases as observe } from '../expo-observe/config';
+import { methodCases as processing } from '../expo-processing/config';
 import { methodCases as sharing } from '../expo-sharing/config';
+import { methodCases as speech } from '../expo-speech/config';
 import { methodCases as splashScreen } from '../expo-splash-screen/config';
 import { methodCases as webCrypto } from '../expo-standard-web-crypto/config';
 import { methodCases as symbols } from '../expo-symbols/config';
 import { methodCases as expoUI } from '../expo-ui/config';
+import { methodCases as updates } from '../expo-updates/config';
 import { methodCases as webBrowser } from '../expo-web-browser/config';
 import { methodCases as application } from '../expo-application/config';
 import { methodCases as battery } from '../expo-battery/config';
@@ -51,11 +66,29 @@ import type { PublicItem } from './publicTypes';
 import { methodCases as audio } from '../expo-audio/config';
 import { methodCases as mediaLibrary } from '../expo-media-library/config';
 import { methodCases as device } from '../expo-device/config';
+import { methodCases as devClient } from '../expo-dev-client/config';
+import { methodCases as devLauncher } from '../expo-dev-launcher/config';
+import { methodCases as devMenu } from '../expo-dev-menu/config';
+import { methodCases as logBox } from '../expo-log-box/config';
 import { methodCases as secureStore } from '../expo-secure-store/config';
+import { methodCases as trackingTransparency } from '../expo-tracking-transparency/config';
 
 export const methodScenarios: Partial<Record<string, Readonly<Record<string, string>>>> = {
   expo,
+  'expo-age-range': ageRange,
+  'expo-app-integrity': appIntegrity,
+  'expo-apple-authentication': appleAuth,
   'expo-asset': asset,
+  'expo-auth-session': authSession,
+  'expo-brownfield': brownfield,
+  'expo-dev-client': devClient,
+  'expo-dev-launcher': devLauncher,
+  'expo-dev-menu': devMenu,
+  'expo-eas-client': easClient,
+  'expo-insights': insights,
+  'expo-log-box': logBox,
+  'expo-tracking-transparency': trackingTransparency,
+  'expo-updates': updates,
   'expo-font': font,
   'expo-video': video,
   'expo-file-system': fileSystem,
@@ -95,13 +128,20 @@ export const methodScenarios: Partial<Record<string, Readonly<Record<string, str
   'expo-crypto': crypto,
   'expo-dom-webview': domWebView,
   'expo-glass-effect': glassEffect,
+  'expo-haptics': haptics,
   'expo-image-manipulator': imageManipulator,
   'expo-image-picker': imagePicker,
   'expo-live-photo': livePhoto,
+  'expo-local-authentication': localAuthentication,
   'expo-localization': localization,
+  'expo-mail-composer': mailComposer,
   'expo-maps': maps,
   'expo-modules-core': core,
+  'expo-navigation-bar': navigationBar,
+  'expo-observe': observe,
+  'expo-processing': processing,
   'expo-sharing': sharing,
+  'expo-speech': speech,
   'expo-splash-screen': splashScreen,
   'expo-standard-web-crypto': webCrypto,
   'expo-symbols': symbols,

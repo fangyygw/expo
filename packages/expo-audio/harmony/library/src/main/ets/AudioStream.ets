@@ -1,5 +1,5 @@
 import { audio } from '@kit.AudioKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import { AsyncFunction, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
 
 interface StreamOptions {
   sampleRate: number;
@@ -47,8 +47,8 @@ async function createCapturer(
   return await audio.createAudioCapturer(capturerOptions);
 }
 
-export function bindStream(module: ExpoModule, context: ExpoModuleContext): void {
-  module.methods.set('startStream', async (args: Object[]) => {
+export function bindStream(context: ExpoModuleContext): void {
+  AsyncFunction('startStream', async (args: Object[]): Promise<number> => {
     const options = args[0] as StreamOptions;
     const channel = 'expo:audioBuffer:' + String(args[1]);
     const wantsFloat32 = options.encoding !== 'int16';

@@ -1,0 +1,6 @@
+# Generated companion files. Native build outputs are ignored by each harmony project.
+*/overlay/build/
+@expo/*/overlay/build/
+*/plugin/build/
+@expo/*/plugin/build/
+@expo/*/node/

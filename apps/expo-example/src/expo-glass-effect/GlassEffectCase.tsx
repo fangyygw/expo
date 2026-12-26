@@ -12,7 +12,7 @@ export function GlassSpecPanel({ spec }: { spec: GlassEffectCaseSpec }) {
       <View style={glassSpecStyles.specBlock}>
         <Text style={glassSpecStyles.specHeading}>前置条件</Text>
         <Text style={glassSpecStyles.specText}>
-          {spec.precondition ?? '已安装包含 expo-glass-effect 原生模块的 HarmonyOS 示例应用。'}
+          {spec.precondition ?? '已安装包含 expo-glass-effect 原生模块的示例应用（iOS / Android / HarmonyOS）。'}
         </Text>
       </View>
       <View style={glassSpecStyles.specBlock}>

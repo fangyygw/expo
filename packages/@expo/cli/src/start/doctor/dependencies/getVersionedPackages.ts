@@ -1,8 +1,14 @@
 import type { PackageJSONConfig } from '@expo/config';
 import npmPackageArg from 'npm-package-arg';
+import semver from 'semver';
 
 import { getVersionedNativeModulesAsync } from './bundledNativeModules';
-import { getHarmonyScope, getInstallSpec, parseHarmonyAlias } from './harmonyVersions';
+import {
+  getCompanionVersions,
+  getHarmonyScope,
+  getInstallSpec,
+  parseHarmonyAlias,
+} from './harmonyVersions';
 import { hasExpoCanaryAsync } from './resolvePackages';
 import type { SDKVersion } from '../../../api/getVersions';
 import { getVersionsAsync } from '../../../api/getVersions';
@@ -42,15 +48,26 @@ function normalizeSdkVersionObject(version?: SDKVersion): Record<string, string>
 }
 
 /** Get the known versions for a given SDK, combines all sources. */
-export async function getCombinedKnownVersionsAsync({
-  projectRoot,
-  sdkVersion,
-  skipCache,
-}: {
-  projectRoot: string;
-  sdkVersion?: string;
-  skipCache?: boolean;
-}) {
+export async function getCombinedKnownVersionsAsync(
+  {
+    projectRoot,
+    sdkVersion,
+    skipCache,
+  }: {
+    projectRoot: string;
+    sdkVersion?: string;
+    skipCache?: boolean;
+  },
+  companion = getCompanionVersions(projectRoot)
+) {
+  if (companion) {
+    const versions = await getVersionedNativeModulesAsync(
+      projectRoot,
+      sdkVersion ?? 'UNVERSIONED',
+      { skipRemoteVersions: true }
+    );
+    return { ...versions, ...companion };
+  }
   const scope = getHarmonyScope(projectRoot);
   if (scope) {
     const versions = await getVersionedNativeModulesAsync(
@@ -159,11 +176,15 @@ export async function getVersionedPackagesAsync(
   messages: string[];
   excludedNativeModules: ExcludedNativeModules[];
 }> {
-  const versionsForSdk = await getCombinedKnownVersionsAsync({
-    projectRoot,
-    sdkVersion,
-    skipCache: true,
-  });
+  const companion = getCompanionVersions(projectRoot);
+  const versionsForSdk = await getCombinedKnownVersionsAsync(
+    {
+      projectRoot,
+      sdkVersion,
+      skipCache: true,
+    },
+    companion
+  );
 
   const scope = getHarmonyScope(projectRoot);
   let nativeModulesCount = 0;
@@ -174,6 +195,18 @@ export async function getVersionedPackagesAsync(
     const { name, type, raw, rawSpec } = npmPackageArg(arg);
 
     if (['tag', 'version', 'range'].includes(type) && name && versionsForSdk[name]) {
+      // Resolve ranges before the package manager writes the app manifest and config plugins.
+      const pinned = companion?.[name];
+      if (pinned && name !== 'expo') {
+        if (rawSpec && !semver.satisfies(pinned, rawSpec)) {
+          throw new CommandError(
+            'HARMONY_VERSION',
+            `The installed Harmony SDK requires ${name}@${pinned}. Run npx expo install ${name}.`
+          );
+        }
+        nativeModulesCount++;
+        return name + '@' + pinned;
+      }
       // Unimodule packages from npm registry are modified to use the bundled version.
       // Some packages have the recommended version listed in https://exp.host/--/api/v2/versions.
       const isExcludedFromValidation = pkg?.expo?.install?.exclude?.includes(name);

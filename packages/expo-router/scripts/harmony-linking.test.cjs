@@ -1,3 +1,4 @@
+const sdk = require('../../../tools/harmony/companion/test-paths.cjs');
 // Node-only integration tests for the ExpoAbility -> HarmonyRegistry -> Router
 // pipeline. Mount the real hooks and model RNOH's separate "url" device event.
 const { test } = require('node:test');
@@ -7,19 +8,15 @@ const path = require('node:path');
 const { createRequire } = require('node:module');
 const { EventEmitter } = require('node:events');
 const ts = require('typescript');
-const React = require('react');
-const { act, create } = require(
-  require.resolve('react-test-renderer', {
-    paths: [require.resolve('@testing-library/react-native')],
-  })
-);
+const React = sdk.fromApp('react');
+const { act, create } = sdk.renderer;
 const { resolve } = require(
   require.resolve('@expo/metro/metro-resolver', {
-    paths: [path.join(__dirname, '../../@expo/metro-config')],
+    paths: [path.join(sdk.repo, 'packages/@expo/metro-config')],
   })
 );
-const packages = path.resolve(__dirname, '../..');
-const linkingEntry = path.join(packages, 'expo-linking/build/Linking.js');
+
+const linkingEntry = sdk.file('expo-linking/build/Linking.js');
 const adapter = resolve(
   {
     originModulePath: linkingEntry,
@@ -44,11 +41,21 @@ process.env.EXPO_OS = 'harmony';
 global.__DEV__ = false;
 
 function load(relative, mocks = {}) {
-  const file = path.resolve(packages, relative);
-  const fallback = createRequire(file);
+  const file = sdk.file(relative);
+  const original = Object.values(sdk.modules).find((m) =>
+    file.startsWith(path.join(m.dir, 'overlay') + path.sep)
+  );
+  const fallback = createRequire(
+    original
+      ? path.join(original.source, path.relative(path.join(original.dir, 'overlay'), file))
+      : file
+  );
   const code = fs.readFileSync(file, 'utf8').split('\n@Component\n')[0];
   const source =
-    file.endsWith('.ets') || file.endsWith('.ts') || file.includes('/expo-linking/build/')
+    file.endsWith('.ets') ||
+    file.endsWith('.ts') ||
+    file.includes('/expo-linking/overlay/build/') ||
+    file.includes('/expo-linking/build/')
       ? ts.transpileModule(code, {
           compilerOptions: {
             target: ts.ScriptTarget.ES2022,
@@ -65,7 +72,12 @@ function load(relative, mocks = {}) {
 }
 
 const nativeCore = 'expo-modules-core/harmony/library/src/main/ets/';
-const moduleBase = load(nativeCore + 'ExpoModule.ets');
+const moduleBase = load(nativeCore + 'ExpoModule.ets', { '@kit.AbilityKit': {} });
+const moduleDsl = load(nativeCore + 'ModuleDefinition.ets', {
+  '@kit.AbilityKit': {},
+  './ExpoModule': moduleBase,
+});
+const coreExports = { ...moduleBase, ...moduleDsl };
 const rnoh = {
   LifecycleState: { PAUSED: 'paused', READY: 'ready' },
   RNOHPackage: class {},
@@ -94,22 +106,28 @@ const { ExpoAbility } = load('expo/harmony/library/src/main/ets/ExpoRoot.ets', {
   '@rnoh/react-native-openharmony': rnoh,
 });
 const { LinkingModule } = load('expo-linking/harmony/library/src/main/ets/LinkingModule.ets', {
-  '@expo-rnoh/expo-modules-core': moduleBase,
+  '@expo-rnoh/expo-modules-core': coreExports,
+  '@kit.AbilityKit': {
+    bundleManager: { BundleFlag: {}, getBundleInfoForSelfSync: () => ({ hapModulesInfo: [] }) },
+  },
+  '@kit.ArkTS': { uri: { URI: URL } },
 });
 const { createHarmonyRegistry } = load('expo-modules-core/src/HarmonyRegistry.ts', {
   './polyfill/CoreModule': load('expo-modules-core/src/polyfill/CoreModule.ts'),
 });
 const navigation = {
-  ...require('../build/react-navigation/core/validatePathConfig'),
-  ...require('../build/react-navigation/core/getActionFromState'),
+  ...require(sdk.file('expo-router/build/react-navigation/core/validatePathConfig.js')),
+  ...require(sdk.file('expo-router/build/react-navigation/core/getActionFromState.js')),
   useNavigationIndependentTree: () => false,
 };
 const { getStateFromPath } = load('expo-router/build/fork/getStateFromPath.js', {
   '../react-navigation/native': navigation,
 });
-const { extractExpoPathFromURL } = require('../build/fork/extractPathFromURL');
-const { StackRouter } = require('../build/react-navigation/routers/StackRouter');
-const actions = require('../build/react-navigation/routers/CommonActions');
+const { extractExpoPathFromURL } = load('expo-router/build/fork/extractPathFromURL.js');
+const { StackRouter } = require(
+  sdk.file('expo-router/build/react-navigation/routers/StackRouter.js')
+);
+const actions = require(sdk.file('expo-router/build/react-navigation/routers/CommonActions.js'));
 const routes = { screens: { index: '', details: 'details' }, initialRouteName: 'index' };
 
 function setup(cold, pending) {

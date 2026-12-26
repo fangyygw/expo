@@ -26,6 +26,31 @@ for (const [dep, file] of Object.entries(project.overrides)) {
     location,
     runtime ? 'react_native_openharmony.har' : 'harmony/library.har'
   );
+  if (!runtime && !fs.existsSync(source)) {
+    // SDK 57 ships the official JS module and embeds its Harmony archive in Expo.
+    const sdk = path.dirname(require.resolve('expo/package.json'));
+    const catalog = JSON.parse(fs.readFileSync(path.join(sdk, 'harmony/catalog.json'), 'utf8'));
+    const spec = catalog.modules['expo-modules-core'];
+    if (
+      !spec ||
+      spec.name !== dep ||
+      !/^expo-rnoh-expo-modules-core-\d+\.\d+\.\d+-oh\.\d+\.tgz$/.test(spec.archive)
+    )
+      throw Error('Missing embedded expo-modules-core');
+    const archive = fs.readFileSync(path.join(sdk, 'harmony/companions', spec.archive));
+    if (
+      'sha512-' + require('node:crypto').createHash('sha512').update(archive).digest('base64') !==
+      spec.integrity
+    )
+      throw Error('Invalid embedded expo-modules-core archive');
+    const har = require('node:child_process').execFileSync(
+      'tar',
+      ['-xzOf', '-', 'package/harmony/library.har'],
+      { input: archive, maxBuffer: 32 * 1024 * 1024 }
+    );
+    fs.writeFileSync(path.join(harmony, file), har);
+    continue;
+  }
   fs.copyFileSync(source, path.join(harmony, file));
 }
 for (const [command, args] of [

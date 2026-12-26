@@ -40,14 +40,14 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-11',
-    title: 'F-11 网络请求真机场景',
+    title: 'F-05 网络请求真机场景',
     data: [
       { id: 'F-11-001', title: '网络请求观察', desc: '筛选测试主机，核对开始与结束事件。' },
     ],
   },
   {
     id: 'F-12',
-    title: 'F-12 观察器生命周期',
+    title: 'F-06 观察器生命周期',
     data: [
       { id: 'F-12-001', title: '释放请求观察器', desc: '释放前两个事件各有一个监听，释放后均为零。' },
     ],
@@ -55,16 +55,22 @@ export const sections: CaseSection[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
+  'default': 'F-01-001',
   'default.logEvent': 'F-01-002',
   'default.setGlobalAttributes': 'F-01-003',
   'default.clearStoredEntries': 'F-01-004',
   'default.markFirstRender': 'F-02-001',
   'default.markInteractive': 'F-02-002',
+  'NetworkRequestObserver': 'F-03-001',
+  'default.NetworkRequestObserver': 'F-03-001',
   'useNetworkRequestObserver': 'F-03-001',
   'NetworkRequestObserver#release': 'F-12-001',
   'NetworkRequestObserver#requestStarted': 'F-03-002',
   'NetworkRequestObserver#requestCompleted': 'F-03-003',
   'NetworkRequestObserver#setFilter': 'F-03-004',
+  'AppMetricsRoot': 'F-04-001',
   'AppMetricsRoot.wrap': 'F-04-001',
+  'AppMetricsRoot@errorBoundaryFallback': 'F-04-001',
   'AppMetricsErrorBoundary': 'F-04-002',
+  'AppMetricsErrorBoundary@fallback': 'F-04-002',
 };

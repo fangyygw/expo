@@ -60,7 +60,7 @@ function compare(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 for (const { id, name, api } of entries) {
-  loaders[name] = '() => require(' + JSON.stringify(name) + ')';
+  loaders[name] = require('./loader.cjs')(name);
   const list = (byModule[id] ??= []);
   const before = list.length;
   for (const row of api) {

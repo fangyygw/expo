@@ -17,7 +17,7 @@ export default function TestCase() {
   async function verify() {
     return withContext(async (context) => {
       if (Platform.OS !== 'web')
-        throw new CaseConditionError('官网 extent() 为 Web 专属，鸿蒙上下文未实现。');
+        throw new CaseConditionError(`官网 extent() 为 Web 专属（@platform web），当前平台（${Platform.OS}）不适用。`);
       context.extent({ width: 200, height: 120, originX: 0, originY: 0, backgroundColor: 'white' });
       return withRendered(context, (image) => savePreview(image, [200, 120], setPreview));
     });
@@ -40,7 +40,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• Web 显示 200 × 120，新露出的区域为白色。'}</Text>
-          <Text style={styles.text}>{'• 鸿蒙显示「条件不满足」，不生成扩展图。'}</Text>
+          <Text style={styles.text}>{'• iOS / Android / HarmonyOS 显示「条件不满足」，不生成扩展图。'}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="调整画布范围">

@@ -23,7 +23,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用独立 Demo 设备，允许通知权限。涉及清理只操作本页样例通知。"}</Text>
+        <Text>{"使用真机并允许通知权限（HarmonyOS 后台定时提醒额外要求宿主包在 AppGallery Connect 开通「代理提醒」开放能力权益）。涉及清理只操作本页样例通知。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{"1. 点击「预约临时通知」，程序用本次创建的样例执行 scheduleNotificationAsync。"}</Text>
         <Text>{"2. 在「执行结果」核对状态。"}</Text>

@@ -11,9 +11,9 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-12',
-    title: 'F-12 附件边界',
+    title: 'F-02 短信附件与平台边界',
     data: [
-      { id: 'F-12-001', title: '检查鸿蒙短信附件边界', desc: '包含附件的调用在打开短信界面前被拒绝。' },
+      { id: 'F-12-001', title: '发送带附件短信草稿与平台限制', desc: 'iOS / Android 拉起带附件彩信草稿；HarmonyOS 验证 ERR_SMS_ATTACHMENT 限制说明。' },
     ],
   },
 ];

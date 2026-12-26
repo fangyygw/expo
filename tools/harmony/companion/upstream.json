@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "version": "57.0.34",
+    "integrity": "sha512-xBSP4O+pbc5FT0yOIgMUaW1iwFZwzvrqZwfNbLk03q8HCWov8xYoccw+KmovehK23J5Jqxze+ySTMu2Ty0loDw==",
+    "filename": "expo-57.0.34.tgz"
+  },
+  "@expo/cli": {
+    "version": "57.0.35",
+    "integrity": "sha512-Vn2HjwHPMq0JSqaRm/67GbPpYzecfTZ/dz/O3ghpmPodpgqmCed7ubq8LWmtKEzVObKqeqOm5e+RbVpBste36w==",
+    "filename": "expo-cli-57.0.35.tgz"
+  },
+  "@expo/config": {
+    "version": "57.0.12",
+    "integrity": "sha512-sijQd/XbfVTAp4T0ZhmOtsbOlIx202vAJ7kbmLIE/LUOWodXVkBjcyzAM0hwbVB2cEEALLkWIjFjgNDmAYabXQ==",
+    "filename": "expo-config-57.0.12.tgz"
+  },
+  "@expo/config-plugins": {
+    "version": "57.0.13",
+    "integrity": "sha512-L/xRrE9kr5bzHGiRmaYliRvfc5OjUt5AdCYmeyRISpn7OGdE6S3W9Dv4wmacR3jX93LaaL7Yg+5pvuDRxEIKVw==",
+    "filename": "expo-config-plugins-57.0.13.tgz"
+  },
+  "@expo/config-types": {
+    "version": "57.0.2",
+    "integrity": "sha512-ewW08OonrcRIsRKIlFvvcmmafE5zemb1ocu3HkNwtVPyRtj2w42pZCAkMIROYpcVBaPnc3mDT9UZDzwXWC3i6g==",
+    "filename": "expo-config-types-57.0.2.tgz"
+  },
+  "@expo/metro-config": {
+    "version": "57.0.14",
+    "integrity": "sha512-kKC1A1W0Xwmdp7VwWxTvKchyPQM5+IZoYjy9iFa0ftq920MYSsPnCONGolOlrIKImfgJH2UIMXvAFmC6HnT+aw==",
+    "filename": "expo-metro-config-57.0.14.tgz"
+  },
+  "@expo/prebuild-config": {
+    "version": "57.0.21",
+    "integrity": "sha512-B4ACUoqx8TEduKXkANdS6ZdSVtHMItc2LQXGRXJHHKKYaY+2xF5sodbEwZvTJIps/e3tGT0bOA9H195YmTws5g==",
+    "filename": "expo-prebuild-config-57.0.21.tgz"
+  },
+  "babel-preset-expo": {
+    "version": "57.0.17",
+    "integrity": "sha512-CNz//B1Ixu+A8SGhwtr86dnhIzPTJ84btxKBsdS9X4HRVYHTq3Lge6S5BArY43KCBlr5nz71bN0WGmfsxZZrqw==",
+    "filename": "babel-preset-expo-57.0.17.tgz"
+  },
+  "expo-modules-autolinking": {
+    "version": "57.0.18",
+    "integrity": "sha512-relV8hky6gX6/7FoGYuAYmnTeq8OZlT1QjfgZzFVGoJ9KnGqOzMsojYaV39hTUAwWF6NCrEkISEZM0lNGdXgdw==",
+    "filename": "expo-modules-autolinking-57.0.18.tgz"
+  }
+}

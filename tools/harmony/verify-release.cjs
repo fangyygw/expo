@@ -394,7 +394,7 @@ try {
   const moduleInfo = JSON.parse(extract(moduleFile, 'package.json'));
   assert.equal(moduleInfo.bin[moduleCli.name], './bin/create-expo-module.js');
   const moduleTemplate = JSON.parse(extract(moduleFile, 'build/harmony-template/template.json'));
-  assert.equal(moduleTemplate.name, '@expo-rnoh/expo-module-template');
+  assert.equal(moduleTemplate.name, releaseName('expo-module-template'));
   assert.equal(moduleTemplate.version, manifest['expo-module-template'].version);
   const originalTemplate = inspect(manifest['expo-module-template']);
   for (const name of [

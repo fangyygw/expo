@@ -1,20 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "CellularModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.cellular.CellularModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "CellularModule"

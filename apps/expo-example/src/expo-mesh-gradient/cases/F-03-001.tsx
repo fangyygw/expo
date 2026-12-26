@@ -115,9 +115,9 @@ export default function MeshGradientBoundaryGeometryCase() {
 
   function selectMode(next: BoundaryMode) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
+      if (Platform.OS === 'android') {
         throw new CaseConditionError(
-          '上游 Android MeshGradientPointData.kt 在 0×0 空网格或 <=0 分辨率下会触发原生崩溃；此边界保护巡检仅在 HarmonyOS 端执行。'
+          `上游 Android MeshGradientPointData.kt 在 0×0 空网格或 <=0 分辨率下会触发原生崩溃，当前平台（${Platform.OS}）跳过此异常巡检（iOS 18+ 与 HarmonyOS 均正常执行）。`
         );
       }
       assertHarmonyMeshGradient();
@@ -132,9 +132,9 @@ export default function MeshGradientBoundaryGeometryCase() {
 
   function runSweep() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
+      if (Platform.OS === 'android') {
         throw new CaseConditionError(
-          '上游 Android MeshGradientPointData.kt 在 0×0 空网格或 <=0 分辨率下会触发原生崩溃；此边界保护巡检仅在 HarmonyOS 端执行。'
+          `上游 Android MeshGradientPointData.kt 在 0×0 空网格或 <=0 分辨率下会触发原生崩溃，当前平台（${Platform.OS}）跳过此异常巡检（iOS 18+ 与 HarmonyOS 均正常执行）。`
         );
       }
       assertHarmonyMeshGradient();

@@ -1,3 +1,0 @@
-import { type DateTimePickerProps } from './types';
-export declare function DateTimePicker({ value, mode, presentation, minimumDate, maximumDate, testID, style, is24Hour, disabled, accentColor, themeVariant, positiveButton, negativeButton, onValueChange, onChange, onDismiss, }: DateTimePickerProps): import("react/jsx-runtime").JSX.Element | null;
-//# sourceMappingURL=DateTimePicker.harmony.d.ts.map

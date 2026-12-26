@@ -3,7 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { test } = require('node:test');
-const { createFingerprintAsync } = require('../../packages/@expo/fingerprint');
+const { createFingerprintAsync } = require(
+  require('./companion/local.cjs')(path.resolve(__dirname, '../../apps/expo-example')).modules[
+    '@expo/fingerprint'
+  ].dir + '/node'
+);
 
 test('Harmony fingerprints track ArkTS, module configuration and HARs but ignore build output', async (t) => {
   const app = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fingerprint-harmony-')));

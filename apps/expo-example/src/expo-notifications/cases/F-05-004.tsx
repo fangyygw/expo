@@ -6,7 +6,7 @@ import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Field, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = '鸿蒙未配置端点时提前拒绝。配置了测试端点时返回非空 Expo 推送标识。';
+const expected = 'HarmonyOS 未配置端点时提前拒绝（ERR_PUSH_NOT_CONFIGURED）；iOS / Android 缺少有效 projectId 时提示条件不满足；配置齐全时返回非空 Expo 推送标识。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -44,8 +44,8 @@ export default function TestCase() {
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
         <Text>{"仅使用专用测试包和有权操作的测试推送项目。用例不会展示推送标识内容。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>1. 鸿蒙可先留空「测试注册端点」，点击按钮验证缺少配置时会拒绝。</Text>
-        <Text>2. 验证注册时填写测试项目 ID。鸿蒙需另填有权调用的 Push Kit 测试注册端点。点击后设备推送标识将提交到该服务。</Text>
+        <Text>1. HarmonyOS 可先留空「测试注册端点」，点击按钮验证缺少配置时提前拒绝（ERR_PUSH_NOT_CONFIGURED）。</Text>
+        <Text>2. 验证真实注册时在 iOS / Android / HarmonyOS 填写测试 EAS projectId（HarmonyOS 需另填有权调用的 Push Kit 测试注册端点），点击后设备推送标识将提交到该服务。</Text>
         <Text>3. 在「执行结果」核对返回状态。</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>

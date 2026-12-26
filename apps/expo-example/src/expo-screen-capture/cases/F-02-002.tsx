@@ -31,7 +31,7 @@ export default function CapturePlatformCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
-          <Text style={styles.specText}>在 HarmonyOS 上运行。</Text>
+          <Text style={styles.specText}>在 Android / HarmonyOS 上运行；iOS 支持应用切换器保护，将提示「条件不满足」并引导至 F-04-002 / F-04-003。</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
@@ -41,7 +41,7 @@ export default function CapturePlatformCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>两个 iOS 专属应用切换器保护方法在 HarmonyOS 上均抛出 UnavailabilityError，不崩溃且 Result 自动判定 PASS。</Text>
+          <Text style={styles.specText}>两个 iOS 专属应用切换器保护方法在 Android / HarmonyOS 上均抛出 UnavailabilityError，不崩溃且 Result 自动判定 PASS。</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="平台专属接口">

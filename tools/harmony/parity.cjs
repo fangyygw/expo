@@ -18,6 +18,7 @@ const excluded = new Set([
   '__typetests__',
   'test',
   'tests',
+  'android',
   'androidTest',
   'ios',
   'apple',
@@ -69,7 +70,7 @@ function review(source, file) {
     )
       note(index + 1, '受限分支', text);
     if (
-      /\b(?:methods|syncMethods)\.set\(.+=>\s*(?:\{\s*\}|null|false|true|undefined|\[\])\s*\)/.test(
+      /\b(?:(?:methods|syncMethods)\.set|AsyncFunction\d*|Function\d*)\(.+=>\s*(?:\{\s*\}|null|false|true|undefined|\[\])\s*\)/.test(
         text
       )
     )
@@ -129,7 +130,7 @@ function inventory() {
   const app = path.join(root, 'apps/expo-example/src');
   const reports = new Map();
   const statuses = new Map();
-  for (const line of read(path.join(__dirname, 'DEVICE.md')).split('\n')) {
+  for (const line of read(path.join(__dirname, 'docs/DEVICE.md')).split('\n')) {
     const cols = line.split('|').map((col) => col.trim());
     if (!/^\d+$/.test(cols[2] || '')) continue;
     statuses.set(cols[1], new Set((cols[3] || '').split('、')));
@@ -160,8 +161,13 @@ function inventory() {
     for (const file of fs.globSync(pattern, { cwd: root }).sort()) {
       const dir = path.dirname(path.join(root, file)),
         m = JSON.parse(read(path.join(root, file))),
-        name = m.harmony?.alias ?? m.name;
-      const android = files(path.join(dir, 'android/src/main'), (f) => /\.(kt|java)$/.test(f));
+        name = m.harmony?.upstream ?? m.harmony?.alias ?? m.name;
+      const platformDir = m.harmony?.companion
+        ? path.join(root, 'apps/expo-example/node_modules', name)
+        : dir;
+      const android = files(path.join(platformDir, 'android/src/main'), (f) =>
+        /\.(kt|java)$/.test(f)
+      );
       const keys = new Set(android.flatMap((f) => [...androidKeys(read(f))]));
       const native = files(path.join(dir, 'harmony'), (f) => /\.(ets|cpp|cc|h)$/.test(f));
       if (name === 'expo-gl')
@@ -193,14 +199,16 @@ function inventory() {
         ['expo-audio', 'expo-video'].includes(name) &&
         js.some((f) => read(f).includes('expo-modules-core/src/HarmonyPlayer'))
       ) {
-        const player = read(path.join(root, 'packages/expo-modules-core/src/HarmonyPlayer.ts'));
+        const player = read(
+          path.join(root, 'packages/expo-modules-core/overlay/src/HarmonyPlayer.ts')
+        );
         for (const token of player.match(/\w+/g) ?? []) names.add(token);
       }
       rows.push({
         name,
         file: path.dirname(file),
         version: m.version,
-        published: m.harmony?.alias ? m.name : null,
+        published: m.harmony?.alias || m.harmony?.upstream ? m.name : null,
         android: android.length,
         keys: keys.size,
         native: native.length,
@@ -291,7 +299,7 @@ function render(rows) {
     lines.push(
       '| [' +
         r.name +
-        '](../../' +
+        '](../../../' +
         r.file +
         ') | ' +
         r.android +
@@ -332,7 +340,7 @@ function render(rows) {
           r.tests.pending
             .map(
               (k) =>
-                '[' + k + '](../../apps/expo-example/src/' + r.tests.dir + '/cases/' + k + '.tsx)'
+                '[' + k + '](../../../apps/expo-example/src/' + r.tests.dir + '/cases/' + k + '.tsx)'
             )
             .join('、'),
         ''
@@ -346,7 +354,7 @@ function render(rows) {
           path.basename(f.file).replaceAll('[', '&#91;').replaceAll(']', '&#93;') +
           ' L' +
           f.line +
-          '](../../' +
+          '](../../../' +
           encodeURI(f.file).replaceAll('(', '%28').replaceAll(')', '%29') +
           '#L' +
           f.line +
@@ -361,7 +369,7 @@ function render(rows) {
   return lines.join('\n').trimEnd() + '\n';
 }
 function syncRoadmap(rows, check) {
-  const file = path.join(__dirname, 'ROADMAP.md');
+  const file = path.join(__dirname, 'docs/ROADMAP.md');
   const original = read(file);
   const counts = new Map();
   const lines = original.split('\n').map((line) => {
@@ -404,7 +412,7 @@ function syncRoadmap(rows, check) {
 }
 if (require.main === module) {
   const rows = inventory();
-  const dest = path.join(__dirname, 'PARITY.md');
+  const dest = path.join(__dirname, 'docs/PARITY.md');
   const text = render(rows);
   syncRoadmap(rows, process.argv.includes('--check'));
   if (process.argv.includes('--check')) {

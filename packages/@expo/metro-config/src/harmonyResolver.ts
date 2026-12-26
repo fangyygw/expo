@@ -41,22 +41,24 @@ export function getHarmonyAliases(projectRoot: string, names: string[]) {
 export function createHarmonyResolver(
   projectRoot: string,
   resolve: Resolver,
-  harmonyAliases: Record<string, string> = {}
+  harmonyAliases: Record<string, string> = {},
+  companions?: CompanionIndex
 ): Resolver {
+  const runtimeRoot = companions?.root ?? projectRoot;
   const manifest = resolveFrom.silent(
-    projectRoot,
+    runtimeRoot,
     '@react-native-ohos/react-native-screens/package.json'
   );
   const screens = manifest && require(manifest).version === '4.9.1' ? path.dirname(manifest) : null;
   const harmonyAssetRegistryRaw = resolveFrom.silent(
-    projectRoot,
+    runtimeRoot,
     '@react-native-oh/react-native-harmony/Libraries/Image/AssetRegistry.harmony'
   );
   const harmonyAssetRegistry = harmonyAssetRegistryRaw
     ? fs.realpathSync(harmonyAssetRegistryRaw)
     : null;
   const hasHarmonyAliases = Object.keys(harmonyAliases).length > 0;
-  return (context, name, platform) => {
+  const resolver: Resolver = (context, name, platform) => {
     if (platform !== 'harmony') {
       return typeof context.resolveRequest === 'function'
         ? context.resolveRequest(context, name, platform)
@@ -104,7 +106,7 @@ export function createHarmonyResolver(
       return {
         type: 'sourceFile',
         filePath: resolveFrom(
-          projectRoot,
+          runtimeRoot,
           '@react-native-oh/react-native-harmony/Libraries/Renderer/shims/ReactFabric'
         ),
       };
@@ -119,5 +121,129 @@ export function createHarmonyResolver(
         }
       : context;
     return resolve(harmonyContext, name, platform);
+  };
+  return companions ? withCompanionFiles(resolver, companions, projectRoot) : resolver;
+}
+
+type CompanionIndex = {
+  root: string;
+  modules: Record<string, { source?: string; dir: string; files: string[] }>;
+};
+
+// Resolve relative imports as if they originated in the official package. Only the
+// listed files live in the companion. Nothing is written to the published package.
+export function withCompanionFiles(
+  resolve: Resolver,
+  index: CompanionIndex,
+  appRoot = path.dirname(index.root)
+): Resolver {
+  const virtual = new Map<string, string>();
+  const original = new Map<string, string>();
+  const platformFiles = new Map<string, string>();
+  const extension = /(?:\.(?:ios|android|native))?\.[cm]?[jt]sx?$/;
+  for (const item of Object.values(index.modules)) {
+    if (!item.source) continue;
+    for (const relative of item.files) {
+      const file = path.join(item.dir, 'overlay', relative);
+      const key = path.join(item.source, relative);
+      original.set(file, key);
+      virtual.set(key, file);
+      if (/\.harmony\.[cm]?[jt]sx?$/.test(key)) {
+        platformFiles.set(key.replace(/\.harmony\.[cm]?[jt]sx?$/, ''), file);
+      }
+    }
+  }
+  const runtimeModules = path.join(index.root, 'node_modules');
+  // RNOH packages import their upstream peers' dependencies (e.g. warn-once).
+  // With isolated pnpm layouts these are visible only from the peer itself.
+  const peerPaths = new Map<string, string[]>();
+  // Reanimated checks the JS peer's version. RNOH's alias for the native
+  // adapter has an independent version and must not answer that request.
+  const peerManifests = new Map<string, string>();
+  for (const peer of ['react-native-worklets', 'react-native-reanimated']) {
+    const adapter = resolveFrom.silent(index.root, '@react-native-ohos/' + peer + '/package.json');
+    if (adapter)
+      peerManifests.set(
+        peer + '/package.json',
+        createRequire(adapter).resolve(peer + '/package.json')
+      );
+  }
+  const adapterRoots = [
+    path.join(runtimeModules, '@react-native-ohos') + path.sep,
+    path.join(runtimeModules, '@oh-rn') + path.sep,
+  ];
+  return (context, name, platform) => {
+    if (platform !== 'harmony') return resolve(context, name, platform);
+    const originModulePath = original.get(context.originModulePath) ?? context.originModulePath;
+    // A Harmony adapter may deliberately delegate to the upstream iOS implementation
+    // (e.g. expo-symbols/materialImageSource). Never map that request back to itself.
+    if (/\.(?:ios|android|web)(?:\.[cm]?[jt]sx?)?$/.test(name))
+      return resolve({ ...context, originModulePath }, name, platform);
+    const manifestFile = peerManifests.get(name);
+    if (manifestFile && originModulePath.startsWith(runtimeModules + path.sep))
+      return { type: 'sourceFile', filePath: manifestFile };
+    let lookup = context.nodeModulesPaths ?? [];
+    const adapterRoot = adapterRoots.find((prefix) => originModulePath.startsWith(prefix));
+    if (adapterRoot) {
+      const peer = originModulePath.slice(adapterRoot.length).split(path.sep)[0]!;
+      if (!peerPaths.has(peer)) {
+        const manifest = resolveFrom.silent(appRoot, peer + '/package.json');
+        peerPaths.set(
+          peer,
+          manifest
+            ? (createRequire(manifest).resolve.paths(peer) ?? []).filter((dir) =>
+                dir.endsWith('node_modules')
+              )
+            : []
+        );
+      }
+      lookup = [...lookup, ...peerPaths.get(peer)!];
+    }
+    const next = { ...context, originModulePath, nodeModulesPaths: [...lookup, runtimeModules] };
+    if (name.startsWith('.') || path.isAbsolute(name)) {
+      const key = path.resolve(path.dirname(originModulePath), name);
+      const file =
+        platformFiles.get(key.replace(extension, '')) ??
+        virtual.get(key) ??
+        virtual.get(key + '.ts') ??
+        virtual.get(key + '.tsx') ??
+        virtual.get(key + '.js') ??
+        virtual.get(path.join(key, 'index.ts')) ??
+        virtual.get(path.join(key, 'index.js'));
+      if (file) return { type: 'sourceFile', filePath: file };
+    }
+    // Additional imports such as expo-modules-core/src/HarmonyPlayer don't
+    // exist in the upstream package. Expose only files named by the catalog.
+    const entry = index.modules[name]?.source;
+    if (entry) {
+      const override = platformFiles.get(path.join(entry, 'index'));
+      if (override) return { type: 'sourceFile', filePath: override };
+    }
+    if (name.includes('/')) {
+      const key = name
+        .split('/')
+        .slice(0, name.startsWith('@') ? 2 : 1)
+        .join('/');
+      const source = index.modules[key]?.source;
+      if (
+        source &&
+        (name.startsWith(key + '/src/') ||
+          name.startsWith(key + '/build/') ||
+          name === '@expo/log-box/diagnostics')
+      ) {
+        const base = path.join(source, name.slice(key.length + 1));
+        for (const suffix of ['', '.ts', '.tsx', '.js']) {
+          const file = virtual.get(base + suffix);
+          if (file) return { type: 'sourceFile', filePath: file };
+        }
+      }
+    }
+    const result = resolve(next, name, platform);
+    if (result.type !== 'sourceFile') return result;
+    const file =
+      platformFiles.get(result.filePath.replace(extension, '')) ?? virtual.get(result.filePath);
+    return file && file !== context.originModulePath
+      ? { type: 'sourceFile', filePath: file }
+      : result;
   };
 }

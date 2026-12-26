@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '写入 key-a="样例" 后调用 store.getItemSync("key-a") 返回 "样例"，缺省键 missing 返回 null。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -15,8 +15,9 @@ export default function TestCase() {
     return withKeyValueStore(async (store) => {
       await store.setItemAsync('key-a', '样例');
       const result = store.getItemSync('key-a');
-      assertResult(result === '样例', '键值查询结果不符。');
-      return JSON.stringify(result);
+      const missing = store.getItemSync('missing');
+      assertResult(result === '样例' && missing === null, '键值查询结果不符。');
+      return 'getItemSync("key-a") = ' + JSON.stringify(result) + '；getItemSync("missing") = ' + String(missing);
     });
   }
 

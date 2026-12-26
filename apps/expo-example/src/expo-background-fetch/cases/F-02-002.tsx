@@ -87,7 +87,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{'在 HarmonyOS 真机运行示例应用，且专用后台拉取测试任务未被占用。'}</Text>
+        <Text>{'在 iOS 或 HarmonyOS 真机运行示例应用（Android / Web 上该接口为上游空操作，返回条件不满足），且专用后台拉取测试任务未被占用。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{'1. 点击下方「设置后台拉取最短间隔」按钮。'}</Text>
         <Text>{'2. 查看「执行结果」中非法间隔拒绝、默认间隔继承、已注册任务更新及自动恢复日志，确认 Result 自动判定为 PASS。'}</Text>

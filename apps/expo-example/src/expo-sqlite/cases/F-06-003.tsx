@@ -5,7 +5,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withDatabase } from '../sqliteFixtures';
 
-const expected = "模板绑定 id 1 后，返回的对应数据包含该 ID。";
+const expected = 'for await 遍历 query.each() 异步产出 1 条记录 { id: 1 }。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -17,7 +17,7 @@ export default function TestCase() {
       for await (const row of query.each()) rows.push(row);
       const result = rows;
       assertResult(rows.length === 1 && rows[0]?.id === 1, '模板查询结果错误。');
-      return JSON.stringify(result);
+      return 'SQLiteTaggedQuery.each 异步迭代 1 行：' + JSON.stringify(result);
     });
   }
 

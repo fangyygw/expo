@@ -651,8 +651,15 @@ function pruneCustomTransformOptions(
   filePath: string,
   transformOptions: TransformOptions
 ): TransformOptions {
-  // Normalize the filepath for cross platform checking.
+  // Classify Router's companion files just like the corresponding upstream files.
+  // Otherwise Metro drops routerRoot and asyncRoutes for the relocated _ctx module.
   filePath = filePath.split(path.sep).join('/');
+  if (String(transformOptions.platform) === 'harmony') {
+    filePath = filePath.replace(
+      /\/(?:node_modules\/@[^/]+|packages)\/expo-router\/overlay\//,
+      '/node_modules/expo-router/'
+    );
+  }
 
   if (
     transformOptions.customTransformOptions?.dom &&

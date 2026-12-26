@@ -1,7 +1,20 @@
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { fileIo as fs, fileUri, WatchEvent } from '@kit.CoreFileKit';
 import { formBindingData, formProvider } from '@kit.FormKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  Constant,
+  Events,
+  ExpoError,
+  ExpoModuleContext,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+  OnStartObserving,
+  OnStopObserving
+} from '@expo-rnoh/expo-modules-core';
 
 interface EmptyWidget {
   title: string;
@@ -29,8 +42,7 @@ interface RecordInfo {
 const VALID_WIDGET_NAME = new RegExp('^[a-zA-Z0-9_.-]+$');
 const EVENT_FILE_PATTERN = new RegExp('event-[^/]+\\.json$');
 
-export class WidgetsModule extends ExpoModule {
-  public name: string = 'ExpoWidgets';
+export class WidgetsModule extends Module {
   private dir: string;
   private watcher?: fs.Watcher;
   private writeSeq: number = 0;
@@ -39,106 +51,121 @@ export class WidgetsModule extends ExpoModule {
     super(context);
     this.dir = context.ability.filesDir + '/expo-widgets';
     this.ensureDir();
-    this.constants['widgetsDirectory'] = fileUri.getUriFromPath(this.dir);
+  }
 
-    this.syncMethods.set('storeTimeline', (args: Object[]) => {
-      const name = args[0] as string;
-      const payload = args[1];
-      if (typeof payload !== 'string') {
-        throw new ExpoError('ERR_WIDGET_TIMELINE', 'Expected serialized widget timeline string');
-      }
-      this.ensureDir();
-      const targetPath = this.path(name);
-      const tmpPath = targetPath + '.' + String(++this.writeSeq) + '.tmp';
-      const file = fs.openSync(tmpPath, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
-      try {
-        fs.writeSync(file.fd, payload);
-      } finally {
-        fs.closeSync(file);
-      }
-      fs.renameSync(tmpPath, targetPath);
-      this.reload(name);
-      return null;
-    });
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoWidgets');
+      Constant('widgetsDirectory', (): string => fileUri.getUriFromPath(this.dir));
+      Events('onExpoWidgetQueueChanged');
 
-    this.syncMethods.set('readTimeline', (args: Object[]) => {
-      const targetPath = this.path(args[0] as string);
-      if (!fs.accessSync(targetPath)) {
-        return '[]';
-      }
-      try {
-        return fs.readTextSync(targetPath);
-      } catch (_error) {
-        return '[]';
-      }
-    });
-
-    this.syncMethods.set('reloadAllWidgets', () => {
-      this.reload('');
-      return null;
-    });
-
-    this.syncMethods.set('debugFormIdsCount', () => this.records().length);
-    this.syncMethods.set('debugFormRecords', () => JSON.stringify(this.records()));
-
-    this.syncMethods.set('takePendingInteractions', (args: Object[]) => {
-      if (!fs.accessSync(this.dir)) {
-        return [];
-      }
-      const active = args[0] as string[] | undefined;
-      const events: WidgetTap[] = [];
-      for (const fileName of fs.listFileSync(this.dir)) {
-        if (!fileName.startsWith('event-') || !fileName.endsWith('.json')) {
-          continue;
+      Function('storeTimeline', (args: Object[]): null => {
+        const name = args[0] as string;
+        const payload = args[1];
+        if (typeof payload !== 'string') {
+          throw new ExpoError('ERR_WIDGET_TIMELINE', 'Expected serialized widget timeline string');
         }
-        const filePath = this.dir + '/' + fileName;
+        this.ensureDir();
+        const targetPath = this.path(name);
+        const tmpPath = targetPath + '.' + String(++this.writeSeq) + '.tmp';
+        const file = fs.openSync(tmpPath, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
         try {
-          const event = JSON.parse(fs.readTextSync(filePath)) as WidgetTap;
-          if (active && !active.includes(event.source)) {
+          fs.writeSync(file.fd, payload);
+        } finally {
+          fs.closeSync(file);
+        }
+        fs.renameSync(tmpPath, targetPath);
+        this.reload(name);
+        return null;
+      });
+
+      Function('readTimeline', (args: Object[]): string => {
+        const targetPath = this.path(args[0] as string);
+        if (!fs.accessSync(targetPath)) {
+          return '[]';
+        }
+        try {
+          return fs.readTextSync(targetPath);
+        } catch (_error) {
+          return '[]';
+        }
+      });
+
+      Function('reloadAllWidgets', (): null => {
+        this.reload('');
+        return null;
+      });
+
+      Function('debugFormIdsCount', (): number => this.records().length);
+      Function('debugFormRecords', (): string => JSON.stringify(this.records()));
+
+      Function('takePendingInteractions', (args: Object[]): WidgetTap[] => {
+        if (!fs.accessSync(this.dir)) {
+          return [];
+        }
+        const active = args[0] as string[] | undefined;
+        const events: WidgetTap[] = [];
+        for (const fileName of fs.listFileSync(this.dir)) {
+          if (!fileName.startsWith('event-') || !fileName.endsWith('.json')) {
             continue;
           }
-          fs.unlinkSync(filePath);
-          events.push(event);
-        } catch (_error) {
-          // Skip or clean up unreadable/corrupted event file without blocking others.
+          const filePath = this.dir + '/' + fileName;
           try {
+            const event = JSON.parse(fs.readTextSync(filePath)) as WidgetTap;
+            if (active && !active.includes(event.source)) {
+              continue;
+            }
             fs.unlinkSync(filePath);
-          } catch (_cleanupError) {
-            // Ignore cleanup failure.
+            events.push(event);
+          } catch (_error) {
+            // Skip or clean up unreadable/corrupted event file without blocking others.
+            try {
+              fs.unlinkSync(filePath);
+            } catch (_cleanupError) {
+              // Ignore cleanup failure.
+            }
           }
         }
-      }
-      return events.sort((a: WidgetTap, b: WidgetTap) => a.timestamp - b.timestamp);
+        return events.sort((a: WidgetTap, b: WidgetTap) => a.timestamp - b.timestamp);
+      });
+
+      OnStartObserving('onExpoWidgetQueueChanged', () => {
+        this.startQueueObserver();
+      });
+
+      OnStopObserving('onExpoWidgetQueueChanged', () => {
+        this.stopQueueObserver();
+      });
+
+      OnDestroy(() => {
+        this.stopQueueObserver();
+      });
     });
   }
 
-  public override observe(event: string, active: boolean): void {
-    if (event !== 'onExpoWidgetQueueChanged') {
+  private startQueueObserver(): void {
+    if (this.watcher) {
       return;
     }
-    if (!active) {
-      this.watcher?.stop();
+    // The FormExtension commits event files with an atomic rename (IN_MOVED_TO).
+    this.ensureDir();
+    try {
+      this.watcher = fs.createWatcher(this.dir, 0x80, (change: WatchEvent) => {
+        if (EVENT_FILE_PATTERN.test(change.fileName)) {
+          this.sendEvent('onExpoWidgetQueueChanged', true);
+        }
+      });
+      this.watcher.start();
+    } catch (error) {
       this.watcher = undefined;
-    } else if (!this.watcher) {
-      // The FormExtension commits event files with an atomic rename (IN_MOVED_TO).
-      this.ensureDir();
-      try {
-        this.watcher = fs.createWatcher(this.dir, 0x80, (change: WatchEvent) => {
-          if (EVENT_FILE_PATTERN.test(change.fileName)) {
-            this.sendEvent(event, true);
-          }
-        });
-        this.watcher.start();
-      } catch (error) {
-        this.watcher = undefined;
-        // The app-state listener will also check this directory on resume.
-        console.warn((error as Error).message);
-      }
+      // The app-state listener will also check this directory on resume.
+      console.warn((error as Error).message);
     }
   }
 
-  public override destroy(): void {
-    this.observe('onExpoWidgetQueueChanged', false);
+  private stopQueueObserver(): void {
+    this.watcher?.stop();
+    this.watcher = undefined;
   }
 
   private ensureDir(): void {

@@ -36,7 +36,7 @@ export default function TestCase() {
       }
       execute={async () => {
         const options: LocalAuthentication.LocalAuthenticationOptions = {
-          promptMessage: '请完成 HarmonyOS 身份验证',
+          promptMessage: '请完成本地身份验证',
           cancelLabel: '取消',
           disableDeviceFallback,
           biometricsSecurityLevel: strongOnly ? 'strong' : 'weak',

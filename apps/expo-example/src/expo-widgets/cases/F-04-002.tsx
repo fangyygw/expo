@@ -25,7 +25,7 @@ export default function WidgetsDesktopCardsInspectCase() {
   function runGuard(action: () => string) {
     void run(() => {
       if (String(Platform.OS) !== 'harmony') {
-        throw new CaseConditionError('此用例用于检查 HarmonyOS 桌面卡片注册表与推送。');
+        throw new CaseConditionError(`此用例用于检查 HarmonyOS 桌面卡片注册表与推送，当前平台（${Platform.OS}）不适用。`);
       }
       return action();
     });

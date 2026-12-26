@@ -29,12 +29,12 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-12',
-    title: 'F-12 电池服务方法',
+    title: 'F-04 电池服务方法',
     data: [
-      { id: 'F-12-001', title: '检查电池服务', desc: '返回布尔值；鸿蒙宿主声明支持电池服务。' },
+      { id: 'F-12-001', title: '检查电池服务', desc: '返回布尔值；原生移动端支持电池服务，Web 按浏览器支持返回。' },
       { id: 'F-12-002', title: '读取电量比例', desc: '返回 0 到 1 的小数；未知电量为 -1。' },
       { id: 'F-12-003', title: '读取充电状态', desc: '返回 BatteryState 枚举，Web 为 UNKNOWN。' },
-      { id: 'F-12-004', title: '查询电池优化', desc: 'Android 返回对当前应用的电池优化布尔值。' },
+      { id: 'F-12-004', title: '查询电池优化', desc: 'Android 返回对当前应用的电池优化布尔值；非 Android 报条件不满足。' },
       { id: 'F-12-005', title: '等待电量事件', desc: '收到符合约定的电量比例并与即时读数相符。' },
       { id: 'F-12-006', title: '等待充电状态事件', desc: '收到新充电状态，回调与即时读取匹配。' },
     ],
@@ -42,6 +42,7 @@ export const sections: CaseSection[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
+  'BatteryState': 'F-12-003',
   'getPowerStateAsync': 'F-01-001',
   'isLowPowerModeEnabledAsync': 'F-01-002',
   'isAvailableAsync': 'F-12-001',

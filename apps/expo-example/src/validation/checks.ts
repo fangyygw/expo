@@ -215,7 +215,13 @@ export const additionalChecks: Record<string, Probe[]> = {
 };
 function nativeProbe(name: string, api: string, expected: string): Probe {
   return check(name, expected, () => {
-    const result = requireNativeModule('ExpoExampleContracts')[api]();
+    const probe = requireOptionalNativeModule<Record<string, () => string>>('ExpoExampleContracts');
+    if (!probe || typeof probe[api] !== 'function') {
+      throw new CaseConditionError(
+        `当前平台（${Platform.OS}）未集成 ExpoExampleContracts 原生宿主契约探针（该包仅提供原生层接口，无公开 JS API）。`
+      );
+    }
+    const result = probe[api]!();
     assert(typeof result === 'string' && result.length > 0, '缺少探针结果');
     return result;
   });
@@ -245,7 +251,7 @@ export const checks: Record<string, Probe[]> = {
   ],
   'expo-dev-launcher': [
     check('开发容器状态', '普通包不得打开任意开发服务器。', async () => {
-      const launcher = require('expo-dev-launcher');
+      const launcher = require('./harmonyExtras').launcher();
       const enabled = launcher.isAvailable();
       if (enabled) {
         assert(Array.isArray(await launcher.getRecentApps()), '服务器记录格式错误');
@@ -265,7 +271,7 @@ export const checks: Record<string, Probe[]> = {
   ],
   'expo-log-box': [
     check('日志监听与释放', '能够注册并释放一条消息监听，查询开关。', () => {
-      const api = require('@expo/log-box/diagnostics');
+      const api = require('./harmonyExtras').diagnostics();
       const sub = api.addMessageListener(() => {});
       try {
         assert(typeof sub.remove === 'function', '缺少解除监听方法');
@@ -469,12 +475,19 @@ export const checks: Record<string, Probe[]> = {
     }),
   ],
   'expo-insights': [
-    check('启动时间计数', '单调计时应非负，连续读取不回退。', () => {
-      const api = requireNativeModule('ExpoInsights');
-      const a = api.getElapsedLaunchTime(),
-        b = api.getElapsedLaunchTime();
-      assert(a >= 0 && b >= a, '启动计时回退');
-      return '已启动 ' + b + ' ms';
+    check('启动指标模块契约', '默认导出为空对象且原生模块已注册；提供单调计时接口的平台连续读取不回退。', () => {
+      const mod = require('expo-insights').default;
+      assert(mod && typeof mod === 'object' && Object.keys(mod).length === 0, 'JS 默认导出异常');
+      const api = requireNativeModule<Record<string, unknown>>('ExpoInsights');
+      assert(Boolean(api), 'ExpoInsights 原生模块未注册');
+      if (typeof api.getElapsedLaunchTime === 'function') {
+        const getElapsed = api.getElapsedLaunchTime as () => number;
+        const a = getElapsed();
+        const b = getElapsed();
+        assert(a >= 0 && b >= a, '启动计时回退');
+        return '原生模块已注册，已启动 ' + b + ' ms';
+      }
+      return '原生模块已注册（生命周期自动采集启动指标）';
     }),
   ],
   'expo-observe': [
@@ -861,10 +874,15 @@ export const checks: Record<string, Probe[]> = {
     }),
   ],
   'expo-ui': [
-    check('原生控件配置', 'ArkUI 控件注册表支持 value 和值变更事件。', () => {
-      const cfg = globalThis.expo.getViewConfig('ExpoUI', 'Control');
-      assert(cfg?.validAttributes.value && cfg.directEventTypes.topValueChange, '控件配置缺失');
-      return '属性与事件已注册';
+    check('原生控件配置', '检查原生 UI 模块注册与控件配置。', () => {
+      if (String(Platform.OS) === 'harmony') {
+        const cfg = globalThis.expo.getViewConfig('ExpoUI', 'Control');
+        assert(cfg?.validAttributes.value && cfg.directEventTypes.topValueChange, '控件配置缺失');
+        return '属性与事件已注册';
+      }
+      const mod = requireNativeModule<{ ObservableState?: unknown }>('ExpoUI');
+      assert(typeof mod.ObservableState === 'function', 'ExpoUI ObservableState 未注册');
+      return 'ExpoUI 原生状态与视图模块已注册';
     }),
   ],
   'expo-dom-webview': [
@@ -883,8 +901,12 @@ export const checks: Record<string, Probe[]> = {
       try {
         await requireNativeModule('ExpoWebBrowser').openBrowserAsync('invalid:example', {});
       } catch (e) {
-        assert((e as { code?: string }).code === 'ERR_INVALID_URL', '错误码不匹配');
-        return 'ERR_INVALID_URL';
+        const code = (e as { code?: string }).code;
+        const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+        if (code === 'ERR_INVALID_URL' || /WebBrowserInvalidURLException|provided URL is not valid/i.test(msg)) {
+          return code === 'ERR_INVALID_URL' ? 'ERR_INVALID_URL' : 'WebBrowserInvalidURLException';
+        }
+        throw new Error('错误码不匹配：' + msg);
       }
       throw new Error('无效协议未被拒绝');
     }),

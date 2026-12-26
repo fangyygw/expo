@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-function configureHost({ packages, dev, metroPort, ets, manifest, exp, app, raw, updates }) {
+function configureHost({ packages, nativeName, dev, metroPort, ets, manifest, exp, app, raw, updates }) {
   const page = path.join(ets, 'pages/Index.ets');
   const imports = [];
   let fields = '';
@@ -30,7 +30,7 @@ function configureHost({ packages, dev, metroPort, ets, manifest, exp, app, raw,
   }
   if (dev || updateLoader) imports.push("import { common } from '@kit.AbilityKit';");
   if (updateLoader) {
-    imports.push("import { selectUpdateBundle } from '@expo-rnoh/expo-updates';");
+    imports.push(`import { selectUpdateBundle } from '${nativeName('expo-updates')}';`);
     body = body.replace('ExpoRoot({', 'ExpoRoot({ bundle: this.selectedBundle,');
     fields += `
   private selectedBundle = selectUpdateBundle(this.getUIContext().getHostContext()! as common.UIAbilityContext);
@@ -56,8 +56,8 @@ function configureHost({ packages, dev, metroPort, ets, manifest, exp, app, raw,
       if (!packages.has(name)) throw new Error('Development client requires ' + name);
     imports.push(
       "import { MetroJSBundleProvider, JSBundleProvider } from '@rnoh/react-native-openharmony';",
-      "import { LauncherView } from '@expo-rnoh/expo-dev-launcher';",
-      "import { Launcher, registerLauncher } from '@expo-rnoh/expo-dev-menu-interface';",
+      `import { LauncherView } from '${nativeName('expo-dev-launcher')}';`,
+      `import { Launcher, registerLauncher } from '${nativeName('expo-dev-menu-interface')}';`,
       "import { ExpoErrors } from '../ExpoErrors';"
     );
     fs.copyFileSync(
@@ -113,8 +113,8 @@ function configureHost({ packages, dev, metroPort, ets, manifest, exp, app, raw,
     fs.writeFileSync(
       path.join(ets, 'EntryAbility.ets'),
       `import { AbilityConstant, Want } from '@kit.AbilityKit';
-import { ExpoAbility } from '@expo-rnoh/expo';
-import { installExpoPush } from '@expo-rnoh/expo-notifications';
+import { ExpoAbility } from '${nativeName('expo')}';
+import { installExpoPush } from '${nativeName('expo-notifications')}';
 export default class EntryAbility extends ExpoAbility {
   private releasePush?: () => void;
   public override onCreate(want: Want, launch: AbilityConstant.LaunchParam): void {

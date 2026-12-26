@@ -5,7 +5,7 @@ const { execFileSync } = require('node:child_process');
 const args = process.argv.slice(2);
 if (args.includes('--help'))
   console.log(
-    'create-expo-nightly <project> --sdk-dir <HarmonyOS SDK snapshot> [create-expo options]'
+    'create-expo-nightly-oh <project> --sdk-dir <HarmonyOS SDK snapshot> [create-expo options]'
   );
 else {
   const index = args.indexOf('--sdk-dir');

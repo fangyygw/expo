@@ -11,14 +11,24 @@ namespace expo_sqlite {
 using namespace facebook::jsi;
 
 struct Session;
+struct Statement;
+
+struct ChangeRecord {
+  std::string databaseName;
+  std::string databaseFilePath;
+  std::string tableName;
+  std::string typeId;
+  sqlite3_int64 rowId;
+};
 
 struct Database final : HostObject {
   sqlite3 *db = nullptr;
-  std::vector<std::tuple<std::string, std::string, sqlite3_int64>> changes;
+  std::vector<ChangeRecord> changes;
   std::vector<Session *> sessions;
-  void cleanup();
+  std::vector<Statement *> statements;
+  void cleanup(bool finalizeStatements = true);
   ~Database() override {
-    cleanup();
+    cleanup(true);
     if (db)
       exsqlite3_close_v2(db);
   }
@@ -28,6 +38,10 @@ struct Statement final : HostObject {
   exsqlite3_stmt *stmt = nullptr;
   bool done = false;
   ~Statement() override {
+    if (owner) {
+      auto &list = owner->statements;
+      list.erase(std::remove(list.begin(), list.end(), this), list.end());
+    }
     if (stmt)
       exsqlite3_finalize(stmt);
   }
@@ -45,7 +59,7 @@ struct Session final : HostObject {
   }
 };
 
-void Database::cleanup() {
+void Database::cleanup(bool finalizeStatements) {
   if (db) {
     exsqlite3_update_hook(db, nullptr, nullptr);
   }
@@ -56,6 +70,15 @@ void Database::cleanup() {
     }
   }
   sessions.clear();
+  if (finalizeStatements) {
+    for (auto *holder : statements) {
+      if (holder->stmt) {
+        exsqlite3_finalize(holder->stmt);
+        holder->stmt = nullptr;
+      }
+    }
+    statements.clear();
+  }
 }
 
 template <typename T>
@@ -211,9 +234,32 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
     if (arg(2).getBool()) {
       exsqlite3_update_hook(
           owner->db,
-          [](void *data, int, const char *db, const char *table,
+          [](void *data, int action, const char *db, const char *table,
              sqlite3_int64 id) {
-            static_cast<Database *>(data)->changes.emplace_back(db, table, id);
+            auto *owner = static_cast<Database *>(data);
+            const char *filePath =
+                owner->db && db ? exsqlite3_db_filename(owner->db, db) : nullptr;
+            std::string typeId = "unknown";
+            switch (action) {
+            case 18:
+              typeId = "insert";
+              break;
+            case 23:
+              typeId = "update";
+              break;
+            case 9:
+              typeId = "delete";
+              break;
+            default:
+              break;
+            }
+            owner->changes.push_back(ChangeRecord{
+                db ? db : "",
+                filePath ? filePath : "",
+                table ? table : "",
+                std::move(typeId),
+                id,
+            });
           },
           owner.get());
     }
@@ -224,19 +270,28 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
   if (!db)
     throw JSError(rt, "Database is closed");
   if (op == "close") {
-    owner->cleanup();
-    check(rt, exsqlite3_close_v2(db), db);
+    const bool finalizeUnused =
+        args.size(rt) < 2 || !arg(1).isBool() || arg(1).getBool();
+    owner->cleanup(finalizeUnused);
+    const int rc =
+        finalizeUnused ? exsqlite3_close_v2(db) : exsqlite3_close(db);
+    check(rt, rc, db);
     owner->db = nullptr;
     return Value::undefined();
   }
   if (op == "changes") {
     Array all(rt, owner->changes.size());
     size_t index = 0;
-    for (const auto &[database, table, row] : owner->changes) {
+    for (const auto &change : owner->changes) {
       Object obj(rt);
-      obj.setProperty(rt, "databaseName", String::createFromUtf8(rt, database));
-      obj.setProperty(rt, "tableName", String::createFromUtf8(rt, table));
-      obj.setProperty(rt, "rowId", static_cast<double>(row));
+      obj.setProperty(rt, "databaseName",
+                      String::createFromUtf8(rt, change.databaseName));
+      obj.setProperty(rt, "databaseFilePath",
+                      String::createFromUtf8(rt, change.databaseFilePath));
+      obj.setProperty(rt, "tableName",
+                      String::createFromUtf8(rt, change.tableName));
+      obj.setProperty(rt, "typeId", String::createFromUtf8(rt, change.typeId));
+      obj.setProperty(rt, "rowId", static_cast<double>(change.rowId));
       all.setValueAtIndex(rt, index++, std::move(obj));
     }
     owner->changes.clear();
@@ -279,6 +334,7 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
           db);
     if (!st->stmt)
       throw JSError(rt, "Empty statement");
+    owner->statements.push_back(st.get());
     return Object::createFromHostObject(rt, st);
   }
   if (op == "session") {
@@ -345,6 +401,8 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
     return names;
   }
   if (op == "finalize") {
+    auto &list = owner->statements;
+    list.erase(std::remove(list.begin(), list.end(), st.get()), list.end());
     int rc = exsqlite3_finalize(stmt);
     st->stmt = nullptr;
     check(rt, rc);

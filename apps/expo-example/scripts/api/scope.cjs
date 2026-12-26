@@ -46,7 +46,7 @@ function scope(check) {
       const file = path.join(dir, id, 'package.json');
       if (!fs.existsSync(file)) continue;
       const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-      const name = pkg.harmony?.alias || pkg.name;
+      const name = pkg.harmony?.upstream || pkg.harmony?.alias || pkg.name;
       assert(!names.has(name), 'Duplicate identity ' + name);
       names.set(name, path.relative(root, path.dirname(file)).split(path.sep).join('/'));
     }
@@ -105,7 +105,7 @@ function scope(check) {
       extra +
       ' 个包通过其他入口或环境检查。',
     '',
-    '这张表描述验证位置，不能用来判定适配或测试通过。目录包含平台专属接口及需要配置、授权或手工操作的场景。真机结果单列在[验收记录](../../tools/harmony/DEVICE.md)。',
+    '这张表描述验证位置，不能用来判定适配或测试通过。目录包含平台专属接口及需要配置、授权或手工操作的场景。真机结果单列在[验收记录](../../tools/harmony/docs/DEVICE.md)。',
     '',
     '| 原始导入名 | 验证位置或条件 |',
     '| --- | --- |',

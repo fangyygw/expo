@@ -36,15 +36,9 @@ async function resolveAssetPaths(assets, projectRoot) {
 function validateAssets(assets, platform) {
     return assets.filter((asset) => {
         const rawExt = path_1.default.extname(asset);
-        const ext = platform === 'harmony' ? rawExt.toLowerCase() : rawExt;
-        const name = path_1.default.basename(asset, rawExt);
-        const isNameValid = platform === 'android' ? (0, config_plugins_1.isValidAndroidAssetName)(name) : true;
+        const ext = rawExt.toLowerCase();
         const accepted = exports.ACCEPTED_TYPES.includes(ext);
         const isFont = exports.FONT_TYPES.includes(ext);
-        if (!isNameValid) {
-            config_plugins_1.WarningAggregator.addWarningForPlatform(platform, 'expo-asset', `\`${name}\` is not a supported asset name - file-based resource names must contain only lowercase a-z, 0-9, or underscore`);
-            return;
-        }
         if (!accepted) {
             config_plugins_1.WarningAggregator.addWarningForPlatform(platform, 'expo-asset', `\`${ext}\` is not a supported asset type`);
             return;

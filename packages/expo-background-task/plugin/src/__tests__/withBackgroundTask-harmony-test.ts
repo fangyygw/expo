@@ -1,9 +1,10 @@
+import officialPlugin from 'expo-background-task/app.plugin.js';
 import { compileModsAsync } from 'expo/config-plugins';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withBackgroundTask from '../withBackgroundTask';
+import withBackgroundTask from '../../../app.plugin.js';
 
 describe('withBackgroundTask (HarmonyOS)', () => {
   let tempRoot: string;
@@ -92,7 +93,12 @@ describe('withBackgroundTask (HarmonyOS)', () => {
   });
 
   it('preserves iOS Info.plist mod alongside Harmony mod', () => {
-    const config = withBackgroundTask({ name: 'test', slug: 'test' });
+    const official = officialPlugin({ name: 'test', slug: 'test' });
+    const ios=official.mods?.ios?.infoPlist;
+    const android=official.mods?.android?.manifest;
+    const config = withBackgroundTask(official);
+    expect(config.mods?.ios?.infoPlist).toBe(ios);
+    expect(config.mods?.android?.manifest).toBe(android);
     expect(config.mods?.ios?.infoPlist).toBeDefined();
     expect((config.mods as Record<string, any>)?.harmony?.moduleJson5).toBeDefined();
   });

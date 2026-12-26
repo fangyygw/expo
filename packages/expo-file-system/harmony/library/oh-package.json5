@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-file-system",
-  "version": "57.0.7-oh.3",
+  "version": "57.0.7-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

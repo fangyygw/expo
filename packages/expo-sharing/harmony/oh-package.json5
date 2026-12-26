@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh-internal/expo-sharing",
   "modelVersion": "5.0.0",
-  "version": "57.0.27-oh.1",
+  "version": "57.0.27-oh.3",
   "dependencies": {
     "@expo-rnoh/expo-sharing": "./library"
   },

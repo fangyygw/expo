@@ -29,9 +29,15 @@ export default function TestCase() {
     );
 
     return [
-      `1. useNetworkState() 实时值：${JSON.stringify(current)}`,
-      `2. getNetworkStateAsync() 即时值（耗时 ${elapsedMs}ms）：${JSON.stringify(direct)}`,
-      '3. type / isConnected / isInternetReachable 三项字段完全一致',
+      '1. useNetworkState() 实时值：',
+      `   - type: ${String(current.type)}`,
+      `   - isConnected: ${String(current.isConnected)}`,
+      `   - isInternetReachable: ${String(current.isInternetReachable)}`,
+      `2. getNetworkStateAsync() 即时值（耗时 ${elapsedMs}ms）：`,
+      `   - type: ${String(direct.type)}`,
+      `   - isConnected: ${String(direct.isConnected)}`,
+      `   - isInternetReachable: ${String(direct.isInternetReachable)}`,
+      '3. 校验结论：type / isConnected / isInternetReachable 三项字段完全一致',
     ].join('\n');
   }
 
@@ -70,8 +76,8 @@ export default function TestCase() {
           </Text>
         </View>
         <ActionButton
-          label="核对实时网络 Hook"
-          disabled={state.phase === 'running'}
+          label={current.type === undefined ? '等待初始网络状态...' : '核对实时网络 Hook'}
+          disabled={state.phase === 'running' || current.type === undefined}
           onPress={() => void run(verify)}
         />
       </Panel>

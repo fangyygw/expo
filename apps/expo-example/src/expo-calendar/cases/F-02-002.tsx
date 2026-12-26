@@ -14,7 +14,7 @@ export default function TestCase() {
   async function verify() {
     if (Platform.OS !== 'ios') {
       throw new CaseConditionError(
-        '该 API（getRemindersPermissions）为 iOS 平台特有（提醒事项权限），HarmonyOS 不适用；日历权限请使用 getCalendarPermissions。'
+        `该 API（getRemindersPermissions）为 iOS 平台特有（提醒事项权限），当前平台（${Platform.OS}）不适用；日历权限请使用 getCalendarPermissions。`
       );
     }
     return permissionSummary(await API.getRemindersPermissions());

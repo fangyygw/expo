@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withStatusBar from '../withStatusBar';
+import withStatusBar from '../../../app.plugin.js';
 import {
   HARMONY_ENTRY_ABILITY_PATH,
   setHarmonyStatusBarEntryAbility,

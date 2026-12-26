@@ -1,5 +1,6 @@
-import { CaseList } from '../validation/CaseUI';
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { sections } from './config';
 
 export default function ModuleCases() {
-  return <CaseList moduleId="expo-age-range" />;
+  return <SectionedCaseList moduleId="expo-age-range" sections={sections} />;
 }

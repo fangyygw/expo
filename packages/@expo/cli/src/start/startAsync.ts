@@ -121,6 +121,21 @@ export async function startAsync(
   // Start the server as soon as possible.
   await profile(devServerManager.startAsync.bind(devServerManager))(startOptions);
 
+  // An installed HarmonyOS debug build can reconnect to standalone Metro
+  // without going through run:harmony (which sets up the initial tunnel).
+  if (
+    !settings.webOnly &&
+    !options.android &&
+    !options.ios &&
+    !options.web &&
+    (exp.harmony?.bundleName || process.env.EXPO_METRO_TARGET === 'harmony')
+  ) {
+    const server = devServerManager.getDefaultDevServer();
+    if (server.name === 'metro') {
+      require('../run/harmony/metro.cjs').watchMetroPort(server.getInstance(), { warn: Log.warn });
+    }
+  }
+
   if (!settings.webOnly) {
     await devServerManager.watchEnvironmentVariables();
 

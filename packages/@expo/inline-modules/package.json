@@ -1,46 +1,63 @@
 {
   "name": "@expo-rnoh/inline-modules",
-  "version": "0.1.10-oh.2",
-  "description": "The Expo inline modules",
-  "main": "build/index.js",
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module"
-  },
-  "files": [
-    "build"
+  "version": "0.1.10-oh.4",
+  "description": "HarmonyOS companion for @expo/inline-modules",
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-rnoh",
+    "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/@expo/inline-modules"
   },
-  "keywords": [
-    "expo",
-    "inline",
-    "inline-modules"
-  ],
-  "author": "Expo",
-  "license": "MIT",
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "dependencies": {
-    "@expo/config-plugins": "workspace:@expo-rnoh/config-plugins@*"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "overlay/src/index.ts",
+    "overlay/build/index.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../../tools/harmony/companion/prepare.cjs prepack"
+  },
+  "peerDependencies": {
+    "@expo/inline-modules": "0.1.10"
   },
   "devDependencies": {
-    "@types/jest": "^29.2.1",
-    "@types/node": "^22.14.0",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+    "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
+    "@expo/inline-modules": "0.1.10",
+    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
   },
-  "harmony": {
-    "alias": "@expo/inline-modules"
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "companion": 1,
+    "upstream": "@expo/inline-modules",
+    "version": "0.1.10",
+    "overlay": [
+      "src/index.ts"
+    ],
+    "compile": "commonjs",
+    "node": true
   }
 }

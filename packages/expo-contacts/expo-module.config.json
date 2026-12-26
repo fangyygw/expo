@@ -1,22 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "ContactsModule",
-      "ContactAccessButtonModule",
-      "ContactsNextModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.contacts.ContactsModule",
-      "expo.modules.contacts.next.ContactsNextModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "ContactsModule",

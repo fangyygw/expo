@@ -1,25 +1,19 @@
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 
 import { clearTestEvents, names, regionId, useTestEvents } from '../../backgroundTestTasks';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Field, Note, Panel } from '../../ui';
-import { errorCode } from '../locationChecks';
+import {
+  errorCode,
+  formatBackgroundConditionError,
+  isBackgroundConditionCode,
+} from '../locationChecks';
 
 const MOTION_UNAVAILABLE_CODES = new Set([
   'ERR_LOCATION_MOTION_UNAVAILABLE',
   'ERR_MOTION_ACTIVITY_UNAVAILABLE',
-]);
-
-const BACKGROUND_CONDITION_CODES = new Set([
-  'ERR_LOCATION_NO_PERMISSION_IN_MANIFEST',
-  'ERR_NO_PERMISSION_IN_MANIFEST',
-  'ERR_FOREGROUND_SERVICE_PERMISSIONS',
-  'ERR_GEOFENCING',
-  'ERR_LOCATION_INFO_PLIST',
-  'ERR_LOCATION_UPDATES_UNAVAILABLE',
-  'ERR_GEOFENCING_UNAVAILABLE',
 ]);
 
 const services = {
@@ -135,6 +129,7 @@ export default function BackgroundLocationCase() {
       subscription.remove();
       return '页面已关闭，已退订。';
     }
+    motion.current?.remove();
     motion.current = subscription;
     setWatching(true);
     return '已订阅，请观察是否收到状态变化。';
@@ -181,13 +176,8 @@ export default function BackgroundLocationCase() {
       else await Location.requestForegroundPermissionsAsync();
     } catch (err) {
       const code = errorCode(err);
-      if (code === 'ERR_LOCATION_NO_PERMISSION_IN_MANIFEST') {
-        throw new CaseConditionError(
-          '当前测试包未声明 ohos.permission.LOCATION_IN_BACKGROUND 后台定位权限（需在 app.json 启用 isHarmonyBackgroundLocationEnabled 或 expo.harmony.backgroundLocation 后重编 HAP）。'
-        );
-      }
-      if (code && BACKGROUND_CONDITION_CODES.has(code)) {
-        throw new CaseConditionError(`当前测试包或平台不满足后台定位权限配置条件（${code}）。`);
+      if (isBackgroundConditionCode(code)) {
+        throw new CaseConditionError(formatBackgroundConditionError(code, 'permission'));
       }
       throw err;
     }
@@ -240,16 +230,15 @@ export default function BackgroundLocationCase() {
       }
     } catch (err) {
       const code = errorCode(err);
-      if (code === 'ERR_LOCATION_BACKGROUND_UNAUTHORIZED') {
+      if (code === 'ERR_LOCATION_UNAVAILABLE') {
         throw new CaseConditionError(
-          '当前测试包未配置后台定位模式或未获得后台权限（需在 module.json5 声明 backgroundModes: ["location"] 与 KEEP_BACKGROUND_RUNNING，或启用 expo.harmony.backgroundLocation）。'
+          kind === 'location'
+            ? `当前平台（${Platform.OS}）或设备不支持持续/后台定位能力（ERR_LOCATION_UNAVAILABLE）。`
+            : `当前平台（${Platform.OS}）或设备 GNSS 芯片不支持硬件地理围栏（ERR_LOCATION_UNAVAILABLE）。`
         );
       }
-      if (code === 'ERR_LOCATION_UNAVAILABLE') {
-        throw new CaseConditionError('当前设备不支持该后台定位/GNSS 地理围栏能力（ERR_LOCATION_UNAVAILABLE）。');
-      }
-      if (code && BACKGROUND_CONDITION_CODES.has(code)) {
-        throw new CaseConditionError(`当前设备或测试包不满足后台定位/地理围栏条件（${code}）。`);
+      if (isBackgroundConditionCode(code)) {
+        throw new CaseConditionError(formatBackgroundConditionError(code, kind));
       }
       throw err;
     }
@@ -302,12 +291,12 @@ export default function BackgroundLocationCase() {
     <>
       <Panel eyebrow="用例说明" title="后台定位与地理围栏">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Note>
-          测试包需启用 isHarmonyBackgroundLocationEnabled 或 expo.harmony.backgroundLocation。请先查询，再按需授权。地理围栏还需精确及后台定位权限。拒绝或未声明权限时应显示条件不满足。
-        </Note>
+        <Text>
+          {'适用 iOS / Android / HarmonyOS 三端真机。测试包需启用对应平台的后台定位配置：iOS Info.plist（UIBackgroundModes: ["location"]）、Android AndroidManifest.xml（ACCESS_BACKGROUND_LOCATION 与前台服务权限）、HarmonyOS app.json 插件或 module.json5 后台定位声明。地理围栏还需精确及后台定位权限。'}
+        </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Note>
-          1. 点击「查询权限与运行状态」，按需分别申请前台、后台定位与运动识别权限。{'\n'}
+          1. 在下方「权限与运行状态」点击「查询权限与运行状态」，按需分别申请前台、后台定位与运动识别权限。{'\n'}
           2. 分别测试「连续定位」「地理围栏」「运动识别」的启动/订阅与切后台再返回行为。{'\n'}
           3. 逐项点击「停止」/「退订」，确认停止后不再收到新回调。退出页面也会自动停止本页启动的任务。
         </Note>
@@ -315,6 +304,8 @@ export default function BackgroundLocationCase() {
         <Note>
           持续定位显示系统提示，后台移动后可见有效采样；围栏仅报告选定方向的实际跨界；运动识别可观测静止/行走状态；逐项停止后对应任务不再产生回调。
         </Note>
+      </Panel>
+      <Panel eyebrow="交互测试" title="权限与运行状态">
         <DataRow label="系统状态" value={status} />
         <ActionButton label="查询权限与运行状态" disabled={busy} onPress={() => void run(query)} />
         <ActionRow>

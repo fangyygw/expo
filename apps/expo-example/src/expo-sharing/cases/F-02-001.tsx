@@ -2,13 +2,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
+import { rethrowMissingAppGroup } from '../sharingFixtures';
 
 const expected = '回显记录数量、分享类型及 MIME 类型。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
-    const items = Sharing.getSharedPayloads();
+    let items: Sharing.SharePayload[];
+    try {
+      items = Sharing.getSharedPayloads();
+    } catch (error) {
+      rethrowMissingAppGroup(error);
+      throw error;
+    }
     if (!Array.isArray(items)) throw new Error('分享数据未返回数组。');
     if (!items.length) throw new CaseConditionError('暂无数据。请先从其他应用分享测试图片。');
     if (items.some((item) => !item.shareType || typeof item.value !== 'string'))

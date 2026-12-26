@@ -17,7 +17,7 @@ export default function TestCase() {
         );
         return [
           `1. 调用 SecureStore.canUseBiometricAuthentication()`,
-          `2. 返回值：${String(available)}（${available ? '当前设备已录入满足 ATL3 安全级别的生物认证' : '当前设备未录入或硬件不支持 ATL3 生物认证'}）`,
+          `2. 返回值：${String(available)}（${available ? '当前设备已录入满足安全等级要求的生物认证' : '当前设备未录入或硬件不支持满足安全等级要求的生物认证'}）`,
         ].join('\n');
       }}
     />

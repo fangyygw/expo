@@ -1,22 +1,11 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "NetworkModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.network.NetworkModule"
-    ]
-  },
   "harmony": {
-    "permissions": ["ohos.permission.GET_NETWORK_INFO"],
+    "permissions": [
+      "ohos.permission.GET_NETWORK_INFO"
+    ],
     "modules": [
       "NetworkModule"
     ]

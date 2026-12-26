@@ -8,7 +8,7 @@ const expected = '配置正确的同源回调返回 success；直接进入普通
 export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
-    if (Platform.OS !== 'web') throw new CaseConditionError('官网将此方法标为 Web 专属。');
+    if (Platform.OS !== 'web') throw new CaseConditionError(`当前平台（${Platform.OS}）不支持 maybeCompleteAuthSession（仅 Web 支持）。`);
     const result = WebBrowser.maybeCompleteAuthSession();
     if (result.type !== 'success' && result.type !== 'failed')
       throw new Error('未知的 Web 回调状态。');
@@ -34,7 +34,7 @@ export default function TestCase() {
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 有相符的 Web 会话时返回 success。'}</Text>
           <Text style={styles.text}>
-            {'• 普通页面或无对应会话时可能返回 failed；鸿蒙显示平台条件不满足。'}
+            {'• 普通页面或无对应会话时可能返回 failed；iOS / Android / HarmonyOS 等非 Web 平台显示条件不满足。'}
           </Text>
         </View>
       </Panel>

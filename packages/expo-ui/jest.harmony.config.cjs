@@ -1,9 +1,6 @@
-const preset = require('../jest-expo/harmony/jest-preset');
+const base = require('../../tools/harmony/companion/jest.config.cjs');
+
 module.exports = {
-  ...preset,
-  moduleNameMapper: {
-    ...preset.moduleNameMapper,
-    '^expo/virtual/(.*)$': '<rootDir>/../expo/virtual/$1',
-  },
-  testMatch: ['**/__tests__/*.harmony.test.js'],
+  ...base,
+  testMatch: ['<rootDir>/packages/expo-ui/overlay/src/**/__tests__/*.harmony.test.js'],
 };

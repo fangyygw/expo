@@ -1,7 +1,16 @@
 import { util } from '@kit.ArkTS';
 import { text } from '@kit.ArkGraphics2D';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  ExpoModuleContext,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 interface BundledFontEntry {
   fontFamily?: string;
@@ -11,44 +20,49 @@ interface BundledFontEntry {
 const BUNDLED_DIR = 'expo-fonts';
 const BUNDLED_MANIFEST = BUNDLED_DIR + '/manifest.json';
 
-export class FontLoaderModule extends ExpoModule {
-  public name: string = 'ExpoFontLoader';
+export class FontLoaderModule extends Module {
   private bundled: Set<string> = new Set();
   private loaded: Set<string> = new Set();
 
   constructor(context: ExpoModuleContext) {
     super(context);
     this.registerBundledFonts(context);
-    this.syncMethods.set('getLoadedFonts', (): string[] => this.getAllLoadedFonts());
-    this.methods.set('unloadAsync', async (args: Object[]): Promise<null> => {
-      const family = args[0];
-      if (typeof family === 'string') {
-        this.unload(family);
-      }
-      return null;
-    });
-    this.methods.set('unloadAllAsync', async (): Promise<null> => {
-      for (const family of Array.from(this.loaded)) this.unload(family);
-      return null;
-    });
-    this.methods.set('loadAsync', async (args: Object[]): Promise<null> => {
-      const family = args[0] as string;
-      const uri = args[1] as string;
-      if (typeof family !== 'string' || !family.trim()) {
-        throw new ExpoError('ERR_FONT_FAMILY', 'Expected a font family');
-      }
-      if (typeof uri !== 'string' || !uri.trim()) {
-        throw new ExpoError('ERR_FONT_SOURCE', 'Expected a font family and local font file');
-      }
-      const path = this.resolveLocalPath(uri);
-      if (!path.startsWith('/') || !(await this.isNonEmptyFile(path))) {
-        throw new ExpoError('ERR_FONT_SOURCE', 'Font file not found');
-      }
-      if (!this.bundled.has(family) && !this.loaded.has(family)) {
-        this.registerNativeFont(context, family, path);
-        this.loaded.add(family);
-      }
-      return null;
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoFontLoader');
+      Function('getLoadedFonts', (): string[] => this.getAllLoadedFonts());
+      AsyncFunction('unloadAsync', async (args: Object[]): Promise<null> => {
+        const family = args[0];
+        if (typeof family === 'string') {
+          this.unload(family);
+        }
+        return null;
+      });
+      AsyncFunction('unloadAllAsync', async (): Promise<null> => {
+        for (const family of Array.from(this.loaded)) this.unload(family);
+        return null;
+      });
+      AsyncFunction('loadAsync', async (args: Object[]): Promise<null> => {
+        const family = args[0] as string;
+        const uri = args[1] as string;
+        if (typeof family !== 'string' || !family.trim()) {
+          throw new ExpoError('ERR_FONT_FAMILY', 'Expected a font family');
+        }
+        if (typeof uri !== 'string' || !uri.trim()) {
+          throw new ExpoError('ERR_FONT_SOURCE', 'Expected a font family and local font file');
+        }
+        const path = this.resolveLocalPath(uri);
+        if (!path.startsWith('/') || !(await this.isNonEmptyFile(path))) {
+          throw new ExpoError('ERR_FONT_SOURCE', 'Font file not found');
+        }
+        if (!this.bundled.has(family) && !this.loaded.has(family)) {
+          this.registerNativeFont(this.appContext, family, path);
+          this.loaded.add(family);
+        }
+        return null;
+      });
     });
   }
 
@@ -168,11 +182,8 @@ export class FontLoaderModule extends ExpoModule {
   private unload(family: string): void {
     // Do not discard aliases registered by other modules, the host, or build-time bundling.
     if (!this.loaded.has(family)) return;
-    try {
-      text.FontCollection.getGlobalInstance().unloadFontSync(family);
-    } catch (error) {
-      console.warn('ExpoFontLoader unloadFontSync(' + family + '): ' + (error as Error).message);
-    }
+    // Leave the family registered on failure so callers can retry.
+    text.FontCollection.getGlobalInstance().unloadFontSync(family);
     this.loaded.delete(family);
   }
 }

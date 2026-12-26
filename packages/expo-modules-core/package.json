@@ -1,95 +1,83 @@
 {
   "name": "@expo-rnoh/expo-modules-core",
-  "version": "57.0.26-oh.6",
-  "description": "HarmonyOS port of expo-modules-core",
-  "main": "src/index.ts",
-  "types": "build/index.d.ts",
-  "sideEffects": [
-    "*.fx.ts",
-    "./src/polyfill/*.ts"
-  ],
-  "exports": {
-    "./package.json": "./package.json",
-    ".": {
-      "types": "./build/index.d.ts",
-      "default": "./src/index.ts"
-    },
-    "./types": "./types.d.ts",
-    "./src/polyfill/dangerous-internal": {
-      "types": "./build/polyfill/dangerous-internal.d.ts",
-      "default": "./src/polyfill/dangerous-internal.ts"
-    },
-    "./src/HarmonyPlayer": {
-      "types": "./build/HarmonyPlayer.d.ts",
-      "default": "./src/HarmonyPlayer.ts"
-    },
-    "./src/uuid": {
-      "types": "./build/uuid/index.d.ts",
-      "default": "./src/uuid/index.ts"
-    }
-  },
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "test:rsc": "jest --config jest-rsc.config.js",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-modules-core",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-modules-core --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-modules-core"
-  },
+  "version": "57.0.26-oh.8",
+  "description": "HarmonyOS companion for expo-modules-core",
   "keywords": [
-    "expo",
-    "modules",
-    "expo-modules",
-    "unimodules",
     "react-native",
+    "expo",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-modules-core"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-core",
-  "jest": {
-    "preset": "expo-module-scripts"
-  },
-  "dependencies": {
-    "@expo/expo-modules-macros-plugin": "0.6.1",
-    "invariant": "^2.2.4"
-  },
-  "optionalDependencies": {
-    "expo-modules-jsi": "workspace:~57.1.3"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "overlay/src/HarmonyObjects.ts",
+    "overlay/src/HarmonyPlayer.ts",
+    "overlay/src/HarmonyRegistry.ts",
+    "overlay/src/NativeViewManagerAdapter.harmony.tsx",
+    "overlay/src/Platform.ts",
+    "overlay/src/ensureNativeModulesAreInstalled.harmony.ts",
+    "overlay/src/worklets/HarmonyRuntime.ts"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-native": "*",
-    "react-native-worklets": "^0.7.4 || ^0.8.0 || ^0.9.0 || ^0.10.0"
-  },
-  "peerDependenciesMeta": {
-    "react-native-worklets": {
-      "optional": true
-    }
+    "expo-modules-core": "57.0.26"
   },
   "devDependencies": {
-    "@testing-library/react-native": "^13.3.0",
-    "@types/react": "~19.2.0",
-    "@types/invariant": "^2.2.33",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-modules-core"
+    "companion": 1,
+    "upstream": "expo-modules-core",
+    "version": "57.0.26",
+    "native": true,
+    "overlay": [
+      "src/HarmonyObjects.ts",
+      "src/HarmonyPlayer.ts",
+      "src/HarmonyRegistry.ts",
+      "src/NativeViewManagerAdapter.harmony.tsx",
+      "src/Platform.ts",
+      "src/ensureNativeModulesAreInstalled.harmony.ts",
+      "src/worklets/HarmonyRuntime.ts"
+    ]
   }
 }

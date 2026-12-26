@@ -6,7 +6,8 @@ import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
-const expected = "返回的样例元数据宽度等于 160。 不匹配的边界条件会排除样例。";
+const expected =
+  'iOS / HarmonyOS 校验宽度 eq(160) 命中且 eq(159) 排除；Android 因上游 EitherOfThree 参数限制改用 MEDIA_TYPE 校验。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -37,7 +38,7 @@ export default function TestCase() {
         <Text>{"允许媒体库访问。程序使用内置 160 × 96 PNG，系统可能提示保存或删除。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{"1. 点击「验证宽度筛选 eq」保存 160 像素宽的内置图。"}</Text>
-        <Text>{"2. 程序分别用 eq(AssetField.WIDTH, 160) 与 eq(AssetField.WIDTH, 159) 查询媒体元数据，核对同一资产 ID 是否出现。"}</Text>
+        <Text>{"2. 程序在 iOS / HarmonyOS 用 eq(AssetField.WIDTH, 160) 与 eq(AssetField.WIDTH, 159) 查询；在 Android 上改用 eq(AssetField.MEDIA_TYPE, MediaType.IMAGE / AUDIO) 查询并核对同一资产 ID。"}</Text>
         <Text>{"3. 查看「执行结果」中的宽度和排除结果。"}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>

@@ -1,20 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "BatteryModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.battery.BatteryModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "BatteryModule"

@@ -25,7 +25,7 @@ export function CheckboxCase({
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
           <Text style={styles.specText}>
-            {spec.precondition ?? '已安装包含 本地复选框兼容入口 兼容入口的 HarmonyOS 示例应用。'}
+            {spec.precondition ?? '已安装包含本地复选框兼容入口的示例应用（iOS / Android / HarmonyOS）。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

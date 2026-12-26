@@ -1,6 +1,14 @@
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
-import { ExpoModule, ExpoModuleContext, ExpoError } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 import { requireLauncher, getLauncher } from '@expo-rnoh/expo-dev-menu-interface';
 
 export function metroURL(value: string): string {
@@ -28,21 +36,22 @@ export async function rememberServer(context: common.UIAbilityContext, value: st
   await store.flush();
 }
 
-export class DevLauncherModule extends ExpoModule {
-  public name: string = 'ExpoDevLauncher';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.syncMethods.set('isAvailable', () => getLauncher(context.ability) !== undefined);
-    this.methods.set('getRecentApps', async (): Promise<string[]> => {
-      requireLauncher(context.ability);
-      return recentServers(context.ability);
-    });
-    this.methods.set('loadApp', async (args: Object[]): Promise<undefined> => {
-      const launcher = requireLauncher(context.ability);
-      const target = metroURL(args[0] as string);
-      await rememberServer(context.ability, target.split('?')[0]);
-      setTimeout(() => launcher.load(target), 10);
-      return undefined;
+export class DevLauncherModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoDevLauncher');
+      Function('isAvailable', () => getLauncher(this.appContext.ability) !== undefined);
+      AsyncFunction('getRecentApps', async (): Promise<string[]> => {
+        requireLauncher(this.appContext.ability);
+        return recentServers(this.appContext.ability);
+      });
+      AsyncFunction('loadApp', async (args: Object[]): Promise<undefined> => {
+        const launcher = requireLauncher(this.appContext.ability);
+        const target = metroURL(args[0] as string);
+        await rememberServer(this.appContext.ability, target.split('?')[0]);
+        setTimeout(() => launcher.load(target), 10);
+        return undefined;
+      });
     });
   }
 }

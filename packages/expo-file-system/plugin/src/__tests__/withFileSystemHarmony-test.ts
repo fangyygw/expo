@@ -1,9 +1,10 @@
+import officialPlugin from 'expo-file-system/app.plugin.js';
 import { compileModsAsync } from 'expo/config-plugins';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withFileSystem from '../withFileSystem';
+import withFileSystem from '../../../app.plugin.js';
 
 describe('withFileSystem (HarmonyOS)', () => {
   let tempRoot: string;
@@ -74,10 +75,15 @@ describe('withFileSystem (HarmonyOS)', () => {
     await fs.mkdir(path.dirname(moduleJsonPath), { recursive: true });
     await fs.writeFile(moduleJsonPath, JSON.stringify({ module: {} }), 'utf8');
 
-    const config = withFileSystem(
+    const official = officialPlugin(
       { name: 'test', slug: 'test' },
       { supportsOpeningDocumentsInPlace: true, enableFileSharing: true }
     );
+    const ios=official.mods?.ios?.infoPlist;
+    const android=official.mods?.android?.manifest;
+    const config = withFileSystem(official);
+    expect(config.mods?.ios?.infoPlist).toBe(ios);
+    expect(config.mods?.android?.manifest).toBe(android);
     await compileModsAsync(config, {
       projectRoot: tempRoot,
       harmonyProjectRoot: harmonyRoot,

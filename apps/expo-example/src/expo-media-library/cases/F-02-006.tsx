@@ -36,7 +36,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用独立 Demo 页面，允许照片写入。移除全部订阅用例会清除该 Demo 进程的媒体库监听。"}</Text>
+        <Text>{'适用于 iOS / Android / HarmonyOS，允许照片读写访问。调用 subscription.remove() 仅取消当前单个订阅。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{"1. 点击「停止单个媒体变更订阅」。程序订阅变更并保存内置 PNG。退订用例会先确认能收到事件，再执行退订并保存第二张样例。"}</Text>
         <Text>2. 如果系统提示写入或删除，允许操作本用例新建的样例。查看「执行结果」。</Text>

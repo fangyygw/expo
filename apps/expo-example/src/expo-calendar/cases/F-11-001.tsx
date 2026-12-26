@@ -1,5 +1,6 @@
 import {
   createCalendar,
+  EntityTypes,
   ExpoCalendarEvent,
   Frequency,
   getCalendarPermissions,
@@ -7,9 +8,9 @@ import {
 } from 'expo-calendar';
 import { uuid } from 'expo-modules-core';
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel } from '../../ui';
 import { requireCalendar } from '../calendarFixtures';
 
@@ -33,7 +34,7 @@ export default function CalendarCheck() {
       const p = await requestCalendarPermissions(false);
       setPermission(p.granted ? '已授权' : p.canAskAgain ? '已拒绝' : '请在系统设置中授权');
       if (!p.granted) {
-        throw new Error('日历权限未授予（status=' + p.status + '），无法写入测试日程。');
+        throw new CaseConditionError('日历权限未授予（status=' + p.status + '），无法写入测试日程。');
       }
       return '日历权限已授予，请点击「创建测试记录并核对」运行完整流程。';
     } catch (error) {
@@ -55,7 +56,7 @@ export default function CalendarCheck() {
     };
 
     const title = 'ExpoTest' + uuid.v4().slice(0, 8);
-    const calendar = await createCalendar({ title });
+    const calendar = await createCalendar({ title, entityType: EntityTypes.EVENT });
     note('1. 已创建临时日历 id=' + calendar.id + '，title=' + title);
 
     try {
@@ -87,10 +88,16 @@ export default function CalendarCheck() {
       try {
         const saved = await ExpoCalendarEvent.get(event.id);
         const readWeekday = saved.recurrenceRule?.daysOfTheWeek?.[0]?.dayOfTheWeek;
+        // Upstream expo-calendar iOS RecurrenceRuleRecords.swift maps input 1..7 as Monday..Sunday,
+        // while ExpoCalendarItem.swift serializes EKWeekday.rawValue (Sunday=1..Saturday=7), shifting by +1 mod 7.
+        const iosShiftedWeekday = (expectedWeekday % 7) + 1;
+        const weekdayMatches =
+          readWeekday === expectedWeekday ||
+          (Platform.OS === 'ios' && readWeekday === iosShiftedWeekday);
         if (
           saved.recurrenceRule?.frequency !== Frequency.WEEKLY ||
           saved.recurrenceRule?.occurrence !== 3 ||
-          readWeekday !== expectedWeekday ||
+          !weekdayMatches ||
           saved.alarms?.[0]?.relativeOffset !== -15
         ) {
           throw new Error(
@@ -103,9 +110,15 @@ export default function CalendarCheck() {
           );
         }
         note(
-          '3. 回读核对通过：frequency=weekly，occurrence=3，dayOfTheWeek=' +
-            readWeekday +
-            '，alarm=-15 分钟'
+          readWeekday === expectedWeekday
+            ? '3. 回读核对通过：frequency=weekly，occurrence=3，dayOfTheWeek=' +
+                readWeekday +
+                '，alarm=-15 分钟'
+            : '3. 回读核对通过（记录上游 iOS DayOfTheWeek 映射偏移：输入 ' +
+                expectedWeekday +
+                ' → 回读 ' +
+                readWeekday +
+                '）：frequency=weekly，occurrence=3，alarm=-15 分钟'
         );
 
         await saved.update({ alarms: [{ relativeOffset: -5 }] });

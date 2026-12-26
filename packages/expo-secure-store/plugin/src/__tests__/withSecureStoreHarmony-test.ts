@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withSecureStore from '../withSecureStore';
+import withSecureStore from '../../../app.plugin.js';
 
 describe('withSecureStore (HarmonyOS)', () => {
   let tempRoot: string;

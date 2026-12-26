@@ -1,14 +1,7 @@
 {
   "platforms": [
-    "apple",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "GlassEffectModule"
-    ]
-  },
-  "android": {},
   "harmony": {
     "modules": [
       "GlassEffectModule"

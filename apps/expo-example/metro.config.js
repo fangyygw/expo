@@ -1,9 +1,3 @@
-/*!
- * @expo-rnoh-copyright
- *
- * Copyright 2026-present, Baoshuo <i@baoshuo.ren> ( https://baoshuo.ren ).
- * Released under MIT license. https://github.com/renbaoshuo/expo-harmony
- */
 
 'use strict';
 
@@ -32,7 +26,23 @@ config.resolver.blockList = [
   /[\\/]harmony[\\/]/,
   /[\\/]android[\\/]build[\\/]/,
   /[\\/]apps[\\/]go[\\/]/,
+  /[\\/]\.expo[\\/]harmony-host[\\/]/,
 ];
+
+if (!config.resolver.assetExts.includes('wasm')) {
+  config.resolver.assetExts.push('wasm');
+}
+
+// The demo exercises simulated FormKit events without requiring a physical card.
+process.env.EXPO_PUBLIC_WIDGET_TEST_HOOKS ??= '1';
+
+const enhance = config.server.enhanceMiddleware;
+const devtools = require('./metro/devtools');
+config.server.enhanceMiddleware = (middleware, server) => {
+  const next = enhance ? enhance(middleware, server) : middleware;
+  return (request, response, fallback) =>
+    devtools(request, response, () => next(request, response, fallback));
+};
 
 if (isHarmony) {
   // Separate Harmony's Babel output from other native platforms and older widget transforms.
@@ -40,22 +50,8 @@ if (isHarmony) {
     (config.cacheVersion || '') +
     '-harmony-widgets-1-' +
     (process.env.EXPO_PUBLIC_HARMONY_VERIFY === '1' ? 'test' : 'app');
-  // The demo exercises simulated FormKit events without requiring a physical card.
-  process.env.EXPO_PUBLIC_WIDGET_TEST_HOOKS = '1';
-  const enhance = config.server.enhanceMiddleware;
-  const devtools = require('./metro/devtools');
-  config.server.enhanceMiddleware = (middleware, server) => {
-    const next = enhance ? enhance(middleware, server) : middleware;
-    return (request, response, fallback) =>
-      devtools(request, response, () => next(request, response, fallback));
-  };
-
-  // Native HAR build trees contain copies of RNOH and are not JS source roots.
-  const blockList = config.resolver.blockList;
-  config.resolver.blockList = [
-    ...(Array.isArray(blockList) ? blockList : blockList ? [blockList] : []),
-    /[\\/]harmony[\\/]/,
-  ];
+} else if (process.env.EXPO_PUBLIC_HARMONY_VERIFY === '1') {
+  config.cacheVersion = (config.cacheVersion || '') + '-harmony-verify';
 }
 
 module.exports = config;

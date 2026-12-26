@@ -1,4 +1,13 @@
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  Events,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnCreate,
+  OnDestroy,
+} from '@expo-rnoh/expo-modules-core';
 
 class Change {
   public key: string;
@@ -9,32 +18,37 @@ class Change {
   }
 }
 
-export class BrownfieldStateModule extends ExpoModule {
-  public name: string = 'ExpoBrownfieldStateModule';
-  private values: Map<string,Object> = new Map();
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.syncMethods.set('readState',(args: Object[]) => this.values.get(args[0] as string) ?? null);
-    this.syncMethods.set('writeState',(args: Object[]) => {
-      const key = args[0] as string;
-      this.set(key,args[1]);
-      context.ability.eventHub.emit('expoBrownfieldState',new Change(key,args[1]));
-      return null;
-    });
-    this.syncMethods.set('deleteSharedState',(args: Object[]) => {
-      const key = args[0] as string;
-      this.values.delete(key);
-      this.sendEvent('onKeyRecreated', new Change(key,null));
-      return null;
-    });
-    context.ability.eventHub.on('expoBrownfieldSet',this.set);
-  }
+export class BrownfieldStateModule extends Module {
+  private values: Map<string, Object> = new Map();
   private set = (key: string, value: Object): void => {
-    this.values.set(key,value);
-    this.sendEvent('changed',new Change(key,value));
+    this.values.set(key, value);
+    this.sendEvent('changed', new Change(key, value));
   };
-  public override destroy(): void {
-    this.context.ability.eventHub.off('expoBrownfieldSet',this.set);
-    this.values.clear();
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoBrownfieldStateModule');
+      Events('onKeyRecreated', 'changed');
+      OnCreate(() => {
+        this.appContext.ability.eventHub.on('expoBrownfieldSet', this.set);
+      });
+      OnDestroy(() => {
+        this.appContext.ability.eventHub.off('expoBrownfieldSet', this.set);
+        this.values.clear();
+      });
+      Function('readState', (args: Object[]) => this.values.get(args[0] as string) ?? null);
+      Function('writeState', (args: Object[]) => {
+        const key = args[0] as string;
+        this.set(key, args[1]);
+        this.appContext.ability.eventHub.emit('expoBrownfieldState', new Change(key, args[1]));
+        return null;
+      });
+      Function('deleteSharedState', (args: Object[]) => {
+        const key = args[0] as string;
+        this.values.delete(key);
+        this.sendEvent('onKeyRecreated', new Change(key, null));
+        return null;
+      });
+    });
   }
 }

@@ -25,6 +25,7 @@ export function selectLibraries(root: string, modules: Library[], names: string[
       [
         mod.packageName,
         mod.ohPackageName,
+        mod.packageName.replace(/^@expo\//, 'expo-'),
         path.basename(path.dirname(path.dirname(mod.harPath))),
       ].includes(name)
     );

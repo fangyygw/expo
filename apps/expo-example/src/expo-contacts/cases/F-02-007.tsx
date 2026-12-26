@@ -1,7 +1,7 @@
 import { Text } from 'react-native';
 import * as API from 'expo-contacts';
 
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withContact } from '../contactFixtures';
@@ -13,6 +13,17 @@ export default function TestCase() {
 
   async function verify() {
     return withContact(async (contact, name, markDeleted) => {
+      if (typeof API.Contact.hasAny !== 'function') {
+        const legacy = (API.Contact as unknown as { hasAnyContacts?: () => Promise<boolean> }).hasAnyContacts;
+        if (typeof legacy === 'function') {
+          const exists = await legacy.call(API.Contact);
+          assertResult(exists === true, 'hasAnyContacts() 在已有临时样例时返回 false。');
+          throw new CaseConditionError(
+            '上游 expo-contacts iOS 原生模块注册的方法名为 Contact.hasAnyContacts 而非 Contact.hasAny；已实测调用 Contact.hasAnyContacts() 返回 true。'
+          );
+        }
+        throw new Error('Contact.hasAny 未导出。');
+      }
       assertResult(await API.Contact.hasAny(), '已有临时样例却返回 false。');
       return 'hasAny：true';
     });

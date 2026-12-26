@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/config-plugins",
-  "version": "57.0.13-oh.1",
+  "version": "57.0.13-oh.3",
   "description": "A library for Expo config plugins",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -55,9 +55,9 @@
   ],
   "dependencies": {
     "@expo/config-types": "workspace:@expo-rnoh/config-types@*",
-    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
-    "@expo/plist": "workspace:^0.8.2",
-    "@expo/require-utils": "workspace:@expo-rnoh/require-utils@*",
+    "@expo/json-file": "11.0.1",
+    "@expo/plist": "0.8.2",
+    "@expo/require-utils": "57.0.7",
     "@expo/sdk-runtime-versions": "^1.0.0",
     "chalk": "^4.1.2",
     "debug": "^4.3.5",

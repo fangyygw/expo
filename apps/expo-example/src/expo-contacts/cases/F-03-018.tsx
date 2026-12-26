@@ -4,7 +4,7 @@ import * as API from 'expo-contacts';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withContact, requireMember, fieldMatches } from '../contactFixtures';
+import { withContact, requireMember, fieldMatches, setterSucceeded, rethrowContactNotesRestricted } from '../contactFixtures';
 
 const expected = "临时联系人的字段与本次写入的样本一致。";
 
@@ -16,10 +16,15 @@ export default function TestCase() {
       requireMember(contact, 'setNote');
       requireMember(contact, 'getNote');
       const sample = "Expo 联系人测试备注";
-      const changed = await contact.setNote(sample);
-      const actual = await contact.getNote();
-      assertResult(changed && fieldMatches(actual, sample), '样例字段读回不一致。');
-      return JSON.stringify(actual);
+      try {
+        const changed = await contact.setNote(sample);
+        const actual = await contact.getNote();
+        assertResult(setterSucceeded(changed) && fieldMatches(actual, sample), '样例字段读回不一致。');
+        return JSON.stringify(actual);
+      } catch (error) {
+        rethrowContactNotesRestricted(error);
+        throw error;
+      }
     });
   }
 

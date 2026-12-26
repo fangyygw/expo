@@ -59,7 +59,7 @@ export default function FeedbackCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
-          <Text style={styles.specText}>使用带马达的真机，并在系统设置中开启触感反馈与通知振动。</Text>
+          <Text style={styles.specText}>使用带马达的真机（iOS / Android / HarmonyOS），并在系统设置中开启触感反馈与通知振动。</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>

@@ -167,7 +167,7 @@ function getSupportedPlatforms(projectRoot, exp) {
   if ((0, _requireUtils().resolveFrom)(projectRoot, 'react-dom/package.json')) {
     platforms.push('web');
   }
-  if ((0, _requireUtils().resolveFrom)(projectRoot, '@react-native-oh/react-native-harmony/package.json')) {
+  if ((0, _requireUtils().resolveFrom)(projectRoot, '@react-native-oh/react-native-harmony/package.json') || (0, _requireUtils().resolveFrom)(projectRoot, 'expo/harmony/companion-index.cjs')) {
     platforms.push('harmony');
   }
   if (exp.experiments?.outOfTreePlatforms) {

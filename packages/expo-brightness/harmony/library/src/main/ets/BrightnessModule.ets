@@ -1,7 +1,15 @@
 import { abilityAccessCtrl } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { BusinessError, settings } from '@kit.BasicServicesKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  ExpoModuleContext,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 class WritePermission {
   public status: string;
@@ -25,7 +33,7 @@ class WritePermission {
   }
 }
 
-function normalized(value: Object): number {
+function normalized(value: Object | undefined): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new ExpoError('ERR_BRIGHTNESS_VALUE', 'Expected a finite brightness');
   }
@@ -45,56 +53,62 @@ function formatError(prefix: string, error: Object): string {
   return prefix;
 }
 
-export class BrightnessModule extends ExpoModule {
-  public name: string = 'ExpoBrightness';
-
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('getPermissionsAsync', async (): Promise<WritePermission> => new WritePermission(context));
-    // Normal third-party HarmonyOS apps cannot request the system-only MANAGE_SETTINGS permission.
-    this.methods.set('requestPermissionsAsync', async (): Promise<WritePermission> => new WritePermission(context));
-    this.methods.set('getBrightnessAsync', async (): Promise<number> => {
-      const value = await this.windowValue();
-      return value < 0 ? await this.systemValue() : value;
-    });
-    this.methods.set('setBrightnessAsync', (args: Object[]) => this.setWindow(normalized(args[0])));
-    this.methods.set('restoreSystemBrightnessAsync', () => this.setWindow(-1));
-    this.methods.set('isUsingSystemBrightnessAsync', async (): Promise<boolean> => (await this.windowValue()) < 0);
-    this.methods.set('getSystemBrightnessAsync', () => this.systemValue());
-    this.methods.set('setSystemBrightnessAsync', async (args: Object[]): Promise<null> => {
-      const level = Math.round(normalized(args[0]) * 255);
-      // Match upstream behavior: setting system brightness switches mode to MANUAL first.
-      await this.write(
-        settings.display.AUTO_SCREEN_BRIGHTNESS,
-        settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE
+export class BrightnessModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoBrightness');
+      AsyncFunction('getPermissionsAsync', async (): Promise<WritePermission> => {
+        return new WritePermission(this.appContext);
+      });
+      // Normal third-party HarmonyOS apps cannot request the system-only MANAGE_SETTINGS permission.
+      AsyncFunction('requestPermissionsAsync', async (): Promise<WritePermission> => {
+        return new WritePermission(this.appContext);
+      });
+      AsyncFunction('getBrightnessAsync', async (): Promise<number> => {
+        const value = await this.windowValue();
+        return value < 0 ? await this.systemValue() : value;
+      });
+      AsyncFunction('setBrightnessAsync', (args: Object[]) =>
+        this.setWindow(normalized(args.length > 0 ? args[0] : undefined))
       );
-      return await this.write(settings.display.SCREEN_BRIGHTNESS_STATUS, level);
-    });
-    this.methods.set('getSystemBrightnessModeAsync', async (): Promise<number> => {
-      try {
-        const mode = (
-          await settings.getValue(context.ability, settings.display.AUTO_SCREEN_BRIGHTNESS)
-        ).trim();
-        if (mode === String(settings.display.AUTO_SCREEN_BRIGHTNESS_MODE)) {
-          return 1;
+      AsyncFunction('restoreSystemBrightnessAsync', () => this.setWindow(-1));
+      AsyncFunction('isUsingSystemBrightnessAsync', async (): Promise<boolean> => (await this.windowValue()) < 0);
+      AsyncFunction('getSystemBrightnessAsync', () => this.systemValue());
+      AsyncFunction('setSystemBrightnessAsync', async (args: Object[]): Promise<null> => {
+        const level = Math.round(normalized(args.length > 0 ? args[0] : undefined) * 255);
+        // Match upstream behavior: setting system brightness switches mode to MANUAL first.
+        await this.write(
+          settings.display.AUTO_SCREEN_BRIGHTNESS,
+          settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE
+        );
+        return await this.write(settings.display.SCREEN_BRIGHTNESS_STATUS, level);
+      });
+      AsyncFunction('getSystemBrightnessModeAsync', async (): Promise<number> => {
+        try {
+          const mode = (
+            await settings.getValue(this.appContext.ability, settings.display.AUTO_SCREEN_BRIGHTNESS)
+          ).trim();
+          if (mode === String(settings.display.AUTO_SCREEN_BRIGHTNESS_MODE)) {
+            return 1;
+          }
+          if (mode === String(settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE)) {
+            return 2;
+          }
+          return 0;
+        } catch (_error) {
+          return 0;
         }
-        if (mode === String(settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE)) {
-          return 2;
+      });
+      AsyncFunction('setSystemBrightnessModeAsync', (args: Object[]) => {
+        if (args.length === 0 || (args[0] !== 1 && args[0] !== 2)) {
+          throw new ExpoError('ERR_BRIGHTNESS_MODE', 'Invalid brightness mode');
         }
-        return 0;
-      } catch (_error) {
-        return 0;
-      }
-    });
-    this.methods.set('setSystemBrightnessModeAsync', (args: Object[]) => {
-      if (args[0] !== 1 && args[0] !== 2) {
-        throw new ExpoError('ERR_BRIGHTNESS_MODE', 'Invalid brightness mode');
-      }
-      const nativeMode =
-        args[0] === 1
-          ? settings.display.AUTO_SCREEN_BRIGHTNESS_MODE
-          : settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE;
-      return this.write(settings.display.AUTO_SCREEN_BRIGHTNESS, nativeMode);
+        const nativeMode =
+          args[0] === 1
+            ? settings.display.AUTO_SCREEN_BRIGHTNESS_MODE
+            : settings.display.MANUAL_SCREEN_BRIGHTNESS_MODE;
+        return this.write(settings.display.AUTO_SCREEN_BRIGHTNESS, nativeMode);
+      });
     });
   }
 

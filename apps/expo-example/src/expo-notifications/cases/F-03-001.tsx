@@ -12,7 +12,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'android' && String(Platform.OS) !== 'harmony') throw new CaseConditionError('iOS 没有 Android 风格的通知频道。');
+    if (Platform.OS !== 'android' && String(Platform.OS) !== 'harmony') throw new CaseConditionError(`当前平台（${Platform.OS}）不支持通知频道管理（仅 Android / HarmonyOS 支持）。`);
     const id = testNotificationId('channel');
     const created = await API.setNotificationChannelAsync(id, { name: id, importance: API.AndroidImportance.DEFAULT });
     try {

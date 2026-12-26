@@ -45,6 +45,7 @@ export default function TestCase() {
           ...(supportsAccessibility && { keychainAccessible: store.WHEN_UNLOCKED }),
         };
 
+        let succeeded = false;
         try {
           await store.setItemAsync(key, 'val-alpha', optsA);
           await store.setItemAsync(key, 'val-beta', optsB);
@@ -63,6 +64,11 @@ export default function TestCase() {
           verify(valAAfter === null, '删除 alpha 后应返回 null');
           verify(valBAfter === 'val-beta', '删除 alpha 不应影响 beta 命名空间');
 
+          await store.deleteItemAsync(key, optsB);
+          const valBAfterDelete = await store.getItemAsync(key, optsB);
+          verify(valBAfterDelete === null, '删除 beta 后应返回 null');
+
+          succeeded = true;
           return [
             supportsAccessibility
               ? '1. 7 个 KeychainAccessibilityConstant 全部核对通过（0~6）'
@@ -70,10 +76,24 @@ export default function TestCase() {
             '2. 将同一临时键写入 alpha 和 beta 两个服务',
             `3. 读取校验：alpha="${valA}", beta="${valB}", default=null`,
             `4. 删除 alpha 后：alpha=null, beta="${valBAfter}"（隔离性通过）`,
+            '5. 删除 beta 后：beta=null（已清理）',
           ].join('\n');
         } finally {
-          await store.deleteItemAsync(key, optsA);
-          await store.deleteItemAsync(key, optsB);
+          if (succeeded) {
+            await store.deleteItemAsync(key, optsA);
+            await store.deleteItemAsync(key, optsB);
+          } else {
+            try {
+              await store.deleteItemAsync(key, optsA);
+            } catch {
+              // Preserve primary error.
+            }
+            try {
+              await store.deleteItemAsync(key, optsB);
+            } catch {
+              // Preserve primary error.
+            }
+          }
         }
       }}
     />

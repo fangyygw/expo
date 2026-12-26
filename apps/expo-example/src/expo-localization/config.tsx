@@ -5,6 +5,8 @@ export const methodCases: Readonly<Record<string, string>> = {
   getCalendars: 'F-01-003',
   useLocales: 'F-02-001',
   useCalendars: 'F-02-002',
+  CalendarIdentifier: 'F-01-003',
+  Weekday: 'F-01-003',
 };
 
 export const sections: CaseSection[] = [
@@ -47,7 +49,7 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-12',
-    title: 'F-12 原有接口断言',
+    title: 'F-03 原有接口断言',
     data: [
       {
         id: 'F-12-001',

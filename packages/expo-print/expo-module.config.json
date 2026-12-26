@@ -1,19 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "ExpoPrintModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.print.PrintModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "PrintModule"

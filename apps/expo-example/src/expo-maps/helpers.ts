@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import type { HarmonyMaps as HarmonyMapsNamespace } from 'expo-maps';
 import * as ExpoMaps from 'expo-maps';
 import type { CameraMoveEvent, Coordinates } from 'expo-maps';
@@ -95,6 +96,11 @@ export function formatCameraMove(event: CameraMoveEvent | null): string {
 
 const MAP_SERVICE_ERROR_PATTERN =
   /100260000[2345]|authentication|permission is not enabled|connect to the map kit|network is unavailable/i;
+
+export function hasAndroidGoogleMapsApiKey(): boolean {
+  if (Platform.OS !== 'android') return true;
+  return Boolean(Constants.expoConfig?.android?.config?.googleMaps?.apiKey);
+}
 
 export function assertMapReadyOrCondition(ready: boolean, mapError: string): void {
   if (mapError) {

@@ -4,13 +4,15 @@ Expo SDK 57 的 HarmonyOS 模块测试应用。原有用例和新增用例共用
 
 - [140 个 SDK 包的验证位置](SDK_SCOPE.md)
 - [公开 API 索引](PUBLIC_API.md)
-- [逐模块真机记录](../../tools/harmony/DEVICE.md)
-- [Android 原生声明对照](../../tools/harmony/ANDROID.md)
+- [逐模块真机记录](../../tools/harmony/docs/DEVICE.md)
+- [Android 原生声明对照](../../tools/harmony/docs/ANDROID.md)
 - [构建、安装与能力边界](../../tools/harmony/README.md)
 
 本地签名配置放在 `signing/signing-config.json5`，证书和签名配置均不纳入版本控制。验证包和普通包均打开首页。验收脚本通过点击页面按钮执行自动检查，要求设备已解锁并保持前台。小组件事件模拟仅供示例和开发调试使用。
 
 ## 如何使用
+
+手机上已有调试包时，在仓库根目录运行 `pnpm --filter expo-example start`。只连接一台鸿蒙设备时，Metro 会通过 HDC 自动反向转发当前端口，USB 重连后会尝试恢复同一台设备的映射。若手机已显示加载失败的弹窗，连接恢复后点 `Reload`。可用 `hdc fport ls` 核对 `tcp:8081 tcp:8081 [Reverse]`。连接多台设备时请用 `pnpm --filter expo-example exec expo run:harmony --device` 指定设备。
 
 执行 `pnpm run run:harmony` 可构建并原位安装签名示例。开发启动器用 `pnpm run run:harmony:dev`。设备验证时常亮仅对本次自动检查生效，检查结束或退出后恢复。若只需应用内断言，可在仓库根目录运行 `node tools/harmony/verify.cjs --assertions-only`。该模式不会点击界面，不能作为前台显示的证据。
 

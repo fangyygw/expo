@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/prebuild-config",
-  "version": "57.0.21-oh.1",
+  "version": "57.0.21-oh.4",
   "description": "Get the prebuild config",
   "main": "build/index.js",
   "scripts": {
@@ -32,7 +32,7 @@
   ],
   "devDependencies": {
     "@babel/cli": "^7.23.4",
-    "@expo/plist": "workspace:*",
+    "@expo/plist": "0.8.2",
     "@types/debug": "^4.1.5",
     "@types/semver": "^7.5.8",
     "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
@@ -42,8 +42,8 @@
     "@expo/config": "workspace:@expo-rnoh/config@*",
     "@expo/config-plugins": "workspace:@expo-rnoh/config-plugins@*",
     "@expo/config-types": "workspace:@expo-rnoh/config-types@*",
-    "@expo/image-utils": "workspace:@expo-rnoh/image-utils@*",
-    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
+    "@expo/image-utils": "0.11.7",
+    "@expo/json-file": "11.0.1",
     "@react-native/normalize-colors": "0.86.3",
     "debug": "^4.3.1",
     "expo-modules-autolinking": "workspace:@expo-rnoh/expo-modules-autolinking@*",

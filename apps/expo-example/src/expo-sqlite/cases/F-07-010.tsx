@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '写入 key-a="样例" 后调用 getKeyByIndexAsync(0) 返回 "key-a"，越界索引 3 返回 null。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

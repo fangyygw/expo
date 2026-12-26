@@ -3,13 +3,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const sdk = require('../../template-files/harmony-app/sdk.json');
 const { revisionAlias } = require('../../packages/@expo/cli/src/run/harmony/revisions.cjs');
+const {scopeOf,sdkScope,sdkName} = require('../../packages/@expo/cli/src/run/harmony/sdk-names.cjs');
+const npmScope = sdkScope(require('../../packages/expo/package.json').name);
 const root = path.resolve(__dirname, '../..');
 const file = path.join(root, 'packages/expo/bundledNativeModules.json');
 
-// Only the two user-facing initializers are published without the SDK scope.
-function releaseName(key, scope = '@expo-rnoh') {
-  if (key === 'create-expo' || key === 'create-expo-module') return key + '-oh';
-  return scope + '/' + key.replace(/^@expo\//, '');
+// The three project generators use their own unscoped npm names.
+function releaseName(key, scope = npmScope) {
+  if (['create-expo', 'create-expo-module', 'create-expo-nightly'].includes(key))
+    return key + '-oh';
+  return sdkName(scope,key);
 }
 
 // The version on the HAR itself stays exact. Only consumer dependencies can
@@ -17,10 +20,11 @@ function releaseName(key, scope = '@expo-rnoh') {
 function syncNativeRevision(dir, name, version) {
   const project = path.join(dir, 'harmony');
   const library = path.join(project, 'library/oh-package.json5');
-  if (!fs.existsSync(library) || name === '@expo-rnoh/expo-module-template') return;
+  if (!fs.existsSync(library) || name === releaseName('expo-module-template')) return;
   const files = [library, path.join(project, 'oh-package.json5')];
   const manifests = files.map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
-  if (manifests[0].name !== name || !manifests[1].dependencies?.[name]) {
+  const nativeName = manifests[0].name;
+  if (!scopeOf(nativeName) || nativeName.split('/')[1] !== name.split('/')[1] || !manifests[1].dependencies?.[nativeName]) {
     throw new Error('Unexpected Harmony package identity for ' + name);
   }
   for (const [i, manifest] of manifests.entries()) {
@@ -30,7 +34,16 @@ function syncNativeRevision(dir, name, version) {
   }
 }
 
-function registryAliases(scope = '@expo-rnoh', includeInitializer = false) {
+function companionVersions() {
+  return Object.fromEntries(
+    Object.entries(require('./companion/modules.json')).map(([name, key]) => [
+      name,
+      require('../../packages/' + key + '/package.json').harmony.version,
+    ])
+  );
+}
+
+function registryAliases(scope = npmScope, includeInitializer = false) {
   const modules = {};
   for (const parent of ['packages', 'packages/@expo']) {
     for (const folder of fs.readdirSync(path.join(root, parent)).sort()) {
@@ -52,13 +65,40 @@ function registryAliases(scope = '@expo-rnoh', includeInitializer = false) {
   return modules;
 }
 
+// Install the standard SDK runtime dependencies by their public names. They
+// are not workspace aliases and should never become pnpm override entries.
+function installerVersions(scope = npmScope) {
+  const versions = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const result = registryAliases(scope, true);
+  for (const name of [
+    'expo-modules-core',
+    'expo-constants',
+    '@expo/dom-webview',
+    'expo-font',
+    'expo-server',
+  ]) {
+    const spec = versions[name];
+    if (!spec || /^(?:npm:|workspace:|file:|link:)/.test(spec)) {
+      throw new Error('Expected the official SDK version of ' + name);
+    }
+    result[name] = spec;
+  }
+  return result;
+}
+
 function syncBundledVersions(check = false) {
   const current = JSON.parse(fs.readFileSync(file, 'utf8'));
   // Retain other third-party compatibility ranges. Drop removed Harmony packages.
   const versions = Object.fromEntries(
     Object.entries(current).filter(([, v]) => !/^npm:.*-oh\.\d+/.test(v))
   );
-  Object.assign(versions, registryAliases('@expo-rnoh', true), sdk.dependencies, sdk.navigation);
+  Object.assign(
+    versions,
+    registryAliases(npmScope, true),
+    sdk.dependencies,
+    sdk.navigation,
+    companionVersions()
+  );
   versions['@react-native-oh/react-native-harmony-cli'] =
     sdk.dependencies['@react-native-oh/react-native-harmony'];
   const sorted = Object.fromEntries(
@@ -77,6 +117,9 @@ function syncBundledVersions(check = false) {
 }
 
 module.exports = {
+  npmScope,
+  installerVersions,
+  companionVersions,
   registryAliases,
   syncBundledVersions,
   releaseName,

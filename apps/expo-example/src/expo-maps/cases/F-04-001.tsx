@@ -6,7 +6,7 @@ import { CaseConditionError } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note } from '../../ui';
 import { MapsCase } from '../MapsCase';
 import { mapsCases } from '../config';
-import { SHANGHAI, assertCondition, assertMapReadyOrCondition, formatCameraMove } from '../helpers';
+import { SHANGHAI, assertCondition, assertMapReadyOrCondition, formatCameraMove, hasAndroidGoogleMapsApiKey } from '../helpers';
 
 const BUND = { latitude: 31.2397, longitude: 121.4998 };
 const LUJIAZUI = { latitude: 31.2397, longitude: 121.5055 };
@@ -34,10 +34,16 @@ export default function MapsGoogleCompatCase() {
   const [lastCamera, setLastCamera] = useState<CameraMoveEvent | null>(null);
   const [lastMarker, setLastMarker] = useState('—');
   const [refLog, setRefLog] = useState('尚未执行 Ref 命令');
+  const canRenderGoogleMaps = hasAndroidGoogleMapsApiKey();
 
   async function execute() {
     if (Platform.OS === 'ios') {
-      throw new CaseConditionError('GoogleMaps.View 为 Android / HarmonyOS 兼容视图，iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。');
+      throw new CaseConditionError(`GoogleMaps.View 为 Android / HarmonyOS 兼容视图，当前平台（${Platform.OS}）不适用；iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。`);
+    }
+    if (!canRenderGoogleMaps) {
+      throw new CaseConditionError(
+        '当前 Android 宿主未配置 Google Maps API Key（com.google.android.geo.API_KEY），挂载 GoogleMaps.View 会触发 GMS SDK IllegalStateException 原生崩溃；请在 app.json 配置 android.config.googleMaps.apiKey 后重编测试。'
+      );
     }
     assertCondition(mapRef.current !== null, 'GoogleMaps.View ref 尚未挂载。');
     assertMapReadyOrCondition(ready, '');
@@ -55,28 +61,34 @@ export default function MapsGoogleCompatCase() {
       manual
       extraContent={(
         <>
-          <View style={styles.mapBox}>
-            <GoogleMaps.View
-              ref={mapRef}
-              style={styles.map}
-              cameraPosition={{ coordinates: SHANGHAI, zoom: 12 }}
-              properties={{ mapType }}
-              uiSettings={{
-                compassEnabled: true,
-                zoomControlsEnabled: true,
-                mapToolbarEnabled: true,
-              }}
-              mapOptions={{ mapId: 'unsupported-google-map-id-demo' }}
-              markers={SHANGHAI_MARKERS}
-              circles={SHANGHAI_CIRCLES}
-              onMapLoaded={() => setReady(true)}
-              onCameraMove={(event) => {
-                setReady(true);
-                setLastCamera(event);
-              }}
-              onMarkerClick={marker => setLastMarker(`${String(marker.id)} (${marker.title ?? ''})`)}
-            />
-          </View>
+          {canRenderGoogleMaps ? (
+            <View style={styles.mapBox}>
+              <GoogleMaps.View
+                ref={mapRef}
+                style={styles.map}
+                cameraPosition={{ coordinates: SHANGHAI, zoom: 12 }}
+                properties={{ mapType }}
+                uiSettings={{
+                  compassEnabled: true,
+                  zoomControlsEnabled: true,
+                  mapToolbarEnabled: true,
+                }}
+                mapOptions={{ mapId: 'unsupported-google-map-id-demo' }}
+                markers={SHANGHAI_MARKERS}
+                circles={SHANGHAI_CIRCLES}
+                onMapLoaded={() => setReady(true)}
+                onCameraMove={(event) => {
+                  setReady(true);
+                  setLastCamera(event);
+                }}
+                onMarkerClick={marker => setLastMarker(`${String(marker.id)} (${marker.title ?? ''})`)}
+              />
+            </View>
+          ) : (
+            <Note>
+              当前 Android 宿主未配置 Google Maps API Key（com.google.android.geo.API_KEY），为避免 GMS Maps SDK 原生崩溃已跳过视图挂载。
+            </Note>
+          )}
           <DataRow label="GoogleMaps.MapType" value={mapType} />
           <DataRow label="相机状态" value={formatCameraMove(lastCamera)} />
           <DataRow label="最近点击标记" value={lastMarker} />

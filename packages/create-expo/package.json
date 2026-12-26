@@ -1,6 +1,6 @@
 {
   "name": "create-expo-oh",
-  "version": "5.0.5-oh.10",
+  "version": "5.0.5-oh.13",
   "bin": {
     "create-expo-oh": "./bin/create-expo.js"
   },
@@ -45,8 +45,8 @@
   },
   "devDependencies": {
     "@expo/config": "workspace:@expo-rnoh/config@*",
-    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
-    "@expo/package-manager": "workspace:@expo-rnoh/package-manager@*",
+    "@expo/json-file": "11.0.1",
+    "@expo/package-manager": "1.13.1",
     "@expo/spawn-async": "^1.8.0",
     "@octokit/types": "^13.5.0",
     "@types/debug": "^4.1.7",

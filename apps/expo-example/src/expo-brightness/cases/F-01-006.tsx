@@ -1,14 +1,21 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as Brightness from 'expo-brightness';
 import { withWindowBrightness } from '../brightnessChecks';
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '覆盖时为 false，恢复跟随时为 true，最后恢复原状态。';
+const expected = '覆盖时为 false，恢复跟随时为 true，最后恢复原状态（iOS 标记条件不满足）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
+    if (Platform.OS === 'ios' || Platform.OS === 'web') {
+      const value = await Brightness.isUsingSystemBrightnessAsync();
+      if (value !== false) throw new Error(`非 Android/HarmonyOS 平台预期返回 false，实际返回 ${String(value)}。`);
+      throw new CaseConditionError(
+        `isUsingSystemBrightnessAsync 为 Android（及 HarmonyOS 适配）平台能力，当前平台（${Platform.OS}）不适用（已验证安全返回 false）。`
+      );
+    }
     return await withWindowBrightness(async () => {
       await Brightness.setBrightnessAsync(0.5);
       const overridden = await Brightness.isUsingSystemBrightnessAsync();
@@ -24,7 +31,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'官网标注 Android，鸿蒙也提供窗口跟随状态接口。'}</Text>
+          <Text style={styles.text}>{'Android / HarmonyOS 验证窗口覆盖与跟随系统切换；iOS / Web 校验安全返回 false 后报条件不满足。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>

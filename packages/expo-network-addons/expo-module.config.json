@@ -1,17 +1,7 @@
 {
   "platforms": [
-    "android",
     "harmony"
   ],
-  "android": {
-    "gradlePlugins": [
-      {
-        "id": "expo-network-addons-gradle-plugin",
-        "group": "expo.modules",
-        "sourceDir": "expo-network-addons-gradle-plugin"
-      }
-    ]
-  },
   "harmony": {
     "modules": [
       "NetworkAddonsModule"

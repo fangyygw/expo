@@ -1,7 +1,14 @@
 import { uniformTypeDescriptor as utd } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 interface Options {
   type?: string[];
@@ -117,13 +124,14 @@ function ensureDirectory(dirPath: string): void {
   }
 }
 
-export class DocumentPickerModule extends ExpoModule {
-  public name: string = 'ExpoDocumentPicker';
+export class DocumentPickerModule extends Module {
   private busy: boolean = false;
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('getDocumentAsync', (args: Object[]) => this.select(args[0] as Options));
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoDocumentPicker');
+      AsyncFunction('getDocumentAsync', (args: Object[]) => this.select(args[0] as Options));
+    });
   }
 
   private async select(input: Options): Promise<Documents> {

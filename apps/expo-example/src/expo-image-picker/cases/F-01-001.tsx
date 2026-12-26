@@ -34,7 +34,9 @@ export default function TestCase() {
             {'• granted=true 时 status=granted，其他状态下 granted=false。'}
           </Text>
           <Text style={styles.text}>
-            {'• 鸿蒙由系统选择器提供局部访问，两次查询可能都返回 limited。'}
+            {
+              '• iOS：读写查询按照片库授权返回 all/limited/none，writeOnly=true 查询仅添加权限；Android：API 33+ 使用系统选择器或媒体权限；HarmonyOS：PhotoViewPicker 提供局部访问，可能均返回 limited。'
+            }
           </Text>
         </View>
       </Panel>

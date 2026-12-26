@@ -1,8 +1,34 @@
 packages:
   - templates/*
   - apps/*
-  - packages/*
-  - packages/@expo/*
+  # Local SDK tools and companions. Keep unmodified reference packages on npm.
+  - 'packages/*'
+  - 'packages/@expo/*'
+  - '!packages/@expo/devtools'
+  - '!packages/@expo/env'
+  - '!packages/@expo/image-utils'
+  - '!packages/@expo/json-file'
+  - '!packages/@expo/metro-file-map'
+  - '!packages/@expo/osascript'
+  - '!packages/@expo/package-manager'
+  - '!packages/@expo/pkcs12'
+  - '!packages/@expo/plist'
+  - '!packages/@expo/require-utils'
+  - '!packages/@expo/router-server'
+  - '!packages/@expo/schema-utils'
+  - '!packages/@expo/schemer'
+  - '!packages/eslint-config-expo'
+  - '!packages/eslint-config-universe'
+  - '!packages/eslint-plugin-expo'
+  - '!packages/expo-apple-authentication'
+  - '!packages/expo-codemod'
+  - '!packages/expo-modules-jsi'
+  - '!packages/expo-processing'
+  - '!packages/expo-server'
+  - '!packages/expo-standard-web-crypto'
+  - '!packages/expo-type-information'
+  - '!packages/pod-install'
+  - '!packages/submit-expo-feedback'
   - tools
   - apps/brownfield-tester/expo-app
   - apps/bare-expo/e2e/image-comparison

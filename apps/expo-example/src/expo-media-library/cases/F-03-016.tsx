@@ -7,7 +7,7 @@ import { CaseConditionError } from '../../registry';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 
-const expected = "无方向数据时返回 null，否则为 1 到 8 的整数。";
+const expected = 'iOS 端无方向数据时返回 null，否则为 1 到 8 的整数；Android / HarmonyOS 提示条件不满足。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -27,10 +27,10 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"仅 iOS。允许照片库访问，使用内置静态 PNG。"}</Text>
+        <Text>{'仅 iOS（@platform ios）。允许照片库访问，使用内置静态 PNG；Android / HarmonyOS 将直接提示「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「读取样例方向」，代码执行 Asset.getOrientation。"}</Text>
-        <Text>{"2. 在「执行结果」核对实际返回和判定。"}</Text>
+        <Text>{'1. 点击「读取样例方向」，在 iOS 上执行 Asset.getOrientation。'}</Text>
+        <Text>{'2. 在 iOS 上核对返回 null 或 1–8 整数；在 Android / HarmonyOS 上确认 Result 显示「条件不满足」。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>

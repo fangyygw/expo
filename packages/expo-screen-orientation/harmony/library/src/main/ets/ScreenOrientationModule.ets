@@ -1,5 +1,13 @@
 import { display, window } from '@kit.ArkUI';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+} from '@expo-rnoh/expo-modules-core';
 
 // The first index is the public Expo OrientationLock value. Keep the second
 // table aligned with Android OrientationAttr so existing platform options work.
@@ -40,25 +48,43 @@ function supports(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value < locks.length;
 }
 
-export class ScreenOrientationModule extends ExpoModule {
-  public name: string = 'ExpoScreenOrientation';
+export class ScreenOrientationModule extends Module {
   private initialOrientation: window.Orientation | undefined = undefined;
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('lockAsync', (args: Object[]) => this.lock(args[0] as number));
-    this.methods.set('lockPlatformAsync', (args: Object[]) => this.lock(android.indexOf(args[0] as number)));
-    this.methods.set('getOrientationAsync', async (): Promise<number> => rotation());
-    this.methods.set('getOrientationLockAsync', async (): Promise<number> => {
-      const index = await this.current();
-      return index < 0 ? 8 : index;
-    });
-    this.methods.set('getPlatformOrientationLockAsync', async (): Promise<number> => {
-      const index = await this.current();
-      return index < 0 ? -1 : android[index];
-    });
-    this.methods.set('supportsOrientationLockAsync', async (args: Object[]): Promise<boolean> => {
-      return supports(args[0] as number);
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoScreenOrientation');
+      AsyncFunction('lockAsync', (args: Object[]) =>
+        this.lock(args.length > 0 && typeof args[0] === 'number' ? (args[0] as number) : -999)
+      );
+      AsyncFunction('lockPlatformAsync', (args: Object[]) =>
+        this.lock(
+          args.length > 0 && typeof args[0] === 'number'
+            ? android.indexOf(args[0] as number)
+            : -1
+        )
+      );
+      AsyncFunction('getOrientationAsync', async (): Promise<number> => rotation());
+      AsyncFunction('getOrientationLockAsync', async (): Promise<number> => {
+        const index = await this.current();
+        return index < 0 ? 8 : index;
+      });
+      AsyncFunction('getPlatformOrientationLockAsync', async (): Promise<number> => {
+        const index = await this.current();
+        return index < 0 ? -1 : android[index];
+      });
+      AsyncFunction('supportsOrientationLockAsync', async (args: Object[]): Promise<boolean> => {
+        return supports(args.length > 0 && typeof args[0] === 'number' ? (args[0] as number) : -999);
+      });
+      OnDestroy(() => {
+        const previous = this.initialOrientation;
+        this.initialOrientation = undefined;
+        if (previous !== undefined) {
+          window.getLastWindow(this.appContext.ability)
+            .then((host: window.Window) => host.setPreferredOrientation(previous))
+            .catch((error: Error) => console.warn(error.message));
+        }
+      });
     });
   }
 
@@ -77,15 +103,5 @@ export class ScreenOrientationModule extends ExpoModule {
     }
     await host.setPreferredOrientation(locks[index]);
     return null;
-  }
-
-  public override destroy(): void {
-    const previous = this.initialOrientation;
-    this.initialOrientation = undefined;
-    if (previous !== undefined) {
-      window.getLastWindow(this.context.ability)
-        .then((host: window.Window) => host.setPreferredOrientation(previous))
-        .catch((error: Error) => console.warn(error.message));
-    }
   }
 }

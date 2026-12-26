@@ -1,6 +1,6 @@
 {
-  "name": "@expo-rnoh/package-manager",
-  "version": "1.13.1-oh.1",
+  "name": "@expo/package-manager",
+  "version": "1.13.1",
   "description": "A library for installing and finding packages in a project",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -36,7 +36,7 @@
     "build"
   ],
   "dependencies": {
-    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
+    "@expo/json-file": "workspace:^11.0.1",
     "@expo/spawn-async": "^1.8.0",
     "chalk": "^4.0.0",
     "npm-package-arg": "^11.0.0",
@@ -46,12 +46,9 @@
   "devDependencies": {
     "@types/micromatch": "^4.0.2",
     "@types/npm-package-arg": "^6.1.0",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+    "expo-module-scripts": "workspace:*"
   },
   "publishConfig": {
     "access": "public"
-  },
-  "harmony": {
-    "alias": "@expo/package-manager"
   }
 }

@@ -4,12 +4,8 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withScreenOrientation, {
-  HARMONY_ORIENTATION_LOCK,
-  INITIAL_ORIENTATION_KEY,
-  setHarmonyInitialOrientation,
-  setInitialOrientation,
-} from '../withScreenOrientation';
+import { INITIAL_ORIENTATION_KEY, setInitialOrientation } from 'expo-screen-orientation/plugin/build/withScreenOrientation';
+import withScreenOrientation, { HARMONY_ORIENTATION_LOCK, setHarmonyInitialOrientation } from '../../../app.plugin.js';
 
 describe(setInitialOrientation, () => {
   it(`sets landscape orientation`, () => {

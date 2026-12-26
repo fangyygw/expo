@@ -1,35 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "podspecPath": "expo-dev-launcher.podspec",
-    "swiftModuleName": "EXDevLauncher",
-    "modules": [
-      "DevLauncherModule"
-    ],
-    "appDelegateSubscribers": [
-      "ExpoDevLauncherAppDelegateSubscriber"
-    ],
-    "reactDelegateHandlers": [
-      "ExpoDevLauncherReactDelegateHandler"
-    ],
-    "debugOnly": true
-  },
-  "android": {
-    "modules": [
-      "expo.modules.devlauncher.modules.ExpoDevLauncherModule"
-    ],
-    "gradlePlugins": [
-      {
-        "id": "expo-dev-launcher-gradle-plugin",
-        "group": "expo.modules",
-        "sourceDir": "expo-dev-launcher-gradle-plugin"
-      }
-    ]
-  },
   "harmony": {
     "modules": [
       "DevLauncherModule"

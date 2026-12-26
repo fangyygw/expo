@@ -24,7 +24,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用安装了传感器模块的测试包。 遮住再移开光线传感区域。 文档标注 Android，仓库鸿蒙提供对应实现。"}</Text>
+        <Text>{"使用安装了传感器模块的测试包。遮住再移开光线传感区域。Android / HarmonyOS 支持；iOS 显示条件不满足。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{"1. 点击「环境光采样」。遮住再移开光线传感区域。"}</Text>
         <Text>{"2. 查看「执行结果」中的首个有效回调。收到样本后程序自动退订。"}</Text>

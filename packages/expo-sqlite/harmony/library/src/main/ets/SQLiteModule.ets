@@ -1,53 +1,79 @@
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Constant,
+  ExpoError,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name
+} from '@expo-rnoh/expo-modules-core';
 
-export class SQLiteModule extends ExpoModule {
-  public name: string = 'ExpoSQLite';
-
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.constants['defaultDatabaseDirectory'] = fileUri.getUriFromPath(context.ability.filesDir + '/SQLite');
-    this.syncMethods.set('resolvePath', (args: Object[]) => this.resolve(args[0]));
-    this.syncMethods.set('ensureDatabasePathExistsSync', (args: Object[]) => this.ensure(args[0]));
-    this.methods.set('ensureDatabasePathExistsAsync', async (args: Object[]) => this.ensure(args[0]));
-    this.syncMethods.set('deleteDatabaseSync', (args: Object[]) => this.remove(args[0]));
-    this.methods.set('deleteDatabaseAsync', async (args: Object[]) => this.remove(args[0]));
-    this.methods.set('importAssetDatabaseAsync', async (args: Object[]): Promise<null> => {
-      const dest = this.resolve(args[0]);
-      if (dest === ':memory:') {
-        throw new ExpoError('ERR_SQLITE_PATH', 'Cannot import asset database into :memory:');
-      }
-      const forceOverwrite = args[2] === true;
-      if (this.pathExists(dest) && !forceOverwrite) {
+export class SQLiteModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      const context = this.appContext;
+      Name('ExpoSQLite');
+      Constant('defaultDatabaseDirectory', (): string => fileUri.getUriFromPath(context.ability.filesDir + '/SQLite'));
+      Function('resolvePath', (args: Object[]): string => this.resolve(this.requireArg(args, 0, 'databasePath')));
+      Function('ensureDatabasePathExistsSync', (args: Object[]): null =>
+        this.ensure(this.requireArg(args, 0, 'databasePath'))
+      );
+      AsyncFunction('ensureDatabasePathExistsAsync', async (args: Object[]): Promise<null> =>
+        this.ensure(this.requireArg(args, 0, 'databasePath'))
+      );
+      Function('deleteDatabaseSync', (args: Object[]): null =>
+        this.remove(this.requireArg(args, 0, 'databasePath'))
+      );
+      AsyncFunction('deleteDatabaseAsync', async (args: Object[]): Promise<null> =>
+        this.remove(this.requireArg(args, 0, 'databasePath'))
+      );
+      AsyncFunction('importAssetDatabaseAsync', async (args: Object[]): Promise<null> => {
+        const dest = this.resolve(this.requireArg(args, 0, 'databasePath'));
+        if (dest === ':memory:') {
+          throw new ExpoError('ERR_SQLITE_PATH', 'Cannot import asset database into :memory:');
+        }
+        const sourceArg = this.requireArg(args, 1, 'assetDatabasePath');
+        const forceOverwrite = this.requireArg(args, 2, 'forceOverwrite') === true;
+        if (this.pathExists(dest) && !forceOverwrite) {
+          return null;
+        }
+        const source = this.resolveSourceUri(sourceArg);
+        this.ensure(dest);
+        let file: fs.File;
+        try {
+          file = await fs.open(source, fs.OpenMode.READ_ONLY);
+        } catch (error) {
+          throw new ExpoError('ERR_SQLITE_OPEN', 'Unable to open asset database: ' + String(error));
+        }
+        try {
+          const stat = await fs.stat(file.fd);
+          if (!stat.isFile()) {
+            throw new ExpoError('ERR_SQLITE_OPEN', 'Asset database source is not a regular file');
+          }
+          if (forceOverwrite) {
+            this.removeSidecars(dest);
+          }
+          await fs.copyFile(file.fd, dest);
+        } catch (error) {
+          if (error instanceof ExpoError) {
+            throw error;
+          }
+          throw new ExpoError('ERR_SQLITE_OPEN', 'Unable to import asset database: ' + String(error));
+        } finally {
+          await fs.close(file);
+        }
         return null;
-      }
-      const source = this.resolveSourceUri(args[1]);
-      this.ensure(dest);
-      let file: fs.File;
-      try {
-        file = await fs.open(source, fs.OpenMode.READ_ONLY);
-      } catch (error) {
-        throw new ExpoError('ERR_SQLITE_OPEN', 'Unable to open asset database: ' + String(error));
-      }
-      try {
-        const stat = await fs.stat(file.fd);
-        if (!stat.isFile()) {
-          throw new ExpoError('ERR_SQLITE_OPEN', 'Asset database source is not a regular file');
-        }
-        if (forceOverwrite) {
-          this.removeSidecars(dest);
-        }
-        await fs.copyFile(file.fd, dest);
-      } catch (error) {
-        if (error instanceof ExpoError) {
-          throw error;
-        }
-        throw new ExpoError('ERR_SQLITE_OPEN', 'Unable to import asset database: ' + String(error));
-      } finally {
-        await fs.close(file);
-      }
-      return null;
+      });
     });
+  }
+
+  private requireArg(args: Object[], index: number, label: string): Object {
+    if (args.length <= index) {
+      throw new ExpoError('ERR_SQLITE_ARGUMENT', 'Missing required argument: ' + label);
+    }
+    return args[index];
   }
 
   private resolveSourceUri(input: Object): string {
@@ -58,8 +84,19 @@ export class SQLiteModule extends ExpoModule {
     if (uri.includes('\u0000')) {
       throw new ExpoError('ERR_SQLITE_OPEN', 'Invalid asset database URI');
     }
-    if (uri.startsWith('file:///')) {
-      return uri.substring('file://'.length);
+    if (uri.startsWith('file://')) {
+      try {
+        const decoded = new fileUri.FileUri(uri).path;
+        if (decoded.length === 0 || decoded.includes('\u0000')) {
+          throw new ExpoError('ERR_SQLITE_OPEN', 'Invalid asset database URI');
+        }
+        return decoded;
+      } catch (error) {
+        if (error instanceof ExpoError) {
+          throw error;
+        }
+        throw new ExpoError('ERR_SQLITE_OPEN', 'Invalid asset database URI');
+      }
     }
     return uri;
   }
@@ -73,9 +110,7 @@ export class SQLiteModule extends ExpoModule {
       return uri;
     }
     let path: string = uri;
-    if (uri.startsWith('file:///')) {
-      path = uri.substring('file://'.length);
-    } else if (uri.startsWith('file://')) {
+    if (uri.startsWith('file://')) {
       try {
         path = new fileUri.FileUri(uri).path;
       } catch {

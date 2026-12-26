@@ -7,10 +7,7 @@ const { main } = require('../../packages/@expo/cli/src/run/harmony/cli.cjs');
 const { buildHap, hostDirectory, signedHapPath } = require('./build-hap.cjs');
 
 const app = path.resolve('example with spaces');
-const hap = path.join(
-  app,
-  'harmony/entry/build/default/outputs/default/entry-default-signed.hap'
-);
+const hap = path.join(app, 'harmony/entry/build/default/outputs/default/entry-default-signed.hap');
 const list = ['hdc', 'list', 'targets'];
 const install = ['hdc', '-t', 'test-device', 'install', '-r', hap];
 const start = (bundle) => [
@@ -159,6 +156,79 @@ test('run forwards only the requested Metro port to the selected device', () => 
   const failed = fixture({ reverseResult: '[Fail] port busy' });
   assert.throws(() => failed.run('run', '--metro-port=8082'), /Cannot forward/);
   assert.ok(!failed.calls.some((args) => args.includes('install')));
+});
+
+test('standalone Metro restores only its original Harmony target and respects conflicting ports', async (t) => {
+  const { EventEmitter } = require('node:events');
+  const { watchMetroPort } = require('../../packages/@expo/cli/src/run/harmony/metro.cjs');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const server = new EventEmitter();
+  const forwards = [];
+  const warnings = [];
+  let connected = '[Empty]';
+  let rules = '';
+  const tick = async () => {
+    t.mock.timers.tick(5000);
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  watchMetroPort(
+    { server, location: { port: 8090, protocol: 'http' } },
+    {
+      warn: (message) => warnings.push(message),
+      run: async (...args) => {
+        if (args[0] === 'list') return connected;
+        if (args[2] === 'fport') return rules;
+        forwards.push(args);
+        rules = 'phone tcp:8090 tcp:8090 [Reverse]';
+        return 'Forwardport result:OK';
+      },
+    }
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  connected = 'phone\r\nemulator\r\n';
+  await tick();
+  assert.equal(forwards.length, 0);
+  connected = 'phone';
+  await tick();
+  await tick();
+  const expected = ['-t', 'phone', 'rport', 'tcp:8090', 'tcp:8090'];
+  assert.deepEqual(forwards, [expected]);
+  connected = 'emulator';
+  rules = '';
+  await tick();
+  connected = 'phone';
+  rules = 'phone tcp:8090 tcp:9100 [Reverse]';
+  await tick();
+  await tick();
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /in use/);
+  assert.equal(forwards.length, 1);
+  rules = '';
+  await tick();
+  assert.deepEqual(forwards, [expected, expected]);
+  server.emit('close');
+  rules = '';
+  await tick();
+  assert.equal(forwards.length, 2);
+});
+
+test('closing Metro during device discovery cancels the pending reverse', async () => {
+  const { EventEmitter } = require('node:events');
+  const { watchMetroPort } = require('../../packages/@expo/cli/src/run/harmony/metro.cjs');
+  const server = new EventEmitter();
+  const calls = [];
+  watchMetroPort(
+    { server, location: { port: 8081, protocol: 'http' } },
+    {
+      run: async (...args) => {
+        calls.push(args);
+        return 'phone';
+      },
+    }
+  );
+  server.emit('close');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, [['list', 'targets']]);
 });
 
 test('the live bundle URL only accepts a validated port on a signed run', () => {
@@ -814,10 +884,7 @@ test('offline creator and packaged builder generate the same host from the bare 
       signingConfigs: [{ material: { storePassword: 'must-not-be-copied' } }],
     },
   };
-  assert.equal(
-    getHostTemplate(),
-    path.resolve(__dirname, '../../templates/expo-template-bare-minimum/harmony')
-  );
+  assert.equal(getHostTemplate(), path.resolve(__dirname, '../../template-files/harmony-host'));
   assert(!fs.existsSync(path.join(__dirname, 'entry')));
   const packed = copyHostTemplates(assets);
   assert.ok(
@@ -1034,7 +1101,10 @@ test('rnoh-packages links legacy @react-native-ohos packages and custom harmony.
     const ets = fs.readFileSync(path.join(dest, 'entry/src/main/ets/Extras.ets'), 'utf8');
     assert.match(ets, /class ExpoScreensPackage extends ScreensPackage/);
     assert.match(ets, /RNSScreenContentWrapper/);
-    assert.match(ets, /import \{ ReanimatedWorkletPackage \} from '@react-native-ohos\/react-native-worklets';/);
+    assert.match(
+      ets,
+      /import \{ ReanimatedWorkletPackage \} from '@react-native-ohos\/react-native-worklets';/
+    );
     assert.match(ets, /new SafeAreaViewPackage\(ctx\)/);
     // Deduplication: SafeAreaViewPackage appears only once
     assert.equal(ets.match(/SafeAreaViewPackage/g).length, 2); // 1 import + 1 new

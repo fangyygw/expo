@@ -1,22 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "ExpoBrownfieldModule",
-      "ExpoBrownfieldStateModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.brownfield.ExpoBrownfieldModule",
-      "expo.modules.brownfield.ExpoBrownfieldStateModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "BrownfieldModule",

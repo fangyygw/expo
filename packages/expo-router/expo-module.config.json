@@ -1,25 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "ExpoHeadModule",
-      "LinkPreviewNativeModule",
-      "RouterToolbarModule"
-    ],
-    "appDelegateSubscribers": [
-      "ExpoHeadAppDelegateSubscriber"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.router.ExpoRouterModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "RouterModule"

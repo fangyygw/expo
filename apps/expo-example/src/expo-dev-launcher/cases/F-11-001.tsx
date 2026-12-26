@@ -1,4 +1,4 @@
-import * as launcher from 'expo-dev-launcher';
+import {launcher} from '../../validation/harmonyExtras';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
@@ -8,12 +8,12 @@ export default function DevelopmentProject() {
   const [address, setAddress] = useState('');
   const { state, run } = useCaseResult();
   function check() {
-    if (!launcher.isAvailable())
+    if (!launcher().isAvailable())
       throw new CaseConditionError('请安装带 --dev-client 的开发包，打开内置应用后重试。');
   }
   async function recent() {
     check();
-    const servers = await launcher.getRecentApps();
+    const servers = await launcher().getRecentApps();
     if (
       !Array.isArray(servers) ||
       servers.length > 5 ||
@@ -35,7 +35,7 @@ export default function DevelopmentProject() {
             void run(async () => {
               check();
               if (!server) throw new CaseConditionError('请先填写开发服务器地址');
-              await launcher.loadApp(server);
+              await launcher().loadApp(server);
               return '已提交请求，请核对目标应用是否显示，并重新进入核对历史记录。';
             }),
         },
@@ -47,8 +47,7 @@ export default function DevelopmentProject() {
     <>
       <Panel eyebrow="用例说明" title="开发服务器切换">
         <Note>
-          用开发包进入内置应用。启动支持 Harmony 的 Metro
-          服务，输入手机可访问的主机和端口。先测试非法端口，然后连接实际项目，观察页面、刷新和返回。
+          在安装 --dev-client 的开发包中运行。启动对应平台的 Metro 服务，输入测试设备可访问的主机与端口。先输入非法端口验证拦截，再连接实际项目观察页面、刷新和返回。
         </Note>
       </Panel>
       <Panel eyebrow="交互测试">

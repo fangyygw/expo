@@ -1,4 +1,6 @@
-import { IntroList } from '../validation/intro';
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { sections } from './config';
+
 export default function ModuleCases() {
-  return <IntroList moduleId="expo-processing" />;
+  return <SectionedCaseList moduleId="expo-processing" sections={sections} />;
 }

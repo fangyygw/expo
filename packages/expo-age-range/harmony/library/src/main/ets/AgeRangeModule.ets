@@ -1,5 +1,11 @@
 import { minorsProtection } from '@kit.AccountKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 class RangeResult {
   public lowerBound: number | null = null;
@@ -7,20 +13,37 @@ class RangeResult {
   public ageRangeDeclaration: string | null = null;
 }
 
-export class AgeRangeModule extends ExpoModule {
-  public name: string = 'ExpoAgeRange';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('isEligibleForAgeFeaturesAsync', async (): Promise<boolean> => minorsProtection.supportMinorsMode());
-    this.methods.set('requestAgeRangeAsync', async (): Promise<RangeResult> => {
-      const range = new RangeResult();
-      if (!minorsProtection.supportMinorsMode()) return range;
-      const state = await minorsProtection.getMinorsProtectionInfo();
-      if (state.minorsProtectionMode && state.ageGroup) {
-        range.lowerBound = state.ageGroup.lowerAge;
-        range.upperBound = state.ageGroup.upperAge;
-      }
-      return range;
+function isMinorsModeSupported(): boolean {
+  try {
+    return minorsProtection.supportMinorsMode();
+  } catch {
+    return false;
+  }
+}
+
+export class AgeRangeModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoAgeRange');
+      AsyncFunction('isEligibleForAgeFeaturesAsync', async (): Promise<boolean> => {
+        return isMinorsModeSupported();
+      });
+      AsyncFunction('requestAgeRangeAsync', async (): Promise<RangeResult> => {
+        const range = new RangeResult();
+        if (!isMinorsModeSupported()) {
+          return range;
+        }
+        try {
+          const state = await minorsProtection.getMinorsProtectionInfo();
+          if (state.minorsProtectionMode && state.ageGroup) {
+            range.lowerBound = state.ageGroup.lowerAge;
+            range.upperBound = state.ageGroup.upperAge;
+          }
+        } catch {
+          return range;
+        }
+        return range;
+      });
     });
   }
 }

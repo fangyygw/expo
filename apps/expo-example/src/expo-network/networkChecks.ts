@@ -43,7 +43,8 @@ export function checkNetworkState(value: NetworkState) {
       '无网络（NONE）时仍报告可连接或互联网可达。'
     );
   }
-  if (Platform.OS !== 'web' && value.type === NetworkStateType.UNKNOWN) {
+  // iOS reports active VPN tunnels (utun) as UNKNOWN with isConnected=true.
+  if (Platform.OS !== 'web' && Platform.OS !== 'ios' && value.type === NetworkStateType.UNKNOWN) {
     assertResult(value.isConnected !== true, '未知网络类型（UNKNOWN）时 isConnected 不应为 true。');
   }
   if (value.isConnected === false) {

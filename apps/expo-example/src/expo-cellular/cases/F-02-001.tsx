@@ -27,7 +27,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'使用当前设备。HarmonyOS 蜂窝网络与 SIM 基础读取接口无需额外敏感权限，返回 granted 状态。'}
+            {'支持 iOS / Android / HarmonyOS。Android 依系统权限状态返回；iOS / HarmonyOS 无需额外敏感权限，通常返回 granted。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

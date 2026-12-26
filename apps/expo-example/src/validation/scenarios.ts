@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { CaseConditionError } from '../registry';
 import { sqlResultChecks } from './sqlResultChecks';
 import type { Probe } from './checks';
 import { assertResult as ok } from './publicTypes';
@@ -153,18 +154,32 @@ const safeQueries: Record<string, Scenario[]> = {
     test(
       'getExpoPushTokenAsync',
       '无注册端点的请求应提前失败',
-      '未指定适配的服务端时返回 ERR_PUSH_NOT_CONFIGURED，无需读取设备令牌。',
+      '未配置注册端点（HarmonyOS）或缺少 projectId（iOS / Android）时提前拒绝，无需读取设备令牌。',
       async () => {
         try {
           await require('expo-notifications').getExpoPushTokenAsync();
         } catch (error) {
+          const msg = String(error);
+          if (/aps-environment/i.test(msg)) {
+            throw new CaseConditionError(
+              '当前 iOS 模拟器或开发签名未包含 aps-environment 远程推送授权，无法继续校验 ExpoPushToken 注册端点。'
+            );
+          }
+          if (/Default FirebaseApp is not initialized|googleServicesFile|Firebase Messaging/i.test(msg)) {
+            throw new CaseConditionError(
+              '当前 Android 示例包未配置 Firebase googleServicesFile，无法继续校验 ExpoPushToken 注册端点。'
+            );
+          }
+          const code = (error as { code?: string })?.code;
           ok(
-            (error as { code?: string }).code === 'ERR_PUSH_NOT_CONFIGURED',
-            '未返回缺少注册端点的错误'
+            code === 'ERR_PUSH_NOT_CONFIGURED' || /projectId/i.test(msg),
+            '未返回缺少注册端点或 projectId 的错误：' + msg
           );
-          return '已拒绝无服务地址的请求';
+          return code === 'ERR_PUSH_NOT_CONFIGURED'
+            ? '已拒绝无注册端点的请求（ERR_PUSH_NOT_CONFIGURED）'
+            : '已拒绝缺少 projectId 的请求';
         }
-        throw new Error('无端点的请求不应成功');
+        throw new Error('无端点或无 projectId 的请求不应成功');
       }
     ),
   ],
@@ -407,10 +422,21 @@ export const scenarios: Record<string, Scenario[]> = {
         ok(
           typeof ready === 'boolean' &&
             typeof api.isReactNavigationInstalled === 'boolean' &&
+            typeof api.initReactNavigationIntegration === 'function' &&
+            Boolean(api.ObserveNavigationContainer) &&
+            Boolean(api.ObserveNavigationProvider) &&
+            Boolean(api.ObserveReactNavigationIntegrationContext) &&
+            typeof api.useObserveForReactNavigation === 'function' &&
             api.isReactNavigationInitialized() === ready,
-          '导航监控状态异常'
+          '导航监控导出或状态异常'
         );
-        return '已安装 ' + api.isReactNavigationInstalled + '，已初始化 ' + ready;
+        return (
+          '已安装 ' +
+          api.isReactNavigationInstalled +
+          '，已初始化 ' +
+          ready +
+          '，导出契约完整（7/7）'
+        );
       }
     ),
   ],

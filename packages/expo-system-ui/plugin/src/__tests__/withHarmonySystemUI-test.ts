@@ -10,7 +10,7 @@ import {
   normalizeHarmonyBackgroundColor,
   setHarmonySystemUIMetadata,
 } from '../withHarmonySystemUI';
-import withSystemUI from '../withSystemUI';
+import withSystemUI from '../../../app.plugin.js';
 
 describe(normalizeHarmonyBackgroundColor, () => {
   it('normalizes opaque hex and named colors to #rrggbb', () => {

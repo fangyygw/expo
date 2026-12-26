@@ -1,72 +1,60 @@
 {
   "name": "@expo-rnoh/metro-runtime",
-  "version": "57.0.19-oh.2",
-  "description": "Tools for making advanced Metro bundler features work",
-  "sideEffects": true,
-  "main": "src/index.ts",
-  "types": "build",
-  "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-runtime",
-  "keywords": [],
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "exports": {
-    ".": {
-      "types": "./build/index.d.ts",
-      "default": "./src/index.ts"
-    },
-    "./rsc/runtime.js": "./rsc/runtime.js",
-    "./rsc/runtime": "./rsc/runtime.js",
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "build",
-    "src",
-    "rsc",
-    "assets",
-    "!**/__tests__"
+  "version": "57.0.19-oh.4",
+  "description": "HarmonyOS companion for @expo/metro-runtime",
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-rnoh",
+    "harmonyos"
   ],
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module"
-  },
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git"
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
+    "directory": "packages/@expo/metro-runtime"
+  },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "overlay/src/getDevServer.harmony.ts",
+    "overlay/src/index.ts"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo/log-box": ">=57.0.5-oh.1 <57.0.5 || ^57.0.5",
-    "expo": "*",
-    "react": "*",
-    "react-dom": "*",
-    "react-native": "*"
-  },
-  "peerDependenciesMeta": {
-    "react-dom": {
-      "optional": true
-    }
-  },
-  "dependencies": {
-    "@expo/log-box": "workspace:@expo-rnoh/log-box@*",
-    "anser": "^1.4.9",
-    "stacktrace-parser": "^0.1.10",
-    "pretty-format": "^29.7.0",
-    "whatwg-fetch": "^3.0.0"
+    "@expo/metro-runtime": "57.0.19"
   },
   "devDependencies": {
-    "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
-    "react-dom": "19.2.3"
+    "@expo/metro-runtime": "57.0.19",
+    "expo": "57.0.34",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
   },
-  "harmony": {
-    "alias": "@expo/metro-runtime"
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "companion": 1,
+    "upstream": "@expo/metro-runtime",
+    "version": "57.0.19",
+    "overlay": [
+      "src/getDevServer.harmony.ts",
+      "src/index.ts"
+    ]
   }
 }

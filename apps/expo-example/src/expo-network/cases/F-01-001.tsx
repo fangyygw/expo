@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import * as API from 'expo-network';
 
 import { CaseResult, useCaseResult } from '../../registry';
@@ -19,14 +19,12 @@ export default function TestCase() {
     const elapsedMs = Date.now() - started;
 
     checkNetworkState(value);
-    if (String(Platform.OS) === 'harmony') {
-      assertResult(
-        value.type !== undefined
-          && typeof value.isConnected === 'boolean'
-          && typeof value.isInternetReachable === 'boolean',
-        '鸿蒙返回字段不完整。'
-      );
-    }
+    assertResult(
+      value.type !== undefined
+        && typeof value.isConnected === 'boolean'
+        && typeof value.isInternetReachable === 'boolean',
+      'getNetworkStateAsync() 返回字段不完整。'
+    );
 
     return [
       '1. NetworkStateType 枚举检查通过（9 项）',

@@ -1,22 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "InsightsModule"
-    ],
-    "appDelegateSubscribers": [
-      "InsightsAppDelegateSubscriber"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.insights.ExpoInsightsModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "InsightsModule"

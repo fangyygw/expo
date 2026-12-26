@@ -31,7 +31,9 @@ export default function TestCase() {
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• Hook 能回显查询或请求得到的相册权限。'}</Text>
           <Text style={styles.text}>
-            {'• 鸿蒙使用系统选择器时可能返回局部访问，Result 与当前状态应一致。'}
+            {
+              '• iOS / Android / HarmonyOS 上 Hook 返回的状态与访问级别应与最后一次查询/请求结果一致；系统选择器场景可能返回 limited。'
+            }
           </Text>
         </View>
       </Panel>

@@ -9,7 +9,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
     if (Platform.OS !== 'ios')
-      throw new CaseConditionError('官网将独立 URL 剪贴板接口标为 iOS 专属。');
+      throw new CaseConditionError(`当前平台（${Platform.OS}）不支持独立 URL 剪贴板接口（仅 iOS 支持）。`);
     const value = await Clipboard.hasUrlAsync();
     if (typeof value !== 'boolean') throw new Error('未返回布尔值。');
     return '包含 URL：' + value;
@@ -30,7 +30,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 独立 URL 类型返回 true，仅有普通文本时返回 false。'}</Text>
-          <Text style={styles.text}>{'• 鸿蒙提示平台限制。'}</Text>
+          <Text style={styles.text}>{'• Android / HarmonyOS 等非 iOS 平台提示条件不满足。'}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="检测 URL 类型">

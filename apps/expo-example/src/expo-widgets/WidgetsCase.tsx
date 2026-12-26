@@ -25,7 +25,7 @@ export function WidgetsCase({
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
           <Text style={styles.specText}>
-            {spec.precondition ?? '已安装包含 expo-widgets 原生模块的 HarmonyOS 示例应用。'}
+            {spec.precondition ?? '已安装包含 expo-widgets 原生模块的示例应用（iOS / HarmonyOS；Android 为上游空桩不支持）。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

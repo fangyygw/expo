@@ -15,6 +15,10 @@ export default function TestCase() {
     if (!ref.current) throw new CaseConditionError('输入框还未挂载。');
     if (value.get().length === 0) throw new CaseConditionError('请先输入一些测试文字。');
     ref.current.clear();
+    const deadline = Date.now() + 800;
+    while (value.get() !== '' && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
     assertResult(value.get() === '', '可观察状态没有清空');
     return '当前文本长度：' + value.get().length;
   }

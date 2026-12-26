@@ -49,6 +49,9 @@ export default function CameraTextureCase() {
       if (!target || !camera.current) throw new Error('等待相机和 GL 视图就绪');
       try {
         const texture = await target.createCameraTextureAsync(camera.current);
+        if (!('id' in texture) || typeof texture.id !== 'number') {
+          throw new Error('相机纹理没有可释放的 GL 对象 ID');
+        }
         let sampleRgba = '';
         try {
           const gl = (
@@ -81,7 +84,7 @@ export default function CameraTextureCase() {
             gl.deleteFramebuffer(fb);
           }
         } finally {
-          if (!(await target.destroyObjectAsync(texture))) throw new Error('纹理释放失败');
+          if (!(await target.destroyObjectAsync({id:texture.id}))) throw new Error('纹理释放失败');
         }
         return `相机预览已写入 GL 纹理 #${texture.id}，帧缓冲完整，回读 rgba(${sampleRgba})，纹理释放返回 true。`;
       } finally {

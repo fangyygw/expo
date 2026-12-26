@@ -1,6 +1,13 @@
 import { BusinessError } from '@kit.BasicServicesKit';
 import { vibrator } from '@kit.SensorServiceKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 interface HapticSpec {
   duration: number;
@@ -124,14 +131,14 @@ async function playFromMap(styles: Map<string, HapticSpec>, args: Object[]): Pro
   return await triggerSpec(spec);
 }
 
-export class HapticsModule extends ExpoModule {
-  public name: string = 'ExpoHaptics';
-
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('impactAsync', (args: Object[]) => playFromMap(IMPACT_SPECS, args));
-    this.methods.set('notificationAsync', (args: Object[]) => playFromMap(NOTICE_SPECS, args));
-    this.methods.set('selectionAsync', () => triggerSpec(SELECTION_SPEC));
-    this.methods.set('performHapticsAsync', (args: Object[]) => playFromMap(ANDROID_SPECS, args));
+export class HapticsModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoHaptics');
+      AsyncFunction('impactAsync', (args: Object[]) => playFromMap(IMPACT_SPECS, args));
+      AsyncFunction('notificationAsync', (args: Object[]) => playFromMap(NOTICE_SPECS, args));
+      AsyncFunction('selectionAsync', () => triggerSpec(SELECTION_SPEC));
+      AsyncFunction('performHapticsAsync', (args: Object[]) => playFromMap(ANDROID_SPECS, args));
+    });
   }
 }

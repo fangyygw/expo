@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '系统浏览器显示示例页面；无效协议在鸿蒙被拒绝。';
+const expected = '浏览器显示示例页面；点击「检查无效协议」时非法 URL 被拒绝。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -29,7 +29,7 @@ export default function TestCase() {
             {'1. 点击「打开 example.com」，确认浏览器载入示例网页后手动返回 Demo。'}
           </Text>
           <Text style={styles.text}>
-            {'2. 在鸿蒙点击「检查无效协议」，查看 Result，确认不会再打开浏览器。'}
+            {'2. 点击「检查无效协议」，查看 Result，确认不会再打开浏览器。'}
           </Text>
         </View>
         <View style={styles.specBlock}>
@@ -55,12 +55,14 @@ export default function TestCase() {
                 await WebBrowser.openBrowserAsync('invalid:example');
               } catch (error) {
                 const code = (error as { code?: string } | null)?.code;
+                const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
                 if (
                   ['ERR_INVALID_URL', 'ERR_WEB_BROWSER_INVALID_URL', 'ERR_NO_MATCHING_ACTIVITY'].includes(
                     code ?? ''
-                  )
+                  ) ||
+                  /WebBrowserInvalidURLException|provided URL is not valid/i.test(msg)
                 ) {
-                  return `已拒绝无效协议 · ${code}`;
+                  return `已拒绝无效协议 · ${code ?? 'WebBrowserInvalidURLException'}`;
                 }
                 throw error;
               }

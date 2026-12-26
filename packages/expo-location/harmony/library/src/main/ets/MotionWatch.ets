@@ -54,6 +54,7 @@ export class MotionWatch {
   private still: boolean = false;
   private attached: boolean = false;
   private timeout: number = -1;
+  private onceTimer: number = -1;
   private previous: string = '';
   private times: number[] = [];
   private onStep = (reading: sensor.PedometerDetectionResponse): void => {
@@ -100,7 +101,16 @@ export class MotionWatch {
       try {
         stationary.on('still', stationary.ActivityEvent.ENTER_EXIT, 1000000000, this.onStill);
         this.still = true;
-        stationary.once('still', this.onStill);
+        this.onceTimer = setTimeout(() => {
+          this.onceTimer = -1;
+          if (this.still && this.attached) {
+            try {
+              stationary.once('still', this.onStill);
+            } catch (_err) {
+              // Ignore once error when stationary signal is unavailable.
+            }
+          }
+        }, 0);
       } catch (error) {
         console.warn('Static activity signal unavailable: ' + (error as Error).message);
       }
@@ -127,6 +137,8 @@ export class MotionWatch {
 
   public onApplicationBackground(): void {
     clearTimeout(this.timeout);
+    clearTimeout(this.onceTimer);
+    this.onceTimer = -1;
     this.previous = '';
     this.times = [];
     if (this.steps) {

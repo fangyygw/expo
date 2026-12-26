@@ -7,25 +7,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const ts = require('typescript');
 
-class ExpoModule {
-  methods = new Map();
-  syncMethods = new Map();
-  constants = {};
-  constructor(context) {
-    this.context = context;
-  }
-  sendEvent(name, payload) {
-    this.context.emit('expo:' + this.name + ':' + name, payload);
-  }
-}
-class ExpoError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-  }
-}
-
-function load(name, file, overrides, globals = {}) {
+function loadRaw(name, file, overrides = {}, globals = {}) {
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../packages', name, 'harmony/library/src/main/ets', file + '.ets'),
     'utf8'
@@ -36,15 +18,10 @@ function load(name, file, overrides, globals = {}) {
       target: ts.ScriptTarget.ES2022,
     },
   });
-  const services = {
-    '@kit.ArkTS': { util: { generateRandomUUID: () => randomUUID() } },
-    '@expo-rnoh/expo-modules-core': { ExpoModule, ExpoError },
-    ...overrides,
-  };
   const exported = {};
   const get = (key) => {
-    assert.ok(Object.hasOwn(services, key), 'Unexpected native import ' + key);
-    return services[key];
+    assert.ok(Object.hasOwn(overrides, key), 'Unexpected native import ' + key);
+    return overrides[key];
   };
   const runtime = { canIUse: () => true, ...globals };
   Reflect.apply(new Function('exports', 'require', ...Object.keys(runtime), outputText), null, [
@@ -53,6 +30,25 @@ function load(name, file, overrides, globals = {}) {
     ...Object.values(runtime),
   ]);
   return exported;
+}
+const expoModuleBase = loadRaw('expo-modules-core', 'ExpoModule', { '@kit.AbilityKit': {} });
+const moduleDsl = loadRaw('expo-modules-core', 'ModuleDefinition', {
+  '@kit.AbilityKit': {},
+  './ExpoModule': expoModuleBase,
+});
+const core = { ...expoModuleBase, ...moduleDsl };
+
+function load(name, file, overrides, globals = {}) {
+  return loadRaw(
+    name,
+    file,
+    {
+      '@kit.ArkTS': { util: { generateRandomUUID: () => randomUUID() } },
+      '@expo-rnoh/expo-modules-core': core,
+      ...overrides,
+    },
+    globals
+  );
 }
 
 function host() {
@@ -237,6 +233,7 @@ function schedulerFixture() {
     './NotificationStore': { Notice, NotificationStore },
   });
   const module = new NotificationScheduler(host());
+  module.initializeModule();
   return { module, requests, call: (method, ...args) => module.methods.get(method)(args) };
 }
 
@@ -329,6 +326,7 @@ test('unconfigured Push Kit makes no token request; callback registration is rev
   });
   const ctx = host();
   const manager = new PushManager(ctx);
+  manager.initializeModule();
   await assert.rejects(manager.methods.get('getDevicePushTokenAsync')(), {
     code: 'ERR_PUSH_NOT_CONFIGURED',
   });

@@ -23,7 +23,7 @@ export default function ProtectedItem() {
           throw new CaseConditionError('当前宿主未提供安全存储能力。');
         }
         if (!store.canUseBiometricAuthentication()) {
-          throw new CaseConditionError('此设备未录入满足 ATL3 安全级别的指纹或面容，无法测试生物认证保护。');
+          throw new CaseConditionError('此设备未录入满足强生物认证安全级别的指纹或面容，无法测试生物认证保护。');
         }
 
         const key = 'expo-biometric-' + randomUUID();
@@ -53,9 +53,17 @@ export default function ProtectedItem() {
             '3. 省略 requireAuthentication 时自动触发系统认证并读回一致',
             '4. deleteItemAsync() 清理后 getItemAsync() === null；请核对系统弹窗标题体验并人工审核',
           ].join('\n');
+        } catch (error) {
+          const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+          if (/User canceled|canceled the authentication|用户取消/i.test(msg)) {
+            throw new CaseConditionError(`生物认证弹窗被取消或超时未完成认证：${msg}`);
+          }
+          throw error;
         } finally {
           try {
             await store.deleteItemAsync(key);
+          } catch {
+            // Best-effort cleanup if authentication was canceled before write completed.
           } finally {
             lock.current = false;
           }

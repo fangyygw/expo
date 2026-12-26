@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel } from '../../ui';
+import { useCaseAction } from '../../validation/caseDriver';
 import { GlassBackdropScene, GlassSpecPanel } from '../GlassEffectCase';
 import { glassEffectCases } from '../config';
 import { assertCondition, getGlassEffectNativeModule } from '../helpers';
@@ -34,6 +35,8 @@ export default function GlassInteractiveTouchCase() {
       ].join('\n');
     });
   }
+
+  useCaseAction(spec.action, false, handleInnerPress);
 
   return (
     <>

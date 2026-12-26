@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withContact, requireMember, fieldMatches, requireHarmonyUnsupported } from '../contactFixtures';
+import { withContact, requireMember, fieldMatches, setterSucceeded, requireHarmonyUnsupported } from '../contactFixtures';
 
 const expected = 'iOS/Android 写入并读回公司拼音；HarmonyOS 上 Contacts Kit 不支持 phoneticCompanyName 字段，返回「条件不满足」。';
 
@@ -20,7 +20,7 @@ export default function TestCase() {
       const sample = 'ExpoYin';
       const changed = await contact.setPhoneticCompanyName(sample);
       const actual = await contact.getPhoneticCompanyName();
-      assertResult(changed && fieldMatches(actual, sample), '样例字段读回不一致。');
+      assertResult(setterSucceeded(changed) && fieldMatches(actual, sample), '样例字段读回不一致。');
       return JSON.stringify(actual);
     });
   }

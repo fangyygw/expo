@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
 const expected =
-  'Android 平台返回飞行模式布尔值；HarmonyOS / iOS 平台因该 API 为 Android 特有（@platform android）且系统未向三方应用开放查询接口，直接进入「条件不满足」。';
+  'Android 平台调用 isAirplaneModeEnabledAsync() 并返回布尔值；当前平台若非 Android（如 iOS、HarmonyOS 或 Web）则进入「条件不满足」。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -14,7 +14,7 @@ export default function TestCase() {
   async function verify() {
     if (Platform.OS !== 'android') {
       throw new CaseConditionError(
-        `isAirplaneModeEnabledAsync 为 Android 平台特有 API（@platform android），当前平台（${String(Platform.OS)}）不适用（HarmonyOS 未向三方应用开放受支持的飞行模式查询接口，settings.general.AIRPLANE_MODE_STATUS 已在 API 21 废弃且不支持使用）；如需判断设备断网状态，请改用 getNetworkStateAsync() 或 addNetworkStateListener()。`
+        `isAirplaneModeEnabledAsync 为 Android 平台特有 API（@platform android），当前平台（${String(Platform.OS)}）不适用；如需判断设备断网状态，请改用 getNetworkStateAsync() 或 addNetworkStateListener()。`
       );
     }
 
@@ -31,13 +31,15 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
           <Text style={styles.specText}>
-            仅 Android 平台支持该 API（@platform android）；在 HarmonyOS / iOS 上不适用。
+            仅 Android 平台支持该 API（@platform android）；在 iOS / HarmonyOS / Web 上不适用。
           </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
           <Text style={styles.specText}>
-            {'1. 点击「读取飞行模式」。\n2. 观察 Result 面板状态与说明（HarmonyOS 应明确提示「条件不满足」；Android 可在系统面板切换飞行模式后复测）。'}
+            {Platform.OS === 'android'
+              ? '1. 点击「读取飞行模式」。\n2. 核对 Result 面板返回的布尔值与当前系统飞行模式开关一致；可切换飞行模式后复测。'
+              : '1. 点击「读取飞行模式」。\n2. 观察 Result 面板是否进入「条件不满足」并准确显示当前平台名称。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

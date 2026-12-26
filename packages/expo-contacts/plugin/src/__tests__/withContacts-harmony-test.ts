@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withContacts from '../withContacts';
+import withContacts from '../../../app.plugin.js';
 
 describe('withContacts (HarmonyOS)', () => {
   let tempRoot: string;

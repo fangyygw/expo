@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-updates",
-  "version": "57.0.29-oh.1",
+  "version": "57.0.29-oh.3",
   "license": "MIT",
   "main": "Index.ets",
   "dependencies": {

@@ -1,7 +1,16 @@
 import { reminderAgentManager as reminders } from '@kit.BackgroundTasksKit';
 import { i18n } from '@kit.LocalizationKit';
-import { deviceInfo } from '@kit.BasicServicesKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
+import {
+  AsyncFunction,
+  ExpoError,
+  ExpoModuleContext,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+} from '@expo-rnoh/expo-modules-core';
 import { notificationManager } from '@kit.NotificationKit';
 import { Delivery, Notice, NotificationStore } from './NotificationStore';
 
@@ -165,47 +174,62 @@ function requestFor(trigger: Trigger, due: number): reminders.ReminderRequest {
   return calendar;
 }
 
-export class NotificationScheduler extends ExpoModule {
-  public name: string = 'ExpoNotificationScheduler';
+export class NotificationScheduler extends Module {
   private store: NotificationStore;
   private timers: Map<string, number> = new Map();
   private disposed: boolean = false;
   private pending: Promise<void> = Promise.resolve();
+
   constructor(context: ExpoModuleContext) {
     super(context);
     this.store = new NotificationStore(context);
     for (const item of this.store.all('schedule:') as Notice[]) this.arm(item);
-    this.methods.set('getNextTriggerDateAsync', async (args: Object[]) => next(args[0] as Trigger));
-    this.methods.set('getAllScheduledNotificationsAsync', async () => {
-      await this.pending;
-      const list = this.store.all('schedule:') as Notice[];
-      return list.filter((item: Notice) => item.due > Date.now() || (item.trigger && recurring(item.trigger as Trigger)));
-    });
-    this.methods.set('scheduleNotificationAsync', async (args: Object[]): Promise<string> => {
-      const job = this.pending.then(() => this.schedule(args));
-      this.pending = job.then(() => {}, () => {});
-      return job;
-    });
-    this.methods.set('cancelScheduledNotificationAsync', async (args: Object[]): Promise<null> => {
-      const job = this.pending.then(() => this.cancel(args[0] as string));
-      this.pending = job.catch(() => {});
-      await job;
-      return null;
-    });
-    this.methods.set('cancelAllScheduledNotificationsAsync', async (): Promise<null> => {
-      const job = this.pending.then(async () => {
-        for (const item of this.store.all('schedule:') as Notice[]) await this.cancel(item.identifier);
-      });
-      this.pending = job.catch(() => {});
-      await job;
-      return null;
-    });
   }
 
-  public override destroy(): void {
-    this.disposed = true;
-    this.timers.forEach((timer: number) => clearTimeout(timer));
-    this.timers.clear();
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoNotificationScheduler');
+      AsyncFunction('getNextTriggerDateAsync', async (args: Object[]): Promise<number | null> => {
+        return next(args[0] as Trigger);
+      });
+      AsyncFunction('getAllScheduledNotificationsAsync', async (): Promise<Notice[]> => {
+        await this.pending;
+        const list = this.store.all('schedule:') as Notice[];
+        return list.filter((item: Notice) => item.due > Date.now() || (item.trigger && recurring(item.trigger as Trigger)));
+      });
+      AsyncFunction('scheduleNotificationAsync', async (args: Object[]): Promise<string> => {
+        const job = this.pending.then(() => this.schedule(args));
+        this.pending = job.then(() => {}, () => {});
+        return job;
+      });
+      AsyncFunction('cancelScheduledNotificationAsync', async (args: Object[]): Promise<null> => {
+        const job = this.pending.then(() => this.cancel(args[0] as string));
+        this.pending = job.catch(() => {});
+        await job;
+        return null;
+      });
+      AsyncFunction('cancelAllScheduledNotificationsAsync', async (): Promise<null> => {
+        const job = this.pending.then(async () => {
+          try {
+            await reminders.cancelAllReminders();
+          } catch {
+            // Ignore when no OS reminders exist
+          }
+          for (const item of this.store.all('schedule:') as Notice[]) {
+            this.disarm(item.identifier);
+            this.store.save('schedule:' + item.identifier, null);
+          }
+        });
+        this.pending = job.catch(() => {});
+        await job;
+        return null;
+      });
+      OnDestroy(() => {
+        this.disposed = true;
+        this.timers.forEach((timer: number) => clearTimeout(timer));
+        this.timers.clear();
+      });
+    });
   }
 
   private disarm(id: string): void {
@@ -257,11 +281,38 @@ export class NotificationScheduler extends ExpoModule {
 
   private async cancel(id: string): Promise<void> {
     const item = this.store.read('schedule:' + id) as Notice | null;
-    if (item && item.reminderId >= 0 && (item.due > Date.now() || (item.trigger && recurring(item.trigger as Trigger)))) {
-      await reminders.cancelReminder(item.reminderId);
+    if (item && item.reminderId >= 0) {
+      try {
+        await reminders.cancelReminder(item.reminderId);
+      } catch {
+        // Reminder may have already expired or been dismissed
+      }
     }
     this.disarm(id);
     this.store.save('schedule:' + id, null);
+  }
+
+  private async publishWithCleanup(request: reminders.ReminderRequest): Promise<number> {
+    for (const old of this.store.all('schedule:') as Notice[]) {
+      if (old.due <= Date.now() && !(old.trigger && recurring(old.trigger as Trigger))) {
+        await this.cancel(old.identifier);
+      }
+    }
+    try {
+      return await reminders.publishReminder(request);
+    } catch (error) {
+      const code = (error as BusinessError).code;
+      const activeTracked = this.store.all('schedule:') as Notice[];
+      if (code === 1700002 && activeTracked.length === 0) {
+        try {
+          await reminders.cancelAllReminders();
+        } catch {
+          // Ignore cleanup errors before single retry
+        }
+        return await reminders.publishReminder(request);
+      }
+      throw error as Error;
+    }
   }
 
   private async schedule(args: Object[]): Promise<string> {
@@ -289,7 +340,7 @@ export class NotificationScheduler extends ExpoModule {
       await reminders.updateReminder(previous.reminderId, request);
       item.reminderId = previous.reminderId;
     } else {
-      item.reminderId = await reminders.publishReminder(request);
+      item.reminderId = await this.publishWithCleanup(request);
     }
     this.store.save('schedule:' + id, item);
     this.arm(item);

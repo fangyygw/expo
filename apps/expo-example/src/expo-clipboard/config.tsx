@@ -13,6 +13,10 @@ export const methodCases: Readonly<Record<string, string>> = {
   addClipboardListener: 'F-03-001',
   removeClipboardListener: 'F-03-002',
   'Subscription#remove': 'F-03-003',
+  ClipboardPasteButton: 'F-02-004',
+  isPasteButtonAvailable: 'F-02-004',
+  ContentType: 'F-03-001',
+  StringFormat: 'F-01-002',
 };
 
 export const sections: CaseSection[] = [

@@ -89,9 +89,9 @@ export default function MeshGradientMismatchAndRecoveryCase() {
 
   function selectMode(next: DataBoundaryMode) {
     void run(() => {
-      if (String(Platform.OS) !== 'harmony') {
+      if (Platform.OS === 'android') {
         throw new CaseConditionError(
-          '上游 Android MeshGradientPointData.kt 在点色数组不匹配时可能原生崩溃，且原生属性转换器会拒绝非法颜色字符串；此异常容错巡检仅在 HarmonyOS 端执行。'
+          `上游 Android MeshGradientPointData.kt 在点色数组不匹配时可能原生崩溃，且原生属性转换器会拒绝非法颜色字符串；当前平台（${Platform.OS}）跳过此异常巡检（iOS 18+ 与 HarmonyOS 均正常执行）。`
         );
       }
       assertHarmonyMeshGradient();
@@ -106,9 +106,9 @@ export default function MeshGradientMismatchAndRecoveryCase() {
 
   function runRecoverySweep() {
     void run(async () => {
-      if (String(Platform.OS) !== 'harmony') {
+      if (Platform.OS === 'android') {
         throw new CaseConditionError(
-          '上游 Android MeshGradientPointData.kt 在点色数组不匹配时可能原生崩溃，且原生属性转换器会拒绝非法颜色字符串；此异常容错巡检仅在 HarmonyOS 端执行。'
+          `上游 Android MeshGradientPointData.kt 在点色数组不匹配时可能原生崩溃，且原生属性转换器会拒绝非法颜色字符串；当前平台（${Platform.OS}）跳过此异常巡检（iOS 18+ 与 HarmonyOS 均正常执行）。`
         );
       }
       assertHarmonyMeshGradient();

@@ -5,7 +5,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withDatabase } from '../sqliteFixtures';
 
-const expected = "模板绑定 id 1 后，返回的对应数据包含该 ID。";
+const expected = 'await query.values() 异步返回二维值数组 [[1]]。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -15,7 +15,7 @@ export default function TestCase() {
       const query = db.sql<{ id: number }>`SELECT id FROM sample WHERE id = ${1}`;
       const result = await query.values();
       assertResult(result[0]?.[0] === 1, '模板查询结果错误。');
-      return JSON.stringify(result);
+      return 'SQLiteTaggedQuery.values 绑定 id=1 返回原始值数组：' + JSON.stringify(result);
     });
   }
 

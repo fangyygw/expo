@@ -80,7 +80,7 @@ export default function BackgroundManagerCase() {
       <Panel eyebrow="用例说明" title="后台任务的注册与投递">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
         <Text>
-          {'已安装启用 WorkScheduler 扩展的开发版示例应用，且当前应用未处于系统后台受限状态。'}
+          {'已安装启用后台调度能力（iOS BGTaskScheduler / Android WorkManager / HarmonyOS WorkScheduler）的开发版示例应用，且当前应用未处于系统后台受限状态。'}
         </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Note>

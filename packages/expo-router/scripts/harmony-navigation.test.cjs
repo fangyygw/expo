@@ -1,23 +1,20 @@
+const sdk=require('../../../tools/harmony/companion/test-paths.cjs');
 // Run after compiling expo-router. Exercise the files consumed by Metro with
 // React and the vendored TabRouter, substituting only the native host controls.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
-const React = require('react');
-const { act, create } = require(
-  require.resolve('react-test-renderer', {
-    paths: [require.resolve('@testing-library/react-native')],
-  })
-);
+const React = sdk.fromApp('react');
+const {act,create}=sdk.renderer;
 const { resolve } = require(
   require.resolve('@expo/metro/metro-resolver', {
-    paths: [path.join(__dirname, '../../@expo/metro-config')],
+    paths: [path.join(sdk.repo,'packages/@expo/metro-config')],
   })
 );
-const { TabRouter } = require('../build/react-navigation/routers/TabRouter');
-const CommonActions = require('../build/react-navigation/routers/CommonActions');
-const root = path.resolve(__dirname, '..');
+const { TabRouter } = require(sdk.file('expo-router/build/react-navigation/routers/TabRouter.js'));
+const CommonActions = require(sdk.file('expo-router/build/react-navigation/routers/CommonActions.js'));
+const root = sdk.modules['expo-router'].source;
 const h = React.createElement;
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -37,7 +34,9 @@ function metro(from, name, platform = 'harmony') {
         : { exists: false };
     },
   };
-  return resolve(context, name, platform).filePath;
+  const {withCompanionFiles}=require('../../../packages/@expo/metro-config/build/harmonyResolver');
+  const resolver=withCompanionFiles(resolve,{root:path.join(sdk.repo,'apps/expo-example'),modules:sdk.modules});
+  return resolver(context, name, platform).filePath;
 }
 
 const tabs = 'build/react-navigation/material-top-tabs';
@@ -74,7 +73,7 @@ test('Metro selects the Harmony views through both public entries and preserves 
 function load(file, mocks) {
   const exports = {};
   new Function('exports', 'require', fs.readFileSync(file, 'utf8'))(exports, (id) => {
-    if (id === 'react' || id === 'react/jsx-runtime') return require(id);
+    if (id === 'react' || id === 'react/jsx-runtime') return sdk.fromApp(id);
     assert.ok(Object.hasOwn(mocks, id), 'Unexpected dependency ' + id);
     return mocks[id];
   });
@@ -122,7 +121,7 @@ test('press cancellation, lazy mount, swipe and back follow the vendored TabRout
       useLocale: () => ({ direction: 'ltr' }),
       useTheme: () => ({ colors: { primary: 'blue' } }),
     },
-    '../utils/TabAnimationContext': require('../build/react-navigation/material-top-tabs/utils/TabAnimationContext'),
+    '../utils/TabAnimationContext': require(sdk.file('expo-router/build/react-navigation/material-top-tabs/utils/TabAnimationContext.js')),
   };
   const { MaterialTopTabView } = load(view, { ...mocks, './MaterialTopTabBar': load(bar, mocks) });
   const router = TabRouter({ backBehavior: 'history' });

@@ -1,25 +1,36 @@
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 import { NotificationStore } from './NotificationStore';
 
-export class NotificationCategories extends ExpoModule {
-  public name: string = 'ExpoNotificationCategoriesModule';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    const store = new NotificationStore(context);
-    const prefix: string = 'Category:';
-    this.methods.set('getNotificationCategoriesAsync', async () => store.all(prefix));
-    this.methods.set('getNotificationCategoryAsync', async (args: Object[]) => store.read(prefix + String(args[0])));
-    this.methods.set('setNotificationCategoryAsync', async (args: Object[]) => {
-      const id = args[0] as string;
-      const record: Record<string,Object> = { 'identifier': id, 'actions': args[1], 'options': args[2] };
-      store.save(prefix + id,record);
-      return record;
-    });
-    this.methods.set('deleteNotificationCategoryAsync', async (args: Object[]) => {
-      const key = prefix + String(args[0]);
-      const present = store.read(key) !== null;
-      store.save(key,null);
-      return present;
+export class NotificationCategories extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoNotificationCategoriesModule');
+      const store = new NotificationStore(this.appContext);
+      const prefix: string = 'Category:';
+      AsyncFunction('getNotificationCategoriesAsync', async (): Promise<Object[]> => {
+        return store.all(prefix);
+      });
+      AsyncFunction('getNotificationCategoryAsync', async (args: Object[]): Promise<Object | null> => {
+        return store.read(prefix + String(args[0]));
+      });
+      AsyncFunction('setNotificationCategoryAsync', async (args: Object[]): Promise<Record<string, Object>> => {
+        const id = args[0] as string;
+        const record: Record<string, Object> = { 'identifier': id, 'actions': args[1], 'options': args[2] };
+        store.save(prefix + id, record);
+        return record;
+      });
+      AsyncFunction('deleteNotificationCategoryAsync', async (args: Object[]): Promise<boolean> => {
+        const key = prefix + String(args[0]);
+        const present = store.read(key) !== null;
+        store.save(key, null);
+        return present;
+      });
     });
   }
 }

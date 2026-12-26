@@ -61,7 +61,7 @@ function waitForPushToStartToken(
 
 async function execute(): Promise<string> {
   if (String(Platform.OS) !== 'harmony') {
-    throw new CaseConditionError('此用例依赖 HarmonyOS FormExtension 原生调试探针（simulateUserInteraction / simulatePushToStartToken），仅适用于 HarmonyOS。');
+    throw new CaseConditionError(`此用例依赖 HarmonyOS FormExtension 原生调试探针（simulateUserInteraction / simulatePushToStartToken），当前平台（${Platform.OS}）不适用。`);
   }
   const nativeModule = assertWidgetsRuntimeReady();
   assertCondition(

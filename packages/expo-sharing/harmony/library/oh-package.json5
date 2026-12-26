@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-sharing",
-  "version": "57.0.27-oh.1",
+  "version": "57.0.27-oh.3",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

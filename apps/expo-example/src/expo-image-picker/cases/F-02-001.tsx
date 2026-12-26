@@ -9,7 +9,10 @@ const expected = '选中时显示照片及有效宽高，取消时返回空资�
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const { result, show, observe, previewState } = usePickerPreview();
-  async function capture(withMeta: boolean) {
+  async function capture(
+    withMeta: boolean,
+    cameraType: ImagePicker.CameraType = ImagePicker.CameraType.back
+  ) {
     show(undefined);
     let permission: ImagePicker.CameraPermissionResponse;
     try {
@@ -25,14 +28,18 @@ export default function TestCase() {
     try {
       next = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
-        cameraType: ImagePicker.CameraType.back,
+        cameraType,
         ...(withMeta ? { quality: 0.7, base64: true, exif: true } : {}),
       });
     } catch (error) {
-      if (/simulator/i.test(error instanceof Error ? error.message : String(error))) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/simulator/i.test(message)) {
         throw new CaseConditionError('当前 iOS 模拟器无可用相机，请在真机上测试。');
       }
-      throw new Error(`调用系统相机失败（已获权限）：${String(error)}`);
+      if (/MissingActivityToHandleIntent|No camera|camera.*unavailable|ERR_NO_CAMERA/i.test(message)) {
+        throw new CaseConditionError(`当前设备无可用相机应用：${message}`);
+      }
+      throw new Error(`调用系统相机失败（已获权限）：${message}`);
     }
     const summary = describePickerResult(next);
     show(next);
@@ -82,6 +89,11 @@ export default function TestCase() {
           label="拍照并读取 Base64 / EXIF"
           disabled={state.phase === 'running'}
           onPress={() => void run(() => capture(true))}
+        />
+        <ActionButton
+          label="前置镜头拍照"
+          disabled={state.phase === 'running'}
+          onPress={() => void run(() => capture(false, ImagePicker.CameraType.front))}
         />
         {result && !result.canceled && <AssetPreview assets={result.assets} onPreview={observe} />}
       </Panel>

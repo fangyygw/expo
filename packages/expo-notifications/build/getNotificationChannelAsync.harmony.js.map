@@ -1,1 +1,0 @@
-{"version":3,"file":"getNotificationChannelAsync.harmony.js","sourceRoot":"","sources":["../src/getNotificationChannelAsync.harmony.ts"],"names":[],"mappings":"AAAA,cAAc,uCAAuC,CAAC","sourcesContent":["export * from './getNotificationChannelAsync.android';\n"]}

@@ -2,7 +2,9 @@
   "name": "@local-internal/example",
   "modelVersion": "5.0.0",
   "version": "1.0.0",
-  "dependencies": { "@local/example": "./library" },
+  "dependencies": {
+    "@local/example": "./library"
+  },
   "overrides": {
     "@rnoh/react-native-openharmony": "./.deps/rnoh.har",
     "@expo-rnoh/expo-modules-core": "./.deps/expo-modules-core.har"

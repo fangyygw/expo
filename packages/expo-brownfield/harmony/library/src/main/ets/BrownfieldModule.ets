@@ -1,25 +1,39 @@
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  Events,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnCreate,
+  OnDestroy,
+} from '@expo-rnoh/expo-modules-core';
 
-export class BrownfieldModule extends ExpoModule {
-  public name: string = 'ExpoBrownfieldModule';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.syncMethods.set('popToNative', () => {
-      context.ability.terminateSelf().catch((error: Error) => console.warn(error.message));
-      return null;
+export class BrownfieldModule extends Module {
+  private receive = (value: Object): void => this.sendEvent('onMessage', value);
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoBrownfieldModule');
+      Events('onMessage');
+      OnCreate(() => {
+        this.appContext.ability.eventHub.on('expoBrownfieldResponse', this.receive);
+      });
+      OnDestroy(() => {
+        this.appContext.ability.eventHub.off('expoBrownfieldResponse', this.receive);
+      });
+      Function('popToNative', () => {
+        this.appContext.ability.terminateSelf().catch((error: Error) => console.warn(error.message));
+        return null;
+      });
+      Function('setNativeBackEnabled', (args: Object[]) => {
+        this.appContext.ability.eventHub.emit('expoBrownfieldBack', args[0]);
+        return null;
+      });
+      Function('sendMessage', (args: Object[]) => {
+        this.appContext.ability.eventHub.emit('expoBrownfieldMessage', args[0]);
+        return null;
+      });
     });
-    this.syncMethods.set('setNativeBackEnabled', (args: Object[]) => {
-      context.ability.eventHub.emit('expoBrownfieldBack', args[0]);
-      return null;
-    });
-    this.syncMethods.set('sendMessage', (args: Object[]) => {
-      context.ability.eventHub.emit('expoBrownfieldMessage',args[0]);
-      return null;
-    });
-    context.ability.eventHub.on('expoBrownfieldResponse',this.receive);
-  }
-  private receive = (value: Object): void => this.sendEvent('onMessage',value);
-  public override destroy(): void {
-    this.context.ability.eventHub.off('expoBrownfieldResponse',this.receive);
   }
 }

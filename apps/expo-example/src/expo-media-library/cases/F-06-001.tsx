@@ -3,7 +3,7 @@ import { Asset, getPermissionsAsync, requestPermissionsAsync } from 'expo-media-
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { getErrorCode, isHarmony } from '../mediaFixtures';
+import { getErrorCode, requireReadAccess } from '../mediaFixtures';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
@@ -13,6 +13,13 @@ const expected = '测试图片为 160 × 96，读回元数据并完成收藏往�
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
+}
+
+function isCanceled(error: unknown) {
+  return (
+    getErrorCode(error) === 'ERR_MEDIA_LIBRARY_CANCELED' ||
+    (Platform.OS === 'ios' && /PHPhotosErrorDomain[^0-9]*3072\b/.test(String(error)))
+  );
 }
 
 export default function PhotoCheck() {
@@ -27,13 +34,11 @@ export default function PhotoCheck() {
     if (!access.granted && access.status === 'undetermined' && access.canAskAgain) {
       access = await requestPermissionsAsync(false, ['photo']);
     }
-    if (!access.granted) {
-      throw new CaseConditionError('未授予媒体库读取权限，未创建测试图片。');
-    }
+    await requireReadAccess();
     const { localUri } = await BundledAsset.fromModule(sample).downloadAsync();
     assertResult(localUri, '样例资源不可读');
     const record = await Asset.create(localUri).catch((error: unknown) => {
-      if (getErrorCode(error) === 'ERR_MEDIA_LIBRARY_CANCELED') {
+      if (isCanceled(error)) {
         throw new CaseConditionError('系统未确认保存，未继续测试。');
       }
       throw new Error(`保存测试图片失败：${errorMessage(error)}`);
@@ -82,6 +87,13 @@ export default function PhotoCheck() {
       await record.delete();
       setSteps((values) => [...values, '已清理本页创建的示例图片']);
     } catch (error) {
+      if (isCanceled(error)) {
+        throw new CaseConditionError(
+          failure
+            ? `${failure.message}\n用户取消了系统删除确认弹窗，测试图片可能仍保留在相册中。`
+            : '用户取消了系统删除确认弹窗，测试图片可能仍保留在相册中。'
+        );
+      }
       const cleanup = `清理测试图片失败：${errorMessage(error)}`;
       throw new Error(failure ? `${failure.message}\n${cleanup}` : cleanup);
     }
@@ -102,22 +114,18 @@ export default function PhotoCheck() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text>允许媒体库读写权限，仅使用下方内置 PNG。鸿蒙真机的收藏写入需要系统 API 26+。</Text>
+          <Text>适用于 iOS / Android / HarmonyOS。允许媒体库读写权限，仅使用下方内置 PNG。Android 收藏写入需 API 30+，HarmonyOS 收藏写入需 API 26+。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text>
-            {isHarmony
-              ? '1. 点「创建测试图片并核对」，按系统提示授权并确认保存这张 PNG。'
-              : '1. 点「创建测试图片并核对」，按系统提示授权媒体访问并保存。'}
-          </Text>
+          <Text>1. 点「创建测试图片并核对」，按系统提示授权媒体访问并确认保存这张内置 PNG。</Text>
           <Text>2. 程序自动回读尺寸和元数据，再尝试设置收藏和取消收藏。查看「执行结果」的逐步回显。</Text>
           <Text>3. 如果系统提示删除，确认删除这张新建图片，再核对清理记录。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
           <Text>• {expected}</Text>
-          <Text>• 取消保存或 HarmonyOS 低于 API 26 时显示「条件不满足」。回读或清理失败时显示具体阶段和错误。</Text>
+          <Text>• 取消保存/删除或系统版本不满足收藏写入要求时显示「条件不满足」。回读或清理失败时显示具体阶段和错误。</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="保存内置样例并回读">

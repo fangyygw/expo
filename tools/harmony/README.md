@@ -1,10 +1,18 @@
 # Expo SDK 57 的 HarmonyOS 适配
 
-本目录提供工作区内的构建和真机验证工具。SDK 57 的同一个 npm 包保留模块已有的 Android、iOS 原生实现，并提供鸿蒙实现和 release HAR。应用共用 JS 代码，按平台构建 Android 应用、iOS 应用和鸿蒙 HAP。
+本目录提供工作区内的构建和真机验证工具。开发分支的业务模块直接依赖官方包，鸿蒙原生实现与 JS 差异位于 [packages](../../packages/README.md)，仓库内示例和构建工具均使用这份源码。下文涉及原整包发行版的说明适用于已发布版本。
+
+[伴生包方案](./docs/COMPANION.md)已在仓库外验证仅替换 `expo` 的接入流程。在仓库根目录运行 `pnpm harmony:companions` 可生成 [93 个伴生包的独立源码工程](../../packages/README.md)和本地归档。[验收记录](./companion/README.md)列出了已验证的项目与平台。`@expo-rnoh/expo@57.0.34-oh.7` 内置 93 个伴生包，新工程使用 `npx create-expo-oh@latest my-app`。下文的整包 SDK 命令供旧项目使用。
+
+## 保留的上游源码
+
+[逐包清单](./COMPANION_PACKAGES.csv)中标记为“官方 npm 包”的 25 个目录保留 SDK 57 上游内容，供源码对照。根 `package.json` 和 `pnpm-workspace.yaml` 同时将它们排除出工作区。使用方按公开包名安装，避免本地目录覆盖 npm 发行物。需要排查运行行为时，请从使用方的 `node_modules` 查看实际加载的版本。修改这些参考目录不会改变应用逻辑。
+
+在仓库根目录执行 `node --test tools/harmony/upstream-packages.test.cjs` 可复查目录、工作区和安装器。两份工作区配置在 `packages/` 下列入 22 个源码适配包和 93 个伴生包。新增或移除参考包时，核对工作区范围、依赖和锁文件。
 
 ## 组件验证范围
 
-[组件检查记录](COMPONENT_AUDIT.md) 列出已发现的渲染问题、适用版本和复查命令。验证组件时，需分别核对模块加载、渲染和真机交互。
+运行 `node tools/harmony/audit-components.cjs --check` 和 `node --test tools/harmony/components.test.cjs` 可复查组件静态规则、渲染及回调。验证组件时，需分别核对模块加载、渲染和真机交互。
 
 ## Expo CLI 的鸿蒙命令
 
@@ -30,7 +38,7 @@
 
 ## 完整性检查
 
-[逐包核对表](PARITY.md) 将 140 个工作区包和真机用例关联起来。先运行 `node tools/harmony/audit.cjs` 对照 Kotlin 与 ArkTS 声明，真机验证后运行 `node tools/harmony/report.cjs` 和 `node tools/harmony/parity.cjs`。使用 `--check` 复核核对表是否与源码及最新报告一致。可执行的边界测试位于 `tools/harmony/parity.test.cjs`。
+[逐包核对表](./docs/PARITY.md) 将 140 个工作区包和真机用例关联起来。先运行 `node tools/harmony/audit.cjs` 对照 Kotlin 与 ArkTS 声明，真机验证后运行 `node tools/harmony/report.cjs` 和 `node tools/harmony/parity.cjs`。使用 `--check` 复核核对表是否与源码及最新报告一致。可执行的边界测试位于 `tools/harmony/parity.test.cjs`。
 
 目录复制采用同级暂存目录，写入完成后替换目标。HAP 中的 `rawfile/assets` 通过 `Paths.bundle` 只读访问。图像控件支持多源选图、缓存策略和容量限制、BlurHash 与 ThumbHash。GIF 动画在独立 ArkUI 视图中解码，帧预算 64 MiB。桌面卡片、图片动效和布局仍需分别进行视觉检查。
 
@@ -42,11 +50,11 @@
 
 ## 模板维护
 
-五个模板的发布包名和版本直接取自各自的 `package.json`，例如 `@expo-rnoh/expo-template-default@57.0.36-oh.1`。`harmony.alias` 保留原模板目录名。鸿蒙发布请使用 `tools/harmony/pack.cjs` 生成的归档或仓库发布命令。发布流程从三端共享的模板源码生成归档。直接在模板目录执行 `npm pack` 会跳过模板生成，缺少鸿蒙配置。
+应用脚手架直接内置五个原始 SDK 57 模板。更新模板时请复核上游文件、模板版本及 [create-expo-oh](../../packages/create-expo/README.md) 的离线测试。发布伴生版时先构建并验证伴生包和入口，最后发布脚手架。
 
-应用源码位于 `templates/expo-template-*/harmony-app/`，三端原生工程位于 `templates/expo-template-bare-minimum/` 下的 `android/`、`ios/` 和 `harmony/`。共用依赖和应用文件来自 `template-files/harmony-app/`，原生配置来自 `template-files/harmony/` 与 `template-files/harmony-paths.json`。请勿编辑 `packages/create-expo/build/` 下的构建产物。
+[应用模板](../../templates/) 保持上游布局。[鸿蒙宿主](../../template-files/harmony-host) 由原生构建和预构建命令读取。电量示例位于 [examples/battery](../../template-files/harmony-app/examples/battery)。
 
-在应用目录运行 `pnpm exec expo prebuild -p harmony` 生成 `harmony/`。已有 JS 依赖时，`--no-install` 可以只生成原生文件。只声明鸿蒙平台时可省略 `-p harmony`。三端模板默认生成 Android、iOS 和鸿蒙工程。新模板的仓库外验收见 [create-expo](CREATE_EXPO.md)。
+在应用目录运行 `pnpm exec expo prebuild -p harmony` 生成 `harmony/`。已有 JS 依赖时，`--no-install` 可以只生成原生文件。只声明鸿蒙平台时可省略 `-p harmony`。三端模板默认生成 Android、iOS 和鸿蒙工程。新模板的仓库外验收见 [create-expo](./docs/CREATE_EXPO.md)。
 
 ## 复现示例
 
@@ -61,11 +69,13 @@ node tools/harmony/build-library.cjs apps/expo-example
 node tools/harmony/build-hap.cjs apps/expo-example --sign
 ```
 
-签名配置默认来自示例目录的 `signing/signing-config.json5`，也可设置 `EXPO_HARMONY_SIGNING_CONFIG_FILE`。去掉 `--sign` 可构建未签名包。生成的工程在应用的 `.expo/harmony-host` 下，各模块的独立产物位于 `packages/<包>/harmony/library.har`。示例内另有图片和原生服务两个探针包，仅用于测试，不参与 SDK 发行。
+签名配置默认来自示例目录的 `signing/signing-config.json5`，也可设置 `EXPO_HARMONY_SIGNING_CONFIG_FILE`。去掉 `--sign` 可构建未签名包。默认工程位于应用根目录的 `harmony/`，各模块的独立产物位于 `packages/<包>/harmony/library.har`（入口为 `packages/expo/harmony/library.har`）。示例内另有图片和原生服务两个探针包，仅用于测试，不参与 SDK 发行。
+
+如果已有非空的 `harmony/` 且没有 `.expo-rnoh-generated` 标记，显式 prebuild 会拒绝覆盖，run 和 build 会改用 `.expo/harmony-host/`。下方安装命令以默认工程为例。
 
 ```sh
-hdc install -r apps/expo-example/.expo/harmony-host/entry/build/default/outputs/default/entry-default-signed.hap
-hdc shell aa start -b cn.baoshuo.expoexample -a EntryAbility
+hdc install -r apps/expo-example/harmony/entry/build/default/outputs/default/entry-default-signed.hap
+hdc shell aa start -b com.hoperun.expo.example -a EntryAbility
 ```
 
 ## 包名与版本
@@ -81,6 +91,8 @@ hdc shell aa start -b cn.baoshuo.expoexample -a EntryAbility
 `pack.cjs` 会更新清单并按实际发布作用域生成归档。`verify-release.cjs` 对照发行清单逐项检查别名、版本、模板依赖和两个 `-oh` 脚手架入口。在未发布的情况下使用 `node .expo/harmony-release/create-expo.cjs ../my-app`。发布后可以使用 `npx create-expo-oh my-app` 和 `npx create-expo-module-oh my-module`。在已安装依赖的应用中添加 `--local` 创建本地模块。创建后无需修改业务导入名，可以直接运行 `npx expo start`、`npx expo install` 和 `npx expo run:harmony`。
 
 ## 独立工程和发布包
+
+本分支使用 `pnpm harmony:companions --rebuild-hars` 从源码构建全部候选包。运行 `pnpm harmony:test-companions` 执行迁移后的 Node 和 Jest 测试。无需在业务包目录执行 npm 发布命令。
 
 原生库的 `harmony/.gitignore` 保留 `*.har`，编译产物不提交到 Git。`harmony/.npmignore` 单独控制发布内容，保留 `library.har` 并排除构建缓存和本地配置。使用 `package.json` 的 `files` 白名单时也要包含 `harmony`。脚手架从 `packages/expo-module-template/harmony/npmignore` 生成同样的规则。
 
@@ -98,7 +110,7 @@ pnpm et hbp expo-gl
 pnpm et hbp -p expo-image,expo-video
 ```
 
-默认编译 `apps/expo-example` 自动链接到的 `packages/` 下的原生库，跳过示例专用探针。每个模块的 release HAR 写回各自的 `harmony/library.har`。指定单库时会复用依赖库已有的 HAR，缺失时自动补编。更新示例探针时仍可执行 `node tools/harmony/build-library.cjs apps/expo-example`。
+默认编译 `apps/expo-example` 自动链接到的 83 个伴生原生库与 Expo 入口，跳过示例专用探针。每个模块的 release HAR 写回各自的 `harmony/library.har`。指定单库时会复用依赖库已有的 HAR，缺失时自动补编。更新示例探针时仍可执行 `node tools/harmony/build-library.cjs apps/expo-example`。
 
 每个原生库有自己的 `harmony/build-profile.json5`、`oh-package.json5`、`hvigorfile.ts`、`AppScope/` 和 `library/`。源码在 `library/src/main/ets`，C++ 代码在 `library/src/main/cpp`。业务包通过 OHPM 导入核心库的公开接口。运行一次批量构建后，可以直接从 DevEco Studio 打开对应的 `harmony/` 目录。
 
@@ -118,9 +130,9 @@ node tools/harmony/test-consumer.cjs
 (cd .expo && COPYFILE_DISABLE=1 tar czf expo-rnoh-sdk-57.tar.gz harmony-release)
 ```
 
-独立消费测试解压 21 个 npm 包并校验 HAR 内容，在仓库外导入音频、视频、通讯录、日历、媒体库、定位、任务管理、通知、更新与 SQLite 等模块并运行 release 编译。该测试检查依赖和类型链接，设备运行结果见 [真机报告](DEVICE.md)。
+独立消费测试解压 21 个 npm 包并校验 HAR 内容，在仓库外导入音频、视频、通讯录、日历、媒体库、定位、任务管理、通知、更新与 SQLite 等模块并运行 release 编译。该测试检查依赖和类型链接，设备运行结果见 [真机报告](./docs/DEVICE.md)。
 
-默认包含 84 个独立 HAR 和 141 个 npm 包，含内置鸿蒙构建功能的 Expo CLI。可设置 `EXPO_HARMONY_NPM_SCOPE` 指定 npm 作用域。OHPM 的原生包名独立配置。详情见 [发行说明](DISTRIBUTION.md)。检查外部应用时，从解压后的发行目录运行 `node create-expo.cjs ../my-app`，按发行说明安装并运行 `pnpm run build:harmony`。
+默认包含 84 个独立 HAR 和 141 个 npm 包，含内置鸿蒙构建功能的 Expo CLI。可设置 `EXPO_HARMONY_NPM_SCOPE` 指定 npm 作用域。OHPM 的原生包名独立配置。详情见 [发行说明](./docs/DISTRIBUTION.md)。检查外部应用时，从解压后的发行目录运行 `node create-expo.cjs ../my-app`，按发行说明安装并运行 `pnpm run build:harmony`。
 
 ## 验证
 
@@ -136,7 +148,7 @@ node tools/harmony/audit.cjs
 
 在示例目录执行 `pnpm run api:check` 可核对 [140 个包的验证位置](../../apps/expo-example/SDK_SCOPE.md)、[公开 API 目录](../../apps/expo-example/PUBLIC_API.md)、路由和手动用例入口。新增包需要指定验证位置。运行 `pnpm run api:generate` 可刷新目录，已有的用例编号会保留。
 
-[真机记录](DEVICE.md) 分开列出了自动断言和未执行用例。[原生声明对照](ANDROID.md) 只做静态扫描。部分 API 由 JS、共享对象或 C++ 提供，同名检查无法说明行为是否与 Android 一致。
+[真机记录](./docs/DEVICE.md) 分开列出了自动断言和未执行用例。[原生声明对照](./docs/ANDROID.md) 只做静态扫描。部分 API 由 JS、共享对象或 C++ 提供，同名检查无法说明行为是否与 Android 一致。
 
 前台验收由 `createRunCollector` 分段合并同一进程、同一运行标识的 hilog 测试行。进程变化或其他场次开始时清空旧记录，无法衔接的日志、重复编号和条数不符会阻止验收。系统数据页面的 F-11-001 按钮必须在前台单独执行，先检查授权，再运行临时记录写入与清理。合成快照和异常测试不能替代这部分。
 
@@ -172,7 +184,7 @@ node tools/harmony/report.cjs
 
 - 构建流程按应用的依赖树解析原生库。实际发行前仍需确认命名空间、签名和权限范围。本机只做了本地打包和验包。
 - 真机自动检查覆盖注册、状态查询和部分功能。相机、相册、通讯录、定位等需授权的实际操作，后台唤醒、桌面卡片、视觉效果和依赖外部服务的流程尚未全部验收。
-- [签名更新](UPDATES.md) 需要配置专用服务和公钥证书。示例使用内嵌资源。Push Kit、后台定位和冷启动的条件见[后台验收](BACKGROUND.md)。系统调度可持久化待处理事件，进程回收后不能直接执行无界面 JS。
+- [签名更新](./docs/UPDATES.md) 需要配置专用服务和公钥证书。示例使用内嵌资源。Push Kit、后台定位和冷启动的条件见[后台验收](./docs/BACKGROUND.md)。系统调度可持久化待处理事件，进程回收后不能直接执行无界面 JS。
 - 续传依赖服务端返回有效的 Range 和版本标识。无标识时会重新请求完整资源。扫码预览、视频缓存、音轨与字幕切换、后台音频、录音设备切换和画中画还要分别验收。
 - 设备支持的控件与 SwiftUI、Compose 存在差异。底部弹层支持多停靠点，选择器提供菜单和滚轮模式。滚轮及拖动手感仍需真机验收。
 - GL 已接入 EGL、离屏截图和 Worklets UI 线程。预览纹理按最长边 192 像素、每次上传后间隔 100 毫秒传输，合成帧与真实相机验收分开记录。鸿蒙系统卡片采用标题、摘要和按钮模板，事件在应用再次活跃时处理。
@@ -182,7 +194,7 @@ node tools/harmony/report.cjs
 
 在应用目录执行 `pnpm exec uri-scheme list --harmony` 查看原生注册。在没有原生目录的纯鸿蒙项目中，命令可以先编辑静态 Expo 配置。使用 `pnpm exec uri-scheme add demo --harmony` 添加协议，或用 `remove` 删除。两者均支持 `--dry-run`。重新构建并安装后，通过 `pnpm exec uri-scheme open 'demo://details' --harmony` 验证设备是否按协议匹配到该应用。目标路由必须存在。
 
-预构建和创建项目共用同一套注册逻辑。平台配置 `expo.harmony.scheme` 优先于 `expo.scheme`，支持字符串和数组。普通预构建保留额外的用户规则。手工修改动态应用配置后请重新生成工程。此 CLI 管理自定义协议，HTTP(S) App Links 的域名验证需单独完成。验收范围见 [URI Scheme 验收](URI_SCHEME.md)。
+预构建和创建项目共用同一套注册逻辑。平台配置 `expo.harmony.scheme` 优先于 `expo.scheme`，支持字符串和数组。普通预构建保留额外的用户规则。手工修改动态应用配置后请重新生成工程。此 CLI 管理自定义协议，HTTP(S) App Links 的域名验证需单独完成。验收范围见 [URI Scheme 验收](./docs/URI_SCHEME.md)。
 
 ## 鸿蒙配置插件及构建工具
 

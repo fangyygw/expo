@@ -38,6 +38,8 @@ export const expoKeepAwakeSections: Group[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
+  'ExpoKeepAwakeTag': 'F-01-001',
+  'KeepAwakeEventState': 'F-03-003',
   'isAvailableAsync': 'F-01-001',
   'activateKeepAwakeAsync': 'F-01-002',
   'useKeepAwake': 'F-02-001',

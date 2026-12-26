@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-blur",
-  "version": "57.0.3-oh.3",
+  "version": "57.0.3-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

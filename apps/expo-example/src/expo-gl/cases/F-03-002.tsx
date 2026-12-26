@@ -111,6 +111,7 @@ export default function GLWorkletContextCase() {
       <View style={styles.glHost}>
         <GLView
           key={workletSupport ? 'worklet-on' : 'worklet-off'}
+          msaaSamples={0}
           enableExperimentalWorkletSupport={workletSupport}
           onContextCreate={handleContextCreate}
           style={styles.glView}

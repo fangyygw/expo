@@ -1,6 +1,13 @@
 import type { CaseSection } from '../validation/SectionedCaseList';
 
 export const methodCases: Readonly<Record<string, string>> = {
+  FlipType: 'F-01-004',
+  SaveFormat: 'F-02-002',
+  ImageManipulator: 'F-01-002',
+  ImageManipulatorContext: 'F-01-002',
+  ImageRef: 'F-02-001',
+  'ImageManipulatorContext#release': 'F-01-002',
+  'ImageRef#release': 'F-02-001',
   'ImageManipulatorContext#rotate': 'F-01-001',
   'ImageManipulator.manipulate': 'F-01-002',
   'ImageManipulatorContext#crop': 'F-01-003',

@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import { findPublicItem } from '../../src/validation/PublicCases';
 import PublicDetail from '../../src/validation/PublicDetail';
+import { DriverContext, type CaseDriver } from '../../src/validation/caseDriver';
 import { findCaseComponent, SCANNED_CASE_KEYS } from '@/src/registry';
 import { LabScreen, Note, palette, spacing } from '@/src/ui';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -22,6 +24,59 @@ export default function CaseScreen() {
   const title = getParam(params.title);
   const moduleId = getParam(params.module);
   const screenTitle = title ? `${displayCode ?? ''} ${title}`.trim() : (displayCode ?? '用例详情');
+  const [activeDriver, setActiveDriver] = useState<CaseDriver | null>(null);
+
+  useEffect(() => {
+    if (!__DEV__) return;
+    const host = globalThis as Record<string, unknown>;
+    host.__expoExampleCurrentCase = { id, displayCode, title, moduleId };
+    host.__expoExampleRunCaseAction = (actionLabel?: string) => {
+      let settled = false;
+      host.__expoExampleLastCaseResult = null;
+      return new Promise<Record<string, unknown>>((resolve) => {
+        const finish = (status: string, output: string | undefined, manual: boolean, unmet?: boolean) => {
+          if (settled) return;
+          settled = true;
+          const record = {
+            id,
+            displayCode,
+            moduleId,
+            action: actionLabel ?? null,
+            status,
+            output: output ?? '',
+            manual,
+            conditionUnmet: !!unmet,
+          };
+          host.__expoExampleLastCaseResult = record;
+          resolve(record);
+        };
+        const driver: CaseDriver = {
+          action: actionLabel,
+          started: false,
+          onOutcome(phase, output, manual, unmet) {
+            const status = unmet
+              ? 'CONDITION_UNMET'
+              : phase === 'error'
+                ? 'FAIL'
+                : manual
+                  ? 'MANUAL'
+                  : 'PASS';
+            finish(status, output, manual, unmet);
+          },
+          fail(error) {
+            finish('FAIL', error instanceof Error ? error.message : String(error), false);
+          },
+          finish(output, manual) {
+            finish(manual ? 'MANUAL' : 'PASS', output, manual);
+          },
+        };
+        setActiveDriver(driver);
+      });
+    };
+    return () => {
+      setActiveDriver(null);
+    };
+  }, [id, displayCode, title, moduleId]);
 
   const entry = findPublicItem(moduleId, id);
   const CaseComponent = id ? findCaseComponent(id, moduleId) : null;
@@ -54,7 +109,9 @@ export default function CaseScreen() {
         {entry ? (
           <PublicDetail key={moduleId + id} item={entry} />
         ) : CaseComponent ? (
-          <CaseComponent key={moduleId + id} id={id} title={title} />
+          <DriverContext.Provider value={activeDriver}>
+            <CaseComponent key={moduleId + id} id={id} title={title} />
+          </DriverContext.Provider>
         ) : null}
       </ScrollView>
     </View>

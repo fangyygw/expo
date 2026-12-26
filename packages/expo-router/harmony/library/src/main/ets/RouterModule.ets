@@ -1,5 +1,11 @@
 import { ConfigurationConstant } from '@kit.AbilityKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 const ROLES: Record<string, string> = {
   'primary': 'ohos_id_color_emphasize',
@@ -110,13 +116,13 @@ const DARK_PALETTE: Record<string, string> = {
   'surfacecontainerhighest': '#36343b',
 };
 
-export class RouterModule extends ExpoModule {
-  public name: string = 'ExpoRouter';
-
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.syncMethods.set('Material3Color', (args: Object[]) => this.color(args, false));
-    this.syncMethods.set('Material3DynamicColor', (args: Object[]) => this.color(args, true));
+export class RouterModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoRouter');
+      Function('Material3Color', (args: Object[]) => this.color(args, false));
+      Function('Material3DynamicColor', (args: Object[]) => this.color(args, true));
+    });
   }
 
   private color(args: Object[], dynamic: boolean): string | null {

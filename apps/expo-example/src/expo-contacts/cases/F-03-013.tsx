@@ -3,7 +3,7 @@ import { Platform, Text } from 'react-native';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withContact, requireMember, fieldMatches } from '../contactFixtures';
+import { withContact, requireMember, fieldMatches, setterSucceeded } from '../contactFixtures';
 
 const expected = '该 API 为 iOS 平台特有（@platform ios）；HarmonyOS 上显示「条件不满足」。';
 
@@ -12,7 +12,7 @@ export default function TestCase() {
 
   async function verify() {
     if (Platform.OS !== 'ios') {
-      throw new CaseConditionError('旧姓（maidenName）为 iOS 平台特有接口，HarmonyOS 不适用。');
+      throw new CaseConditionError(`旧姓（maidenName）为 iOS 平台特有接口，当前平台（${Platform.OS}）不适用。`);
     }
     return withContact(async (contact) => {
       requireMember(contact, 'setMaidenName');
@@ -20,7 +20,7 @@ export default function TestCase() {
       const sample = '示例旧姓';
       const changed = await contact.setMaidenName(sample);
       const actual = await contact.getMaidenName();
-      assertResult(changed && fieldMatches(actual, sample), '样例字段读回不一致。');
+      assertResult(setterSucceeded(changed) && fieldMatches(actual, sample), '样例字段读回不一致。');
       return JSON.stringify(actual);
     });
   }

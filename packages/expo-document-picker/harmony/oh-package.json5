@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh-internal/expo-document-picker",
   "modelVersion": "5.0.0",
-  "version": "57.0.3-oh.2",
+  "version": "57.0.3-oh.4",
   "dependencies": {
     "@expo-rnoh/expo-document-picker": "./library"
   },

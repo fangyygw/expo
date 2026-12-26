@@ -1,6 +1,14 @@
 import { sensor } from '@kit.SensorServiceKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { ExpoError, ExpoModuleContext, ExpoPermission, ExpoPermissions } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  ExpoModuleContext,
+  ExpoPermission,
+  ExpoPermissions,
+  ModuleDefinition,
+  ModuleDefinitionData,
+} from '@expo-rnoh/expo-modules-core';
 import { SensorBase } from './SensorBase';
 
 class Steps {
@@ -12,7 +20,6 @@ class Steps {
 }
 
 export class PedometerModule extends SensorBase {
-  public name: string = 'ExponentPedometer';
   private initial: number = -1;
   private reading = (data: sensor.PedometerResponse): void => {
     if (this.initial < 0 || data.steps < this.initial) {
@@ -24,27 +31,33 @@ export class PedometerModule extends SensorBase {
   constructor(context: ExpoModuleContext) {
     super(context, sensor.SensorId.PEDOMETER, 'Exponent.pedometerUpdate');
     this.throttleEnabled = false;
-    const permissions = new ExpoPermissions(context);
-    this.methods.set('getPermissionsAsync', async (): Promise<ExpoPermission> => {
-      try {
-        return permissions.check('ohos.permission.ACTIVITY_MOTION');
-      } catch (_error) {
-        return new ExpoPermission(false, false, true);
-      }
-    });
-    this.methods.set('requestPermissionsAsync', async (): Promise<ExpoPermission> => {
-      try {
-        return await permissions.request(['ohos.permission.ACTIVITY_MOTION']);
-      } catch (error) {
-        const err = error as BusinessError;
-        if (err.code === 12100001) {
-          throw new ExpoError(
-            'ERR_PEDOMETER_PERMISSION',
-            'ohos.permission.ACTIVITY_MOTION is not declared in module.json5'
-          );
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      this.defineSensor('ExponentPedometer');
+      const permissions = new ExpoPermissions(this.appContext);
+      AsyncFunction('getPermissionsAsync', async (): Promise<ExpoPermission> => {
+        try {
+          return permissions.check('ohos.permission.ACTIVITY_MOTION');
+        } catch (_error) {
+          return new ExpoPermission(false, false, true);
         }
-        return new ExpoPermission(false, false, true);
-      }
+      });
+      AsyncFunction('requestPermissionsAsync', async (): Promise<ExpoPermission> => {
+        try {
+          return await permissions.request(['ohos.permission.ACTIVITY_MOTION']);
+        } catch (error) {
+          const err = error as BusinessError;
+          if (err.code === 12100001) {
+            throw new ExpoError(
+              'ERR_PEDOMETER_PERMISSION',
+              'ohos.permission.ACTIVITY_MOTION is not declared in module.json5'
+            );
+          }
+          return new ExpoPermission(false, false, true);
+        }
+      });
     });
   }
 

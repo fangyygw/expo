@@ -1,70 +1,84 @@
 {
   "name": "@expo-rnoh/expo-image",
-  "title": "Expo Image",
-  "version": "57.0.5-oh.3",
-  "description": "HarmonyOS port of expo-image",
-  "main": "src/index.ts",
-  "types": "build/index.d.ts",
-  "sideEffects": false,
-  "scripts": {
-    "build": "expo-module build",
-    "build:plugin": "expo-module build plugin",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "test:plugin": "expo-module test plugin",
-    "test:rsc": "jest --config jest-rsc.config.js",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-image",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-image --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-image"
-  },
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/image/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/expo/expo.git",
-    "directory": "packages/expo-image"
-  },
+  "version": "57.0.5-oh.5",
+  "description": "HarmonyOS companion for expo-image",
   "keywords": [
     "react-native",
     "expo",
     "expo-rnoh",
     "harmonyos"
   ],
-  "author": "650 Industries, Inc.",
   "license": "MIT",
-  "dependencies": {
-    "sf-symbols-typescript": "^2.2.0",
-    "expo-image-loader": "workspace:@expo-rnoh/expo-image-loader@*",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  "author": "Expo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
+    "directory": "packages/expo-image"
   },
-  "devDependencies": {
-    "@types/node": "^22.14.0",
-    "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-app-metrics": "workspace:@expo-rnoh/expo-app-metrics@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
-    "expo-observe": "workspace:@expo-rnoh/expo-observe@*"
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "overlay/src/ExpoImage.harmony.tsx",
+    "overlay/src/ImageModule.harmony.ts",
+    "overlay/src/utils/blurhash/encode.ts",
+    "overlay/src/utils/harmonyCache.ts",
+    "overlay/src/utils/harmonyLayout.ts"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react": "*",
-    "react-native": "*",
-    "react-native-web": "*"
+    "@expo-rnoh/expo-image-loader": "57.0.1-oh.4",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-image": "57.0.5"
   },
-  "peerDependenciesMeta": {
-    "react-native-web": {
-      "optional": true
-    }
+  "devDependencies": {
+    "@expo-rnoh/expo-image-loader": "57.0.1-oh.4",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-image": "57.0.5",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
   },
-  "jest": {
-    "preset": "expo-module-scripts"
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-image"
+    "companion": 1,
+    "upstream": "expo-image",
+    "version": "57.0.5",
+    "native": true,
+    "overlay": [
+      "src/ExpoImage.harmony.tsx",
+      "src/ImageModule.harmony.ts",
+      "src/utils/blurhash/encode.ts",
+      "src/utils/harmonyCache.ts",
+      "src/utils/harmonyLayout.ts"
+    ]
   }
 }

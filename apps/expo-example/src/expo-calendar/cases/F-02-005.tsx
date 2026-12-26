@@ -21,7 +21,7 @@ export default function TestCase() {
         '非 iOS 平台 Hook 降级返回值异常：' + JSON.stringify(fallback)
       );
       throw new CaseConditionError(
-        '该 Hook（useRemindersPermissions）为 iOS 平台特有（提醒事项权限），HarmonyOS 不适用（已验证安全降级返回 denied）；日历权限请使用 useCalendarPermissions。'
+        `该 Hook（useRemindersPermissions）为 iOS 平台特有（提醒事项权限），当前平台（${Platform.OS}）不适用（已验证安全降级返回 denied）；日历权限请使用 useCalendarPermissions。`
       );
     }
     return permissionSummary(await refresh());

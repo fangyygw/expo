@@ -108,6 +108,21 @@ export async function getUniversalAssetData(
     publicPath
   );
   const data = await ensureOtaAssetHashesAsync(metroAssetData);
+  // Hvigor omits hidden directories from rawfile. Use one stable, visible
+  // folder for each hidden source directory in both the bundle and asset copy.
+  // Keep Metro's live URLs and hosted assets intact.
+  if (
+    platform === 'harmony' &&
+    !isHosted &&
+    (publicPath.includes('?export_path=') || publicPath.endsWith('/assets')) &&
+    /(?:^|\/)\.[^./][^/]*(?:\/|$)/.test(data.httpServerLocation)
+  ) {
+    // The transformer sees an export_path query, whereas the serializer
+    // passes /assets and leaves parent segments in the relative path.
+    const location = data.httpServerLocation.replace(/\.\.\//g, '_');
+    const folder = crypto.createHash('sha256').update(location).digest('hex');
+    return { ...data, httpServerLocation: `/assets/harmony-${folder}` };
+  }
 
   // NOTE(EvanBacon): This is where we modify the asset to include a hash in the name for web cache invalidation.
   if ((isHosted || platform === 'web') && publicPath.includes('?export_path=')) {

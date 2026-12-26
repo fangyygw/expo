@@ -1,5 +1,4 @@
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Platform } from 'react-native';
 import { LocalAuthCase } from '../LocalAuthCase';
 import { localAuthCases } from '../config';
 
@@ -30,15 +29,9 @@ export default function TestCase() {
             throw new Error(`返回了未知的 AuthenticationType 值：${String(t)}`);
           }
         }
-        if (String(Platform.OS) === 'harmony') {
-          if (hasHardware !== (types.length > 0)) {
-            throw new Error(
-              `逻辑不一致：hasHardwareAsync=${String(hasHardware)}，但 supportedAuthenticationTypesAsync=${JSON.stringify(types)}`
-            );
-          }
-        } else if (hasHardware && types.length === 0) {
+        if (hasHardware !== (types.length > 0)) {
           throw new Error(
-            `逻辑不一致：hasHardwareAsync=true，但 supportedAuthenticationTypesAsync=[]`
+            `逻辑不一致：hasHardwareAsync=${String(hasHardware)}，但 supportedAuthenticationTypesAsync=${JSON.stringify(types)}`
           );
         }
 

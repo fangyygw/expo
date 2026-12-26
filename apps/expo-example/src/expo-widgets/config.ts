@@ -55,7 +55,7 @@ export const widgetsCases = {
     title: 'updateTimeline 排程与持久化读回',
     desc: '验证多条固定基线时间线写入与读回无损，并支持强杀重启后单独验证持久化读回。',
     action: '写入并验证时间线',
-    precondition: '已安装包含 expo-widgets 原生模块的 HarmonyOS 示例应用。',
+    precondition: '已安装包含 expo-widgets 原生模块的示例应用（iOS / HarmonyOS；Android 为上游空桩不支持）。',
     steps: '1. 点击「写入并验证时间线」，将 3 条固定时间戳（过去/现在/未来 +6 分钟）条目写入影子存储并断言立即读回一致。\n2. （可选跨重启验证）强杀应用后重新进入本页，点击「仅读回持久化时间线」，核对 3 条基线仍完整存活。',
     expected: '写入后立即 getTimeline() 返回 3 条完整条目且时间戳与 props 无损；强杀重启后直接点击「仅读回持久化时间线」仍可读回相同 3 条持久化数据。',
   },

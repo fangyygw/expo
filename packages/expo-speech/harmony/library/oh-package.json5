@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-speech",
-  "version": "57.0.3-oh.1",
+  "version": "57.0.3-oh.3",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

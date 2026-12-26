@@ -10,7 +10,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
     if (Platform.OS !== 'ios')
-      throw new CaseConditionError('官网将独立 URL 剪贴板接口标为 iOS 专属。');
+      throw new CaseConditionError(`当前平台（${Platform.OS}）不支持独立 URL 剪贴板接口（仅 iOS 支持）。`);
     await Clipboard.setUrlAsync(urlSample);
     if ((await Clipboard.getUrlAsync()) !== urlSample) throw new Error('URL 回读与样本不符。');
     return '已写入并读回测试 URL。';
@@ -34,7 +34,7 @@ export default function TestCase() {
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 返回的 URL 与测试地址一致。'}</Text>
           <Text style={styles.text}>
-            {'• 鸿蒙会显示平台条件不满足，原剪贴板不会被这一步替换。'}
+            {'• Android / HarmonyOS 等非 iOS 平台会显示平台条件不满足，原剪贴板不会被这一步替换。'}
           </Text>
         </View>
       </Panel>

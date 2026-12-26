@@ -1,19 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "ImagePickerModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.imagepicker.ImagePickerModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "ImagePickerModule"

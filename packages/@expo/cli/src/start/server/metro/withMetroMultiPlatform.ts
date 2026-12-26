@@ -376,6 +376,7 @@ export function withExtendedResolver(
       : null;
   };
 
+  let harmonyRoot: string | undefined;
   const getAssetRegistryModule = () => {
     const virtualModuleId = `\0polyfill:assets-registry`;
     getMetroBundlerWithVirtualModules(getMetroBundler()).setVirtualModule(
@@ -673,8 +674,11 @@ export function withExtendedResolver(
       // TODO(@kitten): Compare against `config.transformer.assetRegistryPath`
       if (/^@react-native\/assets-registry\/registry(\.js)?$/.test(moduleName)) {
         if (platform === 'harmony') {
+          harmonyRoot ??=
+            require('../../../run/harmony/modules.cjs').companionIndex(config.projectRoot)?.root ??
+            config.projectRoot;
           const harmonyRegistryRaw = resolveFrom(
-            config.projectRoot,
+            harmonyRoot!,
             '@react-native-oh/react-native-harmony/Libraries/Image/AssetRegistry.harmony'
           );
           if (harmonyRegistryRaw) {

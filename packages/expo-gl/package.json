@@ -1,83 +1,103 @@
 {
   "name": "@expo-rnoh/expo-gl",
-  "version": "57.0.4-oh.3",
-  "description": "HarmonyOS port of expo-gl",
-  "main": "build/index.js",
-  "types": "build/index.d.ts",
-  "sideEffects": false,
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "test:snapshots": "jest --updateSnapshot",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-gl",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-gl --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-gl"
-  },
+  "version": "57.0.4-oh.5",
+  "description": "HarmonyOS companion for expo-gl",
   "keywords": [
     "react-native",
     "expo",
-    "gl",
-    "glview",
-    "webgl",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-gl"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/gl-view/",
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "jest": {
-    "preset": "expo-module-scripts"
-  },
-  "dependencies": {
-    "invariant": "^2.2.4",
-    "expo-image-loader": "workspace:@expo-rnoh/expo-image-loader@*",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
-  },
-  "devDependencies": {
-    "@types/invariant": "^2.2.33",
-    "@types/offscreencanvas": "2019.6.4",
-    "@types/react": "~19.2.0",
-    "@types/react-test-renderer": "^19.1.0",
-    "@types/webgl2": "^0.0.6",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
-    "react-test-renderer": "19.2.0"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "common/EXGLImageUtils.cpp",
+    "common/EXGLNativeApi.h",
+    "common/EXGLNativeContext.cpp",
+    "common/EXGLNativeContext.h",
+    "common/EXPlatformUtils.h",
+    "common/EXWebGLMethods.cpp",
+    "common/EXWebGLMethodsTextures.cpp",
+    "common/pch.h",
+    "overlay/src/GLBindings.harmony.ts",
+    "overlay/build/GLBindings.harmony.js",
+    "overlay/src/GLBindings.ts",
+    "overlay/build/GLBindings.js",
+    "overlay/src/GLView.tsx",
+    "overlay/build/GLView.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react": "*",
-    "react-dom": "*",
-    "react-native": "*",
-    "react-native-reanimated": "*",
-    "react-native-web": "*"
+    "@expo-rnoh/expo-image-loader": "57.0.1-oh.4",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-gl": "57.0.4"
   },
-  "peerDependenciesMeta": {
-    "react-dom": {
-      "optional": true
-    },
-    "react-native-reanimated": {
-      "optional": true
-    },
-    "react-native-web": {
-      "optional": true
-    }
+  "devDependencies": {
+    "@expo-rnoh/expo-image-loader": "57.0.1-oh.4",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-gl": "57.0.4",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-gl"
+    "companion": 1,
+    "upstream": "expo-gl",
+    "version": "57.0.4",
+    "native": true,
+    "overlay": [
+      "src/GLBindings.harmony.ts",
+      "src/GLBindings.ts",
+      "src/GLView.tsx"
+    ],
+    "compile": "esm",
+    "cpp": [
+      "EXGLImageUtils.cpp",
+      "EXGLNativeApi.h",
+      "EXGLNativeContext.cpp",
+      "EXGLNativeContext.h",
+      "EXPlatformUtils.h",
+      "EXWebGLMethods.cpp",
+      "EXWebGLMethodsTextures.cpp",
+      "pch.h"
+    ]
   }
 }

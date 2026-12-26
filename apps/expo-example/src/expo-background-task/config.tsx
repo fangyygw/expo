@@ -21,9 +21,11 @@ export const sections: CaseSection[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
-  'getStatusAsync': 'F-01-001',
-  'registerTaskAsync': 'F-01-002',
-  'unregisterTaskAsync': 'F-02-001',
-  'triggerTaskWorkerForTestingAsync': 'F-02-002',
-  'addExpirationListener': 'F-02-003',
+  BackgroundTaskResult: 'F-01-001',
+  BackgroundTaskStatus: 'F-01-001',
+  getStatusAsync: 'F-01-001',
+  registerTaskAsync: 'F-01-002',
+  unregisterTaskAsync: 'F-02-001',
+  triggerTaskWorkerForTestingAsync: 'F-02-002',
+  addExpirationListener: 'F-02-003',
 };

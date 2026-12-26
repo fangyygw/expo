@@ -1,16 +1,18 @@
-import { AppleMaps, GoogleMaps, HarmonyMaps } from 'expo-maps';
+import { AppleMaps, GoogleMaps } from 'expo-maps';
+import type { HarmonyMaps as HarmonyMapsNamespace } from 'expo-maps';
 import { useRef } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError } from '../../registry';
 import { DataRow, Note, Tag, palette } from '../../ui';
 import { MapsCase } from '../MapsCase';
 import { mapsCases } from '../config';
-import { BEIJING, assertCondition } from '../helpers';
+import { BEIJING, assertCondition, getHarmonyMaps } from '../helpers';
 
 export default function MapsUnsupportedViewsCase() {
   const appleRef = useRef<AppleMaps.MapView>(null);
   const googleRef = useRef<GoogleMaps.MapView>(null);
-  const harmonyRef = useRef<HarmonyMaps.MapView>(null);
+  const harmonyRef = useRef<HarmonyMapsNamespace.MapView>(null);
+  const HarmonyMaps = getHarmonyMaps();
   const os = String(Platform.OS);
   const isHarmony = os === 'harmony';
   const isAndroid = os === 'android';
@@ -86,9 +88,9 @@ export default function MapsUnsupportedViewsCase() {
           )}
           {(isAndroid || isIos) && (
             <>
-              <DataRow label="HarmonyMaps.View" value={<Tag tone="danger">渲染 null</Tag>} />
+              <DataRow label="HarmonyMaps.View" value={<Tag tone="danger">{HarmonyMaps ? '渲染 null' : '未导出'}</Tag>} />
               <View style={styles.slot}>
-                <HarmonyMaps.View ref={harmonyRef} style={StyleSheet.absoluteFill} />
+                {HarmonyMaps ? <HarmonyMaps.View ref={harmonyRef} style={StyleSheet.absoluteFill} /> : null}
                 <Text style={styles.slotHint}>HarmonyMaps.View 容器（应仅见此提示文案，无原生视图覆盖）</Text>
               </View>
             </>

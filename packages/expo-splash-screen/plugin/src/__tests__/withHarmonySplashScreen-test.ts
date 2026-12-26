@@ -9,7 +9,7 @@ import {
   HARMONY_SPLASH_ICON_NAME,
   withHarmonySplashScreen,
 } from '../withHarmonySplashScreen';
-import withSplashScreen from '../withSplashScreen';
+import withSplashScreen from '../../../app.plugin.js';
 
 async function createHarmonyProjectFixture(
   rootDir: string,

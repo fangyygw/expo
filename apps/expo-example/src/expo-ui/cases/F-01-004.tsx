@@ -23,7 +23,7 @@ import { ActionButton, DataRow, Panel, palette } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
 const expected =
-  '全部通用基础控件在 HarmonyOS 正常渲染并响应交互，Button 计数、Switch/Checkbox 开关、Slider 数值与 Collapsible 展开状态实时同步。';
+  '全部通用基础控件（含 filled/outlined/text/自定义子节点 Button、flexible Spacer、FieldGroup Header/Footer、RNHostView）在当前平台正常渲染并响应交互。';
 
 export default function UniversalControlsCase() {
   const { state, run } = useCaseResult();
@@ -63,7 +63,7 @@ export default function UniversalControlsCase() {
       'FieldGroup 复合子组件未完整导出'
     );
     return (
-      `前置断言通过（15 个通用控件导出完整）\n` +
+      `前置断言通过（15 个通用控件及 FieldGroup 复合槽位导出完整）\n` +
       `Button 点击=${pressCount} · Switch=${String(switchOn)} · Checkbox=${String(checked)}\n` +
       `Slider=${sliderValue.toFixed(2)} · Collapsible=${expanded ? '展开' : '折叠'} · ListItem=${selectedRow}`
     );
@@ -74,14 +74,18 @@ export default function UniversalControlsCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'在 HarmonyOS 设备上运行包含 ExpoUI HAR 的示例应用。'}</Text>
+          <Text style={styles.text}>{'在真机或模拟器上运行示例应用（iOS / Android / HarmonyOS）。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>
-            {'1. 依次点击原生 Button、切换 Switch 与 Checkbox、拖动 Slider、折叠/展开 Collapsible 并点击 ListItem。'}
+            {
+              '1. 依次点击填充 / 描边 / 文本 / 自定义子节点 Button、切换 Switch 与 Checkbox、拖动 Slider、折叠/展开 Collapsible 并点击 ListItem。'
+            }
           </Text>
-          <Text style={styles.text}>{'2. 观察下方实时状态同步更新，且无排版裁切或异常。'}</Text>
+          <Text style={styles.text}>
+            {'2. 观察 Spacer flexible 撑开效果、RNHostView 嵌入原生 RN 文本、以及 FieldGroup.SectionHeader/Footer 渲染无裁切。'}
+          </Text>
           <Text style={styles.text}>{'3. 点击「记录通用控件状态」，核对前置断言通过并人工目检。'}</Text>
         </View>
         <View style={styles.block}>
@@ -94,15 +98,32 @@ export default function UniversalControlsCase() {
           <Column spacing={10}>
             <Row alignment="center" spacing={8}>
               <Button label="原生按钮" onPress={() => setPressCount((n) => n + 1)} />
-              <Spacer size={8} />
-              <Button variant="outlined" label="描边按钮" onPress={() => setPressCount((n) => n + 1)} />
+              <Spacer size={4} />
+              <Button
+                variant="outlined"
+                label="描边按钮"
+                onPress={() => setPressCount((n) => n + 1)}
+              />
+            </Row>
+            <Row alignment="center" spacing={8} style={styles.fullWidth}>
+              <Button
+                variant="text"
+                label="文本按钮"
+                onPress={() => setPressCount((n) => n + 1)}
+              />
+              <Spacer flexible />
+              <Button onPress={() => setPressCount((n) => n + 1)}>
+                <UIText>自定义按钮</UIText>
+              </Button>
             </Row>
             <Switch label="通知开关" value={switchOn} onValueChange={setSwitchOn} />
             <Checkbox label="同意协议" value={checked} onValueChange={setChecked} />
             <Slider value={sliderValue} min={0} max={1} step={0.1} onValueChange={setSliderValue} />
             <Collapsible label="折叠详情" isOpen={expanded} onOpenChange={setExpanded}>
               <RNHostView matchContents>
-                <UIText>RNHostView 嵌入内容：HarmonyOS ArkUI 通用控件运行中。</UIText>
+                <Text style={styles.rnEmbeddedText}>
+                  RNHostView 嵌入内容：React Native 原生文本正常显示。
+                </Text>
               </RNHostView>
             </Collapsible>
             <ScrollView direction="horizontal" showsIndicators={false} style={{ height: 32 }}>
@@ -120,9 +141,16 @@ export default function UniversalControlsCase() {
                 列表项二
               </ListItem>
             </List>
-            <FieldGroup style={{ height: 112 }}>
-              <FieldGroup.Section title="分组预览">
-                <UIText>分组设置项</UIText>
+            <FieldGroup style={{ height: 156 }}>
+              <FieldGroup.Section>
+                <FieldGroup.SectionHeader>
+                  <UIText>自定义分组头</UIText>
+                </FieldGroup.SectionHeader>
+                <UIText>分组设置项一</UIText>
+                <UIText>分组设置项二</UIText>
+                <FieldGroup.SectionFooter>
+                  <UIText>分组说明页脚文案</UIText>
+                </FieldGroup.SectionFooter>
               </FieldGroup.Section>
             </FieldGroup>
           </Column>
@@ -149,4 +177,6 @@ const styles = StyleSheet.create({
   heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
   text: { color: '#4B5563', fontSize: 13, lineHeight: 20 },
   host: { width: '100%' },
+  fullWidth: { width: '100%' },
+  rnEmbeddedText: { color: '#374151', fontSize: 13 },
 });

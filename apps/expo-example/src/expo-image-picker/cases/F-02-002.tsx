@@ -9,20 +9,23 @@ const expected = '成功时显示资源 URI、尺寸和预览，取消后清除�
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const { result, show, observe, previewState } = usePickerPreview();
-  async function pick(multiple: boolean, withMeta = false) {
+  async function pick(multiple: boolean, withMeta = false, video = false) {
     show(undefined);
     const next = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: [video ? 'videos' : 'images'],
       allowsMultipleSelection: multiple,
-      allowsEditing: !multiple && !withMeta,
+      allowsEditing: !multiple && !withMeta && !video,
       ...(withMeta ? { quality: 0.5, base64: true, exif: true } : {}),
     });
     const summary = describePickerResult(next);
     show(next);
     if (!multiple && !next.canceled && next.assets.length !== 1)
-      throw new Error('单选只应返回一张图片。');
+      throw new Error(video ? '单选视频只应返回一个资源。' : '单选只应返回一张图片。');
     if (multiple && !next.canceled && next.assets.length < 2)
       throw new CaseConditionError('请至少选两张图片完成多选验证。');
+    if (video && !next.canceled && next.assets[0]?.type !== 'video') {
+      throw new Error(`选择视频后 type 应为 video，实际为 ${String(next.assets[0]?.type)}。`);
+    }
     if (withMeta && !next.canceled && !next.assets[0]?.base64?.length) {
       throw new Error('启用 quality/base64 后未返回 Base64 数据。');
     }
@@ -74,6 +77,11 @@ export default function TestCase() {
           label="压缩并读取 Base64 / EXIF"
           disabled={state.phase === 'running'}
           onPress={() => void run(() => pick(false, true))}
+        />
+        <ActionButton
+          label="选择视频"
+          disabled={state.phase === 'running'}
+          onPress={() => void run(() => pick(false, false, true))}
         />
         {result && !result.canceled && <AssetPreview assets={result.assets} onPreview={observe} />}
       </Panel>

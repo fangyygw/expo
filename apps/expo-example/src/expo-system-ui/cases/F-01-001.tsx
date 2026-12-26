@@ -9,13 +9,17 @@ export async function verify() {
   try {
     await SystemUI.setBackgroundColorAsync('#1F6FEB');
     const hexActual = await SystemUI.getBackgroundColorAsync();
-    if (hexActual !== '#1f6feb') throw new Error(`预期 #1f6feb，实际 ${String(hexActual)}。`);
-    steps.push(`写入 #1F6FEB → 读回 ${hexActual}`);
+    if (String(hexActual ?? '').toLowerCase() !== '#1f6feb') {
+      throw new Error(`预期 #1f6feb（忽略大小写），实际 ${String(hexActual)}。`);
+    }
+    steps.push(`写入 #1F6FEB → 读回 ${String(hexActual)}`);
 
     await SystemUI.setBackgroundColorAsync('rgba(51, 102, 204, 0.5)');
     const alphaActual = await SystemUI.getBackgroundColorAsync();
-    if (alphaActual !== '#3366cc') throw new Error(`半透明色预期读回 #3366cc，实际 ${String(alphaActual)}。`);
-    steps.push(`写入 rgba(51,102,204,0.5) → 读回 ${alphaActual}`);
+    if (String(alphaActual ?? '').toLowerCase() !== '#3366cc') {
+      throw new Error(`半透明色预期读回 #3366cc（忽略大小写），实际 ${String(alphaActual)}。`);
+    }
+    steps.push(`写入 rgba(51,102,204,0.5) → 读回 ${String(alphaActual)}`);
 
     return `${steps.join('\n')}\n已恢复原底色 ${String(previous)}。`;
   } finally {

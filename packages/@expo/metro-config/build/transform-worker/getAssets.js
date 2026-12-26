@@ -73,6 +73,19 @@ async function ensureOtaAssetHashesAsync(asset) {
 async function getUniversalAssetData(assetPath, localPath, assetDataPlugins, platform, publicPath, isHosted = false) {
     const metroAssetData = await (0, Assets_1.getAssetData)(assetPath, localPath, assetDataPlugins, platform, publicPath);
     const data = await ensureOtaAssetHashesAsync(metroAssetData);
+    // Hvigor omits hidden directories from rawfile. Use one stable, visible
+    // folder for each hidden source directory in both the bundle and asset copy.
+    // Keep Metro's live URLs and hosted assets intact.
+    if (platform === 'harmony' &&
+        !isHosted &&
+        (publicPath.includes('?export_path=') || publicPath.endsWith('/assets')) &&
+        /(?:^|\/)\.[^./][^/]*(?:\/|$)/.test(data.httpServerLocation)) {
+        // The transformer sees an export_path query, whereas the serializer
+        // passes /assets and leaves parent segments in the relative path.
+        const location = data.httpServerLocation.replace(/\.\.\//g, '_');
+        const folder = node_crypto_1.default.createHash('sha256').update(location).digest('hex');
+        return { ...data, httpServerLocation: `/assets/harmony-${folder}` };
+    }
     // NOTE(EvanBacon): This is where we modify the asset to include a hash in the name for web cache invalidation.
     if ((isHosted || platform === 'web') && publicPath.includes('?export_path=')) {
         // `local-image.[contenthash]`. Using `.` but this won't work if we ever apply to Android because Android res files cannot contain `.`.

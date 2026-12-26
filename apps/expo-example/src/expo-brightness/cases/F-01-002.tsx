@@ -32,7 +32,7 @@ export default function TestCase() {
             {'• status=granted 时 granted=true；未授权时 granted=false。'}
           </Text>
           <Text style={styles.text}>
-            {'• 查询不会修改亮度，普通鸿蒙宿主可能返回 denied 且 canAskAgain=false。'}
+            {'• 查询不会修改亮度；iOS 返回当前授权，Android / HarmonyOS 无写入权限时可能返回 denied 且 canAskAgain=false。'}
           </Text>
         </View>
       </Panel>

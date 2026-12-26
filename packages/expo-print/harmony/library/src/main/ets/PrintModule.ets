@@ -2,7 +2,16 @@ import { util } from '@kit.ArkTS';
 import { BusinessError, print } from '@kit.BasicServicesKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { http } from '@kit.NetworkKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Constant,
+  ExpoError,
+  ExpoModuleContext,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 import { printer, PrintOptions } from './PrintRenderer';
 
 interface PreparedDocument {
@@ -122,35 +131,36 @@ function scheduleCleanup(task: print.PrintTask, tempPath: string): void {
   }
 }
 
-export class PrintModule extends ExpoModule {
-  public name: string = 'ExpoPrint';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    const orientation: Record<string, string> = { 'portrait': 'portrait', 'landscape': 'landscape' };
-    this.constants['Orientation'] = orientation;
-    this.methods.set('printToFileAsync', (args: Object[]) => printer.generate(context, (args[0] as PrintOptions | undefined) ?? {}));
-    this.methods.set('print', async (args: Object[]): Promise<null> => {
-      const options: PrintOptions = (args[0] as PrintOptions | undefined) ?? {};
-      if (!options.uri && !options.html) {
-        throw new ExpoError('ERR_PRINT_OPTIONS', 'Must provide either `html` or `uri` to print');
-      }
-      const doc = await prepareDocument(context, options);
-      try {
-        const task = await print.print([doc.uri], context.ability);
-        if (doc.tempPath) {
-          scheduleCleanup(task, doc.tempPath);
+export class PrintModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoPrint');
+      const orientation: Record<string, string> = { 'portrait': 'portrait', 'landscape': 'landscape' };
+      Constant('Orientation', (): Record<string, string> => orientation);
+      AsyncFunction('printToFileAsync', (args: Object[]) => printer.generate(this.appContext, (args[0] as PrintOptions | undefined) ?? {}));
+      AsyncFunction('print', async (args: Object[]): Promise<null> => {
+        const options: PrintOptions = (args[0] as PrintOptions | undefined) ?? {};
+        if (!options.uri && !options.html) {
+          throw new ExpoError('ERR_PRINT_OPTIONS', 'Must provide either `html` or `uri` to print');
         }
-        return null;
-      } catch (error) {
-        if (doc.tempPath) {
-          fs.unlink(doc.tempPath).catch(() => {
-            // Ignore cleanup failure.
-          });
+        const doc = await prepareDocument(this.appContext, options);
+        try {
+          const task = await print.print([doc.uri], this.appContext.ability);
+          if (doc.tempPath) {
+            scheduleCleanup(task, doc.tempPath);
+          }
+          return null;
+        } catch (error) {
+          if (doc.tempPath) {
+            fs.unlink(doc.tempPath).catch(() => {
+              // Ignore cleanup failure.
+            });
+          }
+          const err = error as BusinessError;
+          const codeText = err.code !== undefined ? ` (code ${err.code})` : '';
+          throw new ExpoError('ERR_PRINT_FAILED', `${err.message ?? 'Print failed'}${codeText}`);
         }
-        const err = error as BusinessError;
-        const codeText = err.code !== undefined ? ` (code ${err.code})` : '';
-        throw new ExpoError('ERR_PRINT_FAILED', `${err.message ?? 'Print failed'}${codeText}`);
-      }
+      });
     });
   }
 }

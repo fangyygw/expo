@@ -62,10 +62,10 @@ export struct DevMenuOverlay {
   public onDismissLegacyMenu: () => void = () => {};
   @Prop @Watch('onBoundsChanged') containerWidth: number = 360;
   @Prop @Watch('onBoundsChanged') containerHeight: number = 780;
-  @Prop legacyMenuItems: string[] | null = null;
+  @Prop @Watch('onExternalSheetStateChanged') legacyMenuItems: string[] | null = null;
 
   @StorageLink('ExpoDevMenuShowFab') private showFab: boolean = true;
-  @StorageLink('ExpoDevMenuOpen') private isMenuOpen: boolean = false;
+  @StorageLink('ExpoDevMenuOpen') @Watch('onExternalSheetStateChanged') private isMenuOpen: boolean = false;
   @StorageLink('ExpoDevMenuCustomItemsJson') private customItemsJson: string = '[]';
 
   @State private appName: string = 'Expo App';
@@ -80,6 +80,10 @@ export struct DevMenuOverlay {
   @State private showFabLabel: boolean = true;
   @State private isFabIdle: boolean = false;
   @State private copiedHost: boolean = false;
+  @State private sheetVisible: boolean = false;
+  @State private isSheetClosing: boolean = false;
+
+  private isHostMounted: boolean = false;
 
   private hasStoredPosition: boolean = false;
   private dragStartX: number = 0;
@@ -249,12 +253,17 @@ export struct DevMenuOverlay {
   private resetIdleTimer(): void {
     if (this.idleTimer !== -1) {
       clearTimeout(this.idleTimer);
+      this.idleTimer = -1;
     }
-    this.isFabIdle = false;
+    if (this.isFabIdle) {
+      this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, () => {
+        this.isFabIdle = false;
+      });
+    }
     this.idleTimer = setTimeout(() => {
       this.idleTimer = -1;
-      if (!this.isPressed && !this.isDragging) {
-        this.getUIContext().animateTo({ duration: 280, curve: Curve.EaseOut }, () => {
+      if (!this.isPressed && !this.isDragging && !this.sheetVisible && !this.isSheetOpen()) {
+        this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, () => {
           this.isFabIdle = true;
         });
       }
@@ -280,17 +289,69 @@ export struct DevMenuOverlay {
     );
   }
 
+  private onExternalSheetStateChanged(): void {
+    this.syncSheetVisibility();
+  }
+
+  private syncSheetVisibility(): void {
+    if (this.isSheetOpen()) {
+      if (this.isHostMounted && !this.sheetVisible) {
+        if (this.idleTimer !== -1) {
+          clearTimeout(this.idleTimer);
+          this.idleTimer = -1;
+        }
+        this.isFabIdle = false;
+        this.isPressed = false;
+        this.isDragging = false;
+        this.isSheetClosing = false;
+        this.sheetVisible = true;
+      }
+    } else if (this.sheetVisible) {
+      this.isSheetClosing = true;
+      this.sheetVisible = false;
+    }
+  }
+
   private openMenu(): void {
+    if (this.idleTimer !== -1) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = -1;
+    }
     this.isFabIdle = false;
     this.isPressed = false;
     this.isDragging = false;
+    this.isSheetClosing = false;
     this.isMenuOpen = true;
     AppStorage.setOrCreate<boolean>('ExpoDevMenuOpen', true);
+    if (this.isHostMounted) {
+      this.sheetVisible = true;
+    }
   }
 
   private closeMenu(): void {
     this.isMenuOpen = false;
     AppStorage.setOrCreate<boolean>('ExpoDevMenuOpen', false);
+    this.onDismissLegacyMenu();
+    if (this.sheetVisible) {
+      this.isSheetClosing = true;
+      this.sheetVisible = false;
+    } else {
+      this.isSheetClosing = false;
+      this.resetIdleTimer();
+    }
+  }
+
+  private handleSheetDisappear(): void {
+    this.isSheetClosing = false;
+    if (this.sheetVisible) {
+      this.sheetVisible = false;
+    }
+    if (this.isMenuOpen) {
+      this.isMenuOpen = false;
+    }
+    if (AppStorage.get<boolean>('ExpoDevMenuOpen') === true) {
+      AppStorage.setOrCreate<boolean>('ExpoDevMenuOpen', false);
+    }
     this.onDismissLegacyMenu();
     this.resetIdleTimer();
   }
@@ -335,6 +396,10 @@ export struct DevMenuOverlay {
   }
 
   aboutToDisappear(): void {
+    this.isHostMounted = false;
+    if (this.sheetVisible) {
+      this.sheetVisible = false;
+    }
     if (this.labelTimer !== -1) {
       clearTimeout(this.labelTimer);
       this.labelTimer = -1;
@@ -390,35 +455,36 @@ export struct DevMenuOverlay {
       Stack({ alignContent: Alignment.Center }) {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph($r('sys.symbol.gearshape_fill'))
-            .fontSize(24)
+            .fontSize(26)
             .fontColor([Color.White])
         }
         .width(44)
         .height(44)
         .borderRadius(22)
-        .backgroundColor('#007AFF')
+        .backgroundColor(this.isFabIdle ? '#8E8E93' : '#007AFF')
+        .shadow({ radius: 8, color: '#40000000', offsetX: 0, offsetY: 4 })
       }
       .width(52)
       .height(52)
       .borderRadius(26)
-      .backgroundColor('#47007AFF')
-      .shadow({ radius: 12, color: '#59000000', offsetX: 0, offsetY: 4 })
+      .border({ width: 4, color: this.isFabIdle ? '#4D8E8E93' : '#4D007AFF' })
 
       if (this.showFabLabel) {
         Text('Tools')
           .fontSize(11)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#1C1C1E')
+          .fontColor('#6E6E73')
           .padding({ left: 9, right: 9, top: 3, bottom: 3 })
           .borderRadius(10)
           .backgroundColor('#F2FFFFFF')
-          .shadow({ radius: 6, color: '#2E000000', offsetX: 0, offsetY: 2 })
+          .shadow({ radius: 6, color: '#24000000', offsetX: 0, offsetY: 2 })
       }
     }
     .width(FAB_WIDTH)
     .alignItems(HorizontalAlign.Center)
     .scale({ x: this.isPressed ? 0.9 : 1.0, y: this.isPressed ? 0.9 : 1.0 })
-    .opacity(this.isFabIdle ? 0.55 : 1.0)
+    .grayscale(this.isFabIdle ? 1.0 : 0.0)
+    .opacity(this.isFabIdle ? 0.5 : 1.0)
     .position({ x: this.fabX, y: this.fabY })
     .onTouch((event: TouchEvent) => {
       if (event.type === TouchType.Down) {
@@ -468,28 +534,8 @@ export struct DevMenuOverlay {
 
   @Builder
   private sheetContent() {
-    Stack({ alignContent: Alignment.Bottom }) {
-      Column()
-        .width('100%')
-        .height('100%')
-        .backgroundColor('#73000000')
-        .onClick(() => {
-          this.closeMenu();
-        })
-
-      Column() {
-        Row() {
-          Column()
-            .width(36)
-            .height(4)
-            .borderRadius(2)
-            .backgroundColor('#C7C7CC')
-        }
-        .width('100%')
-        .justifyContent(FlexAlign.Center)
-        .padding({ top: 10, bottom: 6 })
-
-        Row({ space: 12 }) {
+    Column() {
+      Row({ space: 12 }) {
           if (this.splashIcon) {
             Image(this.splashIcon)
               .width(38)
@@ -730,27 +776,46 @@ export struct DevMenuOverlay {
             .width('100%')
           }
           .width('100%')
-          .padding({ left: 16, right: 16, bottom: 16 })
+          .padding({ left: 16, right: 16, bottom: this.bottomInset + 20 })
         }
         .width('100%')
-        .constraintSize({ maxHeight: Math.max(240, this.containerHeight * 0.72) })
-      }
-      .width('100%')
-      .constraintSize({ maxHeight: '84%' })
-      .backgroundColor('#F2F2F7')
-      .borderRadius({ topLeft: 24, topRight: 24 })
-      .padding({ bottom: this.bottomInset + 12 })
-      .onClick(() => {})
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')
     .height('100%')
   }
 
   build() {
-    if (this.isSheetOpen()) {
-      this.sheetContent()
-    } else if (this.showFab) {
-      this.fabButton()
+    Stack() {
+      Column()
+        .width(0)
+        .height(0)
+        .onAppear(() => {
+          this.isHostMounted = true;
+          this.syncSheetVisibility();
+        })
+        .bindSheet($$this.sheetVisible, this.sheetContent(), {
+          detents: [SheetSize.MEDIUM, SheetSize.LARGE],
+          preferType: SheetType.BOTTOM,
+          dragBar: true,
+          showClose: false,
+          backgroundColor: '#F2F2F7',
+          maskColor: '#66000000',
+          scrollSizeMode: ScrollSizeMode.CONTINUOUS,
+          mode: SheetMode.OVERLAY,
+          onDisappear: () => {
+            this.handleSheetDisappear();
+          }
+        })
+
+      if (this.showFab && !this.sheetVisible && !this.isSheetOpen() && !this.isSheetClosing) {
+        this.fabButton()
+      }
     }
+    .width('100%')
+    .height('100%')
+    .hitTestBehavior(HitTestMode.Transparent)
   }
 }

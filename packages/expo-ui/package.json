@@ -1,144 +1,137 @@
 {
   "name": "@expo-rnoh/ui",
-  "version": "57.0.26-oh.4",
-  "description": "HarmonyOS port of @expo/ui",
-  "sideEffects": [
-    "*.fx.js",
-    "*.fx.ts"
-  ],
-  "exports": {
-    "./package.json": "./package.json",
-    ".": {
-      "types": "./build/universal/index.d.ts",
-      "default": "./src/universal/index.ts"
-    },
-    "./swift-ui": {
-      "types": "./build/swift-ui/index.d.ts",
-      "default": "./src/swift-ui/index.tsx"
-    },
-    "./swift-ui/modifiers": {
-      "types": "./build/swift-ui/modifiers/index.d.ts",
-      "default": "./src/swift-ui/modifiers/index.ts"
-    },
-    "./jetpack-compose": {
-      "types": "./build/jetpack-compose/index.d.ts",
-      "default": "./src/jetpack-compose/index.ts"
-    },
-    "./jetpack-compose/modifiers": {
-      "types": "./build/jetpack-compose/modifiers/index.d.ts",
-      "default": "./src/jetpack-compose/modifiers/index.ts"
-    },
-    "./community/datetime-picker": {
-      "types": "./build/community/datetime-picker/index.d.ts",
-      "default": "./src/community/datetime-picker/index.tsx"
-    },
-    "./community/bottom-sheet": {
-      "types": "./build/community/bottom-sheet/index.d.ts",
-      "default": "./src/community/bottom-sheet/index.tsx"
-    },
-    "./community/segmented-control": {
-      "types": "./build/community/segmented-control/index.d.ts",
-      "default": "./src/community/segmented-control/index.tsx"
-    },
-    "./community/picker": {
-      "types": "./build/community/picker/index.d.ts",
-      "default": "./src/community/picker/index.tsx"
-    },
-    "./community/slider": {
-      "types": "./build/community/slider/index.d.ts",
-      "default": "./src/community/slider/index.tsx"
-    },
-    "./community/masked-view": {
-      "types": "./build/community/masked-view/index.d.ts",
-      "default": "./src/community/masked-view/index.tsx"
-    },
-    "./community/menu": {
-      "types": "./build/community/menu/index.d.ts",
-      "default": "./src/community/menu/index.tsx"
-    },
-    "./community/pager-view": {
-      "types": "./build/community/pager-view/index.d.ts",
-      "default": "./src/community/pager-view/index.tsx"
-    },
-    "./babel-plugin": {
-      "types": "./plugin/babel-plugin.d.ts",
-      "default": "./plugin/babel-plugin.js"
-    }
-  },
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module @expo/ui",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module @expo/ui --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module @expo/ui"
-  },
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/ui/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/expo/expo.git",
-    "directory": "packages/expo-ui"
-  },
+  "version": "57.0.26-oh.6",
+  "description": "HarmonyOS companion for @expo/ui",
   "keywords": [
-    "react",
     "react-native",
     "expo",
-    "UI components",
-    "SwiftUI",
-    "Jetpack Compose",
-    "cross platform",
-    "web",
-    "universal",
     "expo-rnoh",
     "harmonyos"
   ],
-  "author": "650 Industries, Inc.",
   "license": "MIT",
-  "dependencies": {
-    "sf-symbols-typescript": "^2.1.0",
-    "vaul": "^1.1.2",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  "author": "Expo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
+    "directory": "packages/expo-ui"
   },
-  "devDependencies": {
-    "@babel/core": "^7.26.0",
-    "@testing-library/react-native": "^13.3.0",
-    "@types/babel__core": "^7.20.5",
-    "@types/node": "^22.14.0",
-    "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
-    "react-native-reanimated": "4.5.1",
-    "react-native-worklets": "0.10.1"
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "jest": {
-    "preset": "expo-module-scripts"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "harmony.d.ts",
+    "plugin/build/babel-plugin.js",
+    "overlay/src/community/ChoiceList.harmony.tsx",
+    "overlay/src/community/bottom-sheet/BottomSheet.harmony.tsx",
+    "overlay/src/community/datetime-picker/DateTimePicker.harmony.tsx",
+    "overlay/src/community/masked-view/MaskedView.harmony.tsx",
+    "overlay/src/community/menu/MenuView.harmony.tsx",
+    "overlay/src/community/pager-view/PagerView.harmony.tsx",
+    "overlay/src/community/picker/Picker.harmony.tsx",
+    "overlay/src/community/segmented-control/SegmentedControl.harmony.tsx",
+    "overlay/src/community/slider/Slider.harmony.tsx",
+    "overlay/src/universal/BottomSheet/index.harmony.tsx",
+    "overlay/src/universal/Button/index.harmony.tsx",
+    "overlay/src/universal/Checkbox/index.harmony.tsx",
+    "overlay/src/universal/Collapsible/index.harmony.tsx",
+    "overlay/src/universal/Column/index.harmony.tsx",
+    "overlay/src/universal/FieldGroup/FieldGroup.harmony.tsx",
+    "overlay/src/universal/FieldGroup/FieldSection.harmony.tsx",
+    "overlay/src/universal/HarmonyControls.tsx",
+    "overlay/src/universal/Host/index.harmony.tsx",
+    "overlay/src/universal/Icon/index.harmony.tsx",
+    "overlay/src/universal/Icon/types.ts",
+    "overlay/src/universal/List/index.harmony.tsx",
+    "overlay/src/universal/ListItem/ListItem.harmony.tsx",
+    "overlay/src/universal/Picker/Picker.harmony.tsx",
+    "overlay/src/universal/RNHostView/index.harmony.tsx",
+    "overlay/src/universal/Row/index.harmony.tsx",
+    "overlay/src/universal/ScrollView/index.harmony.tsx",
+    "overlay/src/universal/Slider/index.harmony.tsx",
+    "overlay/src/universal/Switch/index.harmony.tsx",
+    "overlay/src/universal/Text/index.harmony.tsx",
+    "overlay/src/universal/TextInput/index.harmony.tsx"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@babel/core": "*",
-    "expo": "*",
-    "react": "*",
-    "react-dom": "*",
-    "react-native": "*",
-    "react-native-worklets": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo/ui": "57.0.26"
   },
-  "peerDependenciesMeta": {
-    "@babel/core": {
-      "optional": true
-    },
-    "react-dom": {
-      "optional": true
-    },
-    "react-native-worklets": {
-      "optional": true
-    }
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo/ui": "57.0.26",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "@expo/ui"
+    "companion": 1,
+    "upstream": "@expo/ui",
+    "version": "57.0.26",
+    "native": true,
+    "overlay": [
+      "src/community/ChoiceList.harmony.tsx",
+      "src/community/bottom-sheet/BottomSheet.harmony.tsx",
+      "src/community/datetime-picker/DateTimePicker.harmony.tsx",
+      "src/community/masked-view/MaskedView.harmony.tsx",
+      "src/community/menu/MenuView.harmony.tsx",
+      "src/community/pager-view/PagerView.harmony.tsx",
+      "src/community/picker/Picker.harmony.tsx",
+      "src/community/segmented-control/SegmentedControl.harmony.tsx",
+      "src/community/slider/Slider.harmony.tsx",
+      "src/universal/BottomSheet/index.harmony.tsx",
+      "src/universal/Button/index.harmony.tsx",
+      "src/universal/Checkbox/index.harmony.tsx",
+      "src/universal/Collapsible/index.harmony.tsx",
+      "src/universal/Column/index.harmony.tsx",
+      "src/universal/FieldGroup/FieldGroup.harmony.tsx",
+      "src/universal/FieldGroup/FieldSection.harmony.tsx",
+      "src/universal/HarmonyControls.tsx",
+      "src/universal/Host/index.harmony.tsx",
+      "src/universal/Icon/index.harmony.tsx",
+      "src/universal/Icon/types.ts",
+      "src/universal/List/index.harmony.tsx",
+      "src/universal/ListItem/ListItem.harmony.tsx",
+      "src/universal/Picker/Picker.harmony.tsx",
+      "src/universal/RNHostView/index.harmony.tsx",
+      "src/universal/Row/index.harmony.tsx",
+      "src/universal/ScrollView/index.harmony.tsx",
+      "src/universal/Slider/index.harmony.tsx",
+      "src/universal/Switch/index.harmony.tsx",
+      "src/universal/Text/index.harmony.tsx",
+      "src/universal/TextInput/index.harmony.tsx"
+    ],
+    "babelPlugin": true,
+    "types": true
   }
 }

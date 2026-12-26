@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-widgets",
-  "version": "57.0.28-oh.2",
+  "version": "57.0.28-oh.4",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

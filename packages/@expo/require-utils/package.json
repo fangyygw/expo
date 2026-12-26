@@ -1,6 +1,6 @@
 {
-  "name": "@expo-rnoh/require-utils",
-  "version": "57.0.7-oh.1",
+  "name": "@expo/require-utils",
+  "version": "57.0.7",
   "description": "Reusable require and Node resolution utilities library for Expo",
   "license": "MIT",
   "main": "./build/index.js",
@@ -44,13 +44,10 @@
     "@types/babel__core": "^7.20.5",
     "@types/babel__code-frame": "^7.27.0",
     "@types/node": "^22.14.0",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
+    "expo-module-scripts": "workspace:*",
     "memfs": "^3.2.0"
   },
   "publishConfig": {
     "access": "public"
-  },
-  "harmony": {
-    "alias": "@expo/require-utils"
   }
 }

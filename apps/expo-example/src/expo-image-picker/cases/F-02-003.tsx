@@ -12,13 +12,21 @@ export default function TestCase() {
   async function verify() {
     show(undefined);
     const pending = await ImagePicker.getPendingResultAsync();
+    if (Platform.OS !== 'android') {
+      if (pending !== null) {
+        throw new Error('非 Android 平台 getPendingResultAsync() 应返回 null。');
+      }
+      const platformName =
+        String(Platform.OS) === 'ios'
+          ? 'iOS'
+          : String(Platform.OS) === 'harmony'
+            ? 'HarmonyOS'
+            : String(Platform.OS);
+      throw new CaseConditionError(
+        `getPendingResultAsync() 为 Android 平台特有 API（用于 Activity 被系统回收后恢复选择结果），${platformName} 固定返回 null，不适用。`
+      );
+    }
     if (pending === null) {
-      if (Platform.OS !== 'android')
-        throw new CaseConditionError(
-          String(Platform.OS) === 'harmony'
-            ? 'getPendingResultAsync() 为 Android 平台特有 API（用于 Activity 被系统回收后恢复选择结果），HarmonyOS 不适用（固定返回 null）。'
-            : `getPendingResultAsync() 为 Android 平台特有 API（用于 Activity 被系统回收后恢复选择结果），${String(Platform.OS)} 不适用（固定返回 null）。`
-        );
       return '当前没有待恢复结果（null）。';
     }
     if ('code' in pending) return '待恢复任务返回错误码：' + pending.code;
@@ -49,7 +57,9 @@ export default function TestCase() {
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 没有待恢复任务时返回 null。'}</Text>
           <Text style={styles.text}>
-            {'• Android 有待恢复任务时显示资源或错误码；鸿蒙只返回 null，页面显示平台条件不满足。'}
+            {
+              '• Android 有待恢复任务时显示资源或错误码，无任务时返回 null；iOS / HarmonyOS 固定返回 null，页面显示「条件不满足」。'
+            }
           </Text>
         </View>
       </Panel>

@@ -1,68 +1,84 @@
 {
   "name": "@expo-rnoh/expo-system-ui",
-  "version": "57.0.4-oh.2",
-  "description": "HarmonyOS port of expo-system-ui",
-  "main": "build/SystemUI.js",
-  "types": "build/SystemUI.d.ts",
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "test:plugin": "expo-module test plugin",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-system-ui",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-system-ui --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-system-ui"
-  },
+  "version": "57.0.4-oh.4",
+  "description": "HarmonyOS companion for expo-system-ui",
   "keywords": [
     "react-native",
     "expo",
-    "background-color",
-    "user-interface",
-    "appearance",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-system-ui"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/system-ui",
-  "dependencies": {
-    "@react-native/normalize-colors": "0.86.3",
-    "debug": "^4.3.2",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
-  },
-  "jest": {
-    "preset": "expo-module-scripts"
-  },
-  "devDependencies": {
-    "@types/node": "^22.14.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "app.plugin.js",
+    "plugin/build/withHarmonySystemUI.js",
+    "overlay/src/SystemUI.ts",
+    "overlay/build/SystemUI.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react-native": "*",
-    "react-native-web": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-system-ui": "57.0.4"
   },
-  "peerDependenciesMeta": {
-    "react-native-web": {
-      "optional": true
-    }
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",
+    "expo-modules-core": "57.0.26",
+    "expo-system-ui": "57.0.4",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-system-ui"
+    "companion": 1,
+    "upstream": "expo-system-ui",
+    "version": "57.0.4",
+    "native": true,
+    "overlay": [
+      "src/SystemUI.ts"
+    ],
+    "compile": "esm",
+    "plugin": true,
+    "helpers": [
+      "withHarmonySystemUI.ts"
+    ]
   }
 }

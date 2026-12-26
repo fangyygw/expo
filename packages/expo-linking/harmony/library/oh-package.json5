@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-linking",
-  "version": "57.0.14-oh.3",
+  "version": "57.0.14-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

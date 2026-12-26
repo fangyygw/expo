@@ -1,19 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "SpeechModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.speech.SpeechModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "SpeechModule"

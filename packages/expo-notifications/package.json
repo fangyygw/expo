@@ -1,76 +1,118 @@
 {
   "name": "@expo-rnoh/expo-notifications",
-  "version": "57.0.26-oh.2",
-  "description": "HarmonyOS port of expo-notifications",
-  "main": "build/index.js",
-  "types": "build/index.d.ts",
-  "sideEffects": [
-    "./build/DevicePushTokenAutoRegistration.fx.js"
-  ],
-  "scripts": {
-    "build": "expo-module build",
-    "build:plugin": "expo-module build plugin",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-notifications",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-notifications --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-notifications"
-  },
+  "version": "57.0.26-oh.4",
+  "description": "HarmonyOS companion for expo-notifications",
   "keywords": [
     "react-native",
     "expo",
-    "notifications",
-    "expo-notifications",
-    "push-nofifications",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-notifications"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/notifications/",
-  "jest": {
-    "projects": [
-      {
-        "preset": "jest-expo/ios"
-      }
-    ]
-  },
-  "dependencies": {
-    "@expo/image-utils": "workspace:@expo-rnoh/image-utils@*",
-    "abort-controller": "^3.0.0",
-    "badgin": "^1.1.5",
-    "expo-application": "workspace:@expo-rnoh/expo-application@*",
-    "expo-constants": "workspace:@expo-rnoh/expo-constants@*",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*",
-    "expo-task-manager": "workspace:@expo-rnoh/expo-task-manager@*"
-  },
-  "devDependencies": {
-    "@types/node": "^22.14.0",
-    "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
-    "memfs": "^3.2.0"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "overlay/src/DevicePushTokenAutoRegistration.fx.ts",
+    "overlay/build/DevicePushTokenAutoRegistration.fx.js",
+    "overlay/src/NotificationScheduler.types.ts",
+    "overlay/build/NotificationScheduler.types.js",
+    "overlay/src/Tokens.types.ts",
+    "overlay/build/Tokens.types.js",
+    "overlay/src/TopicSubscriptionModule.harmony.ts",
+    "overlay/build/TopicSubscriptionModule.harmony.js",
+    "overlay/src/deleteNotificationChannelAsync.harmony.ts",
+    "overlay/build/deleteNotificationChannelAsync.harmony.js",
+    "overlay/src/deleteNotificationChannelGroupAsync.harmony.ts",
+    "overlay/build/deleteNotificationChannelGroupAsync.harmony.js",
+    "overlay/src/getExpoPushTokenAsync.ts",
+    "overlay/build/getExpoPushTokenAsync.js",
+    "overlay/src/getNotificationChannelAsync.harmony.ts",
+    "overlay/build/getNotificationChannelAsync.harmony.js",
+    "overlay/src/getNotificationChannelGroupAsync.harmony.ts",
+    "overlay/build/getNotificationChannelGroupAsync.harmony.js",
+    "overlay/src/getNotificationChannelGroupsAsync.harmony.ts",
+    "overlay/build/getNotificationChannelGroupsAsync.harmony.js",
+    "overlay/src/getNotificationChannelsAsync.harmony.ts",
+    "overlay/build/getNotificationChannelsAsync.harmony.js",
+    "overlay/src/scheduleNotificationAsync.ts",
+    "overlay/build/scheduleNotificationAsync.js",
+    "overlay/src/setNotificationChannelAsync.harmony.ts",
+    "overlay/build/setNotificationChannelAsync.harmony.js",
+    "overlay/src/setNotificationChannelGroupAsync.harmony.ts",
+    "overlay/build/setNotificationChannelGroupAsync.harmony.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react": "*",
-    "react-native": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-task-manager": "57.0.24-oh.4",
+    "expo-notifications": "57.0.26"
+  },
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-task-manager": "57.0.24-oh.4",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-modules-core": "57.0.26",
+    "expo-notifications": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-notifications"
+    "companion": 1,
+    "upstream": "expo-notifications",
+    "version": "57.0.26",
+    "native": true,
+    "overlay": [
+      "src/DevicePushTokenAutoRegistration.fx.ts",
+      "src/NotificationScheduler.types.ts",
+      "src/Tokens.types.ts",
+      "src/TopicSubscriptionModule.harmony.ts",
+      "src/deleteNotificationChannelAsync.harmony.ts",
+      "src/deleteNotificationChannelGroupAsync.harmony.ts",
+      "src/getExpoPushTokenAsync.ts",
+      "src/getNotificationChannelAsync.harmony.ts",
+      "src/getNotificationChannelGroupAsync.harmony.ts",
+      "src/getNotificationChannelGroupsAsync.harmony.ts",
+      "src/getNotificationChannelsAsync.harmony.ts",
+      "src/scheduleNotificationAsync.ts",
+      "src/setNotificationChannelAsync.harmony.ts",
+      "src/setNotificationChannelGroupAsync.harmony.ts"
+    ],
+    "compile": "esm"
   }
 }

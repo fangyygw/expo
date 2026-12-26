@@ -125,6 +125,9 @@ export const mapsCases = {
 } satisfies Record<string, MapsCaseSpec>;
 
 export const methodCases: Readonly<Record<string, string>> = {
+  'HarmonyMaps.View': 'F-02-001',
+  'HarmonyMaps.MapType': 'F-02-001',
+  'HarmonyMaps.MapColorScheme': 'F-02-001',
   getPermissionsAsync: 'F-05-001',
   requestPermissionsAsync: 'F-05-002',
   useLocationPermissions: 'F-05-003',

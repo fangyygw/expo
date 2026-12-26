@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withCalendar from '../withCalendar';
+import withCalendar from '../../../app.plugin.js';
 
 describe('withCalendar (HarmonyOS)', () => {
   let tempRoot: string;

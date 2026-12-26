@@ -3,7 +3,20 @@ import { image } from '@kit.ImageKit';
 import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import { ExpoError, ExpoModule, ExpoModuleContext, ExpoViewConfig, rawAssetPath } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Events,
+  ExpoError,
+  ExpoModuleContext,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  Props,
+  rawAssetPath,
+  View,
+} from '@expo-rnoh/expo-modules-core';
 import { ImageLoader, ImageInput, ImageHandle } from '@expo-rnoh/expo-image-loader';
 
 interface Limits {
@@ -58,103 +71,111 @@ class CachedFile {
 const CACHE_FILE_REGEX: RegExp = new RegExp('^[a-f0-9]{64}\\.png$');
 const HTTP_URI_REGEX: RegExp = new RegExp('^https?:\\/\\/', 'i');
 
-export class ImageModule extends ExpoModule {
-  public name: string = 'ExpoImage';
+export class ImageModule extends Module {
   private dir: string;
   private maxDiskSize: number = 0;
 
   constructor(context: ExpoModuleContext) {
     super(context);
-    this.views['Animation'] = new ExpoViewConfig(['uri', 'headers', 'paused'], ['onAnimationLoad', 'onAnimationError']);
     this.dir = context.ability.cacheDir + '/ExpoImage';
-    this.syncMethods.set('setDiskLimit', (args: Object[]) => {
-      const limit = args[0] as number;
-      if (!Number.isSafeInteger(limit) || limit < 0) {
-        throw new ExpoError('ERR_IMAGE_CACHE', 'Invalid disk limit');
-      }
-      this.maxDiskSize = limit;
-      this.trimDisk();
-      return null;
-    });
-    this.methods.set('hashPixels', async (args: Object[]): Promise<HashPixels> => {
-      const map = await ImageLoader.load(this.context, args[0] as ImageInput);
-      try {
-        const original = (await map.getImageInfo()).size;
-        if (original.width < 1 || original.height < 1) {
-          throw new ExpoError('ERR_IMAGE_PIXELS', 'Invalid image dimensions');
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoImage');
+      View('Animation', () => {
+        Props('uri', 'headers', 'paused');
+        Events('onAnimationLoad', 'onAnimationError');
+      });
+      Function('setDiskLimit', (args: Object[]) => {
+        const limit = args[0] as number;
+        if (!Number.isSafeInteger(limit) || limit < 0) {
+          throw new ExpoError('ERR_IMAGE_CACHE', 'Invalid disk limit');
         }
-        const scale = Math.min(1, 100 / Math.max(original.width, original.height));
-        if (scale < 1) {
-          await map.scale(
-            Math.max(1, Math.round(original.width * scale)) / original.width,
-            Math.max(1, Math.round(original.height * scale)) / original.height
-          );
+        this.maxDiskSize = limit;
+        this.trimDisk();
+        return null;
+      });
+      AsyncFunction('hashPixels', async (args: Object[]): Promise<HashPixels> => {
+        const map = await ImageLoader.load(this.appContext, args[0] as ImageInput);
+        try {
+          const original = (await map.getImageInfo()).size;
+          if (original.width < 1 || original.height < 1) {
+            throw new ExpoError('ERR_IMAGE_PIXELS', 'Invalid image dimensions');
+          }
+          const scale = Math.min(1, 100 / Math.max(original.width, original.height));
+          if (scale < 1) {
+            await map.scale(
+              Math.max(1, Math.round(original.width * scale)) / original.width,
+              Math.max(1, Math.round(original.height * scale)) / original.height
+            );
+          }
+          const info = await map.getImageInfo();
+          const bgra = info.pixelFormat === image.PixelMapFormat.BGRA_8888;
+          if (!bgra && info.pixelFormat !== image.PixelMapFormat.RGBA_8888) {
+            await map.convertPixelFormat(image.PixelMapFormat.RGBA_8888);
+          }
+          const buffer = new ArrayBuffer(map.getPixelBytesNumber());
+          await map.readPixelsToBuffer(buffer);
+          const data = new Uint8Array(buffer);
+          if (data.length !== info.size.width * info.size.height * 4) {
+            throw new ExpoError('ERR_IMAGE_PIXELS', 'Unexpected pixel layout');
+          }
+          if (bgra) {
+            for (let i = 0; i < data.length; i += 4) {
+              const b = data[i];
+              data[i] = data[i + 2];
+              data[i + 2] = b;
+            }
+          }
+          return new HashPixels(info.size, data);
+        } finally {
+          await map.release();
         }
-        const info = await map.getImageInfo();
-        const bgra = info.pixelFormat === image.PixelMapFormat.BGRA_8888;
-        if (!bgra && info.pixelFormat !== image.PixelMapFormat.RGBA_8888) {
-          await map.convertPixelFormat(image.PixelMapFormat.RGBA_8888);
+      });
+      AsyncFunction('loadAsync', (args: Object[]) =>
+        this.load(args[0] as ImageInput, args.length > 1 ? (args[1] as Limits) : undefined)
+      );
+      AsyncFunction('getCachePathAsync', async (args: Object[]): Promise<string | null> => {
+        const path = this.cachePath(args[0] as string);
+        return (await fs.access(path)) ? path : null;
+      });
+      AsyncFunction('writeToCacheAsync', async (args: Object[]): Promise<string> => {
+        const input = args[0] as ImageInput;
+        const path = this.cachePath(args[1] as string);
+        const map = await ImageLoader.load(this.appContext, input);
+        try {
+          const result = await ImageLoader.save(this.appContext, map, { format: 'png' });
+          this.ensureCacheDir();
+          await fs.rename(new fileUri.FileUri(result.uri).path, path);
+          this.trimDisk(path);
+          return fileUri.getUriFromPath(path);
+        } finally {
+          await map.release();
         }
-        const buffer = new ArrayBuffer(map.getPixelBytesNumber());
-        await map.readPixelsToBuffer(buffer);
-        const data = new Uint8Array(buffer);
-        if (data.length !== info.size.width * info.size.height * 4) {
-          throw new ExpoError('ERR_IMAGE_PIXELS', 'Unexpected pixel layout');
-        }
-        if (bgra) {
-          for (let i = 0; i < data.length; i += 4) {
-            const b = data[i];
-            data[i] = data[i + 2];
-            data[i + 2] = b;
+      });
+      AsyncFunction('clearDiskCache', async (): Promise<boolean> => {
+        try {
+          if (await fs.access(this.dir)) {
+            await fs.rmdir(this.dir);
+          }
+        } catch (error) {
+          if (await fs.access(this.dir)) {
+            throw error as Error;
           }
         }
-        return new HashPixels(info.size, data);
-      } finally {
-        await map.release();
-      }
-    });
-    this.methods.set('loadAsync', (args: Object[]) =>
-      this.load(args[0] as ImageInput, args.length > 1 ? (args[1] as Limits) : undefined)
-    );
-    this.methods.set('getCachePathAsync', async (args: Object[]): Promise<string | null> => {
-      const path = this.cachePath(args[0] as string);
-      return (await fs.access(path)) ? path : null;
-    });
-    this.methods.set('writeToCacheAsync', async (args: Object[]): Promise<string> => {
-      const input = args[0] as ImageInput;
-      const path = this.cachePath(args[1] as string);
-      const map = await ImageLoader.load(this.context, input);
-      try {
-        const result = await ImageLoader.save(this.context, map, { format: 'png' });
-        this.ensureCacheDir();
-        await fs.rename(new fileUri.FileUri(result.uri).path, path);
-        this.trimDisk(path);
-        return fileUri.getUriFromPath(path);
-      } finally {
-        await map.release();
-      }
-    });
-    this.methods.set('clearDiskCache', async (): Promise<boolean> => {
-      try {
-        if (await fs.access(this.dir)) {
-          await fs.rmdir(this.dir);
+        return true;
+      });
+      AsyncFunction('exportImage', async (args: Object[]): Promise<string> => {
+        const map = this.appContext.resources.get(args[0] as number, 'image') as image.PixelMap;
+        const packer = image.createImagePacker();
+        try {
+          const bytes = await packer.packToData(map, { format: 'image/png', quality: 100 });
+          return 'data:image/png;base64,' + await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
+        } finally {
+          await packer.release();
         }
-      } catch (error) {
-        if (await fs.access(this.dir)) {
-          throw error as Error;
-        }
-      }
-      return true;
-    });
-    this.methods.set('exportImage', async (args: Object[]): Promise<string> => {
-      const map = this.context.resources.get(args[0] as number, 'image') as image.PixelMap;
-      const packer = image.createImagePacker();
-      try {
-        const bytes = await packer.packToData(map, { format: 'image/png', quality: 100 });
-        return 'data:image/png;base64,' + await new util.Base64Helper().encodeToString(new Uint8Array(bytes));
-      } finally {
-        await packer.release();
-      }
+      });
     });
   }
 

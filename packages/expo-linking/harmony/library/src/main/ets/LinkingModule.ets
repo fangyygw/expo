@@ -1,6 +1,19 @@
 import { bundleManager, Want } from '@kit.AbilityKit';
 import { uri } from '@kit.ArkTS';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  Events,
+  ExpoModuleContext,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+  OnStartObserving,
+  OnStopObserving,
+  OnURL,
+  OnWant,
+} from '@expo-rnoh/expo-modules-core';
 
 class URLChange {
   public url: string;
@@ -10,8 +23,7 @@ class URLChange {
   }
 }
 
-export class LinkingModule extends ExpoModule {
-  public name: string = 'ExpoLinking';
+export class LinkingModule extends Module {
   private initial: string | null = null;
   private subscribed: boolean = false;
   private awaitingFirstObserver: boolean = true;
@@ -21,20 +33,63 @@ export class LinkingModule extends ExpoModule {
   constructor(context: ExpoModuleContext) {
     super(context);
     this.initial = context.launchUri || null;
-    this.syncMethods.set('getLinkingURL', () => {
-      this.pending = false;
-      return this.initial;
-    });
-    this.syncMethods.set('clearInitialURL', () => {
-      this.pending = false;
-      this.initial = null;
-      return null;
-    });
-    this.syncMethods.set('canOpenOwnURL', (args: Object[]) => {
-      if (args.length === 0 || typeof args[0] !== 'string') {
-        return false;
-      }
-      return this.canOpenOwnURL(args[0] as string);
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoLinking');
+      Events('onURLReceived');
+      Function('getLinkingURL', () => {
+        this.pending = false;
+        return this.initial;
+      });
+      Function('clearInitialURL', () => {
+        this.pending = false;
+        this.initial = null;
+        return null;
+      });
+      Function('canOpenOwnURL', (args: Object[]) => {
+        if (args.length === 0 || typeof args[0] !== 'string') {
+          return false;
+        }
+        return this.canOpenOwnURL(args[0] as string);
+      });
+      OnWant((want: Want) => {
+        // A Want can arrive before the registry exists. Core replays it when the
+        // module is installed. Only onURL emits a live event for an existing host.
+        if (want.uri) {
+          this.initial = want.uri;
+        }
+      });
+      OnURL((url: string) => {
+        if (!url) {
+          return;
+        }
+        this.initial = url;
+        if (this.subscribed) {
+          this.sendEvent('onURLReceived', new URLChange(url));
+        } else if (this.awaitingFirstObserver) {
+          // Preserve the last delivery between Router's initial read and subscribe.
+          this.pending = true;
+        }
+      });
+      OnStartObserving('onURLReceived', () => {
+        this.subscribed = true;
+        this.awaitingFirstObserver = false;
+        const url = this.initial;
+        if (url && this.pending) {
+          this.pending = false;
+          this.sendEvent('onURLReceived', new URLChange(url));
+        }
+      });
+      OnStopObserving('onURLReceived', () => {
+        this.subscribed = false;
+      });
+      OnDestroy(() => {
+        this.subscribed = false;
+        this.pending = false;
+        this.ownSkillUris = null;
+      });
     });
   }
 
@@ -146,46 +201,5 @@ export class LinkingModule extends ExpoModule {
       }
     }
     return false;
-  }
-
-  public override onWant(want: Want): void {
-    // A Want can arrive before the registry exists. Core replays it when the
-    // module is installed. Only onURL emits a live event for an existing host.
-    if (want.uri) {
-      this.initial = want.uri;
-    }
-  }
-
-  public override onURL(url: string): void {
-    if (!url) {
-      return;
-    }
-    this.initial = url;
-    if (this.subscribed) {
-      this.sendEvent('onURLReceived', new URLChange(url));
-    } else if (this.awaitingFirstObserver) {
-      // Preserve the last delivery between Router's initial read and subscribe.
-      this.pending = true;
-    }
-  }
-
-  public override observe(event: string, active: boolean): void {
-    if (event === 'onURLReceived') {
-      this.subscribed = active;
-      if (active) {
-        this.awaitingFirstObserver = false;
-        const url = this.initial;
-        if (url && this.pending) {
-          this.pending = false;
-          this.sendEvent('onURLReceived', new URLChange(url));
-        }
-      }
-    }
-  }
-
-  public override destroy(): void {
-    this.subscribed = false;
-    this.pending = false;
-    this.ownSkillUris = null;
   }
 }

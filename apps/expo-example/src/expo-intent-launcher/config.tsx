@@ -3,12 +3,12 @@ import type { CaseSection } from '../validation/SectionedCaseList';
 export const sections: CaseSection[] = [
   {
     id: 'F-01',
-    title: 'F-01 接口检查',
+    title: 'F-01 接口与枚举契约',
     data: [
       {
         id: 'F-01-001',
-        title: '检查鸿蒙跳转接口',
-        desc: '核对鸿蒙宿主是否注册三个跳转接口。',
+        title: '校验跳转接口与枚举常量',
+        desc: '核对 ActivityAction、ResultCode 枚举及原生跳转方法契约。',
       },
     ],
   },
@@ -24,7 +24,7 @@ export const sections: CaseSection[] = [
       {
         id: 'F-02-002',
         title: '按包名打开应用',
-        desc: '填写已安装应用的包名，观察系统是否打开目标应用。',
+        desc: '支持本应用包名快捷拉起或输入自定义包名测试权限与包查找边界。',
       },
       {
         id: 'F-02-003',
@@ -36,6 +36,8 @@ export const sections: CaseSection[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
+  ActivityAction: 'F-01-001',
+  ResultCode: 'F-01-001',
   startActivityAsync: 'F-02-001',
   openApplication: 'F-02-002',
   getApplicationIconAsync: 'F-02-003',

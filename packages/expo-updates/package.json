@@ -1,106 +1,78 @@
 {
   "name": "@expo-rnoh/expo-updates",
-  "version": "57.0.29-oh.1",
-  "description": "HarmonyOS port of expo-updates",
-  "main": "build/index.js",
-  "types": "build/index.d.ts",
-  "sideEffects": false,
-  "bin": {
-    "expo-updates": "bin/cli.js"
-  },
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "pretest:e2e-cli": "expo-module prepublishOnly",
-    "test:e2e-cli": "expo-module test --config e2e-cli/jest.config.js",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-updates",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-updates --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-updates"
-  },
+  "version": "57.0.29-oh.3",
+  "description": "HarmonyOS companion for expo-updates",
   "keywords": [
     "react-native",
     "expo",
-    "updates",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-updates"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/updates/",
-  "jest": {
-    "preset": "expo-module-scripts"
-  },
-  "dependencies": {
-    "@expo/code-signing-certificates": "^0.0.6",
-    "@expo/plist": "workspace:^0.8.2",
-    "@expo/spawn-async": "^1.8.0",
-    "arg": "^4.1.0",
-    "chalk": "^4.1.2",
-    "debug": "^4.3.4",
-    "expo-eas-client": "workspace:@expo-rnoh/expo-eas-client@*",
-    "expo-manifests": "workspace:@expo-rnoh/expo-manifests@*",
-    "expo-structured-headers": "workspace:@expo-rnoh/expo-structured-headers@*",
-    "expo-updates-interface": "workspace:@expo-rnoh/expo-updates-interface@*",
-    "getenv": "^2.0.0",
-    "glob": "^14.0.3",
-    "ignore": "^5.3.1",
-    "nullthrows": "^1.1.1",
-    "resolve-from": "^5.0.0",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*",
-    "expo-json-utils": "workspace:@expo-rnoh/expo-json-utils@*"
-  },
-  "devDependencies": {
-    "@expo/metro-config": "workspace:@expo-rnoh/metro-config@*",
-    "@testing-library/react-native": "^13.3.0",
-    "@types/debug": "^4.1.7",
-    "@types/getenv": "^1.0.0",
-    "@types/jest": "^29.2.1",
-    "@types/node": "^22.14.0",
-    "@types/node-forge": "^1.0.0",
-    "@types/picomatch": "^4.0.0",
-    "@types/react": "~19.2.0",
-    "@vercel/ncc": "^0.38.3",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-dev-client": "workspace:@expo-rnoh/expo-dev-client@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
-    "express": "^5.1.0",
-    "form-data": "^4.0.4",
-    "memfs": "^3.2.0",
-    "picomatch": "^4.0.4",
-    "ts-node": "^10.9.2",
-    "xstate": "^4.37.2"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "expo-dev-client": "*",
-    "react": "*",
-    "react-native": "*"
+    "@expo-rnoh/expo-json-utils": "57.0.2-oh.3",
+    "@expo-rnoh/expo-manifests": "57.0.2-oh.3",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-structured-headers": "57.0.1-oh.3",
+    "@expo-rnoh/expo-updates-interface": "57.0.2-oh.3",
+    "expo-updates": "57.0.29"
   },
-  "peerDependenciesMeta": {
-    "expo-dev-client": {
-      "optional": true
-    }
+  "devDependencies": {
+    "@expo-rnoh/expo-json-utils": "57.0.2-oh.3",
+    "@expo-rnoh/expo-manifests": "57.0.2-oh.3",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-structured-headers": "57.0.1-oh.3",
+    "@expo-rnoh/expo-updates-interface": "57.0.2-oh.3",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-modules-core": "57.0.26",
+    "expo-updates": "57.0.29",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
-    "executableFiles": [
-      "./scripts/create-updates-resources-ios.sh",
-      "./scripts/with-node.sh"
-    ],
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-updates"
+    "companion": 1,
+    "upstream": "expo-updates",
+    "version": "57.0.29",
+    "native": true
   }
 }

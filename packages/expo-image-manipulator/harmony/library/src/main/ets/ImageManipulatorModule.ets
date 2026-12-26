@@ -1,5 +1,12 @@
 import { image } from '@kit.ImageKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 import { ImageHandle, ImageInput, ImageLoader, SaveOptions } from '@expo-rnoh/expo-image-loader';
 
 interface Operation {
@@ -80,31 +87,32 @@ async function apply(map: image.PixelMap, action: Operation): Promise<void> {
   }
 }
 
-export class ImageManipulatorModule extends ExpoModule {
-  public name: string = 'ExpoImageManipulator';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('renderAsync', async (args: Object[]): Promise<ImageHandle> => {
-      const map = await ImageLoader.load(context, args[0] as ImageInput);
-      try {
-        const operations = (args[1] as Operation[] | undefined) ?? [];
-        for (const action of operations) {
-          await apply(map, action);
-        }
-        return new ImageHandle(context, map, (await map.getImageInfo()).size);
-      } catch (error) {
+export class ImageManipulatorModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoImageManipulator');
+      AsyncFunction('renderAsync', async (args: Object[]): Promise<ImageHandle> => {
+        const map = await ImageLoader.load(this.appContext, args[0] as ImageInput);
         try {
-          await map.release();
-        } catch (releaseError) {
-          console.warn((releaseError as Error).message);
+          const operations = (args[1] as Operation[] | undefined) ?? [];
+          for (const action of operations) {
+            await apply(map, action);
+          }
+          return new ImageHandle(this.appContext, map, (await map.getImageInfo()).size);
+        } catch (error) {
+          try {
+            await map.release();
+          } catch (releaseError) {
+            console.warn((releaseError as Error).message);
+          }
+          throw error as Error;
         }
-        throw error as Error;
-      }
-    });
-    this.methods.set('saveAsync', async (args: Object[]) => {
-      const map = context.resources.get(args[0] as number, 'image') as image.PixelMap;
-      const options: SaveOptions = (args[1] as SaveOptions | undefined) ?? {};
-      return ImageLoader.save(context, map, options);
+      });
+      AsyncFunction('saveAsync', async (args: Object[]) => {
+        const map = this.appContext.resources.get(args[0] as number, 'image') as image.PixelMap;
+        const options: SaveOptions = (args[1] as SaveOptions | undefined) ?? {};
+        return ImageLoader.save(this.appContext, map, options);
+      });
     });
   }
 }

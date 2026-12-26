@@ -1,23 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "ExpoLinkingModule"
-    ],
-    "appDelegateSubscribers": [
-      "LinkingAppDelegateSubscriber"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.linking.ExpoLinkingModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "LinkingModule"

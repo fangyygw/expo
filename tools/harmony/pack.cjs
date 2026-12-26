@@ -4,17 +4,34 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { resolve } = require('../../packages/@expo/cli/src/run/harmony/modules.cjs');
+const companions = require('./companion/modules.json');
 const templates = require('./templates.cjs');
-const { syncBundledVersions, releaseName, registryAliases } = require('./bundled-versions.cjs');
+const {
+  npmScope,
+  syncBundledVersions,
+  releaseName,
+  registryAliases,
+  installerVersions,
+} = require('./bundled-versions.cjs');
 const root = path.resolve(__dirname, '../..');
 const app = path.join(root, 'apps/expo-example');
-const output = path.join(root, '.expo/harmony-release');
-const scope = process.env.EXPO_HARMONY_NPM_SCOPE || '@expo-rnoh';
-if (!/^@[a-z][a-z0-9-]*$/.test(scope)) throw new Error('Invalid npm scope');
+const supportOnly = process.argv[2] === '--support-only';
+if (supportOnly && (process.argv.length !== 4 || fs.existsSync(process.argv[3])))
+  throw new Error('Use --support-only <new output directory>');
+const output = supportOnly
+  ? path.resolve(process.argv[3])
+  : path.join(root, '.expo/harmony-release');
+const scope = process.env.EXPO_HARMONY_NPM_SCOPE || npmScope;
+if (!/^@[a-z0-9][a-z0-9._-]*$/.test(scope)) throw new Error('Invalid npm scope');
 const bundledVersions = syncBundledVersions();
-const modules = resolve(app).filter((mod) =>
-  path.dirname(mod.harPath).startsWith(path.join(root, 'packages') + path.sep)
-);
+// Companion sources share the SDK tree but have their own archive builder.
+const modules = supportOnly
+  ? []
+  : resolve(app).filter(
+      (mod) =>
+        !Object.hasOwn(companions, mod.packageName) &&
+        path.dirname(mod.harPath).startsWith(path.join(root, 'packages') + path.sep)
+    );
 const packages = new Map();
 function add(dir, mod) {
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
@@ -50,7 +67,8 @@ for (const parent of ['packages', 'packages/@expo']) {
     }
     if (
       fs.existsSync(path.join(dir, 'harmony/library/oh-package.json5')) &&
-      key !== 'expo-module-template'
+      key !== 'expo-module-template' &&
+      !(supportOnly && key === 'expo')
     )
       throw new Error('Missing HAR in the example dependency graph: ' + key);
     add(dir);
@@ -110,7 +128,7 @@ function prepare(pkg) {
   if (standaloneTools.has(pkg.upstream)) {
     const executable = pkg.upstream === 'create-expo-nightly' ? 'harmony.cjs' : 'bin/harmony.cjs';
     copy.main = executable;
-    copy.bin = { [pkg.upstream]: executable };
+    copy.bin = { [pkg.upstream === 'create-expo-nightly' ? pkg.name : pkg.upstream]: executable };
     copy.dependencies = {};
   }
   if (pkg.upstream === 'expo-doctor') copy.dependencies['expo-env-info'] = '*';
@@ -192,6 +210,13 @@ function pack(entry) {
       filter: (file) => {
         const relative = path.relative(dir, file);
         if (
+          entry.upstream === 'create-expo' &&
+          templates.names.some(
+            (id) => relative === path.join('build', 'harmony', 'apps', id + '.tgz')
+          )
+        )
+          return fs.lstatSync(file).isFile();
+        if (
           relative &&
           standaloneTools.has(entry.upstream) &&
           ![
@@ -238,7 +263,7 @@ function pack(entry) {
         path.join(root, 'template-files/harmony-app/metro.config.js'),
         path.join(stage, 'bin/metro.config.js')
       );
-      write(path.join(stage, 'bin/sdk-aliases.json'), registryAliases(scope, true));
+      write(path.join(stage, 'bin/sdk-aliases.json'), installerVersions(scope));
     }
     if (entry.upstream === 'submit-expo-feedback') {
       const ts = require('typescript');
@@ -308,6 +333,11 @@ function pack(entry) {
       });
     }
     const files = new Set(result.files.map((file) => file.path));
+    if (entry.upstream === 'create-expo') {
+      for (const id of templates.names)
+        if (!files.has('build/harmony/apps/' + id + '.tgz'))
+          throw Error('Missing bundled app template: ' + id);
+    }
     if (mod)
       for (const file of [
         'harmony/library.har',
@@ -350,6 +380,17 @@ function pack(entry) {
   }
 }
 for (const name of ['npm', 'ohpm']) fs.mkdirSync(path.join(output, name), { recursive: true });
+if (supportOnly) {
+  // Expo and its runtime toolchain are assembled from verified upstream
+  // releases by companion/build.cjs. Never repack those or publish templates.
+  const runtime = require('./companion/pack.cjs').inventory();
+  const support = {};
+  for (const [key, entry] of packages) {
+    if (!runtime.has(key)) support[key] = pack(entry);
+  }
+  write(path.join(output, 'manifest.json'), support);
+  process.exit(0);
+}
 const templateStage = fs.mkdtempSync(path.join(root, '.expo/app-templates-'));
 for (const name of templates.names) {
   const dir = path.join(templateStage, name);
@@ -395,7 +436,7 @@ write(
 for (const file of ['create-expo.cjs', 'create-example.cjs']) {
   fs.copyFileSync(path.join(__dirname, file), path.join(output, file));
 }
-fs.copyFileSync(path.join(__dirname, 'DISTRIBUTION.md'), path.join(output, 'README.md'));
+fs.copyFileSync(path.join(__dirname, 'docs/DISTRIBUTION.md'), path.join(output, 'README.md'));
 for (const doc of [
   'ANDROID.md',
   'PARITY.md',
@@ -405,12 +446,12 @@ for (const doc of [
   'CREATE_EXPO.md',
   'URI_SCHEME.md',
 ]) {
-  const text = fs.readFileSync(path.join(__dirname, doc), 'utf8');
+  const text = fs.readFileSync(path.join(__dirname, 'docs', doc), 'utf8');
   fs.writeFileSync(
     path.join(output, doc),
     doc === 'PARITY.md'
-      ? text.replace(/\[([^\]]+)\]\(\.\.\/\.\.\/([^)]+)\)/g, '$1')
-      : text.replace('../../apps/expo-example/PUBLIC_API.md', 'PUBLIC_API.md')
+      ? text.replace(/\[([^\]]+)\]\((?:\.\.\/){2,3}([^)]+)\)/g, '$1')
+      : text.replace(/(?:\.\.\/){2,3}apps\/expo-example\/PUBLIC_API\.md/g, 'PUBLIC_API.md')
   );
 }
 // Ship the test index separately from the packages. Never include the example host.

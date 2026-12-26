@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-document-picker",
-  "version": "57.0.3-oh.2",
+  "version": "57.0.3-oh.4",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

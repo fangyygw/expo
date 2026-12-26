@@ -19,6 +19,11 @@ export const methodCases: Readonly<Record<string, string>> = {
   'AESSealedData#combined': 'F-04-004',
   'AESSealedData#iv': 'F-04-005',
   'AESSealedData#tag': 'F-04-006',
+  AESKeySize: 'F-02-001',
+  CryptoDigestAlgorithm: 'F-01-001',
+  CryptoEncoding: 'F-01-001',
+  AESEncryptionKey: 'F-02-001',
+  AESSealedData: 'F-04-001',
 };
 
 export const sections: CaseSection[] = [
@@ -143,7 +148,7 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-12',
-    title: 'F-12 原有接口断言',
+    title: 'F-05 原有接口断言',
     data: [
       {
         id: 'F-12-001',

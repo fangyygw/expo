@@ -78,6 +78,9 @@ export async function prebuildHarmonyAsync(projectRoot: string, args: Record<str
   if (args['--clean']) assertGeneratedProject(projectRoot);
   const flags = ['--no-install', '--dev-client', '--clean'].filter((option) => args[option]);
   try {
+    require('../run/harmony/companion.cjs').sync(projectRoot, {
+      noInstall: !!args['--no-install'],
+    });
     await executeHarmony(projectRoot, 'prebuild', flags);
   } catch (error) {
     throw new CommandError(

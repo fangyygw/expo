@@ -1,4 +1,4 @@
-import { isValidAndroidAssetName, WarningAggregator } from 'expo/config-plugins';
+import { WarningAggregator } from 'expo/config-plugins';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -28,23 +28,12 @@ export async function resolveAssetPaths(assets: string[], projectRoot: string) {
   return (await Promise.all(promises)).flat();
 }
 
-export function validateAssets(assets: string[], platform: 'android' | 'ios' | 'harmony') {
+export function validateAssets(assets: string[], platform: 'harmony') {
   return assets.filter((asset) => {
     const rawExt = path.extname(asset);
-    const ext = platform === 'harmony' ? rawExt.toLowerCase() : rawExt;
-    const name = path.basename(asset, rawExt);
-    const isNameValid = platform === 'android' ? isValidAndroidAssetName(name) : true;
+    const ext = rawExt.toLowerCase();
     const accepted = ACCEPTED_TYPES.includes(ext);
     const isFont = FONT_TYPES.includes(ext);
-
-    if (!isNameValid) {
-      WarningAggregator.addWarningForPlatform(
-        platform,
-        'expo-asset',
-        `\`${name}\` is not a supported asset name - file-based resource names must contain only lowercase a-z, 0-9, or underscore`
-      );
-      return;
-    }
 
     if (!accepted) {
       WarningAggregator.addWarningForPlatform(

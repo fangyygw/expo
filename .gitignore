@@ -147,6 +147,8 @@ tsconfig.tsbuildinfo
 /secrets/expotools.env
 *.har
 .agents
+/outputs/
+/.ohos_adapt/
 /packages/*/overlay/build/
 /packages/@expo/*/overlay/build/
 /packages/*/plugin/build/

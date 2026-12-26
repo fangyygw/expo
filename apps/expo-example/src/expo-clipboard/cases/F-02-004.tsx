@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
@@ -9,7 +9,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify(): Promise<string> {
     if (!Clipboard.isPasteButtonAvailable)
-      throw new CaseConditionError('ClipboardPasteButton 需要支持 UIPasteControl 的 iOS 设备。');
+      throw new CaseConditionError(`当前平台（${Platform.OS}）不支持 UIPasteControl 系统粘贴按钮（仅 iOS 16+ 支持）。`);
     throw new CaseConditionError('按钮已配置。请点击下方真实粘贴控件验证回调。');
   }
 
@@ -33,7 +33,7 @@ export default function TestCase() {
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 受支持的设备回显 text 或 image 回调类型。'}</Text>
           <Text style={styles.text}>
-            {'• 鸿蒙或不支持 UIPasteControl 的设备只显示平台条件说明。'}
+            {'• Android / HarmonyOS 或不支持 UIPasteControl 的设备只显示平台条件说明。'}
           </Text>
         </View>
       </Panel>

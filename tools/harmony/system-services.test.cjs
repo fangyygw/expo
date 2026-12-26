@@ -4,35 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
 
-class ExpoModule {
-  methods = new Map();
-  syncMethods = new Map();
-  constructor(context) {
-    this.context = context;
-  }
-  sendEvent(...args) {
-    this.context.emit(...args);
-  }
-}
-const context = {
-  ability: { applicationInfo: { name: 'sample' }, abilityInfo: { name: 'Main' } },
-  emit() {},
-};
-class ExpoError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-  }
-}
-const core = { ExpoModule, ExpoError, ExpoPermissions: class {}, SharedObject: class {} };
-function compile(file, imports = {}, globals = {}) {
+function loadRaw(file, imports = {}, globals = {}) {
   const code = fs.readFileSync(path.resolve(__dirname, '../../packages', file), 'utf8');
   const exports = {};
   const { outputText } = ts.transpileModule(code, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const requireLocal = (name) => {
-    if (name === '@expo-rnoh/expo-modules-core') return core;
     assert.ok(Object.hasOwn(imports, name), name);
     return imports[name];
   };
@@ -43,7 +21,32 @@ function compile(file, imports = {}, globals = {}) {
   );
   return exports;
 }
+const expoModuleBase = loadRaw('expo-modules-core/harmony/library/src/main/ets/ExpoModule.ets', {
+  '@kit.AbilityKit': {},
+});
+const moduleDsl = loadRaw('expo-modules-core/harmony/library/src/main/ets/ModuleDefinition.ets', {
+  '@kit.AbilityKit': {},
+  './ExpoModule': expoModuleBase,
+});
+const context = {
+  ability: { applicationInfo: { name: 'sample' }, abilityInfo: { name: 'Main' } },
+  emit() {},
+};
+const core = {
+  ...expoModuleBase,
+  ...moduleDsl,
+  ExpoPermissions: class {},
+  SharedObject: class {},
+};
+function compile(file, imports = {}, globals = {}) {
+  return loadRaw(
+    file,
+    { '@expo-rnoh/expo-modules-core': core, ...imports },
+    globals
+  );
+}
 function bridge(module) {
+  module.initializeModule?.();
   const native = Object.fromEntries(
     [...module.methods].map(([key, call]) => [
       key,
@@ -99,7 +102,10 @@ test('contact numeric create IDs match key-based reads, field patches preserve s
   );
   const {
     default: { Contact },
-  } = compile('expo-contacts/src/ExpoContactsNext.harmony.ts', bridge(new ContactsModule(context)));
+  } = compile(
+    'expo-contacts/overlay/src/ExpoContactsNext.harmony.ts',
+    bridge(new ContactsModule(context))
+  );
   const entry = await Contact.create({
     givenName: 'Test',
     familyName: 'User',
@@ -159,7 +165,7 @@ test('Calendar stores relative alarms, translates Sunday and edits only the sele
   imports['./EventFields'] = compile(base + 'EventFields.ets', imports);
   const { CalendarModule } = compile(base + 'CalendarModule.ets', imports);
   const { default: api } = compile(
-    'expo-calendar/src/ExpoCalendar.harmony.ts',
+    'expo-calendar/overlay/src/ExpoCalendar.harmony.ts',
     bridge(new CalendarModule(context))
   );
   const calendar = new api.ExpoCalendar({ id: '11' });
@@ -208,7 +214,7 @@ test('media GPS rationals, album membership, favorite readback and empty query',
   };
   const {
     default: { Album, Asset, Query },
-  } = compile('expo-media-library/src/ExpoMediaLibraryNext.harmony.ts', {
+  } = compile('expo-media-library/overlay/src/ExpoMediaLibraryNext.harmony.ts', {
     'expo-modules-core': { ...core, requireNativeModule: () => native },
     './types/MediaType': { MediaType: { IMAGE: 'image' } },
   });

@@ -2,17 +2,26 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
+import { rethrowMissingAppGroup } from '../sharingFixtures';
 
 const expected = '原始与解析后的待处理列表都清空。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
-    const before = Sharing.getSharedPayloads().length;
-    if (!before) throw new CaseConditionError('请先接收测试样本再验证清除。');
-    Sharing.clearSharedPayloads();
-    const left = Sharing.getSharedPayloads();
-    const resolved = await Sharing.getResolvedSharedPayloadsAsync();
+    let before: number;
+    let left: Sharing.SharePayload[];
+    let resolved: Sharing.ResolvedSharePayload[];
+    try {
+      before = Sharing.getSharedPayloads().length;
+      if (!before) throw new CaseConditionError('请先接收测试样本再验证清除。');
+      Sharing.clearSharedPayloads();
+      left = Sharing.getSharedPayloads();
+      resolved = await Sharing.getResolvedSharedPayloadsAsync();
+    } catch (error) {
+      rethrowMissingAppGroup(error);
+      throw error;
+    }
     if (left.length || resolved.length) throw new Error('仍有待处理分享。');
     return `已清除 ${before} 条应用内待处理记录。`;
   }

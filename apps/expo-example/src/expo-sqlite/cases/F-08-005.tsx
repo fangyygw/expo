@@ -1,12 +1,12 @@
 import * as API from 'expo-sqlite';
-import { Platform, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
 const expected =
-  'FTS5 全文检索命中目标文档；多余命名参数被安全忽略；会话变更集在数据冲突时按 REPLACE 覆盖；未手动关闭 session 时关闭数据库不崩溃。';
+  'FTS5 全文检索命中目标文档；多余命名参数被安全忽略且空文本/0 字节 BLOB 往返一致；会话变更集在数据冲突时按 REPLACE 覆盖；session 与 db 均通过 try/finally 安全关闭。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -15,7 +15,7 @@ export default function TestCase() {
     const logs: string[] = [];
     const db = await API.openDatabaseAsync(':memory:', {
       useNewConnection: true,
-      finalizeUnusedStatementsBeforeClosing: String(Platform.OS) === 'harmony',
+      finalizeUnusedStatementsBeforeClosing: false,
     });
     try {
       // 1. FTS5 full-text search
@@ -48,25 +48,27 @@ export default function TestCase() {
 
       // 3. Session conflict replacement (SQLITE_CHANGESET_REPLACE)
       const session = await db.createSessionAsync('main');
-      await session.attachAsync('items');
-      await db.runAsync('UPDATE items SET label = ? WHERE id = 1', 'from-session');
-      const diff = await session.createChangesetAsync();
-      assertResult(diff.byteLength > 0, '会话变更集为空。');
-      await session.enableAsync(false);
-      // Create a DATA conflict on the same row before applying changeset
-      await db.runAsync('UPDATE items SET label = ? WHERE id = 1', 'conflicting-local');
-      await session.applyChangesetAsync(diff);
-      const afterConflict = await db.getFirstAsync<{ label: string }>(
-        'SELECT label FROM items WHERE id = 1'
-      );
-      assertResult(
-        afterConflict?.label === 'from-session',
-        '会话冲突覆盖失败，当前值：' + String(afterConflict?.label)
-      );
-      logs.push('3. 会话冲突应用成功覆盖为：' + afterConflict.label);
-
-      // 4. Leave session open intentionally and verify db.closeAsync() cleans it safely
-      logs.push('4. 保持 session 未显式关闭，安全执行 db.closeAsync()');
+      try {
+        await session.attachAsync('items');
+        await db.runAsync('UPDATE items SET label = ? WHERE id = 1', 'from-session');
+        const diff = await session.createChangesetAsync();
+        assertResult(diff.byteLength > 0, '会话变更集为空。');
+        await session.enableAsync(false);
+        // Create a DATA conflict on the same row before applying changeset
+        await db.runAsync('UPDATE items SET label = ? WHERE id = 1', 'conflicting-local');
+        await session.applyChangesetAsync(diff);
+        const afterConflict = await db.getFirstAsync<{ label: string }>(
+          'SELECT label FROM items WHERE id = 1'
+        );
+        assertResult(
+          afterConflict?.label === 'from-session',
+          '会话冲突覆盖失败，当前值：' + String(afterConflict?.label)
+        );
+        logs.push('3. 会话冲突应用成功覆盖为：' + afterConflict.label);
+      } finally {
+        await session.closeAsync();
+      }
+      logs.push('4. session 与 db 均已在 try/finally 中安全关闭');
     } finally {
       await db.closeAsync();
     }
@@ -82,7 +84,7 @@ export default function TestCase() {
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>
           {'1. 点击「核验 FTS5、命名参数与会话冲突」。\n' +
-            '2. 程序依次验证 FTS5 虚拟表检索、多余命名参数与空值/空 BLOB 往返、会话变更集冲突覆盖以及未关闭 session 时的安全关库。\n' +
+            '2. 程序依次验证 FTS5 虚拟表检索、多余命名参数与空值/空 BLOB 往返、会话变更集冲突覆盖以及 session 与 db 在 try/finally 中的安全关闭。\n' +
             '3. 在「执行结果」核对 4 步日志与 PASS 结论。'}
         </Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>

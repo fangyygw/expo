@@ -184,7 +184,7 @@ const lines = [
           : []),
       ]
     : []),
-  '以上仅按独立 TSX 用例文件统计。按 SDK 声明生成的 [公开 API 交互页](../../apps/expo-example/PUBLIC_API.md) 单独统计，没有按可检索条目推算通过率。',
+  '以上仅按独立 TSX 用例文件统计。按 SDK 声明生成的 [公开 API 交互页](../../../apps/expo-example/PUBLIC_API.md) 单独统计，没有按可检索条目推算通过率。',
   '',
   '自动检查包括组件加载、方法注册、权限状态和实际功能断言。组件加载检查只验证模块能导入及组件能找到。含目检步骤的用例仅统计已执行的代码断言。',
   '',
@@ -201,8 +201,8 @@ const lines = [
   ...table,
   '',
 ];
-fs.writeFileSync(path.join(__dirname, 'DEVICE.md'), lines.join('\n'));
-const distribution = path.join(__dirname, 'DISTRIBUTION.md');
+fs.writeFileSync(path.join(__dirname, 'docs/DEVICE.md'), lines.join('\n'));
+const distribution = path.join(__dirname, 'docs/DISTRIBUTION.md');
 const previous = fs.readFileSync(distribution, 'utf8');
 const next = previous.replace(
   /--report results\.json --expected \d+/,

@@ -1,25 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "appDelegateSubscribers": [
-      "ScreenOrientationAppDelegate"
-    ],
-    "reactDelegateHandlers": [
-      "ScreenOrientationReactDelegateHandler"
-    ],
-    "modules": [
-      "ScreenOrientationModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.screenorientation.ScreenOrientationModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "ScreenOrientationModule"

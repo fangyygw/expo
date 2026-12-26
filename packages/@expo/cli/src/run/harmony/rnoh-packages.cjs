@@ -129,7 +129,11 @@ function resolveHarEntries(harFilePaths, ohPackageNameConfig, npmPackageName) {
 
   if (Array.isArray(ohPackageNameConfig)) {
     for (const mapping of ohPackageNameConfig) {
-      if (!mapping || typeof mapping.harName !== 'string' || typeof mapping.packageName !== 'string') {
+      if (
+        !mapping ||
+        typeof mapping.harName !== 'string' ||
+        typeof mapping.packageName !== 'string'
+      ) {
         continue;
       }
       const harPath = harByName.get(mapping.harName);
@@ -193,6 +197,13 @@ function createAutolinkingEntry(root, pkg, options = {}) {
 
 module.exports = function linkRnoh(app, destination) {
   const { dependencies = {} } = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
+  const index = require('./modules.cjs').companionIndex(app);
+  const runtimeRoot = index?.root ?? app;
+  const adapterDependencies =
+    index?.dependencies ??
+    (index
+      ? JSON.parse(fs.readFileSync(path.join(runtimeRoot, 'package.json'), 'utf8')).dependencies
+      : dependencies);
   const entry = path.join(destination, 'entry');
   const modules = {};
   const imports = ["import { RNPackage, RNPackageContext } from '@rnoh/react-native-openharmony';"];
@@ -272,8 +283,9 @@ class ExpoScreensPackage extends ${localEtsClass} {
   // 1. Preserve legacy @react-native-ohos/* packages in their required order.
   for (const [suffix, library, cls, named] of legacyPackages) {
     const dep = '@react-native-ohos/react-native-' + suffix;
-    if (!dependencies[dep]) continue;
-    const pkgPath = resolvePackageJsonPath(app, dep);
+    const useApp = !!dependencies[dep] && !!resolvePackageJsonPath(app, dep);
+    if (!useApp && !adapterDependencies[dep]) continue;
+    const pkgPath = resolvePackageJsonPath(useApp ? app : runtimeRoot, dep);
     if (!pkgPath) {
       throw new Error(`Cannot resolve ${dep}/package.json from ${app}`);
     }
@@ -304,25 +316,34 @@ class ExpoScreensPackage extends ${localEtsClass} {
     });
   }
 
-  // 2. Auto-discover any dependency declaring standard RNOH `harmony.autolinking`.
-  for (const dep of Object.keys(dependencies).sort()) {
-    const pkgPath = resolvePackageJsonPath(app, dep);
-    if (!pkgPath) continue;
-    const root = path.dirname(pkgPath);
-    const realRoot = fs.realpathSync(root);
-    if (seenRoots.has(realRoot)) continue;
-    seenRoots.add(realRoot);
-    // Expo modules are linked separately by expo-modules-autolinking.
-    if (fs.existsSync(path.join(root, 'expo-module.config.json'))) continue;
-    let pkg;
-    try {
-      pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-    } catch {
-      continue;
-    }
-    const autolinked = createAutolinkingEntry(root, pkg, { depName: dep });
-    if (autolinked) {
-      addEntry(autolinked);
+  // 2. Auto-discover any dependency declaring standard RNOH `harmony.autolinking`
+  // from both the outer app and the isolated companion runtime.
+  const scanRoots = [
+    [app, dependencies],
+    ...(runtimeRoot !== app || adapterDependencies !== dependencies
+      ? [[runtimeRoot, adapterDependencies]]
+      : []),
+  ];
+  for (const [baseRoot, deps] of scanRoots) {
+    for (const dep of Object.keys(deps ?? {}).sort()) {
+      const pkgPath = resolvePackageJsonPath(baseRoot, dep);
+      if (!pkgPath) continue;
+      const root = path.dirname(pkgPath);
+      const realRoot = fs.realpathSync(root);
+      if (seenRoots.has(realRoot)) continue;
+      seenRoots.add(realRoot);
+      // Expo modules are linked separately by expo-modules-autolinking.
+      if (fs.existsSync(path.join(root, 'expo-module.config.json'))) continue;
+      let pkg;
+      try {
+        pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      } catch {
+        continue;
+      }
+      const autolinked = createAutolinkingEntry(root, pkg, { depName: dep });
+      if (autolinked) {
+        addEntry(autolinked);
+      }
     }
   }
 

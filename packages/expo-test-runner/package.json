@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-test-runner",
-  "version": "0.5.1-oh.2",
+  "version": "0.5.1-oh.4",
   "description": "Script that enchants test experience.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -29,7 +29,7 @@
     "@babel/core": "^7.23.7",
     "@types/node": "^22.14.0",
     "@types/node-fetch": "^2.5.12",
-    "eslint-config-universe": "workspace:@expo-rnoh/eslint-config-universe@*",
+    "eslint-config-universe": "16.0.0",
     "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
   },
   "dependencies": {

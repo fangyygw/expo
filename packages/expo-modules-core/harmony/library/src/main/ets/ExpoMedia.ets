@@ -2,6 +2,7 @@ import { media } from '@kit.MediaKit';
 import { PlaybackSession, PlaybackInfo, Controls } from './PlaybackSession';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { ExpoModuleContext, ExpoModule, ExpoError, rawAssetPath } from './ExpoModule';
+import { AsyncFunction, Function, isInsideModuleDefinition } from './ModuleDefinition';
 
 export class MediaSource {
   public uri?: string;
@@ -484,24 +485,35 @@ export class ExpoPlayer {
 }
 
 export function bindPlayer(module: ExpoModule, context: ExpoModuleContext, video: boolean, cache?: MediaCache): void {
-  module.methods.set('setPlaybackSession', async (args: Object[]): Promise<null> => {
+  const setPlaybackSession = async (args: Object[]): Promise<null> => {
     const player = context.resources.get(args[0] as number, 'player') as ExpoPlayer;
     await player.session.configure(player.id, args[1] as boolean, args[2] as boolean,
       args[3] as PlaybackInfo, args[4] as Controls);
     return null;
-  });
-  module.syncMethods.set('createPlayer', () => {
+  };
+  const createPlayer = (): number => {
     const player = new ExpoPlayer(context, video, cache);
     player.id = context.resources.retain('player', player, () => player.release());
     cache?.register(player.id);
     return player.id;
-  });
-  module.syncMethods.set('command', (args: Object[]) => {
+  };
+  const command = (args: Object[]): null => {
     const player = context.resources.get(args[0] as number, 'player') as ExpoPlayer;
     return player.command(args[1] as string, args[2] as number);
-  });
-  module.methods.set('load', (args: Object[]) => {
+  };
+  const load = async (args: Object[]): Promise<null> => {
     const player = context.resources.get(args[0] as number, 'player') as ExpoPlayer;
-    return player.load(args[1] as MediaSource);
-  });
+    return await player.load(args[1] as MediaSource);
+  };
+  if (isInsideModuleDefinition()) {
+    AsyncFunction('setPlaybackSession', setPlaybackSession);
+    Function('createPlayer', createPlayer);
+    Function('command', command);
+    AsyncFunction('load', load);
+    return;
+  }
+  module.methods.set('setPlaybackSession', setPlaybackSession);
+  module.syncMethods.set('createPlayer', createPlayer);
+  module.syncMethods.set('command', command);
+  module.methods.set('load', load);
 }

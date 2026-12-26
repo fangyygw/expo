@@ -95,7 +95,7 @@ export function ExpoSystemUIDemoScreen() {
         </ActionRow>
         {error !== null ? <Note>{`最近一次操作失败:${error}(错误码面见接口适配篇 §1.4)`}</Note> : null}
         <Note>
-          读为伴生影子状态(鸿蒙无系统读 API,G1):「设置必经本模块」则读值恒准。null 重置=删持久键+三级优先回落(锁 light→#ffffff)。
+          读取结果反映当前窗口背景色（部分平台如 HarmonyOS 无系统级窗口底色读取接口，由模块维护最近一次写入状态）；传 null 将重置为系统默认背景色。
         </Note>
       </Panel>
 
@@ -126,16 +126,16 @@ export function ExpoSystemUIDemoScreen() {
           <ActionButton label="打开观察窗 /root-view" onPress={() => router.push('/root-view')} />
         </ActionRow>
         <Note>
-          在观察窗切换颜色，对照上方窗口观察区与接口读回预览。鸿蒙状态栏使用导航配置的底色。
+          在观察窗切换颜色，对照上方窗口观察区与接口读回预览（部分平台的状态栏底色由系统或导航栏单独控制）。
         </Note>
       </Panel>
 
       <Panel eyebrow="机制与诚实边界" title="初始三级优先与构建期键">
         <View style={styles.factRow}>
-          <RNText style={styles.fact}>1. 初始背景三级优先:persisted(preferences 真读回,反超上游 Android 死写入) &gt; configured(module.json5 metadata) &gt; 系统回落(锁 light→#ffffff)。</RNText>
-          <RNText style={styles.fact}>2. demo 事实:app/_layout.tsx 模块作用域每次冷启动重设 {palette.canvas}(上游 d.ts 认可的根文件用法)——跨启动持久化被其覆盖,观察窗看的是「根文件链」效果。</RNText>
-          <RNText style={styles.fact}>3. 构建期键:metadata 已注入 expo.harmony.userInterfaceStyle=light;未注入 rootViewBackgroundColor(app.json 无顶层 backgroundColor)——冷启动初始=系统回落档。</RNText>
-          <RNText style={styles.fact}>4. userInterfaceStyle 无运行时 API:改 app.json 重打包才可切 dark/automatic(SUI-10 人工例)。</RNText>
+          <RNText style={styles.fact}>1. 初始背景优先级：应用持久化/运行时写入 &gt; 构建期配置（app.json backgroundColor） &gt; 系统明暗模式默认底色。</RNText>
+          <RNText style={styles.fact}>2. 示例应用说明：app/_layout.tsx 在模块初始化时设置了画布基准色 {palette.canvas}，可在观察窗中实时对比切换效果。</RNText>
+          <RNText style={styles.fact}>3. 构建期配置：app.json 中的 userInterfaceStyle / backgroundColor 需重新预构建打包后生效。</RNText>
+          <RNText style={styles.fact}>4. userInterfaceStyle 无运行时修改 API，如需切换深浅色模式请修改 app.json 后重新构建。</RNText>
         </View>
       </Panel>
     </>

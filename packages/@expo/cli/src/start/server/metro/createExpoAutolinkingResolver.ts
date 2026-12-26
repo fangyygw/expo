@@ -162,7 +162,14 @@ export function createAutolinkingModuleResolver(
     }
     // RNOH adapters resolve the JS runtime matching their own HAR. Resolving from
     // the app root here would replace it with the Android/iOS runtime.
-    if (platform === 'harmony' && /^react-native-(reanimated|worklets)(?:\/|$)/.test(moduleName)) {
+    // Tabs can transitively install Gesture Handler 3 alongside the adapter's
+    // private 2.x peer. They expose different utils, including isFabric().
+    if (
+      platform === 'harmony' &&
+      /^react-native-(gesture-handler|reanimated|worklets|screens|safe-area-context)(?:\/|$)/.test(
+        moduleName
+      )
+    ) {
       return null;
     }
 

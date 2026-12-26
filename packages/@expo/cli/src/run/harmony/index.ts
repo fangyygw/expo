@@ -99,6 +99,8 @@ export const expoRunHarmony: Command = async (argv) => {
     }
     const root = resolveProject(args, !embedded);
     const flags = [...flagsFor(args, ['--dev-client', '--reset-cache']), ...variant];
+    if (!args['--binary'])
+      require('./companion.cjs').sync(root, { noInstall: !!args['--no-install'] });
     let device = await resolveDeviceAsync(parsed.args['--device']);
     if (!device.emulator && !args['--binary']) {
       if ((await prepareDeviceSigningAsync(root, release)) === 'emulator') {
@@ -132,6 +134,9 @@ export const expoRunHarmony: Command = async (argv) => {
       throw error;
     }
     if (manager) {
+      require('./metro.cjs').watchMetroPort(manager.getDefaultDevServer().getInstance(), {
+        target: device.id,
+      });
       logProjectLogsLocation();
     }
   } catch (error) {
@@ -170,6 +175,7 @@ export const expoBuildHarmony: Command = async (argv) => {
     );
   try {
     const root = resolveProject(args);
+    require('./companion.cjs').sync(root, { noInstall: !!args['--no-install'] });
     const flags = flagsFor(args, [
       '--sign',
       '--build-cache',

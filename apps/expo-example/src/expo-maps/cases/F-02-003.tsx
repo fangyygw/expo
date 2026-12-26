@@ -30,7 +30,7 @@ export default function MapsUiLayersLocationCase() {
 
   function execute() {
     if (String(Platform.OS) !== 'harmony') {
-      throw new CaseConditionError('HarmonyMaps.View 为 HarmonyOS（HMS Map Kit）平台特有视图；Android 请测 GoogleMaps.View（F-04-001 / F-05-008 / F-05-009），iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。');
+      throw new CaseConditionError(`HarmonyMaps.View 为 HarmonyOS（HMS Map Kit）平台特有视图，当前平台（${Platform.OS}）不适用；Android 请测 GoogleMaps.View（F-04-001 / F-05-008 / F-05-009），iOS 请测 AppleMaps.View（F-05-004 ~ F-05-007）。`);
     }
     assertCondition(HarmonyMaps !== null, '未检测到 HarmonyMaps 命名空间。');
     assertMapReadyOrCondition(ready, mapError);

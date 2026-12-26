@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh-internal/expo-image-loader",
   "modelVersion": "5.0.0",
-  "version": "57.0.1-oh.2",
+  "version": "57.0.1-oh.4",
   "dependencies": {
     "@expo-rnoh/expo-image-loader": "./library"
   },

@@ -4,7 +4,19 @@ import { abilityAccessCtrl } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { MotionWatch } from './MotionWatch';
 import { LocationTasks } from './LocationTasks';
-import { ExpoError, ExpoModule, ExpoModuleContext, ExpoPermission, ExpoPermissions } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Events,
+  ExpoError,
+  ExpoModuleContext,
+  ExpoPermission,
+  ExpoPermissions,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+} from '@expo-rnoh/expo-modules-core';
 
 interface Options {
   timeInterval?: number;
@@ -193,257 +205,277 @@ function priority(options: Options | undefined): geo.LocationRequestPriority {
   return geo.LocationRequestPriority.FIRST_FIX;
 }
 
-export class LocationModule extends ExpoModule {
-  public name: string = 'ExpoLocation';
+export class LocationModule extends Module {
+  private permissions: ExpoPermissions;
   private tasks: LocationTasks;
   private watches: Map<number, () => void> = new Map();
+  private backgroundAsked: boolean = false;
+
   constructor(context: ExpoModuleContext) {
     super(context);
-    const permissions = new ExpoPermissions(context);
-    this.tasks = new LocationTasks(context, permissions);
-    this.methods.set('requestBackgroundPermissionsAsync', async () => {
-      if (!permissions.check('ohos.permission.APPROXIMATELY_LOCATION').granted) {
-        throw new ExpoError('ERR_LOCATION_UNAUTHORIZED', 'Grant foreground location before requesting background access');
-      }
-      if (!permissions.check('ohos.permission.LOCATION_IN_BACKGROUND').granted) {
+    this.permissions = new ExpoPermissions(context);
+    this.tasks = new LocationTasks(context, this.permissions);
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoLocation');
+      Events(
+        'Expo.locationChanged',
+        'Expo.locationError',
+        'Expo.headingChanged',
+        'Expo.motionActivityChanged'
+      );
+      AsyncFunction('requestBackgroundPermissionsAsync', async () => {
+        if (!this.permissions.check('ohos.permission.APPROXIMATELY_LOCATION').granted) {
+          throw new ExpoError('ERR_LOCATION_UNAUTHORIZED', 'Grant foreground location before requesting background access');
+        }
+        if (!this.permissions.check('ohos.permission.LOCATION_IN_BACKGROUND').granted) {
+          try {
+            await abilityAccessCtrl.createAtManager().requestPermissionOnSetting(this.appContext.ability,
+              ['ohos.permission.LOCATION_IN_BACKGROUND']);
+          } catch (error) {
+            const err = error as BusinessError;
+            if (err.code !== 12100011) {
+              throw toLocationError(error as Object, 'ERR_LOCATION_BACKGROUND_PERMISSION', 'Failed to request background location permission');
+            }
+          }
+          this.backgroundAsked = true;
+          const checked = this.permissions.check('ohos.permission.LOCATION_IN_BACKGROUND');
+          return new ExpoPermission(checked.granted, true, true);
+        }
+        return this.permissions.check('ohos.permission.LOCATION_IN_BACKGROUND');
+      });
+      AsyncFunction('getMotionActivityPermissionsAsync', async () => this.permissions.check('ohos.permission.ACTIVITY_MOTION'));
+      AsyncFunction('requestMotionActivityPermissionsAsync', () => this.permissions.request(['ohos.permission.ACTIVITY_MOTION']));
+      AsyncFunction('watchMotionActivityImplAsync', async (args: Object[]): Promise<null> => {
+        if (!this.permissions.check('ohos.permission.ACTIVITY_MOTION').granted) {
+          throw new ExpoError('ERR_LOCATION_MOTION_UNAUTHORIZED', 'Motion activity permission is required');
+        }
+        const id = args[0] as number;
+        this.remove(id);
+        const watch = new MotionWatch(this.appContext, id);
+        watch.start();
+        this.watches.set(id, () => watch.stop());
+        return null;
+      });
+      AsyncFunction('startLocationUpdatesAsync', (args: Object[]) => {
+        const options = (args.length > 1 ? args[1] : undefined) as Options | undefined;
+        const request: geo.LocationRequest = {
+          priority: priority(options),
+          scenario: geo.LocationRequestScenario.UNSET,
+          timeInterval: Math.max(1, Math.ceil((options?.timeInterval ?? 1000) / 1000)),
+          distanceInterval: Math.max(0, options?.distanceInterval ?? 0),
+          maxAccuracy: 0
+        };
+        const rawOptions = (args.length > 1 && args[1] ? args[1] : {}) as Record<string, Object>;
+        return this.tasks.start(args[0] as string, rawOptions, request, (loc: geo.Location) => new Fix(loc));
+      });
+      AsyncFunction('stopLocationUpdatesAsync', (args: Object[]) => this.tasks.stop(args[0] as string, 'location'));
+      AsyncFunction('hasStartedLocationUpdatesAsync', async (args: Object[]) => this.tasks.has(args[0] as string, 'location'));
+      AsyncFunction('startGeofencingAsync', (args: Object[]) => {
+        return this.tasks.fences(args[0] as string, args[1] as Record<string, Object>);
+      });
+      AsyncFunction('stopGeofencingAsync', (args: Object[]) => this.tasks.stop(args[0] as string, 'geofencing'));
+      AsyncFunction('hasStartedGeofencingAsync', async (args: Object[]) => this.tasks.has(args[0] as string, 'geofencing'));
+      AsyncFunction('getForegroundPermissionsAsync', async () => this.permissions.check('ohos.permission.APPROXIMATELY_LOCATION'));
+      AsyncFunction('requestForegroundPermissionsAsync', () => this.requestForegroundLocation());
+      AsyncFunction('getBackgroundPermissionsAsync', async () => {
+        const checked = this.permissions.check('ohos.permission.LOCATION_IN_BACKGROUND');
+        return checked.granted
+          ? checked
+          : new ExpoPermission(false, true, this.backgroundAsked || checked.status === 'denied');
+      });
+      AsyncFunction('getPermissionsAsync', async () => this.permissions.check('ohos.permission.APPROXIMATELY_LOCATION'));
+      AsyncFunction('requestPermissionsAsync', () => this.requestForegroundLocation());
+      AsyncFunction('hasServicesEnabledAsync', async () => isLocationEnabledSafe());
+      AsyncFunction('getProviderStatusAsync', async (): Promise<Status> => {
+        const result = new Status(isLocationEnabledSafe());
+        result.backgroundModeEnabled = this.tasks.available();
+        return result;
+      });
+      AsyncFunction('getCurrentPositionAsync', async (args: Object[]): Promise<Fix> => {
+        if (!this.permissions.check('ohos.permission.APPROXIMATELY_LOCATION').granted) {
+          throw new ExpoError('ERR_LOCATION_UNAUTHORIZED', 'Location permission is required to do this operation');
+        }
+        if (!isLocationEnabledSafe()) {
+          throw new ExpoError('ERR_LOCATION_SERVICES_DISABLED', 'Location services are disabled');
+        }
+        const options = (args.length > 0 ? args[0] : undefined) as Options | undefined;
+        const request: geo.CurrentLocationRequest = {
+          priority: priority(options),
+          scenario: geo.LocationRequestScenario.UNSET,
+          maxAccuracy: 0,
+          timeoutMs: 30000
+        };
         try {
-          await abilityAccessCtrl.createAtManager().requestPermissionOnSetting(context.ability,
-            ['ohos.permission.LOCATION_IN_BACKGROUND']);
+          return new Fix(await geo.getCurrentLocation(request));
+        } catch (error) {
+          throw toLocationError(error as Object, 'ERR_LOCATION_UNAVAILABLE', 'Cannot obtain current location');
+        }
+      });
+      AsyncFunction('getLastKnownPositionAsync', async (args: Object[]): Promise<Fix | null> => {
+        if (!this.permissions.check('ohos.permission.APPROXIMATELY_LOCATION').granted) {
+          throw new ExpoError('ERR_LOCATION_UNAUTHORIZED', 'Location permission is required to do this operation');
+        }
+        const options = (args.length > 0 ? args[0] : undefined) as Options | undefined;
+        let last: geo.Location;
+        try {
+          last = geo.getLastLocation();
         } catch (error) {
           const err = error as BusinessError;
-          if (err.code !== 12100011) {
-            throw toLocationError(error as Object, 'ERR_LOCATION_BACKGROUND_PERMISSION', 'Failed to request background location permission');
+          if (err.code === 3301200) {
+            return null;
           }
+          throw toLocationError(error as Object, 'ERR_LOCATION_UNAVAILABLE', 'Cannot obtain last known location');
         }
-        const checked = permissions.check('ohos.permission.LOCATION_IN_BACKGROUND');
-        return new ExpoPermission(checked.granted, true, true);
-      }
-      return permissions.check('ohos.permission.LOCATION_IN_BACKGROUND');
-    });
-    this.methods.set('getMotionActivityPermissionsAsync', async () => permissions.check('ohos.permission.ACTIVITY_MOTION'));
-    this.methods.set('requestMotionActivityPermissionsAsync', () => permissions.request(['ohos.permission.ACTIVITY_MOTION']));
-    this.methods.set('watchMotionActivityImplAsync', async (args: Object[]): Promise<null> => {
-      if (!permissions.check('ohos.permission.ACTIVITY_MOTION').granted) {
-        throw new ExpoError('ERR_LOCATION_MOTION_UNAUTHORIZED', 'Motion activity permission is required');
-      }
-      const id = args[0] as number;
-      this.remove(id);
-      const watch = new MotionWatch(context, id);
-      watch.start();
-      this.watches.set(id, () => watch.stop());
-      return null;
-    });
-    this.methods.set('startLocationUpdatesAsync', (args: Object[]) => {
-      const options = (args.length > 1 ? args[1] : undefined) as Options | undefined;
-      const request: geo.LocationRequest = {
-        priority: priority(options),
-        scenario: geo.LocationRequestScenario.UNSET,
-        timeInterval: Math.max(1, Math.ceil((options?.timeInterval ?? 1000) / 1000)),
-        distanceInterval: Math.max(0, options?.distanceInterval ?? 0),
-        maxAccuracy: 0
-      };
-      const rawOptions = (args.length > 1 && args[1] ? args[1] : {}) as Record<string, Object>;
-      return this.tasks.start(args[0] as string, rawOptions, request, (loc: geo.Location) => new Fix(loc));
-    });
-    this.methods.set('stopLocationUpdatesAsync', (args: Object[]) => this.tasks.stop(args[0] as string, 'location'));
-    this.methods.set('hasStartedLocationUpdatesAsync', async (args: Object[]) => this.tasks.has(args[0] as string, 'location'));
-    this.methods.set('startGeofencingAsync', (args: Object[]) => {
-      return this.tasks.fences(args[0] as string, args[1] as Record<string, Object>);
-    });
-    this.methods.set('stopGeofencingAsync', (args: Object[]) => this.tasks.stop(args[0] as string, 'geofencing'));
-    this.methods.set('hasStartedGeofencingAsync', async (args: Object[]) => this.tasks.has(args[0] as string, 'geofencing'));
-    this.methods.set('getForegroundPermissionsAsync', async () => permissions.check('ohos.permission.APPROXIMATELY_LOCATION'));
-    this.methods.set('requestForegroundPermissionsAsync', () => {
-      return permissions.request(['ohos.permission.APPROXIMATELY_LOCATION', 'ohos.permission.LOCATION']);
-    });
-    this.methods.set('getBackgroundPermissionsAsync', async () => permissions.check('ohos.permission.LOCATION_IN_BACKGROUND'));
-    this.methods.set('getPermissionsAsync', async () => permissions.check('ohos.permission.APPROXIMATELY_LOCATION'));
-    this.methods.set('requestPermissionsAsync', () => {
-      return permissions.request(['ohos.permission.APPROXIMATELY_LOCATION', 'ohos.permission.LOCATION']);
-    });
-    this.methods.set('hasServicesEnabledAsync', async () => isLocationEnabledSafe());
-    this.methods.set('getProviderStatusAsync', async (): Promise<Status> => {
-      const result = new Status(isLocationEnabledSafe());
-      result.backgroundModeEnabled = this.tasks.available();
-      return result;
-    });
-    this.methods.set('getCurrentPositionAsync', async (args: Object[]): Promise<Fix> => {
-      if (!permissions.check('ohos.permission.APPROXIMATELY_LOCATION').granted) {
-        throw new ExpoError('ERR_LOCATION_UNAUTHORIZED', 'Location permission is required to do this operation');
-      }
-      if (!isLocationEnabledSafe()) {
-        throw new ExpoError('ERR_LOCATION_SERVICES_DISABLED', 'Location services are disabled');
-      }
-      const options = (args.length > 0 ? args[0] : undefined) as Options | undefined;
-      const request: geo.CurrentLocationRequest = {
-        priority: priority(options),
-        scenario: geo.LocationRequestScenario.UNSET,
-        maxAccuracy: 0,
-        timeoutMs: 30000
-      };
-      try {
-        return new Fix(await geo.getCurrentLocation(request));
-      } catch (error) {
-        throw toLocationError(error as Object, 'ERR_LOCATION_UNAVAILABLE', 'Cannot obtain current location');
-      }
-    });
-    this.methods.set('getLastKnownPositionAsync', async (args: Object[]): Promise<Fix | null> => {
-      if (!permissions.check('ohos.permission.APPROXIMATELY_LOCATION').granted) {
-        throw new ExpoError('ERR_LOCATION_UNAUTHORIZED', 'Location permission is required to do this operation');
-      }
-      const options = (args.length > 0 ? args[0] : undefined) as Options | undefined;
-      let last: geo.Location;
-      try {
-        last = geo.getLastLocation();
-      } catch (error) {
-        const err = error as BusinessError;
-        if (err.code === 3301200) {
-          return null;
+        if (!last || !last.timeStamp) return null;
+        if (options?.maxAge !== undefined && Date.now() - last.timeStamp > options.maxAge) return null;
+        if (options?.requiredAccuracy !== undefined && last.accuracy > options.requiredAccuracy) return null;
+        return new Fix(last);
+      });
+      AsyncFunction('watchPositionImplAsync', async (args: Object[]): Promise<null> => {
+        if (!this.permissions.check('ohos.permission.APPROXIMATELY_LOCATION').granted) {
+          throw new ExpoError('ERR_LOCATION_UNAUTHORIZED', 'Location permission is required to do this operation');
         }
-        throw toLocationError(error as Object, 'ERR_LOCATION_UNAVAILABLE', 'Cannot obtain last known location');
-      }
-      if (!last || !last.timeStamp) return null;
-      if (options?.maxAge !== undefined && Date.now() - last.timeStamp > options.maxAge) return null;
-      if (options?.requiredAccuracy !== undefined && last.accuracy > options.requiredAccuracy) return null;
-      return new Fix(last);
-    });
-    this.methods.set('watchPositionImplAsync', async (args: Object[]): Promise<null> => {
-      if (!permissions.check('ohos.permission.APPROXIMATELY_LOCATION').granted) {
-        throw new ExpoError('ERR_LOCATION_UNAUTHORIZED', 'Location permission is required to do this operation');
-      }
-      if (!isLocationEnabledSafe()) {
-        throw new ExpoError('ERR_LOCATION_SERVICES_DISABLED', 'Location services are disabled');
-      }
-      const id = args[0] as number;
-      this.remove(id);
-      const options = (args.length > 1 ? args[1] : undefined) as Options | undefined;
-      const callback = (value: geo.Location): void => {
-        this.sendEvent('Expo.locationChanged', new LocationUpdate(id, value));
-      };
-      const errorCallback = (errCode: geo.LocationError): void => {
-        this.sendEvent('Expo.locationError', new WatchError(id, 'Location error code: ' + String(errCode)));
-      };
-      const request: geo.LocationRequest = {
-        priority: priority(options),
-        scenario: geo.LocationRequestScenario.UNSET,
-        timeInterval: Math.max(1, Math.ceil((options?.timeInterval ?? 1000) / 1000)),
-        distanceInterval: Math.max(0, options?.distanceInterval ?? 0),
-        maxAccuracy: 0
-      };
-      let errorSubscribed = false;
-      try {
-        geo.on('locationChange', request, callback);
+        if (!isLocationEnabledSafe()) {
+          throw new ExpoError('ERR_LOCATION_SERVICES_DISABLED', 'Location services are disabled');
+        }
+        const id = args[0] as number;
+        this.remove(id);
+        const options = (args.length > 1 ? args[1] : undefined) as Options | undefined;
+        const callback = (value: geo.Location): void => {
+          this.sendEvent('Expo.locationChanged', new LocationUpdate(id, value));
+        };
+        const errorCallback = (errCode: geo.LocationError): void => {
+          this.sendEvent('Expo.locationError', new WatchError(id, 'Location error code: ' + String(errCode)));
+        };
+        const request: geo.LocationRequest = {
+          priority: priority(options),
+          scenario: geo.LocationRequestScenario.UNSET,
+          timeInterval: Math.max(1, Math.ceil((options?.timeInterval ?? 1000) / 1000)),
+          distanceInterval: Math.max(0, options?.distanceInterval ?? 0),
+          maxAccuracy: 0
+        };
+        let errorSubscribed = false;
         try {
-          geo.on('locationError', errorCallback);
-          errorSubscribed = true;
-        } catch (_err) {
-          errorSubscribed = false;
-        }
-      } catch (error) {
-        throw toLocationError(error as Object, 'ERR_LOCATION_UNAVAILABLE', 'Failed to watch location');
-      }
-      this.watches.set(id, () => {
-        try {
-          geo.off('locationChange', callback);
-        } catch (_err) {
-          // Ignore teardown errors when service/permission changed.
-        }
-        if (errorSubscribed) {
+          geo.on('locationChange', request, callback);
           try {
-            geo.off('locationError', errorCallback);
+            geo.on('locationError', errorCallback);
+            errorSubscribed = true;
           } catch (_err) {
+            errorSubscribed = false;
+          }
+        } catch (error) {
+          throw toLocationError(error as Object, 'ERR_LOCATION_UNAVAILABLE', 'Failed to watch location');
+        }
+        this.watches.set(id, () => {
+          try {
+            geo.off('locationChange', callback);
+          } catch (_err) {
+            // Ignore teardown errors when service/permission changed.
+          }
+          if (errorSubscribed) {
+            try {
+              geo.off('locationError', errorCallback);
+            } catch (_err) {
+              // Ignore teardown errors.
+            }
+          }
+        });
+        return null;
+      });
+      AsyncFunction('watchDeviceHeading', async (args: Object[]): Promise<null> => {
+        const id = args[0] as number;
+        this.remove(id);
+        const callback = (value: sensor.OrientationResponse): void => {
+          this.sendEvent('Expo.headingChanged', new HeadingUpdate(id, value));
+        };
+        try {
+          sensor.on(sensor.SensorId.ORIENTATION, callback, { interval: 200000000 });
+        } catch (error) {
+          throw toLocationError(error as Object, 'ERR_LOCATION_HEADING_UNAVAILABLE', 'Heading updates not available');
+        }
+        this.watches.set(id, () => {
+          try {
+            sensor.off(sensor.SensorId.ORIENTATION, callback);
+          } catch (_err) {
+            // Ignore teardown errors.
+          }
+        });
+        return null;
+      });
+      AsyncFunction('removeWatchAsync', async (args: Object[]): Promise<null> => {
+        this.remove(args[0] as number);
+        return null;
+      });
+      AsyncFunction('geocodeAsync', async (args: Object[]): Promise<GeocodedLocation[]> => {
+        const address = (args.length > 0 ? (args[0] as string) : '').trim();
+        if (!address) {
+          return [];
+        }
+        if (!isGeocoderAvailableSafe()) {
+          throw new ExpoError('ERR_NO_GEOCODER', 'Geocoder service is not available on this device');
+        }
+        const request: geo.GeoCodeRequest = { description: address, maxItems: 5 };
+        try {
+          const result = await geo.getAddressesFromLocationName(request);
+          const mapped: GeocodedLocation[] = [];
+          for (const item of result) {
+            if (item.latitude !== undefined && item.longitude !== undefined) {
+              mapped.push(new GeocodedLocation(item.latitude, item.longitude));
+            }
+          }
+          return mapped;
+        } catch (error) {
+          throw toLocationError(error as Object, 'ERR_GEOCODING_FAILED', 'Error while geocoding an address');
+        }
+      });
+      AsyncFunction('reverseGeocodeAsync', async (args: Object[]): Promise<Address[]> => {
+        const point = args[0] as geo.ReverseGeoCodeRequest;
+        if (!Number.isFinite(point.latitude) || Math.abs(point.latitude) > 90 ||
+          !Number.isFinite(point.longitude) || Math.abs(point.longitude) > 180) {
+          throw new ExpoError('ERR_GEOCODING_FAILED', 'Invalid latitude or longitude for reverse geocoding');
+        }
+        if (!isGeocoderAvailableSafe()) {
+          throw new ExpoError('ERR_NO_GEOCODER', 'Geocoder service is not available on this device');
+        }
+        const request: geo.ReverseGeoCodeRequest = {
+          latitude: point.latitude,
+          longitude: point.longitude,
+          maxItems: 5
+        };
+        try {
+          const result = await geo.getAddressesFromLocation(request);
+          return result.map((item: geo.GeoAddress) => new Address(item));
+        } catch (error) {
+          throw toLocationError(error as Object, 'ERR_GEOCODING_FAILED', 'Error while reverse geocoding a location');
+        }
+      });
+      OnDestroy(() => {
+        this.tasks.destroy();
+        const stops = Array.from(this.watches.values());
+        this.watches.clear();
+        for (const stop of stops) {
+          try {
+            stop();
+          } catch (_error) {
             // Ignore teardown errors.
           }
         }
       });
-      return null;
     });
-    this.methods.set('watchDeviceHeading', async (args: Object[]): Promise<null> => {
-      const id = args[0] as number;
-      this.remove(id);
-      const callback = (value: sensor.OrientationResponse): void => {
-        this.sendEvent('Expo.headingChanged', new HeadingUpdate(id, value));
-      };
-      try {
-        sensor.on(sensor.SensorId.ORIENTATION, callback, { interval: 200000000 });
-      } catch (error) {
-        throw toLocationError(error as Object, 'ERR_LOCATION_HEADING_UNAVAILABLE', 'Heading updates not available');
-      }
-      this.watches.set(id, () => {
-        try {
-          sensor.off(sensor.SensorId.ORIENTATION, callback);
-        } catch (_err) {
-          // Ignore teardown errors.
-        }
-      });
-      return null;
-    });
-    this.methods.set('removeWatchAsync', async (args: Object[]): Promise<null> => {
-      this.remove(args[0] as number);
-      return null;
-    });
-    this.methods.set('geocodeAsync', async (args: Object[]): Promise<GeocodedLocation[]> => {
-      const address = (args.length > 0 ? (args[0] as string) : '').trim();
-      if (!address) {
-        return [];
-      }
-      if (!isGeocoderAvailableSafe()) {
-        throw new ExpoError('ERR_NO_GEOCODER', 'Geocoder service is not available on this device');
-      }
-      const request: geo.GeoCodeRequest = { description: address, maxItems: 5 };
-      try {
-        const result = await geo.getAddressesFromLocationName(request);
-        const mapped: GeocodedLocation[] = [];
-        for (const item of result) {
-          if (item.latitude !== undefined && item.longitude !== undefined) {
-            mapped.push(new GeocodedLocation(item.latitude, item.longitude));
-          }
-        }
-        return mapped;
-      } catch (error) {
-        throw toLocationError(error as Object, 'ERR_GEOCODING_FAILED', 'Error while geocoding an address');
-      }
-    });
-    this.methods.set('reverseGeocodeAsync', async (args: Object[]): Promise<Address[]> => {
-      const point = args[0] as geo.ReverseGeoCodeRequest;
-      if (!Number.isFinite(point.latitude) || Math.abs(point.latitude) > 90 ||
-        !Number.isFinite(point.longitude) || Math.abs(point.longitude) > 180) {
-        throw new ExpoError('ERR_GEOCODING_FAILED', 'Invalid latitude or longitude for reverse geocoding');
-      }
-      if (!isGeocoderAvailableSafe()) {
-        throw new ExpoError('ERR_NO_GEOCODER', 'Geocoder service is not available on this device');
-      }
-      const request: geo.ReverseGeoCodeRequest = {
-        latitude: point.latitude,
-        longitude: point.longitude,
-        maxItems: 5
-      };
-      try {
-        const result = await geo.getAddressesFromLocation(request);
-        return result.map((item: geo.GeoAddress) => new Address(item));
-      } catch (error) {
-        throw toLocationError(error as Object, 'ERR_GEOCODING_FAILED', 'Error while reverse geocoding a location');
-      }
-    });
+  }
+
+  private async requestForegroundLocation(): Promise<ExpoPermission> {
+    await this.permissions.request(['ohos.permission.APPROXIMATELY_LOCATION', 'ohos.permission.LOCATION']);
+    return this.permissions.check('ohos.permission.APPROXIMATELY_LOCATION');
   }
 
   private remove(id: number): void {
     const stop = this.watches.get(id);
     this.watches.delete(id);
     if (stop) {
-      try {
-        stop();
-      } catch (_error) {
-        // Ignore teardown errors.
-      }
-    }
-  }
-
-  public override destroy(): void {
-    this.tasks.destroy();
-    const stops = Array.from(this.watches.values());
-    this.watches.clear();
-    for (const stop of stops) {
       try {
         stop();
       } catch (_error) {

@@ -1,3 +1,10 @@
+import {
+  CapsuleSegmentButtonV2,
+  ColorMetrics,
+  SegmentButtonV2ItemOptions,
+  SegmentButtonV2Items,
+  TabSegmentButtonV2
+} from '@kit.ArkUI';
 import { resourceManager } from '@kit.LocalizationKit';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
 
@@ -16,6 +23,26 @@ class ControlOptions {
   public is24Hour?: boolean;
   public trackTint?: string;
   public thumbTint?: string;
+  public variant?: string;
+  public mode?: string;
+  public openGeneration?: number;
+  public closeGeneration?: number;
+  public disabledIndices?: number[];
+  public menuJson?: string;
+  public longPress?: boolean;
+  public slotId?: string;
+  public slotIds?: string[];
+  public detents?: number[];
+  public fitToContents?: boolean;
+  public showDragBar?: boolean;
+  public dismissOnBack?: boolean;
+  public dismissOnOutside?: boolean;
+  public dismissOnSwipe?: boolean;
+  public cornerRadius?: number;
+  public pageMargin?: number;
+  public pageAnimated?: boolean;
+  public offscreenPageLimit?: number;
+  public appearance?: string;
 }
 
 class ControlEvent {
@@ -28,6 +55,92 @@ class ControlEvent {
   }
 }
 
+class MenuNode {
+  public id: string = '';
+  public title: string = '';
+  public titleColor?: string;
+  public glyph?: string;
+  public imageColor?: string;
+  public checked?: boolean;
+  public destructive?: boolean;
+  public disabled?: boolean;
+  public displayInline?: boolean;
+  public subactions?: MenuNode[];
+}
+
+class PageScrollPayload {
+  public position: number = 0;
+  public offset: number = 0;
+
+  constructor(position: number, offset: number) {
+    this.position = position;
+    this.offset = offset;
+  }
+}
+
+@ComponentV2
+struct SegmentedControlHost {
+  @Param choicesJson: string = '[]';
+  @Param selectedIndex: number = -1;
+  @Param tint: string = '';
+  @Param isDark: boolean = false;
+  @Param disabled: boolean = false;
+  @Event onSelect: (index: number) => void = (_index: number): void => {};
+
+  @Computed
+  private get segmentItems(): SegmentButtonV2Items {
+    let labels: string[] = [];
+    try {
+      const parsed = JSON.parse(this.choicesJson) as string[];
+      if (Array.isArray(parsed)) {
+        labels = parsed;
+      }
+    } catch (_error) {
+      labels = [];
+    }
+    const enabled = !this.disabled;
+    const opts: SegmentButtonV2ItemOptions[] = labels.map((label: string): SegmentButtonV2ItemOptions => {
+      const item: SegmentButtonV2ItemOptions = { text: label, enabled: enabled };
+      return item;
+    });
+    return new SegmentButtonV2Items(opts);
+  }
+
+  build() {
+    if (this.tint.length > 0) {
+      CapsuleSegmentButtonV2({
+        items: this.segmentItems,
+        selectedIndex: this.selectedIndex >= 0 ? this.selectedIndex : undefined,
+        buttonBackgroundBlurStyle: BlurStyle.NONE,
+        buttonBackgroundColor: ColorMetrics.resourceColor(this.isDark ? '#ff2c2c2e' : '#ffe5e7eb'),
+        itemFontColor: ColorMetrics.resourceColor(this.isDark ? '#fff3f4f6' : '#ff1f2937'),
+        itemSelectedFontColor: ColorMetrics.resourceColor('#ffffffff'),
+        itemSelectedBackgroundColor: ColorMetrics.resourceColor(this.tint),
+        onItemClicked: (index: number) => {
+          if (!this.disabled) {
+            this.onSelect(index);
+          }
+        }
+      })
+    } else {
+      TabSegmentButtonV2({
+        items: this.segmentItems,
+        selectedIndex: this.selectedIndex >= 0 ? this.selectedIndex : undefined,
+        buttonBackgroundBlurStyle: BlurStyle.NONE,
+        buttonBackgroundColor: ColorMetrics.resourceColor(this.isDark ? '#ff2c2c2e' : '#ffe5e7eb'),
+        itemFontColor: ColorMetrics.resourceColor(this.isDark ? '#fff3f4f6' : '#ff1f2937'),
+        itemSelectedFontColor: ColorMetrics.resourceColor(this.isDark ? '#ffffffff' : '#ff111827'),
+        itemSelectedBackgroundColor: ColorMetrics.resourceColor(this.isDark ? '#ff48484a' : '#ffffffff'),
+        onItemClicked: (index: number) => {
+          if (!this.disabled) {
+            this.onSelect(index);
+          }
+        }
+      })
+    }
+  }
+}
+
 @Component
 export struct ControlSurface {
   public ctx!: RNComponentContext;
@@ -36,9 +149,46 @@ export struct ControlSurface {
   @State private options: ControlOptions = new ControlOptions();
   @State private character: string = '';
   @State private items: SelectOption[] = [];
+  @State private segChoicesJson: string = '[]';
+  @State private segSelectedIndex: number = -1;
+  @State private segTint: string = '';
+  @State private segIsDark: boolean = false;
+  @State private segDisabled: boolean = false;
+  @State private menuItems: MenuNode[] = [];
+  @State private menuOpen: boolean = false;
+  @State private sheetOpen: boolean = false;
+  @State private slotTag: number = 0;
+  @State private pageTags: number[] = [];
+  @State private pageKeys: string[] = [];
+  @State private containerWidthVp: number = 0;
+
+  private swiperController: SwiperController = new SwiperController();
+  private hostMounted: boolean = false;
+  private lastOpenGen: number = 0;
+  private lastCloseGen: number = 0;
+  private dialogActive: boolean = false;
+  private menuReportedOpen: boolean = false;
+  private lastDetentIndex: number = -1;
+  private lastDetentOpenGen: number = -1;
+  private activeDetent: SheetSize | Length | undefined = undefined;
+  private lastPageIndex: number = 0;
+  private lastPagerOpenGen: number = -1;
+  private isDraggingPage: boolean = false;
+  private slotRetryTimer: number = -1;
+  private slotRetryCount: number = 0;
 
   aboutToAppear(): void {
     this.update();
+  }
+
+  aboutToDisappear(): void {
+    this.hostMounted = false;
+    this.menuOpen = false;
+    this.sheetOpen = false;
+    if (this.slotRetryTimer !== -1) {
+      clearTimeout(this.slotRetryTimer);
+      this.slotRetryTimer = -1;
+    }
   }
 
   private safeIndex(length: number): number {
@@ -83,40 +233,489 @@ export struct ControlSurface {
     return Math.max(min, Math.min(max, raw));
   }
 
+  private isDisabledIndex(index: number): boolean {
+    const disabled = this.options.disabledIndices;
+    if (!disabled || disabled.length === 0) {
+      return false;
+    }
+    for (let i = 0; i < disabled.length; i++) {
+      if (disabled[i] === index) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private buttonAccent(): string {
+    if (this.options.tint !== undefined && this.options.tint.length > 0) {
+      return this.options.tint;
+    }
+    return this.options.appearance === 'dark' ? '#60a5fa' : '#007aff';
+  }
+
+  private resolveSymbol(glyph: string): string {
+    if (glyph.length === 0) {
+      return '';
+    }
+    try {
+      const manager = resourceManager.getSystemResourceManager();
+      const names: string[] = [glyph, 'ohos_' + glyph];
+      for (let i = 0; i < names.length; i++) {
+        try {
+          const code = manager.getSymbolByName(names[i]);
+          if (code > 0) {
+            return String.fromCodePoint(code);
+          }
+        } catch (_error) {
+          // Try the platform-prefixed spelling.
+        }
+      }
+    } catch (_error) {
+      // Ignore if system resource manager is unavailable.
+    }
+    return '';
+  }
+
+  private syncSegmented(): void {
+    const choices = this.options.choices ?? [];
+    const json = JSON.stringify(choices);
+    if (this.segChoicesJson !== json) {
+      this.segChoicesJson = json;
+    }
+    const raw = this.options.value;
+    const nextIdx = (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw < choices.length)
+      ? Math.trunc(raw)
+      : -1;
+    if (this.segSelectedIndex !== nextIdx) {
+      this.segSelectedIndex = nextIdx;
+    }
+    const nextTint = this.options.tint ?? '';
+    if (this.segTint !== nextTint) {
+      this.segTint = nextTint;
+    }
+    const nextDark = this.options.appearance === 'dark';
+    if (this.segIsDark !== nextDark) {
+      this.segIsDark = nextDark;
+    }
+    const nextDisabled = this.options.disabled === true;
+    if (this.segDisabled !== nextDisabled) {
+      this.segDisabled = nextDisabled;
+    }
+  }
+
+  private resolveTagById(id: string): number {
+    if (id.length === 0) {
+      return 0;
+    }
+    const descriptor = this.ctx.descriptorRegistry.findDescriptorById(id);
+    if (descriptor && descriptor.tag > 0) {
+      return descriptor.tag;
+    }
+    return 0;
+  }
+
+  private scheduleSlotRetry(): void {
+    if (this.slotRetryTimer !== -1 || this.slotRetryCount >= 25) {
+      return;
+    }
+    this.slotRetryCount += 1;
+    this.slotRetryTimer = setTimeout(() => {
+      this.slotRetryTimer = -1;
+      if (this.options.kind === 'pager') {
+        this.syncPagerSlots();
+      } else {
+        this.syncSingleSlot();
+      }
+    }, 16);
+  }
+
+  private syncSingleSlot(): void {
+    const id = this.options.slotId ?? '';
+    if (id.length === 0) {
+      if (this.slotTag !== 0) {
+        this.slotTag = 0;
+      }
+      return;
+    }
+    const tag = this.resolveTagById(id);
+    if (tag !== this.slotTag) {
+      this.slotTag = tag;
+    }
+    if (tag === 0) {
+      this.scheduleSlotRetry();
+    } else {
+      this.slotRetryCount = 0;
+    }
+  }
+
+  private syncPagerSlots(): void {
+    const ids = this.options.slotIds ?? [];
+    const nextTags: number[] = [];
+    const nextKeys: string[] = [];
+    let missing = false;
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      const tag = this.resolveTagById(id);
+      if (tag === 0) {
+        missing = true;
+      }
+      nextTags.push(tag);
+      nextKeys.push(id);
+    }
+    let changed = nextTags.length !== this.pageTags.length || nextKeys.length !== this.pageKeys.length;
+    if (!changed) {
+      for (let i = 0; i < nextTags.length; i++) {
+        if (nextTags[i] !== this.pageTags[i] || nextKeys[i] !== this.pageKeys[i]) {
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (changed) {
+      this.pageTags = nextTags;
+      this.pageKeys = nextKeys;
+    }
+    if (missing) {
+      this.scheduleSlotRetry();
+    } else {
+      this.slotRetryCount = 0;
+    }
+    const gen = this.options.openGeneration ?? 0;
+    if (this.hostMounted && nextTags.length > 0 && gen !== this.lastPagerOpenGen) {
+      const isInitial = this.lastPagerOpenGen === -1;
+      this.lastPagerOpenGen = gen;
+      const target = this.safeIndex(nextTags.length);
+      this.lastPageIndex = target;
+      if (!isInitial) {
+        this.swiperController.changeIndex(target, this.options.pageAnimated === true);
+      }
+    }
+  }
+
+  private openDateTimeDialog(): void {
+    if (this.dialogActive || this.options.disabled === true) {
+      return;
+    }
+    this.dialogActive = true;
+    const mode = this.options.mode ?? 'date';
+    const selected = this.safeDate(this.options.value, 2026);
+    const is24Hour = this.options.is24Hour ?? true;
+    const accent = this.options.tint;
+    let settled = false;
+    if (mode === 'time') {
+      const timeOpts: TimePickerDialogOptions = {
+        selected: selected,
+        useMilitaryTime: is24Hour,
+        onAccept: (result: TimePickerResult) => {
+          settled = true;
+          const next = new Date(selected.getTime());
+          next.setHours(result.hour ?? next.getHours(), result.minute ?? next.getMinutes());
+          this.emit('onValueChange', next.getTime());
+        },
+        onCancel: () => {
+          settled = true;
+          this.emit('onDismiss', true);
+        },
+        onDidDisappear: () => {
+          this.dialogActive = false;
+          if (!settled) {
+            settled = true;
+            this.emit('onDismiss', true);
+          }
+        }
+      };
+      if (accent !== undefined && accent.length > 0) {
+        const textStyle: PickerTextStyle = { color: accent };
+        timeOpts.selectedTextStyle = textStyle;
+        const btnStyle: PickerDialogButtonStyle = { fontColor: accent };
+        timeOpts.acceptButtonStyle = btnStyle;
+      }
+      this.getUIContext().showTimePickerDialog(timeOpts);
+      return;
+    }
+    const dateOpts: DatePickerDialogOptions = {
+      start: this.safeDate(this.options.min, 1900),
+      end: this.safeDate(this.options.max, 2100),
+      selected: selected,
+      showTime: mode === 'datetime',
+      useMilitaryTime: is24Hour,
+      onDateAccept: (date: Date) => {
+        settled = true;
+        this.emit('onValueChange', date.getTime());
+      },
+      onCancel: () => {
+        settled = true;
+        this.emit('onDismiss', true);
+      },
+      onDidDisappear: () => {
+        this.dialogActive = false;
+        if (!settled) {
+          settled = true;
+          this.emit('onDismiss', true);
+        }
+      }
+    };
+    if (accent !== undefined && accent.length > 0) {
+      const textStyle: PickerTextStyle = { color: accent };
+      dateOpts.selectedTextStyle = textStyle;
+      const btnStyle: PickerDialogButtonStyle = { fontColor: accent };
+      dateOpts.acceptButtonStyle = btnStyle;
+    }
+    this.getUIContext().showDatePickerDialog(dateOpts);
+  }
+
+  private openTextPickerDialog(): void {
+    const choices = this.options.choices ?? [];
+    if (choices.length === 0 || this.dialogActive || this.options.disabled === true) {
+      return;
+    }
+    this.dialogActive = true;
+    const initial = this.safeIndex(choices.length);
+    const pickerOpts: TextPickerDialogOptions = {
+      range: choices,
+      selected: initial,
+      canLoop: false,
+      onAccept: (result: TextPickerResult) => {
+        if (typeof result.index === 'number') {
+          if (!this.isDisabledIndex(result.index)) {
+            this.emit('onValueChange', result.index);
+          }
+        }
+      },
+      onDidDisappear: () => {
+        this.dialogActive = false;
+      }
+    };
+    this.getUIContext().showTextPickerDialog(pickerOpts);
+  }
+
+  private resolveDetentValue(fraction: number, screenHeightVp: number): SheetSize | Length {
+    if (fraction < 0) {
+      return SheetSize.FIT_CONTENT;
+    }
+    if (fraction >= 0.95) {
+      return SheetSize.LARGE;
+    }
+    return Math.round(fraction * screenHeightVp);
+  }
+
+  private syncSheet(): void {
+    const shouldOpen = this.options.value === 1;
+    const screenHeightVp = px2vp(this.ctx.getDisplayMetrics().windowPhysicalPixels.height);
+    const rawDetents = this.options.detents ?? [];
+    const openGen = this.options.openGeneration ?? 0;
+    if (openGen !== this.lastDetentOpenGen) {
+      this.lastDetentOpenGen = openGen;
+      if (this.options.fitToContents !== true && rawDetents.length > 1) {
+        const idx = typeof this.options.step === 'number' && Number.isFinite(this.options.step)
+          ? Math.max(0, Math.min(Math.min(3, rawDetents.length) - 1, Math.trunc(this.options.step)))
+          : 0;
+        this.activeDetent = this.resolveDetentValue(rawDetents[idx], screenHeightVp);
+      } else {
+        this.activeDetent = undefined;
+      }
+    }
+    if (this.hostMounted && shouldOpen !== this.sheetOpen) {
+      if (shouldOpen) {
+        this.lastDetentIndex = -1;
+      }
+      this.sheetOpen = shouldOpen;
+    }
+  }
+
+  private buildSheetOptions(): SheetOptions {
+    const screenHeightVp = px2vp(this.ctx.getDisplayMetrics().windowPhysicalPixels.height);
+    const rawDetents = this.options.detents ?? [];
+    const isFit = this.options.fitToContents === true || (rawDetents.length === 1 && rawDetents[0] < 0);
+    const bgColor = (this.options.tint !== undefined && this.options.tint.length > 0)
+      ? this.options.tint
+      : (this.options.appearance === 'dark' ? '#181818' : '#ffffff');
+    const scrimColor = (this.options.trackTint !== undefined && this.options.trackTint.length > 0)
+      ? this.options.trackTint
+      : '#66000000';
+    const initialIdx = typeof this.options.step === 'number' && Number.isFinite(this.options.step) && rawDetents.length > 0
+      ? Math.max(0, Math.min(rawDetents.length - 1, Math.trunc(this.options.step)))
+      : 0;
+
+    const sheetOpts: SheetOptions = {
+      preferType: SheetType.BOTTOM,
+      showClose: false,
+      dragBar: this.options.showDragBar !== false,
+      backgroundColor: bgColor,
+      maskColor: scrimColor,
+      onAppear: () => {
+        if (this.lastDetentIndex !== initialIdx && rawDetents.length > 0) {
+          this.lastDetentIndex = initialIdx;
+          this.emit('onValueChange', initialIdx);
+        }
+      },
+      onDisappear: () => {
+        this.sheetOpen = false;
+        this.lastDetentIndex = -1;
+        this.emit('onDismiss', true);
+      },
+      onWillDismiss: (dismissAction: DismissSheetAction) => {
+        const reason = dismissAction.reason;
+        if (reason === DismissReason.PRESS_BACK && this.options.dismissOnBack === false) {
+          return;
+        }
+        if (reason === DismissReason.TOUCH_OUTSIDE && this.options.dismissOnOutside === false) {
+          return;
+        }
+        if (
+          (reason === DismissReason.SLIDE_DOWN || reason === DismissReason.SLIDE) &&
+          this.options.dismissOnSwipe === false
+        ) {
+          return;
+        }
+        dismissAction.dismiss();
+      },
+      onDetentsDidChange: (detentHeight: number) => {
+        if (rawDetents.length === 0) {
+          return;
+        }
+        const vpHeight = px2vp(detentHeight);
+        let bestIndex = 0;
+        let bestDiff = Number.MAX_VALUE;
+        const count = Math.min(3, rawDetents.length);
+        for (let i = 0; i < count; i++) {
+          const frac = rawDetents[i];
+          const target = frac < 0 ? vpHeight : frac * screenHeightVp;
+          const diff = Math.abs(target - vpHeight);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIndex = i;
+          }
+        }
+        if (bestIndex !== this.lastDetentIndex) {
+          this.lastDetentIndex = bestIndex;
+          this.emit('onValueChange', bestIndex);
+        }
+      }
+    };
+
+    if (typeof this.options.cornerRadius === 'number' && this.options.cornerRadius >= 0) {
+      const radius: BorderRadiuses = {
+        topLeft: this.options.cornerRadius,
+        topRight: this.options.cornerRadius
+      };
+      sheetOpts.radius = radius;
+    }
+
+    if (isFit) {
+      sheetOpts.height = SheetSize.FIT_CONTENT;
+    } else if (rawDetents.length === 1) {
+      sheetOpts.height = this.resolveDetentValue(rawDetents[0], screenHeightVp);
+    } else if (rawDetents.length === 2) {
+      sheetOpts.detents = [
+        this.resolveDetentValue(rawDetents[0], screenHeightVp),
+        this.resolveDetentValue(rawDetents[1], screenHeightVp)
+      ];
+      if (this.activeDetent !== undefined) {
+        sheetOpts.detentSelection = this.activeDetent;
+      }
+    } else if (rawDetents.length >= 3) {
+      sheetOpts.detents = [
+        this.resolveDetentValue(rawDetents[0], screenHeightVp),
+        this.resolveDetentValue(rawDetents[1], screenHeightVp),
+        this.resolveDetentValue(rawDetents[2], screenHeightVp)
+      ];
+      if (this.activeDetent !== undefined) {
+        sheetOpts.detentSelection = this.activeDetent;
+      }
+    } else {
+      sheetOpts.height = SheetSize.FIT_CONTENT;
+    }
+    return sheetOpts;
+  }
+
+  private handleHostAppear(): void {
+    this.hostMounted = true;
+    const kind = this.options.kind;
+    if (kind === 'datetimeDialog') {
+      const gen = this.options.openGeneration ?? 0;
+      if (gen > this.lastOpenGen) {
+        this.lastOpenGen = gen;
+        this.openDateTimeDialog();
+      }
+    } else if (kind === 'picker') {
+      const gen = this.options.openGeneration ?? 0;
+      if (gen > this.lastOpenGen) {
+        this.lastOpenGen = gen;
+        this.openTextPickerDialog();
+      }
+    } else if (kind === 'menu') {
+      const gen = this.options.openGeneration ?? 0;
+      if (gen > this.lastOpenGen) {
+        this.lastOpenGen = gen;
+        this.menuOpen = true;
+      }
+    } else if (kind === 'sheet') {
+      this.syncSingleSlot();
+      this.sheetOpen = this.options.value === 1;
+    } else if (kind === 'button') {
+      this.syncSingleSlot();
+    } else if (kind === 'pager') {
+      this.syncPagerSlots();
+    }
+  }
+
   private update(): void {
     try {
       this.options = JSON.parse(this.payload) as ControlOptions;
     } catch (_error) {
       this.options = new ControlOptions();
     }
-    if (this.options.kind === 'picker') {
+    const kind = this.options.kind;
+    if (kind === 'picker') {
       this.items = (this.options.choices ?? []).map((label: string): SelectOption => {
         const option: SelectOption = { value: label };
         return option;
       });
-    }
-    if (this.options.kind === 'icon') {
-      this.character = '';
-      const glyph = this.options.glyph ?? '';
-      if (glyph.length === 0) {
-        return;
+      const openGen = this.options.openGeneration ?? 0;
+      const closeGen = this.options.closeGeneration ?? 0;
+      if (this.hostMounted && openGen > this.lastOpenGen) {
+        this.lastOpenGen = openGen;
+        this.openTextPickerDialog();
       }
+      if (closeGen > this.lastCloseGen) {
+        this.lastCloseGen = closeGen;
+      }
+    } else if (kind === 'icon') {
+      this.character = this.resolveSymbol(this.options.glyph ?? '');
+    } else if (kind === 'segmented') {
+      this.syncSegmented();
+    } else if (kind === 'datetimeDialog') {
+      const openGen = this.options.openGeneration ?? 0;
+      if (this.hostMounted && openGen > this.lastOpenGen) {
+        this.lastOpenGen = openGen;
+        this.openDateTimeDialog();
+      }
+    } else if (kind === 'menu') {
       try {
-        const manager = resourceManager.getSystemResourceManager();
-        for (const name of [glyph, 'ohos_' + glyph]) {
-          try {
-            const code = manager.getSymbolByName(name);
-            if (code > 0) {
-              this.character = String.fromCodePoint(code);
-              return;
-            }
-          } catch (_error) {
-            // Try the platform-prefixed spelling.
-          }
-        }
+        const raw = this.options.menuJson ?? '[]';
+        const parsed = JSON.parse(raw) as MenuNode[];
+        this.menuItems = Array.isArray(parsed) ? parsed : [];
       } catch (_error) {
-        // Ignore if system resource manager is unavailable.
+        this.menuItems = [];
       }
+      const openGen = this.options.openGeneration ?? 0;
+      const closeGen = this.options.closeGeneration ?? 0;
+      if (this.hostMounted && openGen > this.lastOpenGen) {
+        this.lastOpenGen = openGen;
+        this.menuOpen = true;
+      }
+      if (closeGen > this.lastCloseGen) {
+        this.lastCloseGen = closeGen;
+        this.menuOpen = false;
+      }
+    } else if (kind === 'button') {
+      this.syncSingleSlot();
+    } else if (kind === 'sheet') {
+      this.syncSingleSlot();
+      this.syncSheet();
+    } else if (kind === 'pager') {
+      this.syncPagerSlots();
     }
   }
 
@@ -124,83 +723,377 @@ export struct ControlSurface {
     this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new ControlEvent(type, value));
   }
 
-  build() {
-    Row({ space: 8 }) {
-      if (this.options.kind === 'icon') {
-        Text(this.character)
-          .fontFamily('HM Symbol')
-          .fontSize(String(this.options.iconSize ?? 24) + 'vp')
-          .fontColor(this.options.tint ?? '#1d1d1f')
-          .textAlign(TextAlign.Center)
-          .width('100%')
-          .height('100%')
-      } else if (this.options.kind === 'wheel' && this.options.choices && this.options.choices.length > 0) {
-        TextPicker({ range: this.options.choices, selected: this.safeIndex(this.options.choices.length) })
-          .canLoop(false)
-          .onChange((_text, index) => {
-            if (typeof index === 'number') {
-              this.emit('onValueChange', index);
-            }
-          })
-          .layoutWeight(1)
-          .height('100%')
-      } else if (this.options.kind === 'picker') {
-        Select(this.items)
-          .selected(this.safeIndex(this.items.length))
-          .value(this.options.label ?? '')
-          .onSelect((index: number) => this.emit('onValueChange', index))
-          .layoutWeight(1)
-      } else if (this.options.kind === 'date') {
-        DatePicker({
-          start: this.safeDate(this.options.min, 1900),
-          end: this.safeDate(this.options.max, 2100),
-          selected: this.safeDate(this.options.value, 2026),
+  private handleMenuItemClick(item: MenuNode): void {
+    if (item.disabled === true) {
+      return;
+    }
+    if (item.subactions && item.subactions.length > 0) {
+      return;
+    }
+    this.emit('onPress', item.id.length > 0 ? item.id : item.title);
+    this.menuOpen = false;
+  }
+
+  private menuItemColor(item: MenuNode): ResourceColor {
+    if (item.titleColor !== undefined && item.titleColor.length > 0) {
+      return item.titleColor;
+    }
+    if (item.destructive === true) {
+      return '#d32f2f';
+    }
+    return this.options.appearance === 'dark' ? '#f5f5f7' : '#171717';
+  }
+
+  @Builder
+  private buildMenuItemLeaf(item: MenuNode) {
+    if (item.subactions && item.subactions.length > 0) {
+      MenuItem({
+        content: item.title,
+        builder: () => {
+          this.buildSubmenu(item.subactions ?? []);
+        }
+      })
+        .selected(item.checked === true)
+        .selectIcon(item.checked === true)
+        .contentFontColor(this.menuItemColor(item))
+        .enabled(item.disabled !== true)
+    } else {
+      MenuItem({ content: item.title })
+        .selected(item.checked === true)
+        .selectIcon(item.checked === true)
+        .contentFontColor(this.menuItemColor(item))
+        .enabled(item.disabled !== true)
+        .onClick(() => {
+          this.handleMenuItemClick(item);
         })
-          .onDateChange((date: Date) => this.emit('onValueChange', date.getTime()))
-          .width('100%')
-          .height('100%')
-      } else if (this.options.kind === 'time') {
-        TimePicker({ selected: this.safeDate(this.options.value, 2026) })
-          .useMilitaryTime(this.options.is24Hour ?? true)
-          .onChange((time: TimePickerResult) => {
-            const date = this.safeDate(this.options.value, 2026);
-            date.setHours(time.hour ?? date.getHours(), time.minute ?? date.getMinutes());
-            this.emit('onValueChange', date.getTime());
-          })
-          .width('100%')
-          .height('100%')
-      } else if (this.options.kind === 'button') {
-        Button(this.options.label ?? '')
-          .onClick(() => this.emit('onPress', true))
-          .layoutWeight(1)
-      } else if (this.options.kind === 'slider') {
-        Slider({
-          value: this.safeSliderValue(),
-          min: this.safeSliderMin(),
-          max: this.safeSliderMax(),
-          step: this.options.step,
-        })
-          .selectedColor(this.options.tint)
-          .trackColor(this.options.trackTint)
-          .blockColor(this.options.thumbTint)
-          .onChange((value: number) => this.emit('onValueChange', value))
-          .layoutWeight(1)
+    }
+  }
+
+  @Builder
+  private buildMenuEntries(nodes: MenuNode[]) {
+    ForEach(nodes, (item: MenuNode, index: number) => {
+      if (item.subactions && item.subactions.length > 0 && item.displayInline === true && item.disabled !== true) {
+        MenuItemGroup({ header: item.title }) {
+          ForEach(item.subactions, (sub: MenuNode, subIndex: number) => {
+            this.buildMenuItemLeaf(sub)
+          }, (sub: MenuNode, subIndex: number) => (sub.id.length > 0 ? sub.id : sub.title) + '_' + subIndex)
+        }
       } else {
-        if (this.options.kind === 'switch') {
-          Toggle({ type: ToggleType.Switch, isOn: this.options.value === 1 })
-            .onChange((value: boolean) => this.emit('onValueChange', value))
-        } else {
-          Checkbox()
-            .select(this.options.value === 1)
-            .onChange((value: boolean) => this.emit('onValueChange', value))
+        this.buildMenuItemLeaf(item)
+      }
+    }, (item: MenuNode, index: number) => (item.id.length > 0 ? item.id : item.title) + '_' + index)
+  }
+
+  @Builder
+  private buildSubmenu(nodes: MenuNode[]) {
+    Menu() {
+      this.buildMenuEntries(nodes)
+    }
+  }
+
+  @Builder
+  private buildRootMenu() {
+    Menu() {
+      if (this.options.label !== undefined && this.options.label.length > 0) {
+        MenuItemGroup({ header: this.options.label }) {
+          this.buildMenuEntries(this.menuItems)
         }
-        if (this.options.label) {
-          Text(this.options.label).layoutWeight(1)
-        }
+      } else {
+        this.buildMenuEntries(this.menuItems)
       }
     }
-    .enabled(!this.options.disabled)
+  }
+
+  private buildMenuOptions(): MenuOptions {
+    const opts: MenuOptions = {
+      placement: Placement.BottomLeft,
+      onAppear: () => {
+        if (!this.menuReportedOpen) {
+          this.menuReportedOpen = true;
+          this.emit('onOpen', true);
+        }
+      },
+      onDisappear: () => {
+        if (this.menuOpen) {
+          this.menuOpen = false;
+        }
+        if (this.menuReportedOpen) {
+          this.menuReportedOpen = false;
+          this.emit('onClose', true);
+        }
+      }
+    };
+    return opts;
+  }
+
+  @Builder
+  private sheetContentBuilder() {
+    Column() {
+      if (this.slotTag > 0) {
+        ContentSlot(this.ctx.getContentForTag(this.slotTag))
+      }
+    }
     .width('100%')
-    .height('100%')
+    .onTouch((event: TouchEvent) => {
+      if (this.slotTag > 0) {
+        this.ctx.rnInstance.postTouchEventMessageToCpp(this.slotTag, event);
+      }
+    })
+  }
+
+  @Builder
+  private buildButtonBody() {
+    if (this.slotTag > 0) {
+      Button({ stateEffect: true }) {
+        Stack({ alignContent: Alignment.TopStart }) {
+          ContentSlot(this.ctx.getContentForTag(this.slotTag))
+        }
+        .width('100%')
+        .height('100%')
+      }
+      .buttonStyle(
+        this.options.variant === 'text'
+          ? ButtonStyleMode.TEXTUAL
+          : (this.options.variant === 'outlined' ? ButtonStyleMode.NORMAL : ButtonStyleMode.EMPHASIZED)
+      )
+      .backgroundColor(
+        this.options.variant === 'outlined' || this.options.variant === 'text'
+          ? Color.Transparent
+          : (this.options.tint !== undefined && this.options.tint.length > 0 ? this.options.tint : undefined)
+      )
+      .borderWidth(this.options.variant === 'outlined' ? 1 : 0)
+      .borderColor(this.options.variant === 'outlined' ? this.buttonAccent() : Color.Transparent)
+      .onClick(() => this.emit('onPress', true))
+      .layoutWeight(1)
+      .height('100%')
+    } else if (this.options.variant === 'outlined') {
+      Button(this.options.label ?? '', { stateEffect: true })
+        .buttonStyle(ButtonStyleMode.NORMAL)
+        .backgroundColor(Color.Transparent)
+        .borderWidth(1)
+        .borderColor(this.buttonAccent())
+        .fontColor(this.buttonAccent())
+        .onClick(() => this.emit('onPress', true))
+        .layoutWeight(1)
+    } else if (this.options.variant === 'text') {
+      Button(this.options.label ?? '', { stateEffect: true })
+        .buttonStyle(ButtonStyleMode.TEXTUAL)
+        .fontColor(this.buttonAccent())
+        .onClick(() => this.emit('onPress', true))
+        .layoutWeight(1)
+    } else if (this.options.tint !== undefined && this.options.tint.length > 0) {
+      Button(this.options.label ?? '', { stateEffect: true })
+        .buttonStyle(ButtonStyleMode.EMPHASIZED)
+        .backgroundColor(this.options.tint)
+        .fontColor('#ffffff')
+        .onClick(() => this.emit('onPress', true))
+        .layoutWeight(1)
+    } else {
+      Button(this.options.label ?? '', { stateEffect: true })
+        .buttonStyle(ButtonStyleMode.EMPHASIZED)
+        .onClick(() => this.emit('onPress', true))
+        .layoutWeight(1)
+    }
+  }
+
+  build() {
+    if (this.options.kind === 'slot') {
+      Stack()
+        .width(0)
+        .height(0)
+        .hitTestBehavior(HitTestMode.None)
+    } else if (this.options.kind === 'datetimeDialog') {
+      Stack()
+        .width(0)
+        .height(0)
+        .hitTestBehavior(HitTestMode.None)
+        .onAppear(() => this.handleHostAppear())
+    } else if (this.options.kind === 'sheet') {
+      Stack()
+        .width(0)
+        .height(0)
+        .hitTestBehavior(HitTestMode.None)
+        .onAppear(() => this.handleHostAppear())
+        .bindSheet($$this.sheetOpen, this.sheetContentBuilder(), this.buildSheetOptions())
+    } else if (this.options.kind === 'menu') {
+      Stack()
+        .width('100%')
+        .height('100%')
+        .hitTestBehavior(HitTestMode.None)
+        .onAppear(() => this.handleHostAppear())
+        .bindMenu(this.menuOpen, this.buildRootMenu(), this.buildMenuOptions())
+    } else if (this.options.kind === 'pager') {
+      Swiper(this.swiperController) {
+        ForEach(this.pageTags, (pageTag: number, index: number) => {
+          Stack() {
+            if (pageTag > 0) {
+              ContentSlot(this.ctx.getContentForTag(pageTag))
+            }
+          }
+          .width('100%')
+          .height('100%')
+        }, (_pageTag: number, index: number) => (index < this.pageKeys.length ? this.pageKeys[index] : String(index)))
+      }
+      .index(this.safeIndex(this.pageTags.length))
+      .loop(false)
+      .indicator(false)
+      .itemSpace(this.options.pageMargin ?? 0)
+      .disableSwipe(this.options.disabled === true)
+      .cachedCount(
+        typeof this.options.offscreenPageLimit === 'number' && this.options.offscreenPageLimit >= 0
+          ? Math.max(1, Math.trunc(this.options.offscreenPageLimit))
+          : 1
+      )
+      .direction(this.options.mode === 'rtl' ? Direction.Rtl : Direction.Ltr)
+      .onAreaChange((_oldArea: Area, newArea: Area) => {
+        if (typeof newArea.width === 'number' && newArea.width > 0) {
+          this.containerWidthVp = newArea.width;
+        }
+      })
+      .onGestureSwipe((index: number, extraInfo: SwiperAnimationEvent) => {
+        if (!this.isDraggingPage) {
+          this.isDraggingPage = true;
+          this.emit('onPageScrollStateChanged', 'dragging');
+        }
+        const widthVp = this.containerWidthVp > 0 ? this.containerWidthVp : 1;
+        const rawProgress = index - extraInfo.currentOffset / widthVp;
+        const maxIdx = Math.max(0, this.pageTags.length - 1);
+        const clamped = Math.max(0, Math.min(maxIdx, rawProgress));
+        const pos = Math.floor(clamped);
+        this.emit('onPageScroll', new PageScrollPayload(pos, clamped - pos));
+      })
+      .onAnimationStart((_index: number, _targetIndex: number, _extraInfo: SwiperAnimationEvent) => {
+        this.isDraggingPage = false;
+        this.emit('onPageScrollStateChanged', 'settling');
+      })
+      .onAnimationEnd((index: number, _extraInfo: SwiperAnimationEvent) => {
+        this.isDraggingPage = false;
+        this.lastPageIndex = index;
+        this.emit('onPageScrollStateChanged', 'idle');
+      })
+      .onChange((index: number) => {
+        this.lastPageIndex = index;
+        this.emit('onValueChange', index);
+      })
+      .onAppear(() => this.handleHostAppear())
+      .width('100%')
+      .height('100%')
+    } else {
+      Row({ space: 8 }) {
+        if (this.options.kind === 'icon') {
+          Text(this.character)
+            .fontFamily('HM Symbol')
+            .fontSize(String(this.options.iconSize ?? 24) + 'vp')
+            .fontColor(this.options.tint ?? '#1d1d1f')
+            .textAlign(TextAlign.Center)
+            .width('100%')
+            .height('100%')
+        } else if (this.options.kind === 'wheel' && this.options.choices && this.options.choices.length > 0) {
+          TextPicker({ range: this.options.choices, selected: this.safeIndex(this.options.choices.length) })
+            .canLoop(false)
+            .onChange((_text, index) => {
+              if (typeof index === 'number') {
+                this.emit('onValueChange', index);
+              }
+            })
+            .layoutWeight(1)
+            .height('100%')
+        } else if (this.options.kind === 'picker') {
+          Select(this.items)
+            .selected(this.safeIndex(this.items.length))
+            .value(this.options.label ?? '')
+            .onSelect((index: number) => {
+              if (!this.isDisabledIndex(index)) {
+                this.emit('onValueChange', index);
+              }
+            })
+            .onAppear(() => this.handleHostAppear())
+            .layoutWeight(1)
+        } else if (this.options.kind === 'segmented') {
+          if (this.segChoicesJson !== '[]') {
+            SegmentedControlHost({
+              choicesJson: this.segChoicesJson,
+              selectedIndex: this.segSelectedIndex,
+              tint: this.segTint,
+              isDark: this.segIsDark,
+              disabled: this.segDisabled,
+              onSelect: (index: number) => {
+                if (!this.segDisabled) {
+                  this.emit('onValueChange', index);
+                }
+              }
+            })
+          }
+        } else if (this.options.kind === 'date') {
+          DatePicker({
+            start: this.safeDate(this.options.min, 1900),
+            end: this.safeDate(this.options.max, 2100),
+            selected: this.safeDate(this.options.value, 2026)
+          })
+            .onDateChange((date: Date) => this.emit('onValueChange', date.getTime()))
+            .width('100%')
+            .height('100%')
+        } else if (this.options.kind === 'time') {
+          TimePicker({ selected: this.safeDate(this.options.value, 2026) })
+            .useMilitaryTime(this.options.is24Hour ?? true)
+            .onChange((time: TimePickerResult) => {
+              const date = this.safeDate(this.options.value, 2026);
+              date.setHours(time.hour ?? date.getHours(), time.minute ?? date.getMinutes());
+              this.emit('onValueChange', date.getTime());
+            })
+            .width('100%')
+            .height('100%')
+        } else if (this.options.kind === 'button') {
+          this.buildButtonBody()
+        } else if (this.options.kind === 'slider') {
+          Slider({
+            value: this.safeSliderValue(),
+            min: this.safeSliderMin(),
+            max: this.safeSliderMax(),
+            step: this.options.step
+          })
+            .selectedColor(this.options.tint)
+            .trackColor(this.options.trackTint)
+            .blockColor(this.options.thumbTint)
+            .onChange((value: number) => this.emit('onValueChange', value))
+            .layoutWeight(1)
+        } else {
+          if (this.options.kind === 'switch') {
+            if (this.options.tint !== undefined && this.options.tint.length > 0) {
+              Toggle({ type: ToggleType.Switch, isOn: this.options.value === 1 })
+                .selectedColor(this.options.tint)
+                .onChange((value: boolean) => this.emit('onValueChange', value))
+            } else {
+              Toggle({ type: ToggleType.Switch, isOn: this.options.value === 1 })
+                .onChange((value: boolean) => this.emit('onValueChange', value))
+            }
+          } else {
+            if (this.options.tint !== undefined && this.options.tint.length > 0) {
+              Checkbox()
+                .select(this.options.value === 1)
+                .selectedColor(this.options.tint)
+                .onChange((value: boolean) => this.emit('onValueChange', value))
+            } else {
+              Checkbox()
+                .select(this.options.value === 1)
+                .onChange((value: boolean) => this.emit('onValueChange', value))
+            }
+          }
+          if (this.options.label) {
+            if (this.options.trackTint !== undefined && this.options.trackTint.length > 0) {
+              Text(this.options.label)
+                .fontColor(this.options.trackTint)
+                .layoutWeight(1)
+            } else {
+              Text(this.options.label).layoutWeight(1)
+            }
+          }
+        }
+      }
+      .enabled(!this.options.disabled)
+      .opacity(this.options.disabled === true ? 0.45 : 1)
+      .width('100%')
+      .height('100%')
+    }
   }
 }

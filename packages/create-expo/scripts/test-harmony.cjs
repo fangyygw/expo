@@ -96,32 +96,31 @@ function fixture(t) {
     if (!success) return { dir, output };
     const pkg = json(path.join(dir, 'package.json'));
     const app = json(path.join(dir, 'app.json')).expo;
-    assert.deepEqual(app.platforms, ['android', 'ios', 'web', 'harmony']);
-    assert.ok(fs.statSync(path.join(dir, '.pnpmfile.cjs')).isFile());
-    assert.match(app.android.package, /^com\.[a-z][a-z0-9.]+$/);
-    assert.match(app.ios.bundleIdentifier, /^(org\.name|com\.example)\.[a-z][a-z0-9]+$/);
-    for (const platform of ['android', 'ios']) {
-      assert.equal(pkg.scripts[platform], 'expo run:' + platform);
-      assert.equal(pkg.scripts['prebuild:' + platform], 'expo prebuild --platform ' + platform);
-    }
+    const legacy = options.sdkDir || flags.some((arg) => /^--sdk-dir(?:=|$)/.test(arg));
+    const dependencies = { ...pkg.devDependencies, ...pkg.dependencies };
     assert.match(app.harmony.bundleName, /^[A-Za-z][A-Za-z0-9_.]*$/);
-    if (fs.existsSync(path.join(dir, 'harmony'))) {
-      assert.equal(
-        json(path.join(dir, 'harmony/AppScope/app.json5')).app.bundleName,
-        app.harmony.bundleName
+    if (!legacy) {
+      const entry = json(path.resolve(__dirname, '../../expo/package.json'));
+      assert.equal(dependencies.expo, 'npm:' + entry.name + '@' + entry.version);
+      assert.equal(pkg.pnpm, undefined);
+      assert.equal(pkg.packageManager, undefined);
+      assert.deepEqual(
+        Object.keys(dependencies).filter((k) => dependencies[k].includes('@expo-rnoh/')),
+        ['expo']
       );
-      assert.ok(fs.statSync(path.join(dir, 'harmony/.expo-rnoh-generated')).isFile());
+      assert.doesNotMatch(JSON.stringify(dependencies), /workspace:|file:/);
+      assert.equal(
+        pkg.scripts.harmony,
+        'expo run:harmony' + (flags.includes('--dev-client') ? ' --dev-client' : '')
+      );
+      for (const unwanted of ['.npmrc', '.pnpmfile.cjs', 'harmony-app', 'harmony-examples'])
+        assert.ok(!fs.existsSync(path.join(dir, unwanted)), unwanted);
+    } else {
+      // Older offline SDK archives predate web support.
+      for (const platform of ['android', 'ios', 'harmony'])
+        assert.ok(app.platforms.includes(platform));
+      assert.ok(pkg.pnpm.overrides);
     }
-    if (fs.existsSync(path.join(dir, 'tsconfig.json'))) {
-      assert.ok(json(path.join(dir, 'tsconfig.json')).exclude.includes('modules/*/harmony'));
-    }
-    const variant = flags.includes('--dev-client') ? ' --dev-client' : '';
-    assert.equal(pkg.scripts.start, 'expo start' + variant);
-    assert.ok(pkg.devDependencies['expo-doctor']);
-    assert.equal(pkg.scripts.harmony, 'expo run:harmony' + variant);
-    assert.equal(pkg.scripts['run:harmony'], 'expo run:harmony' + variant);
-    assert.equal(pkg.scripts['build:harmony'], 'expo build:harmony' + variant);
-    assert.equal(pkg.scripts['prebuild:harmony'], 'expo prebuild --platform harmony' + variant);
     for (const file of [
       'node_modules',
       'AGENTS.md',
@@ -130,18 +129,6 @@ function fixture(t) {
       'harmony/signing',
     ]) {
       assert.equal(fs.existsSync(path.join(dir, file)), false, 'unexpected ' + file);
-    }
-    const dependencies = { ...pkg.devDependencies, ...pkg.dependencies };
-    assert.ok(dependencies.expo);
-    assert.ok(!JSON.stringify(pkg).includes('harmony-tools'));
-    if (!options.sdkDir && !flags.some((arg) => /^--sdk-dir(?:=|$)/.test(arg))) {
-      if (fs.existsSync(path.join(dir, 'tsconfig.json'))) {
-        assert.ok(
-          json(path.join(dir, 'tsconfig.json')).exclude.includes('**/harmony/**/hvigorfile.ts')
-        );
-      }
-      assert.match(dependencies.expo, /^npm:@expo-rnoh\/expo@.+/);
-      assert.doesNotMatch(JSON.stringify(dependencies), /workspace:|file:/);
     }
     return { dir, pkg, app, dependencies };
   }
@@ -172,10 +159,10 @@ test('the published CLI identifies itself and documents the offline Harmony opti
   assert.ok(invoke(['--version']).includes(pkg.version));
 });
 
-test('the default project uses the Router entry and Harmony npm aliases offline', (t) => {
+test('the default project uses the official Router and one pinned Harmony entry offline', (t) => {
   const { pkg, dependencies } = fixture(t).create('project');
   assert.equal(pkg.main, 'expo-router/entry');
-  assert.match(dependencies['expo-router'], /^npm:@expo-rnoh\/expo-router@.+/);
+  assert.equal(dependencies['expo-router'], '~57.0.32');
   assert.equal(dependencies['react-native-reanimated'], '4.5.1');
   assert.equal(dependencies['react-native-worklets'], '0.10.1');
   assert.ok(dependencies['react-native-web']);
@@ -263,12 +250,9 @@ test('SDK 57 template requests stay local and a different SDK cannot silently fa
   assert.equal(typed.dependencies['expo-router'], undefined);
   const router = create('routerapp', ['-t', 'default@57']);
   assert.equal(router.pkg.main, 'expo-router/entry');
-  assert.match(router.dependencies.expo, /^npm:@expo-rnoh\/expo@>=(57\.\d+\.\d+)-oh\.\d+ <\1$/);
-  assert.equal(router.pkg.pnpm.overrides.expo, router.dependencies.expo);
-  assert.match(
-    router.pkg.pnpm.overrides['@expo/package-manager'],
-    /^npm:@expo-rnoh\/package-manager@>=(\d+\.\d+\.\d+)-oh\.\d+ <\1$/
-  );
+  assert.equal(router.pkg.pnpm, undefined);
+  assert.equal(router.pkg.scripts.android, 'expo start --android');
+  assert.equal(router.pkg.scripts.ios, 'expo start --ios');
   const scoped = create('scoped', ['-t', '@expo-rnoh/expo-template-tabs']);
   const shorthand = create('shorthand', ['-t', 'tabs']);
   assert.deepEqual(scoped.dependencies, shorthand.dependencies);
@@ -301,9 +285,21 @@ for (const template of [
       'com.example.app',
     ]);
     assert.equal(app.harmony.bundleName, 'com.example.app');
+    if (template !== 'battery') {
+      const id = template === 'harmony' ? 'default' : template;
+      const origin = path.resolve(__dirname, '../../../templates/expo-template-' + id);
+      const upstream = json(path.join(origin, 'package.json'));
+      assert.deepEqual(pkg.dependencies, { ...upstream.dependencies, expo: dependencies.expo });
+      assert.deepEqual(pkg.devDependencies, upstream.devDependencies);
+      assert.deepEqual(pkg.scripts, { ...upstream.scripts, harmony: 'expo run:harmony' });
+      for (const file of ['tsconfig.json', 'metro.config.js']) {
+        const src = path.join(origin, file),
+          target = path.join(dir, file);
+        assert.equal(fs.existsSync(src), fs.existsSync(target));
+        if (fs.existsSync(src)) assert.deepEqual(fs.readFileSync(src), fs.readFileSync(target));
+      }
+    }
     if (template === 'bare-minimum') {
-      assert.equal(app.android.package, 'com.example');
-      assert.equal(app.ios.bundleIdentifier, 'org.name.example');
       assert.ok(fs.statSync(path.join(dir, 'android/gradlew')).mode & 0o111);
       assert.ok(
         fs.existsSync(path.join(dir, 'android/app/src/main/java/com/example/MainActivity.kt'))
@@ -343,14 +339,14 @@ for (const template of [
       assert.equal(dependencies['expo-router'], undefined);
     }
     if (template === 'battery') {
-      assert.match(dependencies['expo-battery'], /^npm:@expo-rnoh\/expo-battery@.+/);
+      assert.match(dependencies['expo-battery'], /^57\./);
     }
   });
 }
 
 test('dev client is an explicit development variant', (t) => {
   const { dependencies, pkg } = fixture(t).create('development', ['--dev-client']);
-  assert.match(dependencies['expo-dev-client'], /^npm:@expo-rnoh\/expo-dev-client@.+/);
+  assert.match(dependencies['expo-dev-client'], /^57\./);
   assert.match(pkg.scripts.harmony, /--dev-client\b/);
 });
 

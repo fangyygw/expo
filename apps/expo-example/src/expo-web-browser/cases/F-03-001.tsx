@@ -9,7 +9,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
     if (Platform.OS !== 'android')
-      throw new CaseConditionError('官网将此方法标为 Android 专属；鸿蒙使用系统浏览器。');
+      throw new CaseConditionError(`当前平台（${Platform.OS}）不支持 Android Custom Tabs（仅 Android 支持）。`);
     const result = await WebBrowser.getCustomTabsSupportingBrowsersAsync();
     if (!Array.isArray(result.browserPackages) || !Array.isArray(result.servicePackages))
       throw new Error('浏览器列表字段无效。');
@@ -33,7 +33,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 两个字段都应是数组，环境无匹配服务时可为空。'}</Text>
-          <Text style={styles.text}>{'• 鸿蒙提示 Android 专属。'}</Text>
+          <Text style={styles.text}>{'• iOS / HarmonyOS 等非 Android 平台提示条件不满足。'}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="列出自定义标签页浏览器">

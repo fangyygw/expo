@@ -7,7 +7,7 @@ import { assertResult } from '../../validation/publicTypes';
 import { temporaryName } from '../sqliteFixtures';
 
 const expected =
-  'defaultDatabaseDirectory 为非空沙箱路径，支持自定义子目录建库读写并清理；bundledExtensions 为合法对象（HarmonyOS 为空对象 {}）。';
+  'defaultDatabaseDirectory 为非空沙箱路径，支持自定义子目录建库读写并清理，db.options 与 db.nativeDatabase 均有效；bundledExtensions 为合法对象（HarmonyOS 为空对象 {}）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -22,10 +22,25 @@ export default function TestCase() {
     const name = temporaryName();
     const db = await API.openDatabaseAsync(name, { useNewConnection: true }, customDir);
     try {
+      assertResult(
+        db.options != null &&
+          typeof db.options === 'object' &&
+          db.options.useNewConnection === true,
+        'db.options 对象缺失或 useNewConnection 不匹配。'
+      );
+      assertResult(db.nativeDatabase != null, 'db.nativeDatabase 句柄为空。');
       await db.execAsync("CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT); INSERT INTO meta VALUES ('dir', 'custom')");
       const row = await db.getFirstAsync<{ v: string }>("SELECT v FROM meta WHERE k = 'dir'");
       assertResult(row?.v === 'custom', '自定义目录数据库读写失败。');
-      logs.push('2. 自定义目录建库并回读 meta.v = ' + row.v + '（path=' + db.databasePath + '）');
+      logs.push(
+        '2. 自定义目录建库并回读 meta.v = ' +
+          row.v +
+          '（path=' +
+          db.databasePath +
+          '，options.useNewConnection=' +
+          String(db.options.useNewConnection) +
+          '，nativeDatabase 已就绪）'
+      );
     } finally {
       await db.closeAsync();
       await API.deleteDatabaseAsync(name, customDir);

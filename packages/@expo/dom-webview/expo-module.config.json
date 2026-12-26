@@ -1,19 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "DomWebViewModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.webview.DomWebViewModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "DomWebViewModule"

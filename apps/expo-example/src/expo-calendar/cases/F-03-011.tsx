@@ -31,7 +31,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
         <Text>
-          仅 iOS 支持基于 RecurringEventOptions 同步获取重复日程实例（getOccurrenceSync）；HarmonyOS 不适用。
+          仅 iOS 支持基于 RecurringEventOptions 同步获取重复日程实例（getOccurrenceSync）；Android / HarmonyOS 不适用。
         </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>

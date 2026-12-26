@@ -1,85 +1,58 @@
 {
   "name": "@expo-rnoh/html-elements",
-  "version": "57.0.0-oh.2",
-  "description": "Universal semantic HTML React components for iOS, Android, web, and desktop",
-  "main": "src/Elements.tsx",
-  "types": "build/Elements.d.ts",
-  "sideEffects": false,
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "pnpm test:babel && pnpm test:src",
-    "test:src": "expo-module test",
-    "test:babel": "jest --config babel/jest.config.js",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module"
-  },
+  "version": "57.0.0-oh.4",
+  "description": "HarmonyOS companion for @expo/html-elements",
   "keywords": [
-    "expo",
-    "expo-web",
     "react-native",
-    "react-native-web",
-    "html"
+    "expo",
+    "expo-rnoh",
+    "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/html-elements"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://github.com/expo/expo/tree/main/packages/html-elements",
-  "jest": {
-    "projects": [
-      {
-        "preset": "jest-expo/web",
-        "setupFilesAfterEnv": [
-          "<rootDir>/jest-setup.js"
-        ],
-        "modulePathIgnorePatterns": [
-          "<rootDir>/babel/"
-        ]
-      },
-      {
-        "preset": "jest-expo/ios",
-        "modulePathIgnorePatterns": [
-          "<rootDir>/babel/"
-        ]
-      },
-      {
-        "preset": "jest-expo/android",
-        "modulePathIgnorePatterns": [
-          "<rootDir>/babel/"
-        ]
-      }
-    ]
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "overlay/src/elements/Text.tsx"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-native": "*",
-    "react-native-web": "*"
-  },
-  "peerDependenciesMeta": {
-    "react-native-web": {
-      "optional": true
-    }
+    "@expo/html-elements": "57.0.0"
   },
   "devDependencies": {
-    "@testing-library/dom": "^10.4.0",
-    "@testing-library/jest-dom": "^6.6.3",
-    "@testing-library/react": "^16.3.0",
-    "@testing-library/react-native": "^13.3.0",
-    "@types/react": "~19.2.2",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+    "@expo/html-elements": "57.0.0",
+    "expo": "57.0.34",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "@expo/html-elements"
+    "companion": 1,
+    "upstream": "@expo/html-elements",
+    "version": "57.0.0",
+    "overlay": [
+      "src/elements/Text.tsx"
+    ]
   }
 }

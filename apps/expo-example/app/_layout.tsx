@@ -1,6 +1,6 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import { useFonts } from 'expo-font';
-import { DefaultTheme, Slot, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DefaultTheme, Slot, Stack, ThemeProvider, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -24,6 +24,7 @@ void SystemUI.setBackgroundColorAsync(palette.canvas).catch(() => undefined);
 
 export default function RootLayout() {
   const pathname = usePathname();
+  const router = useRouter();
   const isHarmony = String(Platform.OS) === 'harmony';
   // iOS SplitView owns the native navigation hierarchy. It accepts a Slot
   // as its parent, but cannot be presented inside another native stack.
@@ -32,6 +33,15 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     ...AntDesign.font,
   });
+
+  useEffect(() => {
+    if (!__DEV__) return;
+    const host = globalThis as Record<string, unknown>;
+    host.__expoExamplePathname = pathname;
+    host.__expoExampleNavigate = (href: Parameters<typeof router.navigate>[0]) => {
+      router.navigate(href);
+    };
+  }, [pathname, router]);
 
   useEffect(() => {
     if (fontError) throw fontError;

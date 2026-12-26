@@ -6,7 +6,7 @@ import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, Panel, Tag } from '../../ui';
 
 const requirements =
-  '请使用 API 23 及以上的独立发布包，配置字符串 runtimeVersion、HTTPS 更新服务及配套的更新签名公钥证书。';
+  '请使用已启用 expo-updates 的独立发布包（非开发模式），配置字符串 runtimeVersion、HTTPS 更新服务及配套签名公钥证书。';
 
 function requireUpdates() {
   if (__DEV__ || !Updates.isEnabled) {

@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-BUNDLE = 'cn.baoshuo.expoexample'
+BUNDLE = 'com.hoperun.expo.example'
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / '.expo/harmony-tools'
 OUT.mkdir(exist_ok=True, parents=True)

@@ -1,5 +1,5 @@
 import { sensor } from '@kit.SensorServiceKit';
-import { ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import { ExpoModuleContext, ModuleDefinition, ModuleDefinitionData } from '@expo-rnoh/expo-modules-core';
 import { NS_PER_SECOND, SensorBase } from './SensorBase';
 
 class Reading {
@@ -13,13 +13,18 @@ class Reading {
 }
 
 export class BarometerModule extends SensorBase {
-  public name: string = 'ExpoBarometer';
   private reading = (data: sensor.BarometerResponse): void => {
     this.emitReading(new Reading(data));
   };
 
   constructor(context: ExpoModuleContext) {
     super(context, sensor.SensorId.BAROMETER, 'barometerDidUpdate');
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      this.defineSensor('ExpoBarometer');
+    });
   }
 
   protected override start(options: sensor.Options): void {

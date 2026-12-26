@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
 
+const { scopeOf } = require('./sdk-names.cjs');
 const marker = '.expo-rnoh-generated';
 const schemeMarker = '.expo-rnoh-schemes.json';
 const iconPath = 'AppScope/resources/base/media/app_icon.png';
@@ -20,7 +21,7 @@ const mapping = 'harmony-paths.json';
 const json = (value) => Buffer.from(JSON.stringify(value, null, 2) + '\n');
 
 function getHostTemplate() {
-  return path.join(root, packaged ? 'host' : 'templates/expo-template-bare-minimum/harmony');
+  return path.join(root, packaged ? 'host' : 'template-files/harmony-host');
 }
 
 function inspectOutput(file) {
@@ -110,6 +111,14 @@ function sourceBytes(base, relative) {
   return fs.readFileSync(file);
 }
 
+// Offline creation precedes autolinking, so ship the native names declared by the SDK.
+function nativeDefaults() {
+  if (packaged) return JSON.parse(sourceBytes(__dirname, 'native-packages.json'));
+  return Object.fromEntries(['expo','expo-modules-core','unimodules-app-loader'].map(key=>[
+    key,JSON.parse(sourceBytes(path.join(root,'packages',key),'harmony/library/oh-package.json5')).name,
+  ]));
+}
+
 function hostFiles() {
   const source = getHostTemplate();
   // Do not ship local signing files, caches, build outputs or IDE state from a template checkout.
@@ -157,6 +166,8 @@ function configFiles() {
 function copyHostTemplates(destination) {
   const assets = new Map([
     ['host-template.cjs', fs.readFileSync(__filename)],
+    ['sdk-names.cjs', sourceBytes(__dirname,'sdk-names.cjs')],
+    ['native-packages.json', json(nativeDefaults())],
     ['harmonyManifest.cjs', fs.readFileSync(schemeModule)],
   ]);
   for (const [name, value] of hostFiles()) assets.set('host/' + name, value);
@@ -256,7 +267,7 @@ function configureSchemes(destination, manifest, schemes) {
 function prepareHostSkeleton(
   destination,
   exp,
-  { cache = false, tasks = false, app = path.dirname(destination) } = {}
+  { cache = false, tasks = false, app = path.dirname(destination), nativeNames } = {}
 ) {
   destination = path.resolve(destination);
   checkOwner(destination, cache);
@@ -269,6 +280,16 @@ function prepareHostSkeleton(
   };
   if (!values.bundleName) throw new Error('Specify harmony.bundleName in the Expo project config.');
   const files = hostFiles();
+  const defaults = nativeDefaults();
+  for(const [file,content] of files){
+    if(!file.endsWith('.ets')) continue;
+    const resolved=content.toString().replace(/\{\{native:([a-z0-9-]+)\}\}/g,(_,key)=>{
+      const name=nativeNames?.get(key) ?? defaults[key];
+      if(!scopeOf(name)) throw Error('Invalid native import for '+key);
+      return name;
+    });
+    files.set(file, Buffer.from(resolved));
+  }
   const resources = new Set();
   const obsolete = new Map();
   const manifest = JSON.parse(files.get(manifestPath));

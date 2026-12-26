@@ -8,7 +8,17 @@ const { review, androidKeys, inventory } = require('./parity.cjs');
 const { assessment, harmonySource, declarationReview } = require('./review.cjs');
 
 function load(file, imports = {}, globals = {}) {
-  const source = fs.readFileSync(path.resolve(__dirname, '../../packages', file), 'utf8');
+  const sourcePath = path.resolve(__dirname, '../../packages', file);
+  const source = fs.readFileSync(
+    fs.existsSync(sourcePath)
+      ? sourcePath
+      : path.resolve(
+          __dirname,
+          '../../apps/expo-example/node_modules',
+          file.replace('/overlay/', '/')
+        ),
+    'utf8'
+  );
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
@@ -72,25 +82,111 @@ test('audit tracks named Android functions, constant stubs and explicit platform
   );
 });
 
+function loadCore() {
+  const base = load('expo-modules-core/harmony/library/src/main/ets/ExpoModule.ets', {
+    '@kit.AbilityKit': {},
+  });
+  const dsl = load('expo-modules-core/harmony/library/src/main/ets/ModuleDefinition.ets', {
+    '@kit.AbilityKit': {},
+    './ExpoModule': base,
+  });
+  return { ...base, ...dsl };
+}
+
+test('ModuleDefinition event-name overloads, array/variadic Events/Props, named View, OnWant and OnURL', () => {
+  const core = loadCore();
+  const seen = [];
+  const wants = [];
+  const urls = [];
+  class DemoModule extends core.Module {
+    definition() {
+      return core.ModuleDefinition(() => {
+        core.Name('DemoDSL');
+        core.Constant('version', () => 1);
+        core.Constant('skipped', () => undefined);
+        core.Events('eventA', 'eventB');
+        core.Events(['eventC', 'eventD']);
+        core.OnStartObserving('eventA', () => seen.push('start:A'));
+        core.OnStopObserving('eventA', () => seen.push('stop:A'));
+        core.OnStartObserving((event) => seen.push('start:*:' + event));
+        core.OnStopObserving((event) => seen.push('stop:*:' + event));
+        core.OnWant((want) => wants.push(want.uri));
+        core.OnURL((url) => urls.push(url));
+        core.View('CustomView', () => {
+          core.Props('p1', 'p2');
+          core.Props(['p3']);
+          core.Events('onLoad');
+          core.Events(['onError']);
+          core.AsyncFunction('focus');
+        });
+      });
+    }
+  }
+  const mod = new DemoModule({ ability: {}, emit() {}, registerFont() {} });
+  const data = mod.definition();
+  assert.deepEqual(data.events, ['eventA', 'eventB', 'eventC', 'eventD']);
+  mod.initializeModule();
+  assert.equal(mod.name, 'DemoDSL');
+  assert.deepEqual(mod.constants, { version: 1 });
+  assert.ok(mod.views.CustomView);
+  assert.equal(mod.views.default, undefined);
+  assert.deepEqual(mod.views.CustomView.commands, ['focus']);
+  assert.equal(mod.views.CustomView.validAttributes.p1, true);
+  assert.equal(mod.views.CustomView.validAttributes.p2, true);
+  assert.equal(mod.views.CustomView.validAttributes.p3, true);
+  assert.equal(mod.views.CustomView.directEventTypes.topLoad.registrationName, 'onLoad');
+  assert.equal(mod.views.CustomView.directEventTypes.topError.registrationName, 'onError');
+  mod.observe('eventA', true);
+  mod.observe('eventB', true);
+  mod.observe('eventB', false);
+  mod.observe('eventA', false);
+  assert.deepEqual(seen, [
+    'start:A',
+    'start:*:eventA',
+    'start:*:eventB',
+    'stop:*:eventB',
+    'stop:A',
+    'stop:*:eventA',
+  ]);
+  mod.onWant({ uri: 'demo://want' });
+  mod.onURL('demo://url');
+  assert.deepEqual(wants, ['demo://want']);
+  assert.deepEqual(urls, ['demo://url']);
+});
+
 test('font unload releases only owned families and keeps failed releases queryable', async () => {
   const fonts = new Set(['Host']);
   let fail = true;
   const collection = {
+    loadFontSync(name, uri) {
+      assert.match(uri, /^file:\/\/\/.+\.ttf$/);
+      assert.ok(!fonts.has(name));
+    },
     unloadFontSync(name) {
       if (fail) throw new Error('busy');
       assert.ok(fonts.delete(name));
     },
   };
-  class ExpoModule {
-    methods = new Map();
-    syncMethods = new Map();
-  }
+  const core = loadCore();
   const { FontLoaderModule } = load('expo-font/harmony/library/src/main/ets/FontLoaderModule.ets', {
+    '@kit.ArkTS': { util: { TextDecoder: { create: () => new TextDecoder() } } },
     '@kit.ArkGraphics2D': { text: { FontCollection: { getGlobalInstance: () => collection } } },
-    '@kit.CoreFileKit': { fileIo: { access: () => true, stat: () => ({ size: 2048 }) } },
-    '@expo-rnoh/expo-modules-core': { ExpoModule },
+    '@kit.CoreFileKit': {
+      fileIo: { access: () => true, stat: () => ({ size: 2048, isFile: () => true }) },
+    },
+    '@expo-rnoh/expo-modules-core': core,
   });
-  const module = new FontLoaderModule({ registerFont: (name) => fonts.add(name) });
+  const module = new FontLoaderModule({
+    ability: {
+      resourceManager: {
+        getRawFileContentSync() {
+          throw new Error('No bundled fonts in this fixture');
+        },
+      },
+    },
+    registerFont: (name) => fonts.add(name),
+  });
+  module.initializeModule();
   const run = (op, ...args) => module.methods.get(op)(args);
   const list = module.syncMethods.get('getLoadedFonts');
   await run('loadAsync', 'A', '/a.ttf');
@@ -108,7 +204,7 @@ test('font unload releases only owned families and keeps failed releases queryab
 });
 
 test('image cache promotes hits, evicts by count and cost, and does not retain oversized entries', () => {
-  const { ImageMemoryCache } = load('expo-image/src/utils/harmonyCache.ts');
+  const { ImageMemoryCache } = load('expo-image/overlay/src/utils/harmonyCache.ts');
   const cache = new ImageMemoryCache();
   cache.configure({ maxMemoryCount: 2 });
   cache.put('a', 'A', 4, 4);
@@ -126,7 +222,7 @@ test('image cache promotes hits, evicts by count and cost, and does not retain o
 });
 
 test('BlurHash DC and basis quantization match opaque primary colors and validate component limits', () => {
-  const base = 'expo-image/src/utils/blurhash/';
+  const base = 'expo-image/overlay/src/utils/blurhash/';
   const deps = { './base83': load(base + 'base83.ts'), './utils': load(base + 'utils.ts') };
   const { encodeBlurhash } = load(base + 'encode.ts', deps);
   const { default: decode } = load(base + 'decode.ts', {
@@ -209,8 +305,8 @@ test('remote-only libSQL stream serializes requests, round-trips mixed values, r
     const body = { baton, results: [{ type: 'ok', response: { type, result } }] };
     return { ok: true, json: async () => body };
   };
-  const remote = load('expo-sqlite/src/HarmonyRemote.ts', {}, { fetch: wire });
-  const { default: module } = load('expo-sqlite/src/ExpoSQLite.harmony.ts', {
+  const remote = load('expo-sqlite/overlay/src/HarmonyRemote.ts', {}, { fetch: wire });
+  const { default: module } = load('expo-sqlite/overlay/src/ExpoSQLite.harmony.ts', {
     './HarmonyRemote': remote,
     expo: { EventEmitter: class {}, requireNativeModule: () => ({}) },
     'react-native': {
@@ -268,7 +364,7 @@ test('remote-only libSQL stream serializes requests, round-trips mixed values, r
 test('libSQL transport does not retry an ambiguous write or fall back to a local database', async () => {
   let count = 0;
   const { HarmonyRemote } = load(
-    'expo-sqlite/src/HarmonyRemote.ts',
+    'expo-sqlite/overlay/src/HarmonyRemote.ts',
     {},
     {
       fetch: async (_url, options) => {
@@ -305,7 +401,7 @@ test('Hrana v3 reads the server transaction state even for nested savepoints', a
       }),
     };
   };
-  const { HarmonyRemote } = load('expo-sqlite/src/HarmonyRemote.ts', {}, { fetch: wire });
+  const { HarmonyRemote } = load('expo-sqlite/overlay/src/HarmonyRemote.ts', {}, { fetch: wire });
   const remote = new HarmonyRemote('libsql://db.example.invalid', '');
   await remote.exec('SAVEPOINT s');
   assert.equal(await remote.transactionState(), true);
@@ -373,7 +469,7 @@ test('copy failure and symbolic links leave the previous directory intact and cl
 });
 
 test('matches Android source area and positions cover/contain frames including signed overflow', () => {
-  const { selectSource, imageFrame } = load('expo-image/src/utils/harmonyLayout.ts');
+  const { selectSource, imageFrame } = load('expo-image/overlay/src/utils/harmonyLayout.ts');
   const small = { width: 120, height: 80 },
     large = { width: 300, height: 200 };
   assert.equal(selectSource([small, large], small, 2.5), large);
@@ -405,7 +501,7 @@ test('track selection is confirmed by native updates, never carried over to a ne
     }
     release() {}
   }
-  const { HarmonyPlayer } = load('expo-modules-core/src/HarmonyPlayer.ts', {
+  const { HarmonyPlayer } = load('expo-modules-core/overlay/src/HarmonyPlayer.ts', {
     'react-native': {
       DeviceEventEmitter: {
         addListener: (_key, fn) => {

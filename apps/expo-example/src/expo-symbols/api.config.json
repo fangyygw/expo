@@ -19,7 +19,7 @@
       "key": "SymbolView",
       "kind": "component",
       "group": 24,
-      "sig": "(props: SymbolViewProps) => Element",
+      "sig": "{ (props: SymbolViewProps): Element; (props: Omit<SymbolViewProps, \"name\"> & { name: HarmonyName; }): Element; }",
       "args": [
         "props"
       ],
@@ -55,7 +55,7 @@
       "key": "SymbolView@name",
       "kind": "prop",
       "group": 30,
-      "sig": "SFSymbols7_0 | HarmonySymbolName",
+      "sig": "SFSymbols7_0 | { ios?: SFSymbols7_0 | undefined; android?: \"function\" | \"opacity\" | \"elevation\" | \"filter\" | \"height\" | \"margin\" | \"padding\" | \"start\" | \"transform\" | \"style\" | \"accessible\" | \"li",
       "options": [
         "number",
         "function",

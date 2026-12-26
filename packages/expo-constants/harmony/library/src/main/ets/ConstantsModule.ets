@@ -3,7 +3,15 @@ import { util } from '@kit.ArkTS';
 import { display, font, UIContext, window } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
 import { deviceInfo, settings } from '@kit.BasicServicesKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Constant,
+  ExpoModuleContext,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 let webEngineInitialized: boolean = false;
 
@@ -95,87 +103,88 @@ function readDeviceName(context: ExpoModuleContext): string | undefined {
   return undefined;
 }
 
-export class ConstantsModule extends ExpoModule {
-  public name: string = 'ExponentConstants';
+export class ConstantsModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExponentConstants');
+      Constant('executionEnvironment', (): string => 'bare');
+      Constant('sessionId', (): string => util.generateRandomUUID(true));
+      Constant('isHeadless', (): boolean => false);
+      Constant('systemVersion', (): number => deviceInfo.sdkApiVersion);
+      Constant('statusBarHeight', (): number => readStatusBarHeight(this.appContext));
+      Constant('systemFonts', (): string[] => readSystemFonts(this.appContext));
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.constants['executionEnvironment'] = 'bare';
-    this.constants['sessionId'] = util.generateRandomUUID(true);
-    this.constants['isHeadless'] = false;
-    this.constants['systemVersion'] = deviceInfo.sdkApiVersion;
-    this.constants['statusBarHeight'] = readStatusBarHeight(context);
-    this.constants['systemFonts'] = readSystemFonts(context);
-
-    const deviceName = readDeviceName(context);
-    if (deviceName !== undefined) {
-      this.constants['deviceName'] = deviceName;
-    }
-
-    let debugMode: boolean = false;
-    let bundleName: string = '';
-    let versionName: string = '';
-    let versionCode: number = 0;
-    try {
-      const bundleInfo = bundleManager.getBundleInfoForSelfSync(
-        bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION
-      );
-      bundleName = bundleInfo.name;
-      versionName = bundleInfo.versionName;
-      versionCode = bundleInfo.versionCode;
-      if (bundleInfo.appInfo) {
-        debugMode = bundleInfo.appInfo.debug;
+      const deviceName = readDeviceName(this.appContext);
+      if (deviceName !== undefined) {
+        Constant('deviceName', (): string => deviceName);
       }
-    } catch (error) {
-      console.warn('ExponentConstants failed to read bundle info: ' + (error as Error).message);
-    }
-    this.constants['debugMode'] = debugMode;
 
-    const harmonyPlatform: Record<string, Object> = {};
-    harmonyPlatform['bundleName'] = bundleName;
-    harmonyPlatform['versionName'] = versionName;
-    harmonyPlatform['versionCode'] = versionCode;
-    harmonyPlatform['osFullName'] = deviceInfo.osFullName;
-    const platformManifest: Record<string, Object> = {};
-    platformManifest['harmony'] = harmonyPlatform;
-    this.constants['platform'] = platformManifest;
-
-    if (typeof context.launchUri === 'string' && context.launchUri.length > 0) {
-      this.constants['intentUri'] = context.launchUri;
-    }
-
-    this.methods.set('getWebViewUserAgentAsync', async (): Promise<string | null> => {
-      if (!canIUse('SystemCapability.Web.Webview.Core')) {
-        return null;
-      }
+      let debugMode: boolean = false;
+      let bundleName: string = '';
+      let versionName: string = '';
+      let versionCode: number = 0;
       try {
-        if (!webEngineInitialized) {
-          webview.WebviewController.initializeWebEngine();
-          webEngineInitialized = true;
+        const bundleInfo = bundleManager.getBundleInfoForSelfSync(
+          bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION
+        );
+        bundleName = bundleInfo.name;
+        versionName = bundleInfo.versionName;
+        versionCode = bundleInfo.versionCode;
+        if (bundleInfo.appInfo) {
+          debugMode = bundleInfo.appInfo.debug;
         }
-        const ua = webview.WebviewController.getDefaultUserAgent();
-        return ua.length > 0 ? ua : null;
       } catch (error) {
-        console.warn('ExponentConstants getWebViewUserAgentAsync failed: ' + (error as Error).message);
-        return null;
+        console.warn('ExponentConstants failed to read bundle info: ' + (error as Error).message);
+      }
+      Constant('debugMode', (): boolean => debugMode);
+
+      const harmonyPlatform: Record<string, Object> = {};
+      harmonyPlatform['bundleName'] = bundleName;
+      harmonyPlatform['versionName'] = versionName;
+      harmonyPlatform['versionCode'] = versionCode;
+      harmonyPlatform['osFullName'] = deviceInfo.osFullName;
+      const platformManifest: Record<string, Object> = {};
+      platformManifest['harmony'] = harmonyPlatform;
+      Constant('platform', (): Record<string, Object> => platformManifest);
+
+      const launchUri = this.appContext.launchUri;
+      if (typeof launchUri === 'string' && launchUri.length > 0) {
+        Constant('intentUri', (): string => launchUri);
+      }
+
+      AsyncFunction('getWebViewUserAgentAsync', async (): Promise<string | null> => {
+        if (!canIUse('SystemCapability.Web.Webview.Core')) {
+          return null;
+        }
+        try {
+          if (!webEngineInitialized) {
+            webview.WebviewController.initializeWebEngine();
+            webEngineInitialized = true;
+          }
+          const ua = webview.WebviewController.getDefaultUserAgent();
+          return ua.length > 0 ? ua : null;
+        } catch (error) {
+          console.warn('ExponentConstants getWebViewUserAgentAsync failed: ' + (error as Error).message);
+          return null;
+        }
+      });
+
+      const resources = this.appContext.ability.resourceManager;
+      try {
+        const bytes = resources.getRawFileContentSync('app.config');
+        const configText = util.TextDecoder.create('utf-8').decodeToString(bytes);
+        const parsed = JSON.parse(configText) as Object;
+        Constant('manifest', (): Object => parsed);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const manifestRecord = parsed as Record<string, Object>;
+          const runtimeVersion = manifestRecord['runtimeVersion'];
+          if (typeof runtimeVersion === 'string' && runtimeVersion.length > 0) {
+            Constant('expoRuntimeVersion', (): string => runtimeVersion);
+          }
+        }
+      } catch (error) {
+        console.warn('Expo could not load the embedded public app.config: ' + (error as Error).message);
       }
     });
-
-    const resources = context.ability.resourceManager;
-    try {
-      const bytes = resources.getRawFileContentSync('app.config');
-      const configText = util.TextDecoder.create('utf-8').decodeToString(bytes);
-      const parsed = JSON.parse(configText) as Object;
-      this.constants['manifest'] = parsed;
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        const manifestRecord = parsed as Record<string, Object>;
-        const runtimeVersion = manifestRecord['runtimeVersion'];
-        if (typeof runtimeVersion === 'string' && runtimeVersion.length > 0) {
-          this.constants['expoRuntimeVersion'] = runtimeVersion;
-        }
-      }
-    } catch (error) {
-      console.warn('Expo could not load the embedded public app.config: ' + (error as Error).message);
-    }
   }
 }

@@ -1,6 +1,14 @@
 import { hidebug } from '@kit.PerformanceAnalysisKit';
 import { util } from '@kit.ArkTS';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Constant,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 class MetricRecord {
   public timestamp: string = new Date().toISOString();
@@ -48,8 +56,7 @@ function copyRecord(source: Object | null | undefined): Record<string, Object> {
   return result;
 }
 
-export class AppMetricsModule extends ExpoModule {
-  public name: string = 'ExpoAppMetrics';
+export class AppMetricsModule extends Module {
   private metrics: Object[] = [];
   private logs: LogRecordItem[] = [];
   private errors: Object[] = [];
@@ -58,93 +65,106 @@ export class AppMetricsModule extends ExpoModule {
   private marked: Set<string> = new Set();
   private globalAttributes: Record<string, Object> = {};
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.constants['sessionId'] = this.id;
-    this.constants['startDate'] = new Date(this.started).toISOString();
-
-    this.syncMethods.set('markFirstRender', () => this.mark('firstRender', 'loadTime', undefined));
-    this.syncMethods.set('markInteractive', (args: Object[]) =>
-      this.mark('interactive', 'loadTime', args.length > 0 ? args[0] : undefined)
-    );
-    this.syncMethods.set('setGlobalAttributes', (args: Object[]) => {
-      const next = args.length > 0 ? args[0] : undefined;
-      this.globalAttributes = copyRecord(next);
-      return null;
-    });
-    this.syncMethods.set('logEvent', (args: Object[]) => {
-      const name = args.length > 0 ? String(args[0]) : '';
-      const record = new LogRecordItem(name);
-      const merged = copyRecord(this.globalAttributes);
-      const options = args.length > 1 ? args[1] : undefined;
-      if (options !== null && options !== undefined && typeof options === 'object') {
-        const entries = Object.entries(options as Record<string, Object>);
-        for (let i = 0; i < entries.length; i++) {
-          const entry = entries[i];
-          const key = entry[0];
-          const val = entry[1];
-          if (key === 'body' && typeof val === 'string') {
-            record.body = val;
-          } else if (key === 'severity' && typeof val === 'string') {
-            record.severity = val;
-          } else if (key === 'attributes' && val !== null && val !== undefined && typeof val === 'object') {
-            const attrEntries = Object.entries(val as Record<string, Object>);
-            for (let j = 0; j < attrEntries.length; j++) {
-              const attrEntry = attrEntries[j];
-              if (attrEntry[1] !== undefined) {
-                merged[attrEntry[0]] = attrEntry[1];
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoAppMetrics');
+      Constant('sessionId', (): string => {
+        return this.id;
+      });
+      Constant('startDate', (): string => {
+        return new Date(this.started).toISOString();
+      });
+      Function('markFirstRender', (): null => {
+        return this.mark('timeToFirstRender', 'appStartup', undefined);
+      });
+      Function('markInteractive', (args: Object[]): null => {
+        return this.mark('timeToInteractive', 'appStartup', args.length > 0 ? args[0] : undefined);
+      });
+      Function('setGlobalAttributes', (args: Object[]): null => {
+        const next = args.length > 0 ? args[0] : undefined;
+        this.globalAttributes = copyRecord(next);
+        return null;
+      });
+      Function('logEvent', (args: Object[]): null => {
+        const name = args.length > 0 ? String(args[0]) : '';
+        const record = new LogRecordItem(name);
+        const merged = copyRecord(this.globalAttributes);
+        const options = args.length > 1 ? args[1] : undefined;
+        if (options !== null && options !== undefined && typeof options === 'object') {
+          const entries = Object.entries(options as Record<string, Object>);
+          for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i];
+            const key = entry[0];
+            const val = entry[1];
+            if (key === 'body' && typeof val === 'string') {
+              record.body = val;
+            } else if (key === 'severity' && typeof val === 'string') {
+              record.severity = val;
+            } else if (key === 'attributes' && val !== null && val !== undefined && typeof val === 'object') {
+              const attrEntries = Object.entries(val as Record<string, Object>);
+              for (let j = 0; j < attrEntries.length; j++) {
+                const attrEntry = attrEntries[j];
+                if (attrEntry[1] !== undefined) {
+                  merged[attrEntry[0]] = attrEntry[1];
+                }
               }
             }
           }
         }
-      }
-      record.attributes = merged;
-      this.logs.push(record);
-      if (this.logs.length > 500) {
-        this.logs.shift();
-      }
-      return null;
-    });
-    this.syncMethods.set('reportError', (args: Object[]) => {
-      if (args.length > 0 && args[0] !== undefined && args[0] !== null) {
-        this.errors.push(args[0]);
-        if (this.errors.length > 50) {
-          this.errors.shift();
+        record.attributes = merged;
+        this.logs.push(record);
+        if (this.logs.length > 500) {
+          this.logs.shift();
         }
-      }
-      return null;
-    });
-    this.methods.set('takeMemoryUsageSnapshotAsync', async (): Promise<number> => {
-      let value = 0;
-      try {
-        value = Number(hidebug.getPss()) * 1024;
-      } catch {
-        value = 0;
-      }
-      this.metrics.push(new MetricRecord(this.id, 'memory', 'memoryUsage', value));
-      if (this.metrics.length > 500) {
-        this.metrics.shift();
-      }
-      return value;
-    });
-    this.methods.set('addCustomMetricToSession', async (args: Object[]): Promise<null> => {
-      if (args.length > 0 && args[0] !== undefined && args[0] !== null) {
-        this.metrics.push(args[0]);
+        return null;
+      });
+      Function('reportError', (args: Object[]): null => {
+        if (args.length > 0 && args[0] !== undefined && args[0] !== null) {
+          this.errors.push(args[0]);
+          if (this.errors.length > 50) {
+            this.errors.shift();
+          }
+        }
+        return null;
+      });
+      AsyncFunction('takeMemoryUsageSnapshotAsync', async (): Promise<number> => {
+        let value = 0;
+        try {
+          value = Number(hidebug.getPss()) * 1024;
+        } catch {
+          value = 0;
+        }
+        this.metrics.push(new MetricRecord(this.id, 'memory', 'memoryUsage', value));
         if (this.metrics.length > 500) {
           this.metrics.shift();
         }
-      }
-      return null;
-    });
-    this.methods.set('getMetrics', async (): Promise<Object[]> => this.metrics);
-    this.methods.set('getLogs', async (): Promise<LogRecordItem[]> => this.logs);
-    this.methods.set('getAllCrashReports', async (): Promise<Object[]> => this.errors);
-    this.methods.set('clearStoredEntries', async (): Promise<null> => {
-      this.errors = [];
-      this.logs = [];
-      this.metrics = [];
-      this.marked.clear();
-      return null;
+        return value;
+      });
+      AsyncFunction('addCustomMetricToSession', async (args: Object[]): Promise<null> => {
+        if (args.length > 0 && args[0] !== undefined && args[0] !== null) {
+          this.metrics.push(args[0]);
+          if (this.metrics.length > 500) {
+            this.metrics.shift();
+          }
+        }
+        return null;
+      });
+      AsyncFunction('getMetrics', async (): Promise<Object[]> => {
+        return this.metrics;
+      });
+      AsyncFunction('getLogs', async (): Promise<LogRecordItem[]> => {
+        return this.logs;
+      });
+      AsyncFunction('getAllCrashReports', async (): Promise<Object[]> => {
+        return this.errors;
+      });
+      AsyncFunction('clearStoredEntries', async (): Promise<null> => {
+        this.errors = [];
+        this.logs = [];
+        this.metrics = [];
+        this.marked.clear();
+        return null;
+      });
     });
   }
 

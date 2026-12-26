@@ -2,13 +2,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
+import { rethrowMissingAppGroup } from '../sharingFixtures';
 
 const expected = '返回解析后的记录及内容类型或 URI 字段。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
-    const items = await Sharing.getResolvedSharedPayloadsAsync();
+    let items: Sharing.ResolvedSharePayload[];
+    try {
+      items = await Sharing.getResolvedSharedPayloadsAsync();
+    } catch (error) {
+      rethrowMissingAppGroup(error);
+      throw error;
+    }
     if (!Array.isArray(items)) throw new Error('解析结果未返回数组。');
     if (!items.length) throw new CaseConditionError('请先接收一个测试分享。');
     if (

@@ -27,10 +27,10 @@ export default function TestCase() {
       );
     }
 
-    const isIos = Platform.OS === 'ios';
+    const allowsVoid = Platform.OS === 'ios' || Platform.OS === 'android';
     const isNotConfigured = (error: unknown) =>
       error instanceof Error && error.message.includes('Background Task has not been configured');
-    let triggeredWhenEmpty: boolean | undefined;
+    let triggeredWhenEmpty: boolean | null | undefined;
     try {
       triggeredWhenEmpty = await API.triggerTaskWorkerForTestingAsync();
     } catch (error) {
@@ -40,7 +40,7 @@ export default function TestCase() {
       throw error;
     }
     assertResult(
-      triggeredWhenEmpty === false || (isIos && triggeredWhenEmpty === undefined),
+      triggeredWhenEmpty === false || (allowsVoid && triggeredWhenEmpty == null),
       `无任务时触发应返回 false，实际为 ${String(triggeredWhenEmpty)}。`
     );
 
@@ -48,9 +48,9 @@ export default function TestCase() {
       await API.registerTaskAsync(name, { minimumInterval: 120 });
       assertResult(await TaskManager.isTaskRegisteredAsync(name), '测试任务注册未生效。');
 
-      const triggered: boolean | undefined = await API.triggerTaskWorkerForTestingAsync();
+      const triggered: boolean | null | undefined = await API.triggerTaskWorkerForTestingAsync();
       assertResult(
-        triggered === true || (isIos && triggered === undefined),
+        triggered === true || (allowsVoid && triggered == null),
         `已注册任务时触发应返回 true，实际为 ${String(triggered)}。`
       );
 

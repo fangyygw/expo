@@ -1,23 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
-    "web",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "CameraViewModule"
-    ],
-    "podspecPath": [
-      "ios/ExpoCamera.podspec"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.camera.CameraViewModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "CameraModule"

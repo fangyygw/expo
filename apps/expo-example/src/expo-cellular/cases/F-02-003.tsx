@@ -42,7 +42,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'使用当前设备。HarmonyOS 无需动态弹窗授权，Hook 状态同步展示当前授权结果。'}
+            {'支持 iOS / Android / HarmonyOS。Hook 状态与 getPermission() / requestPermission() 返回结果保持一致。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

@@ -14,6 +14,21 @@ const { autoProfile, findSigning, instructions } = require('./signing.cjs');
 // Only used for explicit, interactive, first-time debug signing. No global install.
 const devecoPackage = '@deveco/deveco-cli@1.3.14-alpha';
 
+function runTool(command: string, args: string[], options: Parameters<typeof spawnSync>[2]) {
+  if (process.platform === 'win32' && !/\.(?:exe|com)$/i.test(command)) {
+    const quote = (value: string) => {
+      if (!value.length) return '""';
+      return /[\s"&|<>^()%!]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+    };
+    return spawnSync(
+      process.env.ComSpec || 'cmd.exe',
+      ['/d', '/s', '/c', [command, ...args].map(quote).join(' ')],
+      { ...options, windowsVerbatimArguments: true }
+    );
+  }
+  return spawnSync(command, args, options);
+}
+
 export async function prepareDeviceSigningAsync(
   root: string,
   release: boolean
@@ -33,7 +48,7 @@ export async function prepareDeviceSigningAsync(
     );
   }
 
-  const installed = spawnSync('devecocli', ['--version'], { stdio: 'ignore', timeout: 10000 });
+  const installed = runTool('devecocli', ['--version'], { stdio: 'ignore', timeout: 10000 });
   const useInstalled = installed.status === 0;
   const choice = await selectAsync('Set up HarmonyOS debug signing for ' + bundleName + '?', [
     {
@@ -78,7 +93,7 @@ export async function prepareDeviceSigningAsync(
           'devecocli',
           ...args,
         ];
-    return spawnSync(command, params, {
+    return runTool(command, params, {
       cwd: directory,
       encoding: 'utf8',
       stdio: statusOnly ? 'pipe' : 'inherit',

@@ -25,10 +25,11 @@ export function resolveSdk(sdkDir?: string) {
       !/^(@[a-z0-9-]+\/)?[a-z0-9][a-z0-9._-]*$/.test(key) ||
       typeof entry?.file !== 'string' ||
       !/^npm\/[a-zA-Z0-9._-]+\.tgz$/.test(entry.file) ||
-      entry.name !==
-        (key === 'create-expo-module'
-          ? 'create-expo-module-oh'
-          : scope + '/' + key.replace(/^@expo\//, '')) ||
+      (!(key === 'create-expo-nightly' && entry.name === 'create-expo-nightly-oh') &&
+        entry.name !==
+          (key === 'create-expo-module'
+            ? 'create-expo-module-oh'
+            : scope + '/' + key.replace(/^@expo\//, ''))) ||
       !/^\d+\.\d+\.\d+-oh\.\d+$/.test(entry.version)
     )
       throw new Error('Invalid Harmony SDK manifest entry for ' + key);

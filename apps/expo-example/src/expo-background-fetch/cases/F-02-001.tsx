@@ -32,13 +32,21 @@ export default function TestCase() {
       const optionsAfter = await TaskManager.getTaskOptionsAsync<Record<string, unknown> | null>(name);
       assertResult(optionsAfter === null, '注销后仍残留任务参数。');
 
-      // 重复注销已移除任务应保持幂等不崩溃
-      await API.unregisterTaskAsync(name);
+      // 重复注销已移除任务：HarmonyOS/Android 幂等 resolve，上游 iOS EXTaskManager 抛 Task not found
+      let repeatNote = '重复注销幂等无异常';
+      try {
+        await API.unregisterTaskAsync(name);
+      } catch (repeatErr) {
+        const repeatMsg = repeatErr instanceof Error ? repeatErr.message : String(repeatErr);
+        if (!/not found/i.test(repeatMsg)) throw repeatErr;
+        repeatNote = `重复注销按平台返回未找到（${repeatMsg.slice(0, 60)}）`;
+      }
+      assertResult(!(await TaskManager.isTaskRegisteredAsync(name)), '重复注销后任务仍显示已注册。');
 
       return [
         `1. registerTaskAsync("${name}", { minimumInterval: 7200 }) => isTaskRegisteredAsync=${registered}`,
         `2. unregisterTaskAsync("${name}") => isTaskRegisteredAsync=${afterUnregister}`,
-        '3. getTaskOptionsAsync => null，重复注销幂等无异常',
+        `3. getTaskOptionsAsync => null，${repeatNote}`,
       ].join('\n');
     } catch (error) {
       if (

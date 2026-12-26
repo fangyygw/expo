@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/uri-scheme",
-  "version": "2.2.1-oh.1",
+  "version": "2.2.1-oh.3",
   "description": "Manage and test URI schemes on HarmonyOS, Android and iOS",
   "main": "build/index.js",
   "keywords": [
@@ -44,7 +44,7 @@
   "devDependencies": {
     "@babel/parser": "7.29.2",
     "@expo/config-plugins": "workspace:@expo-rnoh/config-plugins@*",
-    "@expo/plist": "workspace:*",
+    "@expo/plist": "0.8.2",
     "@expo/spawn-async": "^1.8.0",
     "@types/prompts": "^2.0.6",
     "@vercel/ncc": "^0.38.3",

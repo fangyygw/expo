@@ -1,5 +1,15 @@
 import { i18n, intl } from '@kit.LocalizationKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  Events,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+  OnStartObserving,
+  OnStopObserving,
+} from '@expo-rnoh/expo-modules-core';
 
 class DeviceLocale {
   public languageTag: string;
@@ -52,15 +62,40 @@ function locales(): DeviceLocale[] {
   return tags.map((tag: string) => new DeviceLocale(tag));
 }
 
-export class LocalizationModule extends ExpoModule {
-  public name: string = 'ExpoLocalization';
+export class LocalizationModule extends Module {
   private observers: Map<string, string> = new Map();
   private timer: number = -1;
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.syncMethods.set('getLocales', () => locales());
-    this.syncMethods.set('getCalendars', () => [new DeviceCalendar()]);
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoLocalization');
+      Events('onLocaleSettingsChanged', 'onCalendarSettingsChanged');
+      Function('getLocales', () => locales());
+      Function('getCalendars', () => [new DeviceCalendar()]);
+      OnStartObserving((event: string) => {
+        this.observers.set(event, this.snapshot(event));
+        if (this.timer === -1) {
+          this.timer = setInterval(() => {
+            this.observers.forEach((previous: string, key: string) => {
+              const current = this.snapshot(key);
+              if (previous !== current) {
+                this.observers.set(key, current);
+                this.sendEvent(key, true);
+              }
+            });
+          }, 3000);
+        }
+      });
+      OnStopObserving((event: string) => {
+        this.observers.delete(event);
+        if (this.observers.size === 0) {
+          this.unsubscribe();
+        }
+      });
+      OnDestroy(() => {
+        this.unsubscribe();
+      });
+    });
   }
 
   private snapshot(event: string): string {
@@ -70,29 +105,7 @@ export class LocalizationModule extends ExpoModule {
     return JSON.stringify(locales());
   }
 
-  public override observe(event: string, active: boolean): void {
-    if (!active) {
-      this.observers.delete(event);
-      if (this.observers.size === 0) {
-        this.destroy();
-      }
-      return;
-    }
-    this.observers.set(event, this.snapshot(event));
-    if (this.timer === -1) {
-      this.timer = setInterval(() => {
-        this.observers.forEach((previous: string, key: string) => {
-          const current = this.snapshot(key);
-          if (previous !== current) {
-            this.observers.set(key, current);
-            this.sendEvent(key, true);
-          }
-        });
-      }, 3000);
-    }
-  }
-
-  public override destroy(): void {
+  private unsubscribe(): void {
     clearInterval(this.timer);
     this.timer = -1;
     this.observers.clear();

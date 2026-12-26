@@ -30,6 +30,27 @@ function inspect(project = process.cwd()) {
         : null;
   }
   const packages = {};
+  const paths = [root];
+  let runtime;
+  try {
+    const expo = path.dirname(require.resolve('expo/package.json', { paths: [root] }));
+    paths.push(expo);
+    const cache = path.join(root, '.expo/harmony');
+    const index = path.join(cache, 'resolution.json');
+    if (fs.existsSync(index)) {
+      const active = JSON.parse(fs.readFileSync(index, 'utf8'));
+      const folder = fs.realpathSync(cache);
+      if (
+        active.sources?.expo === expo &&
+        (active.schema === 2
+          ? active.root === path.dirname(folder)
+          : path.dirname(active.root) === folder)
+      )
+        runtime = active.root;
+    }
+  } catch {
+    // An incomplete project should still have a readable diagnostic report.
+  }
   for (const name of [
     'react-native',
     '@react-native-oh/react-native-harmony',
@@ -37,7 +58,14 @@ function inspect(project = process.cwd()) {
     'expo-modules-core',
   ]) {
     try {
-      const pkg = require(require.resolve(name + '/package.json', { paths: [root] }));
+      const pkg = JSON.parse(
+        fs.readFileSync(
+          require.resolve(name + '/package.json', {
+            paths: runtime && name.startsWith('@react-native-oh/') ? [runtime, ...paths] : paths,
+          }),
+          'utf8'
+        )
+      );
       packages[name] = { name: pkg.name, version: pkg.version };
     } catch {
       packages[name] = null;

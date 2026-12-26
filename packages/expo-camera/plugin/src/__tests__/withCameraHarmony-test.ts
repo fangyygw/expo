@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withCamera from '../withCamera';
+import withCamera from '../../../app.plugin.js';
 
 describe('withCamera (HarmonyOS)', () => {
   let tempRoot: string;

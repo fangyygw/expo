@@ -96,6 +96,7 @@ export const livePhotoCases = {
 } satisfies Record<string, LivePhotoCaseSpec>;
 
 export const methodCases: Readonly<Record<string, string>> = {
+  LivePhotoView: 'F-02-001',
   'LivePhotoViewType#startPlayback': 'F-05-001',
   'LivePhotoViewType#stopPlayback': 'F-05-002',
   'LivePhotoView.isAvailable': 'F-01-001',

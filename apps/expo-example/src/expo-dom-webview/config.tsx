@@ -1,6 +1,8 @@
 import type { CaseSection } from '../validation/SectionedCaseList';
 
 export const methodCases: Readonly<Record<string, string>> = {
+  DomWebView: 'F-01-002',
+  WebView: 'F-01-003',
   'DomWebViewRef#injectJavaScript': 'F-02-001',
   'DomWebViewRef#reload': 'F-02-002',
   'DomWebViewRef#scrollTo': 'F-02-003',
@@ -29,7 +31,7 @@ export const sections: CaseSection[] = [
       {
         id: 'F-01-004',
         title: 'iOS / Android 特有属性（平台限定）',
-        desc: '核对仅适用于 iOS / Android 的属性在 HarmonyOS 上明确回报条件不满足。',
+        desc: '在 iOS / Android 上验证平台特有属性挂载与消息通信，在 HarmonyOS 上明确回报条件不满足。',
       },
     ],
   },

@@ -10,6 +10,8 @@ export const methodCases: Readonly<Record<string, string>> = {
   warmUpAsync: 'F-03-002',
   mayInitWithUrlAsync: 'F-03-003',
   coolDownAsync: 'F-03-004',
+  WebBrowserPresentationStyle: 'F-01-001',
+  WebBrowserResultType: 'F-01-001',
 };
 
 export const sections: CaseSection[] = [

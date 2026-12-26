@@ -1,8 +1,10 @@
 import type { ConfigAPI, PluginItem } from '@babel/core';
 import type { PluginOptions as ReactCompilerOptions } from 'babel-plugin-react-compiler';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 
 import { ReactConfigOptions } from './react';
+import { getPossibleProjectRoot } from '../common';
 import { reactClientReferencesPlugin } from '../plugins/client-module-proxy-plugin';
 import { environmentRestrictedImportsPlugin } from '../plugins/environment-restricted-imports';
 import { expoInlineManifestPlugin } from '../plugins/expo-inline-manifest-plugin';
@@ -149,9 +151,23 @@ module.exports = function (api: ConfigAPI, options: ExpoConfigOptions) {
   // Automatically add worklets or reanimated plugin when package is installed.
   if (options.worklets !== false && options.reanimated !== false) {
     // RNOH pins its own Worklets runtime. Compile worklets with its matching plugin.
-    const adapter =
+    let adapter =
       options.platform === 'harmony' &&
       resolveModule(api, '@react-native-ohos/react-native-worklets/package.json');
+    if (options.platform === 'harmony' && !adapter) {
+      const entry = resolveModule(api, 'expo/harmony/companion-index.cjs');
+      const root =
+        entry && require(entry)(api.caller(getPossibleProjectRoot) ?? process.cwd())?.root;
+      if (root) {
+        try {
+          adapter = require.resolve('@react-native-ohos/react-native-worklets/package.json', {
+            paths: [root],
+          });
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
+        }
+      }
+    }
     const workletsPluginPath = adapter
       ? createRequire(adapter).resolve('react-native-worklets/plugin')
       : resolveModule(api, 'react-native-worklets/plugin');
@@ -166,7 +182,14 @@ module.exports = function (api: ConfigAPI, options: ExpoConfigOptions) {
   }
 
   if (options.expoUi !== false) {
-    const expoUiPluginPath = resolveModule(api, '@expo/ui/babel-plugin');
+    const reader =
+      options.platform === 'harmony' && resolveModule(api, 'expo/harmony/companion-index.cjs');
+    const ui =
+      reader &&
+      require(reader)(api.caller(getPossibleProjectRoot) ?? process.cwd())?.modules['@expo/ui'];
+    const expoUiPluginPath = ui?.babelPlugin
+      ? path.join(ui.dir, ui.babelPlugin)
+      : resolveModule(api, '@expo/ui/babel-plugin');
     if (expoUiPluginPath) {
       plugins.push([require(expoUiPluginPath)]);
     }

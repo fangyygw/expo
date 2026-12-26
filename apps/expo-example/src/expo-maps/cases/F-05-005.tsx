@@ -20,11 +20,21 @@ export default function TestCase() {
   async function verify() {
     if (!supported) {
       throw new CaseConditionError(
-        '该 API 为 iOS 平台特有（Apple MapKit Look Around 街景），HarmonyOS 不适用。'
+        `该 API 为 iOS 平台特有（Apple MapKit Look Around 街景），当前平台（${Platform.OS}）不适用。`
       );
     }
     if (!ref.current || !mapReady) throw new CaseConditionError('地图尚未就绪。');
-    await ref.current.openLookAroundAsync(destination);
+    try {
+      await ref.current.openLookAroundAsync(destination);
+    } catch (error) {
+      const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      if (/SceneUnavailableAtLocationException|Look Around is unavailable/i.test(msg)) {
+        throw new CaseConditionError(
+          '当前设备或位置暂不可用 Apple Look Around 街景数据（SceneUnavailableAtLocationException），请在支持街景覆盖的 iOS 真机环境复核。'
+        );
+      }
+      throw error;
+    }
     return 'openLookAroundAsync() 已调用，请观察街景界面。';
   }
 

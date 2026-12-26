@@ -1,57 +1,78 @@
 {
   "name": "@expo-rnoh/expo-app-metrics",
-  "title": "Expo App Metrics",
-  "version": "57.0.25-oh.2",
-  "description": "HarmonyOS port of expo-app-metrics",
-  "main": "src/index.ts",
-  "types": "build/index.d.ts",
-  "sideEffects": false,
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-app-metrics",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-app-metrics --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-app-metrics"
-  },
-  "homepage": "https://docs.expo.dev/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/expo/expo.git",
-    "directory": "packages/expo-app-metrics"
-  },
+  "version": "57.0.25-oh.4",
+  "description": "HarmonyOS companion for expo-app-metrics",
   "keywords": [
     "react-native",
     "expo",
-    "expo-app-metrics",
-    "ExpoAppMetrics",
-    "metrics",
     "expo-rnoh",
     "harmonyos"
   ],
-  "author": "650 Industries, Inc.",
   "license": "MIT",
-  "dependencies": {
-    "expo-updates-interface": "workspace:@expo-rnoh/expo-updates-interface@*",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
+  "author": "Expo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
+    "directory": "packages/expo-app-metrics"
   },
-  "devDependencies": {
-    "@types/react": "~19.2.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "overlay/src/NetworkRequestObserver.harmony.ts",
+    "overlay/src/module.harmony.ts",
+    "overlay/src/types.harmony.ts"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react": "*",
-    "react-native": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-app-metrics": "57.0.25"
+  },
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-app-metrics": "57.0.25",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-app-metrics"
+    "companion": 1,
+    "upstream": "expo-app-metrics",
+    "version": "57.0.25",
+    "native": true,
+    "overlay": [
+      "src/NetworkRequestObserver.harmony.ts",
+      "src/module.harmony.ts",
+      "src/types.harmony.ts"
+    ]
   }
 }

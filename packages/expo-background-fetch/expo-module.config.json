@@ -1,19 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "BackgroundFetchModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.backgroundfetch.BackgroundFetchModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "BackgroundFetchModule"

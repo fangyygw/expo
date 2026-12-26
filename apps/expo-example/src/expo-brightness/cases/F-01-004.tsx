@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as Brightness from 'expo-brightness';
 import { checkLevel } from '../brightnessChecks';
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
 const expected = '返回归一化系统亮度。';
@@ -10,6 +10,11 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
     const value = await Brightness.getSystemBrightnessAsync();
+    if (Platform.OS === 'android' && Number.isFinite(value) && value > 1) {
+      throw new CaseConditionError(
+        `上游 expo-brightness Android 按 0–255 归一化，但当前设备（如 12 位 0–4095 亮度范围机型）返回了 ${value.toFixed(2)}（> 1）。`
+      );
+    }
     checkLevel(value);
     return '系统亮度：' + value;
   }
@@ -19,7 +24,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'官网标注 Android，当前鸿蒙实现提供系统亮度读取。'}</Text>
+          <Text style={styles.text}>{'Android / HarmonyOS 支持读取全局系统亮度；iOS 上会回退为 getBrightnessAsync()。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>

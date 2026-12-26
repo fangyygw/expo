@@ -9,7 +9,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
     if (Platform.OS !== 'ios')
-      throw new CaseConditionError('官网仅支持在 iOS 关闭应用内浏览器，鸿蒙打开的是系统浏览器。');
+      throw new CaseConditionError(`当前平台（${Platform.OS}）不支持关闭应用内浏览器（仅 iOS 支持）。`);
     const opened = WebBrowser.openBrowserAsync('https://example.com');
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -43,7 +43,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 浏览器约两秒后关闭并返回 dismiss。'}</Text>
-          <Text style={styles.text}>{'• 鸿蒙使用系统浏览器，此关闭方法显示平台条件不满足。'}</Text>
+          <Text style={styles.text}>{'• Android / HarmonyOS 等非 iOS 平台使用外部/自定义标签页浏览器，此方法显示条件不满足。'}</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="关闭应用内浏览器">

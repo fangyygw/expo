@@ -37,7 +37,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'官网标注 Android。鸿蒙通常仅允许有 MANAGE_SETTINGS 的宿主写入系统设置。'}
+            {'Android 需授予 WRITE_SETTINGS；HarmonyOS 需系统级权限 MANAGE_SETTINGS（普通应用显示条件不满足）；iOS 不适用。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

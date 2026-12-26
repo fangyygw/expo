@@ -1,56 +1,63 @@
 {
   "name": "@expo-rnoh/local-build-cache-provider",
-  "version": "57.0.10-oh.1",
-  "description": "Local build cache provider for Expo",
-  "main": "build/index.js",
-  "types": "build/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./build/index.d.ts",
-      "default": "./build/index.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "typecheck": "expo-module typecheck"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/expo/expo.git",
-    "directory": "packages/@expo/local-build-cache-provider"
-  },
+  "version": "57.0.10-oh.3",
+  "description": "HarmonyOS companion for @expo/local-build-cache-provider",
   "keywords": [
-    "expo",
     "react-native",
-    "build-cache-provider",
-    "local-build-cache"
+    "expo",
+    "expo-rnoh",
+    "harmonyos"
   ],
   "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+  "author": "Expo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
+    "directory": "packages/@expo/local-build-cache-provider"
   },
-  "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/local-build-cache-provider#readme",
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
   "files": [
-    "build"
+    "index.js",
+    "index.d.ts",
+    "overlay/src/index.ts",
+    "overlay/build/index.js"
   ],
-  "dependencies": {
-    "@expo/config": "workspace:@expo-rnoh/config@*",
-    "chalk": "^4.1.2"
+  "scripts": {
+    "harmony:clean": "node ../../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../../tools/harmony/companion/prepare.cjs prepack"
+  },
+  "peerDependencies": {
+    "@expo/local-build-cache-provider": "57.0.10"
   },
   "devDependencies": {
-    "@types/node": "^22.14.0",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
-    "memfs": "^3.2.0"
+    "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
+    "@expo/local-build-cache-provider": "57.0.10",
+    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
   },
-  "harmony": {
-    "alias": "@expo/local-build-cache-provider"
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "companion": 1,
+    "upstream": "@expo/local-build-cache-provider",
+    "version": "57.0.10",
+    "overlay": [
+      "src/index.ts"
+    ],
+    "compile": "commonjs",
+    "node": true
   }
 }

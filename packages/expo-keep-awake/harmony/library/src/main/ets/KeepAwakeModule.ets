@@ -1,6 +1,14 @@
 import { window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+} from '@expo-rnoh/expo-modules-core';
 
 function formatError(prefix: string, error: Object): string {
   const err = error as BusinessError;
@@ -15,24 +23,38 @@ function formatError(prefix: string, error: Object): string {
   return prefix;
 }
 
-export class KeepAwakeModule extends ExpoModule {
-  public name: string = 'ExpoKeepAwake';
+export class KeepAwakeModule extends Module {
   private tags: Set<string> = new Set();
   private pending: Promise<void> = Promise.resolve();
   private owner: window.Window | undefined = undefined;
   private wasActive: boolean = false;
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('activate', (args: Object[]) => this.enqueue(args[0], true));
-    this.methods.set('deactivate', (args: Object[]) => this.enqueue(args[0], false));
-    this.methods.set('isActivated', async (): Promise<boolean> => {
-      await this.pending;
-      return this.tags.size > 0;
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoKeepAwake');
+      AsyncFunction('activate', (args: Object[]) => this.enqueue(args.length > 0 ? args[0] : undefined, true));
+      AsyncFunction('deactivate', (args: Object[]) => this.enqueue(args.length > 0 ? args[0] : undefined, false));
+      AsyncFunction('isActivated', async (): Promise<boolean> => {
+        await this.pending;
+        return this.tags.size > 0;
+      });
+      OnDestroy(() => {
+        this.pending
+          .then(async () => {
+            const target = this.owner;
+            const restoreState = this.wasActive;
+            this.owner = undefined;
+            this.tags.clear();
+            if (target) {
+              await target.setWindowKeepScreenOn(restoreState);
+            }
+          })
+          .catch((error: Error) => console.warn(error.message));
+      });
     });
   }
 
-  private async enqueue(value: Object, active: boolean): Promise<null> {
+  private async enqueue(value: Object | undefined, active: boolean): Promise<null> {
     if (typeof value !== 'string') {
       throw new ExpoError('ERR_KEEP_AWAKE_TAG', 'Expected a string tag');
     }
@@ -78,19 +100,5 @@ export class KeepAwakeModule extends ExpoModule {
         this.tags.delete(tag);
       }
     }
-  }
-
-  public override destroy(): void {
-    this.pending
-      .then(async () => {
-        const target = this.owner;
-        const restoreState = this.wasActive;
-        this.owner = undefined;
-        this.tags.clear();
-        if (target) {
-          await target.setWindowKeepScreenOn(restoreState);
-        }
-      })
-      .catch((error: Error) => console.warn(error.message));
   }
 }

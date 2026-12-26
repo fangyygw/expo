@@ -6,17 +6,18 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '空库 getLengthSync() 返回 0，写入 key-a="样例" 后返回 1。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
     return withKeyValueStore(async (store) => {
+      const initial = store.getLengthSync();
       await store.setItemAsync('key-a', '样例');
       const result = store.getLengthSync();
-      assertResult(result === 1, '键值查询结果不符。');
-      return JSON.stringify(result);
+      assertResult(initial === 0 && result === 1, '键值长度变化不符。');
+      return 'getLengthSync(): ' + initial + ' → ' + result;
     });
   }
 

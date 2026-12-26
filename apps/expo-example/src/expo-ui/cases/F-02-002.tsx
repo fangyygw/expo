@@ -10,6 +10,10 @@ export default function TestCase() {
   async function verify() {
     const before = value.get();
     value.set('已更新');
+    const deadline = Date.now() + 800;
+    while (value.get() !== '已更新' && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
     assertResult(value.get() === '已更新' && value.value === '已更新', '读取值与写入不一致');
     return '写入前：' + before + '\n写入后：' + value.get();
   }

@@ -34,7 +34,7 @@ export default function TestCase() {
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
             {
-              '官网标注 Android。鸿蒙普通应用通常没有 MANAGE_SETTINGS，本用例在权限不足时显示条件不满足。'
+              'Android 需授予 WRITE_SETTINGS；HarmonyOS 修改全局系统亮度需系统级权限 MANAGE_SETTINGS（普通应用显示条件不满足）；iOS 不适用。'
             }
           </Text>
         </View>

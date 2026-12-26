@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = 'key-a 先写入 {"first":1} 再调用 mergeItem 合并 {"second":2}，回读同时包含 first:1 与 second:2。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -17,7 +17,7 @@ export default function TestCase() {
       await store.mergeItem('key-a', '{"second":2}');
       const value = JSON.parse((await store.getItemAsync('key-a')) ?? '{}');
       assertResult(value.first === 1 && value.second === 2, '合并字段错误。');
-      return JSON.stringify(value);
+      return 'mergeItem("key-a") 合并结果 = ' + JSON.stringify(value);
     });
   }
 

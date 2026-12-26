@@ -20,7 +20,7 @@ export default function TestCase() {
   async function verify() {
     if (!supported) {
       throw new CaseConditionError(
-        '该 API 为 iOS 平台特有（Apple MapKit），HarmonyOS 不适用；鸿蒙端请使用 HarmonyMaps.View 或 GoogleMaps.View 的 setCameraPosition。'
+        `该 API 为 iOS 平台特有（Apple MapKit），当前平台（${Platform.OS}）不适用；Android / HarmonyOS 请使用 GoogleMaps.View（或 HarmonyOS 使用 HarmonyMaps.View）的 setCameraPosition。`
       );
     }
     if (!ref.current || !mapReady) throw new CaseConditionError('地图尚未就绪。');

@@ -39,7 +39,7 @@ async function requireContacts() {
 
 export async function requireIosContacts() {
   if (Platform.OS !== 'ios') {
-    throw new CaseConditionError('该通讯录账户或分组接口（Container / Group）为 iOS 平台特有，HarmonyOS 不适用。');
+    throw new CaseConditionError(`该通讯录账户或分组接口（Container / Group）为 iOS 平台特有，当前平台（${Platform.OS}）不适用。`);
   }
   await requireContacts();
 }
@@ -73,6 +73,20 @@ export async function withContact(run: (contact: Contact, name: string, markDele
 export function requireMember(contact: Contact, name: string) {
   if (typeof (contact as unknown as Record<string, unknown>)[name] !== 'function') {
     throw new CaseConditionError('当前原生联系人对象没有提供 ' + name + '。');
+  }
+}
+
+export function setterSucceeded(changed: unknown): boolean {
+  // Upstream iOS ContactsNextModule registers set* as Void (undefined), while Android/HarmonyOS return boolean.
+  return changed === undefined || changed === true;
+}
+
+export function rethrowContactNotesRestricted(error: unknown): void {
+  const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  if (/ContactNotesNotAccessibleException|com\.apple\.developer\.contacts\.notes/i.test(msg)) {
+    throw new CaseConditionError(
+      'iOS 13+ 读写联系人备注（note）需向 Apple 申请受限签名权限 com.apple.developer.contacts.notes，当前开发包未配置该受限权限。'
+    );
   }
 }
 

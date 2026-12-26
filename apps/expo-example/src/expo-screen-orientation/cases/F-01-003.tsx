@@ -23,7 +23,12 @@ export async function verify() {
   for (const [lock, supported] of expected) {
     const actual = await Orientation.supportsOrientationLockAsync(lock);
     supportResults.set(lock, actual);
-    if (isIOS && (lock === OrientationLock.PORTRAIT_DOWN || lock === OrientationLock.ALL)) {
+    if (
+      isIOS &&
+      (lock === OrientationLock.PORTRAIT ||
+        lock === OrientationLock.PORTRAIT_DOWN ||
+        lock === OrientationLock.ALL)
+    ) {
       if (typeof actual !== 'boolean') {
         throw new Error(`${OrientationLock[lock]} 返回非布尔值（实际 ${String(actual)}）。`);
       }
@@ -36,6 +41,11 @@ export async function verify() {
   if (isIOS && supportResults.get(OrientationLock.ALL) !== supportResults.get(OrientationLock.PORTRAIT_DOWN)) {
     throw new Error(
       `iOS 平台 ALL(${String(supportResults.get(OrientationLock.ALL))}) 与 PORTRAIT_DOWN(${String(supportResults.get(OrientationLock.PORTRAIT_DOWN))}) 支持判定不一致。`
+    );
+  }
+  if (isIOS && supportResults.get(OrientationLock.PORTRAIT) !== supportResults.get(OrientationLock.PORTRAIT_DOWN)) {
+    throw new Error(
+      `iOS 平台 PORTRAIT(${String(supportResults.get(OrientationLock.PORTRAIT))}) 与 PORTRAIT_DOWN(${String(supportResults.get(OrientationLock.PORTRAIT_DOWN))}) 支持判定不一致。`
     );
   }
   const previous = await Orientation.getOrientationLockAsync();
@@ -59,7 +69,20 @@ export async function verify() {
       else await Orientation.unlockAsync();
     }
   }
-  return `全部 ${expected.length} 项 OrientationLock 支持判定一致，4 个非法值均被拒绝且保留原策略 ${OrientationLock[previous]}。`;
+  if (
+    Orientation.SizeClassIOS.UNKNOWN !== 0 ||
+    Orientation.SizeClassIOS.COMPACT !== 1 ||
+    Orientation.SizeClassIOS.REGULAR !== 2
+  ) {
+    throw new Error('SizeClassIOS 枚举值不符合规范。');
+  }
+  if (
+    Orientation.WebOrientation.PORTRAIT_PRIMARY !== 'portrait-primary' ||
+    Orientation.WebOrientationLock.LANDSCAPE_PRIMARY !== 'landscape-primary'
+  ) {
+    throw new Error('WebOrientation / WebOrientationLock 枚举值不符合规范。');
+  }
+  return `全部 ${expected.length} 项 OrientationLock 与 SizeClassIOS/WebOrientation 枚举判定一致，4 个非法值均被拒绝且保留原策略 ${OrientationLock[previous]}。`;
 }
 
 export default function OrientationSupportCase() {
@@ -78,14 +101,14 @@ export default function OrientationSupportCase() {
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>预期结果</Text>
-          <Text style={styles.specText}>支持结果符合 Harmony 模块约定，非法值被拒绝且原策略保持。</Text>
+          <Text style={styles.specText}>全部 OrientationLock 支持判定符合当前平台规范，非法值被拒绝且原策略保持。</Text>
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="策略支持与非法值">
         <ActionButton label={'检查支持范围'} disabled={state.phase === 'running'} onPress={() => void run(verify)} />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
-        <CaseResult expected="支持结果符合 Harmony 模块约定，非法值被拒绝且原策略保持。" state={state} />
+        <CaseResult expected="全部 OrientationLock 支持判定符合当前平台规范，非法值被拒绝且原策略保持。" state={state} />
       </Panel>
     </>
   );

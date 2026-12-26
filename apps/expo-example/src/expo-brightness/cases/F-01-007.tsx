@@ -1,14 +1,20 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as Brightness from 'expo-brightness';
 import { withWindowBrightness } from '../brightnessChecks';
-import { CaseResult, useCaseResult } from '../../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '窗口重新跟随系统，并恢复用例打开前的状态。';
+const expected = '窗口重新跟随系统，并恢复用例打开前的状态（iOS 标记条件不满足）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
+    if (Platform.OS === 'ios' || Platform.OS === 'web') {
+      await Brightness.restoreSystemBrightnessAsync();
+      throw new CaseConditionError(
+        `restoreSystemBrightnessAsync 为 Android（及 HarmonyOS 适配）平台能力，当前平台（${Platform.OS}）不适用（已验证调用安全返回无崩溃）。`
+      );
+    }
     return await withWindowBrightness(async () => {
       await Brightness.setBrightnessAsync(0.5);
       const beforeRestore = await Brightness.isUsingSystemBrightnessAsync();
@@ -26,7 +32,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'官网标注 Android，鸿蒙也提供窗口亮度恢复接口。'}</Text>
+          <Text style={styles.text}>{'Android / HarmonyOS 验证恢复窗口跟随系统亮度；iOS / Web 校验调用无崩溃后报条件不满足。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>

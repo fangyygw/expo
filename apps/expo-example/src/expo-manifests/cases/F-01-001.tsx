@@ -18,7 +18,7 @@ export default function TestCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'使用带 ExpoExampleContracts 验证模块的鸿蒙 Demo。用例使用内置样本。'}
+            {'该包仅提供原生宿主服务接口（无公开 JS API）。HarmonyOS 通过内置 ExpoExampleContracts 原生探针验证契约；未集成该原生探针的平台显示条件不满足。'}
           </Text>
         </View>
         <View style={styles.block}>

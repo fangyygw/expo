@@ -10,7 +10,7 @@ const ts = require('typescript');
 const packages = path.resolve(__dirname, '../../packages');
 const fromJest = createRequire(path.join(packages, 'jest-expo/package.json'));
 const renderer = fromJest('react-test-renderer');
-const fromUI = createRequire(path.join(packages, 'expo-ui/package.json'));
+const fromUI = createRequire(path.resolve(__dirname, '../../apps/expo-example/package.json'));
 const React = fromUI('react');
 const h = React.createElement;
 const views = require('../../packages/expo-ui/expo-module.config.json').harmony.views;
@@ -46,8 +46,13 @@ const modules = {
 };
 const cache = new Map();
 function load(file) {
-  const source = ['.harmony.tsx', '.tsx', '.ts']
-    .map((suffix) => file + suffix)
+  const uiRoot = path.resolve(__dirname, '../../packages/expo-ui/overlay');
+  const upstream = path.resolve(__dirname, '../../apps/expo-example/node_modules/@expo/ui');
+  const inputs = file.startsWith(uiRoot + path.sep)
+    ? [file, path.join(upstream, path.relative(uiRoot, file))]
+    : [file];
+  const source = inputs
+    .flatMap((base) => ['.harmony.tsx', '.tsx', '.ts'].map((suffix) => base + suffix))
     .find((f) => fs.existsSync(f));
   assert.ok(source, 'Missing ' + file);
   if (cache.has(source)) return cache.get(source);
@@ -70,7 +75,9 @@ function load(file) {
   return result;
 }
 function control(dir, name) {
-  return load(path.join(packages, 'expo-ui/src/community', dir, name))[name];
+  return load(path.resolve(__dirname, '../../packages/expo-ui/overlay/src/community', dir, name))[
+    name
+  ];
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 function mount(t, view, createNodeMock) {
@@ -84,7 +91,7 @@ function mount(t, view, createNodeMock) {
 
 test('NativeTabs keeps both screens mounted, reports blocked presses and renders selected icons', (t) => {
   const { NativeTabsView } = load(
-    path.join(packages, 'expo-router/src/native-tabs/NativeTabsView')
+    path.resolve(__dirname, '../../packages/expo-router/overlay/src/native-tabs/NativeTabsView')
   );
   const calls = [];
   const tabs = ['home', 'details'].map((name, i) => ({
@@ -115,11 +122,11 @@ test('NativeTabs keeps both screens mounted, reports blocked presses and renders
   assert.equal(tree.root.findAllByType('Pressable')[1].props.accessibilityState.selected, true);
 });
 
-test('PagerView supports initial page, imperative movement, resize and deduplicated swipe events', (t) => {
+test('PagerView uses native Swiper with ExpoSurface page slots and deduplicated events', (t) => {
   const Pager = control('pager-view', 'PagerView'),
     ref = React.createRef(),
     events = [],
-    moves = [];
+    states = [];
   const tree = mount(
     t,
     h(
@@ -129,33 +136,40 @@ test('PagerView supports initial page, imperative movement, resize and deduplica
         initialPage: 1,
         pageMargin: 8,
         onPageSelected: (e) => events.push(e.nativeEvent.position),
+        onPageScrollStateChanged: (e) => states.push(e.nativeEvent.pageScrollState),
       },
       h('First'),
       h('Second')
-    ),
-    () => ({ scrollTo: (options) => moves.push(options) })
+    )
   );
-  const layout = (width) =>
-    React.act(() =>
-      tree.root.findAllByType('View')[0].props.onLayout({ nativeEvent: { layout: { width } } })
-    );
-  layout(300);
-  layout(400);
+  React.act(() =>
+    tree.root
+      .findAllByType('View')[0]
+      .props.onLayout({ nativeEvent: { layout: { width: 360, height: 120 } } })
+  );
+  const surfaces = tree.root.findAllByType('ExpoSurface');
+  const pager = tree.root.findByType('ExpoUI_Control');
+  assert.equal(pager.props.kind, 'pager');
+  assert.equal(pager.props.value, 1);
+  assert.equal(pager.props.pageMargin, 8);
   assert.deepEqual(
-    moves.map((m) => m.x),
-    [308, 408]
+    pager.props.slotIds,
+    surfaces.map((s) => s.props.nativeID)
   );
   React.act(() => ref.current.setPageWithoutAnimation(0));
+  assert.equal(tree.root.findByType('ExpoUI_Control').props.pageAnimated, false);
+  React.act(() => ref.current.setPage(1));
+  assert.equal(tree.root.findByType('ExpoUI_Control').props.pageAnimated, true);
   React.act(() => ref.current.setPage(7));
-  const swipe = () =>
-    tree.root
-      .findByType('ScrollView')
-      .props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 408 } } });
-  React.act(swipe);
-  React.act(swipe);
+  React.act(() => tree.root.findByType('ExpoUI_Control').props.onValueChange({ nativeEvent: 1 }));
+  React.act(() => tree.root.findByType('ExpoUI_Control').props.onValueChange({ nativeEvent: 1 }));
   React.act(() => ref.current.setScrollEnabled(false));
-  assert.equal(tree.root.findByType('ScrollView').props.scrollEnabled, false);
-  assert.deepEqual(events, [1, 0, 1]);
+  React.act(() =>
+    tree.root.findByType('ExpoUI_Control').props.onPageScrollStateChanged({ nativeEvent: 'dragging' })
+  );
+  assert.equal(tree.root.findByType('ExpoUI_Control').props.disabled, true);
+  assert.deepEqual(events, [0, 1]);
+  assert.deepEqual(states, ['dragging']);
 });
 
 test('MaskedView draws the non-interactive alpha layer after children', (t) => {
@@ -170,7 +184,7 @@ test('MaskedView draws the non-interactive alpha layer after children', (t) => {
   assert.equal(group.children[1].children[0].type, 'Mask');
 });
 
-test('community picker preserves typed values, disabled items and index', (t) => {
+test('community picker uses native Select/TextPickerDialog and guards disabled items', (t) => {
   const Picker = control('picker', 'Picker'),
     ref = React.createRef(),
     calls = [];
@@ -184,15 +198,41 @@ test('community picker preserves typed values, disabled items and index', (t) =>
       )
     )
   );
+  const before = tree.root.findByType('ExpoUI_Control').props.openGeneration;
   React.act(() => ref.current.focus());
-  const rows = tree.root.findAllByProps({ accessibilityRole: 'radio' });
-  assert.equal(rows[1].props.disabled, true);
-  React.act(() => rows[2].props.onPress());
+  const picker = tree.root.findByType('ExpoUI_Control');
+  assert.equal(picker.props.kind, 'picker');
+  assert.equal(picker.props.openGeneration, before + 1);
+  assert.deepEqual(picker.props.disabledIndices, [1]);
+  React.act(() => picker.props.onValueChange({ nativeEvent: 1 }));
+  React.act(() => picker.props.onValueChange({ nativeEvent: 2 }));
   assert.deepEqual(calls, [[2, 2]]);
   assert.equal(tree.root.findAllByType('Modal').length, 0);
 });
 
-test('menu filters hidden actions and reports the leaf id once', (t) => {
+test('SegmentedControl binds native SegmentButton and guards disabled state', (t) => {
+  const Seg = control('segmented-control', 'SegmentedControl'),
+    calls = [];
+  const tree = mount(
+    t,
+    h(Seg, {
+      values: ['A', 'B', 'C'],
+      selectedIndex: 1,
+      tintColor: '#2563EB',
+      onValueChange: (v) => calls.push(v),
+      onChange: (e) => calls.push(e.nativeEvent.selectedSegmentIndex),
+    })
+  );
+  const seg = tree.root.findByType('ExpoUI_Control');
+  assert.equal(seg.props.kind, 'segmented');
+  assert.equal(seg.props.value, 1);
+  assert.deepEqual(seg.props.choices, ['A', 'B', 'C']);
+  React.act(() => seg.props.onValueChange({ nativeEvent: 2 }));
+  React.act(() => seg.props.onValueChange({ nativeEvent: 9 }));
+  assert.deepEqual(calls, ['C', 2]);
+});
+
+test('menu serializes hidden-filtered actions to native bindMenu and reports callbacks', (t) => {
   const Menu = control('menu', 'MenuView'),
     ref = React.createRef(),
     calls = [];
@@ -213,14 +253,22 @@ test('menu filters hidden actions and reports the leaf id once', (t) => {
       h('Trigger')
     )
   );
+  const before = tree.root.findByType('ExpoUI_Control').props.openGeneration;
   React.act(() => ref.current.show());
-  const choose = () => tree.root.findByProps({ accessibilityRole: 'menuitem' }).props.onPress();
-  React.act(choose);
-  React.act(choose);
+  const menu = tree.root.findByType('ExpoUI_Control');
+  assert.equal(menu.props.kind, 'menu');
+  assert.equal(menu.props.openGeneration, before + 1);
+  const parsed = JSON.parse(menu.props.menuJson);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].subactions[0].id, 'z');
+  React.act(() => menu.props.onOpen());
+  React.act(() => menu.props.onPress({ nativeEvent: 'z' }));
+  React.act(() => menu.props.onClose());
   assert.deepEqual(calls, ['open', 'z', 'close']);
+  assert.equal(tree.root.findAllByType('Modal').length, 0);
 });
 
-test('date and time merge, clamp and commit only on confirmation', (t) => {
+test('date and time dialog uses native datetimeDialog control and clamps confirmed value', (t) => {
   const Picker = control('datetime-picker', 'DateTimePicker'),
     calls = [];
   const date = new Date(2026, 4, 6, 12, 34),
@@ -234,15 +282,13 @@ test('date and time merge, clamp and commit only on confirmation', (t) => {
       onValueChange: (_, value) => calls.push(value),
     })
   );
-  const update = (n, d) =>
-    React.act(() =>
-      tree.root.findAllByType('ExpoUI_Control')[n].props.onValueChange({ nativeEvent: d.getTime() })
-    );
-  update(0, new Date(2026, 4, 8));
-  assert.equal(new Date(tree.root.findAllByType('ExpoUI_Control')[1].props.value).getMinutes(), 34);
-  update(1, new Date(2000, 0, 1, 20, 12));
-  assert.equal(calls.length, 0);
-  React.act(() => tree.root.findAllByProps({ accessibilityRole: 'button' })[1].props.onPress());
+  const dialog = tree.root.findByType('ExpoUI_Control');
+  assert.equal(dialog.props.kind, 'datetimeDialog');
+  assert.equal(dialog.props.mode, 'datetime');
+  assert.equal(tree.root.findAllByType('Modal').length, 0);
+  React.act(() =>
+    dialog.props.onValueChange({ nativeEvent: new Date(2026, 4, 12, 20, 12).getTime() })
+  );
   assert.deepEqual(calls, [max]);
 });
 
@@ -267,7 +313,7 @@ test('slider quantizes from the minimum and clamps at configured limits', (t) =>
   assert.deepEqual(calls, [5, 8]);
 });
 
-test('sheet methods update snap heights and fire one close/dismiss pair', (t) => {
+test('sheet uses native bindSheet with ExpoSurface slot and fires one close/dismiss pair', (t) => {
   const Sheet = control('bottom-sheet', 'BottomSheet'),
     ref = React.createRef(),
     calls = [];
@@ -288,14 +334,18 @@ test('sheet methods update snap heights and fire one close/dismiss pair', (t) =>
   );
   React.act(() => ref.current.present());
   React.act(() => ref.current.expand());
-  assert.ok(
-    tree.root
-      .findAllByType('View')
-      .some((node) => node.props.style?.some?.((style) => style?.height === 600))
-  );
+  const sheet = tree.root.findByType('ExpoUI_Control');
+  const surface = tree.root.findByType('ExpoSurface');
+  assert.equal(sheet.props.kind, 'sheet');
+  assert.equal(sheet.props.value, 1);
+  assert.equal(sheet.props.step, 1);
+  assert.deepEqual(sheet.props.detents, [0.25, 0.75]);
+  assert.equal(surface.props.nativeID, sheet.props.slotId);
+  assert.equal(surface.props.style.height, 600);
   React.act(() => {
     ref.current.close();
     ref.current.dismiss();
+    sheet.props.onDismiss();
   });
   assert.deepEqual(calls, [0, 1, -1, 'close', 'dismiss']);
   assert.equal(tree.root.findAllByType('Modal').length, 0);

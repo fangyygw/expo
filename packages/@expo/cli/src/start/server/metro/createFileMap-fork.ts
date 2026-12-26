@@ -8,13 +8,32 @@ import type MetroServer from '@expo/metro/metro/Server';
 import type { ConfigT } from '@expo/metro/metro-config';
 import FileMap, { DependencyPlugin, DiskCacheManager, HastePlugin } from '@expo/metro-file-map';
 import ciInfo from 'ci-info';
+import crypto from 'node:crypto';
 import path from 'node:path';
+import resolveFrom from 'resolve-from';
 
 import { composeMetroIgnorePatterns } from '../../../utils/composeMetroIgnorePatterns';
 
 function getIgnorePattern(config: ConfigT): RegExp {
   const { blockList, blacklistRE } = config.resolver;
   return composeMetroIgnorePatterns(blacklistRE || blockList);
+}
+
+function getHarmonyFileMapCacheBreaker(projectRoot: string): string | null {
+  try {
+    const reader = resolveFrom.silent(projectRoot, 'expo/harmony/companion-index.cjs');
+    const index = reader ? require(reader)(projectRoot) : undefined;
+    if (!index?.modules) return null;
+    const hash = crypto.createHash('md5');
+    hash.update(String(index.root ?? ''));
+    for (const name of Object.keys(index.modules).sort()) {
+      const mod = index.modules[name];
+      hash.update(`${name}:${mod?.revision ?? ''}:${mod?.source ?? ''}:${mod?.dir ?? ''}\n`);
+    }
+    return hash.digest('hex').slice(0, 12);
+  } catch {
+    return null;
+  }
 }
 
 interface CreateFileMapOptions {
@@ -66,10 +85,21 @@ export default function createFileMap(config: ConfigT, options?: CreateFileMapOp
     config.resolver.unstable_onDemandFilesystem !== 'UNSTABLE_ALLOW_ALL' &&
     isDirectoryIn(__dirname, serverRoot ?? projectRoot);
 
+  const harmonyCacheBreaker = getHarmonyFileMapCacheBreaker(projectRoot);
+
   const fileMap = new FileMap({
     // NOTE(@kitten): Dropped `config.unstable_fileMapCacheManagerFactory`
     cacheManagerFactory: (factoryParams: any) => {
-      return new DiskCacheManager(factoryParams, {
+      const nextParams = harmonyCacheBreaker
+        ? {
+            ...factoryParams,
+            buildParameters: {
+              ...factoryParams.buildParameters,
+              cacheBreaker: `${factoryParams.buildParameters?.cacheBreaker ?? ''}:harmony-${harmonyCacheBreaker}`,
+            },
+          }
+        : factoryParams;
+      return new DiskCacheManager(nextParams, {
         cacheDirectory: config.fileMapCacheDirectory ?? config.hasteMapCacheDirectory,
         cacheFilePrefix: options?.cacheFilePrefix,
         autoSave,

@@ -1,33 +1,64 @@
 {
   "name": "@expo-rnoh/expo-structured-headers",
-  "version": "57.0.1-oh.1",
-  "description": "HarmonyOS port of expo-structured-headers",
-  "main": "index.js",
+  "version": "57.0.1-oh.3",
+  "description": "HarmonyOS companion for expo-structured-headers",
   "keywords": [
     "react-native",
     "expo",
-    "expo-structured-headers"
+    "expo-rnoh",
+    "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-structured-headers"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://github.com/expo/expo/tree/main/packages/expo-structured-headers",
-  "harmony": {
-    "alias": "expo-structured-headers"
+  "files": [
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
+  },
+  "peerDependencies": {
+    "expo-structured-headers": "57.0.1"
+  },
+  "devDependencies": {
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-modules-core": "57.0.26",
+    "expo-structured-headers": "57.0.1",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-structured-headers",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-structured-headers --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-structured-headers"
+  "harmony": {
+    "companion": 1,
+    "upstream": "expo-structured-headers",
+    "version": "57.0.1",
+    "native": true
   }
 }

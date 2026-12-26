@@ -40,14 +40,12 @@ for (const [variant, required] of Object.entries(templates)) {
   test(name + ' keeps its upstream entry and excludes Harmony sources from npm pack', (t) => {
     const dir = path.join(root, 'templates', name);
     const pkg = readJson(path.join(dir, 'package.json'));
-    // A missing migration should not produce a false positive for isolation.
-    const sources = ['harmony-app'];
-    if (variant === 'bare-minimum') sources.push('harmony');
-    if (variant === 'blank') sources.push('harmony-examples');
-    for (const source of sources) {
-      assert.ok(fs.readdirSync(path.join(dir, source)).length > 0, 'Missing ' + source);
-    }
-
+    assert.equal(pkg.name, name);
+    assert.equal(pkg.version, '57.0.36');
+    assert.equal(pkg.dependencies.expo, '~57.0.34');
+    assert.equal(pkg.harmony, undefined);
+    for (const dirName of ['harmony-app', 'harmony-examples', 'harmony'])
+      assert.equal(fs.existsSync(path.join(dir, dirName)), false);
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-upstream-pack-'));
     t.after(() => fs.rmSync(home, { recursive: true, force: true }));
     const stdout = execFileSync(
@@ -80,13 +78,8 @@ for (const [variant, required] of Object.entries(templates)) {
     for (const file of ['package.json', 'app.json', 'gitignore', ...required]) {
       assert.ok(files.has(file), 'Missing upstream file ' + file);
     }
-    const versions = readJson(path.join(root, 'packages/expo/bundledNativeModules.json'));
-    assert.ok(versions.expo.startsWith('npm:@expo-rnoh/expo@'));
-    for (const [key, spec] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) {
-      assert.doesNotMatch(spec, /^(?:workspace|file|link):/);
-      if (versions[key]?.startsWith('npm:@expo-rnoh/') || spec.startsWith('npm:@expo-rnoh/')) {
-        assert.equal(spec, versions[key], 'SDK alias mismatch for ' + key);
-      }
+    for (const spec of Object.values({ ...pkg.dependencies, ...pkg.devDependencies })) {
+      assert.doesNotMatch(spec, /^(?:npm:@expo-rnoh|workspace:|file:|link:)/);
     }
     if (variant === 'default' || variant === 'tabs') {
       assert.equal(pkg.main, 'expo-router/entry');
@@ -102,12 +95,7 @@ for (const [variant, required] of Object.entries(templates)) {
       assert.ok(files.has('tsconfig.json'));
       const config = readJson(path.join(dir, 'tsconfig.json'));
       assert.equal(config.extends, 'expo/tsconfig.base');
-      assert.ok(config.exclude.includes('harmony-app'));
-      // An explicit exclude replaces, rather than extends, Expo's base exclusions.
-      const base = readJson(path.join(root, 'packages/expo/tsconfig.base.json'));
-      for (const entry of base.exclude) {
-        assert.ok(config.exclude.includes(entry.replace('${configDir}/', '')), 'Missing ' + entry);
-      }
+      assert.ok(!config.exclude?.includes('harmony-app'));
     }
   });
 }
@@ -129,47 +117,22 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
       const origin = path.join(root, 'templates', 'expo-template-' + id);
       const upstream = readJson(path.join(origin, 'package.json'));
       const upstreamApp = readJson(path.join(origin, 'app.json')).expo;
-      const snapshot = path.join(output, 'apps', id);
+      const snapshot = path.join(output, 'apps', id + '.tgz');
+      const fromTar = (file) =>
+        execFileSync('tar', ['-xOf', snapshot, 'package/' + file], { maxBuffer: 16 * 1024 * 1024 });
+      assert.deepEqual(JSON.parse(fromTar('package.json')), upstream);
+      assert.deepEqual(JSON.parse(fromTar('app.json')).expo, upstreamApp);
+      assert.equal(upstream.name, 'expo-template-' + id);
       const stage = path.join(temp, 'packages', id);
-      const manifest = prepareTemplatePackage(stage, id, '@expo-rnoh');
-      assert.equal(upstream.name, '@expo-rnoh/expo-template-' + id);
-      assert.equal(manifest.name, upstream.name);
-      assert.equal(manifest.harmony.alias, upstream.harmony.alias);
-      assert.match(upstream.version, /^57\.\d+\.\d+-oh\.[1-9]\d*$/);
-      assert.equal(manifest.version, upstream.version);
-      assert.equal(manifest.main, upstream.main);
-      assert.equal(manifest.scripts['prebuild:harmony'], 'expo prebuild --platform harmony');
-      for (const dep of Object.keys(upstream.dependencies ?? {})) {
-        assert.ok(manifest.dependencies[dep], id + ' missing upstream dependency ' + dep);
-      }
-      for (const dir of [stage, snapshot]) {
-        const appJson = readJson(path.join(dir, 'app.json')).expo;
-        assert.deepEqual(appJson.platforms, ['android', 'ios', 'web', 'harmony']);
-        if (upstreamApp.icon) assert.equal(appJson.icon, upstreamApp.icon);
-        if (upstreamApp.experiments) assert.deepEqual(appJson.experiments, upstreamApp.experiments);
-        assert.equal(fs.existsSync(path.join(dir, 'harmony-app')), false);
-        for (const platform of ['android', 'ios', 'harmony'])
-          assert.equal(manifest.scripts[platform], 'expo run:' + platform);
-      }
-      if (fs.existsSync(path.join(origin, 'tsconfig.json'))) {
-        const upstreamTs = readJson(path.join(origin, 'tsconfig.json'));
-        for (const dir of [stage, snapshot]) {
-          const ts = readJson(path.join(dir, 'tsconfig.json'));
-          if (upstreamTs.compilerOptions?.paths) {
-            assert.deepEqual(ts.compilerOptions.paths, upstreamTs.compilerOptions.paths);
-          }
-          assert.ok(!ts.exclude.includes('harmony-app'));
-          assert.ok(ts.exclude.includes('harmony'));
-        }
-      }
-      assert.deepEqual(readJson(path.join(snapshot, 'template.json')), manifest);
+      const legacy = prepareTemplatePackage(stage, id, '@expo-rnoh');
+      assert.equal(legacy.harmony.alias, upstream.name);
+      assert.equal(legacy.main, upstream.main);
+      assert.equal(readJson(path.join(stage, 'app.json')).expo.icon, upstreamApp.icon);
       for (const file of templates[id]) {
-        for (const dst of [stage, snapshot])
-          assert.deepEqual(
-            fs.readFileSync(path.join(dst, file)),
-            fs.readFileSync(path.join(origin, file)),
-            id + '/' + file
-          );
+        const content = fs.readFileSync(path.join(origin, file));
+        assert.deepEqual(fromTar(file), content, id + '/' + file);
+        if (!file.includes('gradle'))
+          assert.deepEqual(fs.readFileSync(path.join(stage, file)), content);
       }
     }
   } finally {
@@ -179,7 +142,7 @@ test('SDK 57 Harmony template names and API entry points come from the upstream 
 
 test('the publication task includes all three bare projects and checks the release version', async () => {
   const { withTemplateForPublish } = require('./templates.cjs');
-  const pkg = readJson(path.join(root, 'templates/expo-template-bare-minimum/package.json'));
+  const pkg = { name: '@expo-rnoh/expo-template-bare-minimum', version: '57.0.36-oh.6' };
   let staged;
   await withTemplateForPublish(pkg.name, pkg.version, async (dir) => {
     staged = dir;

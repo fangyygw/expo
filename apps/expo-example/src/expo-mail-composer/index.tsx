@@ -1,5 +1,6 @@
-import { CaseList } from '../validation/CaseUI';
+import { SectionedCaseList } from '../validation/SectionedCaseList';
+import { sections } from './config';
 
 export default function ModuleCases() {
-  return <CaseList moduleId="expo-mail-composer" />;
+  return <SectionedCaseList moduleId="expo-mail-composer" sections={sections} />;
 }

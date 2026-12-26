@@ -14,7 +14,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'使用鸿蒙真机，相册由系统选择器管理访问范围。'}</Text>
+          <Text style={styles.text}>{'使用 iOS / Android / HarmonyOS 真机，保持 Demo 在前台。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>

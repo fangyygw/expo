@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-clipboard",
-  "version": "57.0.2-oh.1",
+  "version": "57.0.2-oh.3",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

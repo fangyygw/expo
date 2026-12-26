@@ -24,8 +24,12 @@ export default function TestCase() {
       );
     } catch (err) {
       const code = errorCode(err);
-      if (code && HEADING_UNAVAILABLE_CODES.has(code)) {
-        throw new CaseConditionError(`当前设备不支持方向传感器（朝向能力不可用：${code}）。`);
+      const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+      if (
+        (code && HEADING_UNAVAILABLE_CODES.has(code)) ||
+        /Heading updates not available|HeadingUnavailableException|heading.*not available/i.test(msg)
+      ) {
+        throw new CaseConditionError(`当前设备不支持方向传感器（朝向能力不可用：${code ?? msg}）。`);
       }
       throw err;
     }

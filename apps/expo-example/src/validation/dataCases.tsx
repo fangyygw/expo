@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CaseResult, useCaseResult } from '../registry';
+import { CaseConditionError, CaseResult, useCaseResult } from '../registry';
 import { ActionButton, Note, Panel, DataRow } from '../ui';
 
 type Grant = { granted: boolean; status: string; canAskAgain: boolean };
@@ -39,7 +39,11 @@ export function DataCase({
               try {
                 const p = await request();
                 setPermission(p.granted ? '允许' : p.canAskAgain ? '已拒绝' : '请在系统设置中授权');
-                if (!p.granted) throw new Error('权限未授予，未写入');
+                if (!p.granted) {
+                  throw new CaseConditionError(
+                    '权限未授予，未写入（请在系统设置授权，HarmonyOS 通讯录受限权限需配置对应 ACL 签名）。'
+                  );
+                }
                 return '已授权，可运行下面的操作';
               } catch (error) {
                 setPermission((prev) => (prev === '请求中' ? '请求失败' : prev));

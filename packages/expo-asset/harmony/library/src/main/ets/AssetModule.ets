@@ -2,7 +2,15 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs, fileUri, hash } from '@kit.CoreFileKit';
 import { http } from '@kit.NetworkKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import { ExpoError, ExpoModule, ExpoModuleContext, rawAssetPath } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  rawAssetPath,
+} from '@expo-rnoh/expo-modules-core';
 
 interface BundledAssetEntry {
   name?: string;
@@ -37,14 +45,17 @@ function isSafeRelativeFileName(fileName: string): boolean {
   );
 }
 
-export class AssetModule extends ExpoModule {
-  public name: string = 'ExpoAsset';
+export class AssetModule extends Module {
   private manifestLoaded: boolean = false;
   private manifestEntries: BundledAssetEntry[] = [];
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('downloadAsync', (args: Object[]) => this.download(args));
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoAsset');
+      AsyncFunction('downloadAsync', (args: Object[]): Promise<string> => {
+        return this.download(args);
+      });
+    });
   }
 
   private getBundledManifest(): BundledAssetEntry[] {

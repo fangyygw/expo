@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { withKeyValueStore } from '../sqliteFixtures';
 
-const expected = "临时键值数据库符合该方法的回读断言。";
+const expected = '写入 key-a="样例" 后调用 store.clearSync() 返回 true，回读 key-a 为 null。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -14,9 +14,10 @@ export default function TestCase() {
   async function verify() {
     return withKeyValueStore(async (store) => {
       await store.setItemAsync('key-a', '样例');
-      store.clearSync();
-      assertResult((await store.getItemAsync('key-a')) === null, '测试键仍然存在。');
-      return '移除后读取到 null。';
+      const cleared = store.clearSync();
+      const after = await store.getItemAsync('key-a');
+      assertResult(cleared === true && after === null, 'clearSync 返回值或回读结果错误。');
+      return 'clearSync() = ' + String(cleared) + '，key-a 回读 = ' + String(after);
     });
   }
 

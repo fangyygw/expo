@@ -4,7 +4,7 @@ import { permissionSummary } from '../brightnessChecks';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '返回权限信息；当前鸿蒙桥仅查询已授予的能力。';
+const expected = '返回一致的权限状态信息（status、granted、canAskAgain、expires）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -28,7 +28,7 @@ export default function TestCase() {
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 权限字段应相互一致。'}</Text>
           <Text style={styles.text}>
-            {'• 鸿蒙普通宿主通常只回报当前写入能力，可能没有授权弹窗。'}
+            {'• iOS / Android 按系统机制返回授权结果；HarmonyOS 普通应用仅回报当前 MANAGE_SETTINGS 写入能力，通常无弹窗。'}
           </Text>
         </View>
       </Panel>

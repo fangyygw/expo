@@ -6,7 +6,11 @@ const ts = require('typescript');
 const { EventEmitter } = require('node:events');
 const { randomUUID } = require('node:crypto');
 function compile(name, services, globals = {}) {
-  const file = path.join(__dirname, '../../packages/expo-file-system/src/internal', name + '.ts');
+  const file = path.join(
+    __dirname,
+    '../../packages/expo-file-system/overlay/src/internal',
+    name + '.ts'
+  );
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;

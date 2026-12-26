@@ -1,47 +1,76 @@
 {
   "name": "@expo-rnoh/expo-dev-launcher",
-  "title": "Expo Development Launcher",
-  "version": "57.0.23-oh.3",
-  "description": "HarmonyOS port of expo-dev-launcher",
+  "version": "57.0.23-oh.5",
+  "description": "HarmonyOS companion for expo-dev-launcher",
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-rnoh",
+    "harmonyos"
+  ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-dev-launcher"
   },
-  "scripts": {
-    "build:plugin": "expo-module build plugin",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-dev-launcher",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-dev-launcher --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-dev-launcher"
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
+  "bugs": {
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "keywords": [
-    "react-native"
+  "types": "index.d.ts",
+  "files": [
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "harmony.d.ts",
+    "overlay/index.harmony.js"
   ],
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://docs.expo.dev",
-  "dependencies": {
-    "@expo/schema-utils": "workspace:@expo-rnoh/schema-utils@*",
-    "expo-dev-menu": "workspace:@expo-rnoh/expo-dev-menu@*",
-    "expo-manifests": "workspace:@expo-rnoh/expo-manifests@*",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*",
-    "expo-dev-menu-interface": "workspace:@expo-rnoh/expo-dev-menu-interface@*"
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react-native": "*"
+    "@expo-rnoh/expo-dev-menu-interface": "57.0.0-oh.3",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-dev-launcher": "57.0.23"
   },
   "devDependencies": {
-    "@types/node": "^22.14.0",
-    "expo": "workspace:@expo-rnoh/expo@*"
+    "@expo-rnoh/expo-dev-menu-interface": "57.0.0-oh.3",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-dev-launcher": "57.0.23",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
   },
-  "harmony": {
-    "alias": "expo-dev-launcher"
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
-  "main": "index.js",
-  "types": "index.d.ts"
+  "harmony": {
+    "companion": 1,
+    "upstream": "expo-dev-launcher",
+    "version": "57.0.23",
+    "native": true,
+    "overlay": [
+      "index.harmony.js"
+    ],
+    "types": true
+  }
 }

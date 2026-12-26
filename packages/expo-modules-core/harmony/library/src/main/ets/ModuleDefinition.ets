@@ -1,3 +1,4 @@
+import { Want } from '@kit.AbilityKit';
 import {
   ExpoCallback,
   ExpoError,
@@ -6,6 +7,11 @@ import {
   ExpoSyncCallback,
   ExpoViewConfig,
 } from './ExpoModule';
+
+export type ObservingCallback = (event: string) => void;
+export type SpecificEventObservingCallback = () => void;
+export type WantCallback = (want: Want) => void;
+export type URLCallback = (url: string) => void;
 
 export class ModuleDefinitionData {
   public name: string = '';
@@ -16,10 +22,12 @@ export class ModuleDefinitionData {
   public events: string[] = [];
   public onCreateCallbacks: Array<() => void> = [];
   public onDestroyCallbacks: Array<() => void> = [];
-  public onStartObservingCallbacks: Array<(event: string) => void> = [];
-  public onStopObservingCallbacks: Array<(event: string) => void> = [];
+  public onStartObservingCallbacks: Array<ObservingCallback> = [];
+  public onStopObservingCallbacks: Array<ObservingCallback> = [];
   public onForegroundCallbacks: Array<() => void> = [];
   public onBackgroundCallbacks: Array<() => void> = [];
+  public onWantCallbacks: Array<WantCallback> = [];
+  public onURLCallbacks: Array<URLCallback> = [];
 }
 
 class ViewDefinitionState {
@@ -46,6 +54,10 @@ function currentBuilder(apiName: string): DefinitionBuilderState {
   return activeBuilder;
 }
 
+export function isInsideModuleDefinition(): boolean {
+  return activeBuilder !== null;
+}
+
 export function ModuleDefinition(block: () => void): ModuleDefinitionData {
   const previous = activeBuilder;
   const builder = new DefinitionBuilderState();
@@ -67,9 +79,12 @@ export function Name(name: string): void {
   }
 }
 
-export function Constant(name: string, getter: () => Object): void {
+export function Constant(name: string, getter: () => Object | undefined): void {
   const builder = currentBuilder('Constant');
-  builder.data.constants[name] = getter();
+  const value = getter();
+  if (value !== undefined) {
+    builder.data.constants[name] = value;
+  }
 }
 
 export function Constants(values: Record<string, Object>): void {
@@ -101,11 +116,29 @@ export function Function2<T1, T2>(
   });
 }
 
-export function AsyncFunction(name: string, body: ExpoCallback): void {
+export function Function3<T1, T2, T3>(
+  name: string,
+  body: (arg1: T1, arg2: T2, arg3: T3) => Object | null
+): void {
+  const builder = currentBuilder('Function3');
+  builder.data.syncMethods.set(name, (args: Object[]): Object | null => {
+    return body(args[0] as T1, args[1] as T2, args[2] as T3);
+  });
+}
+
+export function AsyncFunction(name: string): void;
+export function AsyncFunction(name: string, body: ExpoCallback): void;
+export function AsyncFunction(name: string, body?: ExpoCallback): void {
   const builder = currentBuilder('AsyncFunction');
   if (builder.activeView !== null) {
     builder.activeView.commands.push(name);
     return;
+  }
+  if (body === undefined) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'AsyncFunction outside View(...) requires a callback body'
+    );
   }
   builder.data.methods.set(name, body);
 }
@@ -130,16 +163,39 @@ export function AsyncFunction2<T1, T2>(
   });
 }
 
-export function Events(...names: string[]): void {
+export function AsyncFunction3<T1, T2, T3>(
+  name: string,
+  body: (arg1: T1, arg2: T2, arg3: T3) => Promise<Object | null | undefined>
+): void {
+  const builder = currentBuilder('AsyncFunction3');
+  builder.data.methods.set(name, async (args: Object[]): Promise<Object | null | undefined> => {
+    return await body(args[0] as T1, args[1] as T2, args[2] as T3);
+  });
+}
+
+export function Events(names: string[]): void;
+export function Events(...names: string[]): void;
+export function Events(first?: string | string[], ...rest: string[]): void {
   const builder = currentBuilder('Events');
+  const allNames: string[] = [];
+  if (Array.isArray(first)) {
+    first.forEach((item: string) => {
+      allNames.push(item);
+    });
+  } else if (typeof first === 'string') {
+    allNames.push(first);
+  }
+  rest.forEach((item: string) => {
+    allNames.push(item);
+  });
   if (builder.activeView !== null) {
     const viewState = builder.activeView;
-    names.forEach((eventName: string) => {
+    allNames.forEach((eventName: string) => {
       viewState.events.push(eventName);
     });
     return;
   }
-  names.forEach((eventName: string) => {
+  allNames.forEach((eventName: string) => {
     builder.data.events.push(eventName);
   });
 }
@@ -152,13 +208,22 @@ export function Prop(name: string): void {
   builder.activeView.props.push(name);
 }
 
-export function Props(...names: string[]): void {
+export function Props(names: string[]): void;
+export function Props(...names: string[]): void;
+export function Props(first?: string | string[], ...rest: string[]): void {
   const builder = currentBuilder('Props');
   if (builder.activeView === null) {
     throw new ExpoError('ERR_INVALID_MODULE_DEFINITION', 'Props must be called inside View(...)');
   }
   const viewState = builder.activeView;
-  names.forEach((propName: string) => {
+  if (Array.isArray(first)) {
+    first.forEach((propName: string) => {
+      viewState.props.push(propName);
+    });
+  } else if (typeof first === 'string') {
+    viewState.props.push(first);
+  }
+  rest.forEach((propName: string) => {
     viewState.props.push(propName);
   });
 }
@@ -167,9 +232,7 @@ export function View(componentName: string, block?: () => void): void {
   const builder = currentBuilder('View');
   const previousView = builder.activeView;
   const viewState = new ViewDefinitionState();
-  if (componentName.length === 0) {
-    viewState.customName = 'default';
-  }
+  viewState.customName = componentName.length === 0 ? 'default' : componentName;
   builder.activeView = viewState;
   try {
     if (block !== undefined) {
@@ -200,12 +263,48 @@ export function OnDestroy(callback: () => void): void {
   currentBuilder('OnDestroy').data.onDestroyCallbacks.push(callback);
 }
 
-export function OnStartObserving(callback: (event: string) => void): void {
-  currentBuilder('OnStartObserving').data.onStartObservingCallbacks.push(callback);
+export function OnStartObserving(callback: ObservingCallback): void;
+export function OnStartObserving(eventName: string, callback: SpecificEventObservingCallback): void;
+export function OnStartObserving(
+  first: string | ObservingCallback,
+  second?: SpecificEventObservingCallback
+): void {
+  const builder = currentBuilder('OnStartObserving');
+  if (typeof first === 'string') {
+    const targetEvent = first;
+    const cb = second;
+    if (cb !== undefined) {
+      builder.data.onStartObservingCallbacks.push((event: string) => {
+        if (event === targetEvent) {
+          cb();
+        }
+      });
+    }
+  } else {
+    builder.data.onStartObservingCallbacks.push(first);
+  }
 }
 
-export function OnStopObserving(callback: (event: string) => void): void {
-  currentBuilder('OnStopObserving').data.onStopObservingCallbacks.push(callback);
+export function OnStopObserving(callback: ObservingCallback): void;
+export function OnStopObserving(eventName: string, callback: SpecificEventObservingCallback): void;
+export function OnStopObserving(
+  first: string | ObservingCallback,
+  second?: SpecificEventObservingCallback
+): void {
+  const builder = currentBuilder('OnStopObserving');
+  if (typeof first === 'string') {
+    const targetEvent = first;
+    const cb = second;
+    if (cb !== undefined) {
+      builder.data.onStopObservingCallbacks.push((event: string) => {
+        if (event === targetEvent) {
+          cb();
+        }
+      });
+    }
+  } else {
+    builder.data.onStopObservingCallbacks.push(first);
+  }
 }
 
 export function OnAppEntersForeground(callback: () => void): void {
@@ -214,6 +313,14 @@ export function OnAppEntersForeground(callback: () => void): void {
 
 export function OnAppEntersBackground(callback: () => void): void {
   currentBuilder('OnAppEntersBackground').data.onBackgroundCallbacks.push(callback);
+}
+
+export function OnWant(callback: WantCallback): void {
+  currentBuilder('OnWant').data.onWantCallbacks.push(callback);
+}
+
+export function OnURL(callback: URLCallback): void {
+  currentBuilder('OnURL').data.onURLCallbacks.push(callback);
 }
 
 export abstract class Module extends ExpoModule {
@@ -274,7 +381,7 @@ export abstract class Module extends ExpoModule {
     }
   }
 
-  public onAppStateChange(state: string): void {
+  public override onAppStateChange(state: string): void {
     const data = this.definitionData;
     if (data === null) {
       return;
@@ -288,6 +395,26 @@ export abstract class Module extends ExpoModule {
         cb();
       });
     }
+  }
+
+  public override onWant(want: Want): void {
+    const data = this.definitionData;
+    if (data === null) {
+      return;
+    }
+    data.onWantCallbacks.forEach((cb: WantCallback) => {
+      cb(want);
+    });
+  }
+
+  public override onURL(url: string): void {
+    const data = this.definitionData;
+    if (data === null) {
+      return;
+    }
+    data.onURLCallbacks.forEach((cb: URLCallback) => {
+      cb(url);
+    });
   }
 
   public override destroy(): void {

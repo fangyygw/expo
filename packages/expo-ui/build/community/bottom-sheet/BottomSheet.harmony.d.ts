@@ -1,4 +1,0 @@
-import { type BottomSheetProps } from './types';
-export { useBottomSheet } from './context';
-export declare function BottomSheet({ ref, snapPoints, index, onChange, onClose, onDismiss, enablePanDownToClose, enableHandlePanningGesture, enableContentPanningGesture, enableDynamicSizing, animateOnMount, enableOverDrag, overDragResistanceFactor, handleComponent: Handle, backdropComponent: Backdrop, backgroundComponent: Background, footerComponent: Footer, style, backgroundStyle, containerStyle, handleStyle, handleIndicatorStyle, keyboardBehavior, children, }: BottomSheetProps): import("react/jsx-runtime").JSX.Element | null;
-//# sourceMappingURL=BottomSheet.harmony.d.ts.map

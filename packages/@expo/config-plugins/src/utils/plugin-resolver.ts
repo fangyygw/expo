@@ -33,6 +33,16 @@ export function resolvePluginForModule(
       return { isPluginFile: false, filePath: pluginScriptFile };
     }
   } else if (moduleNameIsPackageReference(pluginReference)) {
+    // Only the isolated Harmony mod compiler can substitute a module's plugin.
+    if (process.env.EXPO_HARMONY_PLUGIN_ROOT === projectRoot) {
+      const companion = resolveFrom(projectRoot, 'expo/harmony/companion-index.cjs');
+      const item = companion && require(companion)(projectRoot)?.modules[pluginReference];
+      if (item?.plugin)
+        return {
+          isPluginFile: true,
+          filePath: require('node:path').join(item.dir, pluginFileName),
+        };
+    }
     const pluginPackageFile = resolveFrom(projectRoot, `${pluginReference}/app.plugin`, {
       extensions: pluginExtensions,
     });

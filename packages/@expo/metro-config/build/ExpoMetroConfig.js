@@ -161,14 +161,19 @@ function getDefaultConfig(projectRoot, { mode, isCSSEnabled = true, unstable_bef
     // Load it silently when installed and scope all hooks strictly to Harmony requests
     // so Android, iOS, and Web bundles in the same Metro server stay identical to upstream.
     const harmonyPackage = '@react-native-oh/react-native-harmony';
-    const harmonyMetroConfigPath = resolve_from_1.default.silent(projectRoot, harmonyPackage + '/metro.config.js');
+    const readIndex = resolve_from_1.default.silent(projectRoot, 'expo/harmony/companion-index.cjs');
+    const companions = readIndex ? require(readIndex)(projectRoot) : undefined;
+    const runtimeRoot = companions?.root ?? projectRoot;
+    const harmonyMetroConfigPath = resolve_from_1.default.silent(runtimeRoot, harmonyPackage + '/metro.config.js') ??
+        resolve_from_1.default.silent(projectRoot, harmonyPackage + '/metro.config.js');
     const harmony = harmonyMetroConfigPath
         ? require(harmonyMetroConfigPath).createHarmonyMetroConfig({
             reactNativeHarmonyPackageName: harmonyPackage,
         })
         : null;
     const harmonyInitializeCore = harmony
-        ? resolve_from_1.default.silent(projectRoot, harmonyPackage + '/Libraries/Core/InitializeCore')
+        ? (resolve_from_1.default.silent(runtimeRoot, harmonyPackage + '/Libraries/Core/InitializeCore') ??
+            resolve_from_1.default.silent(projectRoot, harmonyPackage + '/Libraries/Core/InitializeCore'))
         : null;
     const sourceExtsConfig = { isTS: true, isReact: true, isModern: true };
     const sourceExts = (0, paths_1.getBareExtensions)([], sourceExtsConfig);
@@ -249,7 +254,7 @@ function getDefaultConfig(projectRoot, { mode, isCSSEnabled = true, unstable_bef
             platforms: ['ios', 'android', 'tvos', 'macos', 'harmony'],
             ...(harmony
                 ? {
-                    resolveRequest: (0, harmonyResolver_1.createHarmonyResolver)(projectRoot, harmony.resolver.resolveRequest, harmonyAliases),
+                    resolveRequest: (0, harmonyResolver_1.createHarmonyResolver)(projectRoot, harmony.resolver.resolveRequest, harmonyAliases, companions),
                 }
                 : {}),
             assetExts: metroDefaultValues.resolver.assetExts

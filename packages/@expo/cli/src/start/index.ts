@@ -2,6 +2,7 @@
 import chalk from 'chalk';
 
 import type { Command } from '../../bin/cli';
+import * as Log from '../log';
 import { assertArgs, getProjectRoot, printHelp } from '../utils/args';
 import { logCmdError } from '../utils/errors';
 
@@ -100,6 +101,16 @@ export const expoStart: Command = async (argv) => {
     disableNetwork();
   }
 
+  const offline =
+    !!args['--offline'] ||
+    !!(process.env.EXPO_OFFLINE && !['0', 'false'].includes(process.env.EXPO_OFFLINE));
+  if (!args['--web'] && (args['--harmony'] || (!args['--android'] && !args['--ios']))) {
+    try {
+      require('../run/harmony/companion.cjs').sync(projectRoot, { offline });
+    } catch (error) {
+      Log.warn('HarmonyOS dependencies unavailable: ' + (error as Error).message);
+    }
+  }
   const { startAsync } = await import('./startAsync.js');
   return startAsync(projectRoot, options, { webOnly: false }).catch(logCmdError);
 };

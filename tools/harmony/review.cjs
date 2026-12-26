@@ -1,14 +1,131 @@
 // Checked against SDK 57 source. Keep the match narrow so a new unsupported branch does not
 // inherit another method's decision just because it happens to live in the same file.
 const decisions = [
+  // These checks describe the behavior of the migrated sources. In particular
+  // a classified platform gap remains a limitation, not a device test pass.
   [
-    'expo-ui/src/community/bottom-sheet/BottomSheet.harmony.tsx',
+    'ExpoCalendar.harmony.ts',
+    /UnavailabilityError\('ExpoCalendarEvent', 'getOccurrenceSync'\)/,
+    '功能受限',
+    '事件对象不提供同步查询重复日程实例的接口',
+  ],
+  [
+    'CameraModule.ets',
+    /ERR_CAMERA_SCANNER_UNAVAILABLE.*ScanKit is not available/,
+    '设备条件',
+    '文件与系统扫码先检查 ScanBarcode 能力',
+  ],
+  [
+    'CameraModule.ets',
+    /^(?:this\.methods\.set|AsyncFunction)\('dismissScanner', async \(\): Promise<null> => null\);$/,
+    '功能受限',
+    'dismissScanner 直接返回，无法主动关闭系统扫码界面',
+  ],
+  [
+    'CameraSurface.ets',
+    /ERR_CAMERA_UNAVAILABLE.*No (camera|video) profiles available/,
+    '设备条件',
+    '当前场景必须同时有预览和拍照或录像配置',
+  ],
+  [
+    'CellularModule.ets',
+    /^(?:this\.methods\.set|AsyncFunction)\('allowsVoipAsync', async \(\): Promise<null> => null\);$/,
+    '功能受限',
+    '未查询运营商 VoIP 能力，返回 null',
+  ],
+  [
+    'ImageManipulatorModule.ets',
+    /ERR_IMAGE_MANIPULATOR_FLIP.*Unsupported flip type/,
+    '参数校验',
+    '翻转方向仅接受 horizontal 和 vertical',
+  ],
+  ['ImageModule.ets', /ERR_IMAGE_UNSUPPORTED.*SF Symbols/, '平台专属', '拒绝 iOS 的 sf 资源协议'],
+  [
+    'ExpoImage.harmony.tsx',
+    /Unsupported image URI scheme/,
+    '输入限制',
+    '未匹配受支持协议的图片地址会抛错',
+  ],
+  [
+    'LivePhotoView.harmony.tsx',
+    /UnavailabilityError\('expo-live-photo', '(start|stop)Playback'\)/,
+    '设备条件',
+    '原生模块探测为不可用时拒绝启动或停止播放',
+  ],
+  [
+    'LocationModule.ets',
+    /ERR_LOCATION_UNAVAILABLE.*Cannot obtain (current|last known) location/,
+    '运行错误',
+    '当前位置和上次定位读取失败时转换系统异常并上报',
+  ],
+  [
+    'LocationModule.ets',
+    /ERR_LOCATION_UNAVAILABLE.*Failed to watch location/,
+    '运行错误',
+    '定位监听注册失败时报告错误，不能当作获得位置',
+  ],
+  [
+    'LocationModule.ets',
+    /ERR_LOCATION_HEADING_UNAVAILABLE.*Heading updates not available/,
+    '设备条件',
+    '方向传感器订阅失败时上报不可用',
+  ],
+  [
+    'LocationModule.ets',
+    /ERR_NO_GEOCODER.*Geocoder service is not available/,
+    '设备条件',
+    '地理编码和逆地理编码先检查系统服务可用性',
+  ],
+  [
+    'LocationTasks.ets',
+    /ERR_LOCATION_UNAVAILABLE.*GNSS geofencing is not supported/,
+    '设备条件',
+    '注册围栏时系统返回 801 表示设备不支持',
+  ],
+  [
+    'ExpoModule.ets',
+    /^public initializeModule\(\): void \{\}$/,
+    '生命周期',
+    '模块基类的默认初始化钩子，由 ModuleDefinition 覆盖',
+  ],
+  [
+    'PrintRenderer.ets',
+    /ERR_PRINT_UNAVAILABLE.*Print renderer unavailable/,
+    '生命周期',
+    '渲染 WebView 未挂载时无法打印',
+  ],
+  [
+    'expo-router/overlay/src/head/ExpoHead.harmony.tsx',
+    /^export function Head\(_props: PropsWithChildren\)/,
+    '功能受限',
+    'Head 在鸿蒙返回 null，不写入页面头信息',
+  ],
+  [
+    'expo-router/overlay/src/toolbar/native.harmony.tsx',
+    /^export function RouterToolbarItem\(_props: RouterToolbarItemProps\)/,
+    '功能受限',
+    '鸿蒙未渲染 RouterToolbarItem 原生视图',
+  ],
+  [
+    'SensorBase.ets',
+    /^protected onObservationStart\(\): void \{\}$/,
+    '生命周期',
+    '订阅开始的可选钩子由需要初始化状态的传感器覆写',
+  ],
+  [
+    'VideoFrames.ets',
+    /ERR_VIDEO_THUMBNAIL.*Remote video URLs are not supported/,
+    '输入限制',
+    '提取视频缩略图拒绝 HTTP 和 HTTPS 地址',
+  ],
+  [
+    'expo-ui/overlay/src/community/bottom-sheet/BottomSheet.harmony.tsx',
     /^onStartShouldSetResponder: \(\) => true,$/,
     '手势',
     '启用拖动时，面板把手按下即接管手势',
   ],
   [
-    'expo-ui/src/community/bottom-sheet/BottomSheet.harmony.tsx',
+    'expo-ui/overlay/src/community/bottom-sheet/BottomSheet.harmony.tsx',
     /^onStartShouldSetResponder: \(\) => false,$/,
     '手势',
     '内容区保留子组件点击，移动超过阈值后才接管拖动',
@@ -38,6 +155,12 @@ const decisions = [
     /UnavailabilityError\('expo-media-library', 'Album\.(create|delete)'\)/,
     '功能受限',
     'HarmonyOS 公开 PhotoAccessHelper 不支持非系统应用创建或删除用户相册',
+  ],
+  [
+    'ExpoMediaLibraryNext.harmony.ts',
+    /UnavailabilityError\('MediaLibrary', '(getMediaSubtypes|getLivePhotoVideoUri|getIsInCloud|getOrientation) is only available on iOS'\)/,
+    '平台专属',
+    'iOS 专属媒体元数据接口在 HarmonyOS 上按上游约定抛不可用错误',
   ],
   ['CameraScanner.ets', /ERR_CAMERA_BARCODE_TYPE/, '输入限制', '未映射的条码类型被拒绝'],
   ['CameraScanner.ets', /ScanKit is not available/, '设备条件', '扫描依赖 Scan Kit'],

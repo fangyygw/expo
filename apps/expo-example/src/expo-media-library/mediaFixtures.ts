@@ -124,11 +124,6 @@ export async function sampleUri() {
 export async function withAlbum(
   run: (album: Album, title: string, remove: RemoveFixture) => Promise<string>
 ) {
-  if (isHarmony || typeof Album.create !== 'function') {
-    throw new CaseConditionError(
-      'HarmonyOS 公开 PhotoAccessHelper 不支持三方应用创建或删除用户相册（仅系统应用可用），本用例条件不满足。'
-    );
-  }
   await requireAlbumAccess();
   const title = 'ExpoDemo-' + Date.now();
   let album: Album;
@@ -136,7 +131,9 @@ export async function withAlbum(
     album = await Album.create(title, [await sampleUri()]);
   } catch (error) {
     if (getErrorCode(error) === 'ERR_UNAVAILABLE') {
-      throw new CaseConditionError('当前平台不支持创建用户相册（Album.create 不可用）。');
+      throw new CaseConditionError(
+        '当前平台不支持创建用户相册（Album.create 返回 ERR_UNAVAILABLE）。'
+      );
     }
     throw error;
   }

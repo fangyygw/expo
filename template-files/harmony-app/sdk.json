@@ -1,5 +1,6 @@
 {
   "packageManager": "pnpm@10.28.2",
+  "gestureHandlerPeer": "2.30.0",
   "dependencies": {
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -29,7 +30,7 @@
     "@expo/dom-webview"
   ],
   "navigation": {
-    "@react-native-ohos/react-native-screens": "4.9.1",
+    "@oh-rn/react-native-screens": "4.26.2-oh.4",
     "@react-native-ohos/react-native-safe-area-context": "5.6.5",
     "react-native-screens": "~4.26.0",
     "react-native-safe-area-context": "~5.7.0",

@@ -15,7 +15,17 @@ export default function TestCase() {
     const future = await API.getNextTriggerDateAsync(intervalTrigger(60));
     assertResult(future !== null && future > Date.now(), '无法计算有效间隔的触发时间。');
     const past = new Date(Date.now() - 86400000);
-    const previous = await API.getNextTriggerDateAsync({ type: API.SchedulableTriggerInputTypes.DATE, date: past });
+    let previous: number | null = null;
+    try {
+      previous = await API.getNextTriggerDateAsync({ type: API.SchedulableTriggerInputTypes.DATE, date: past });
+    } catch (error) {
+      const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      const code = (error as { code?: unknown } | null)?.code;
+      if (code === 'ERR_NOTIFICATIONS_INVALID_CALENDAR_TRIGGER' || /Invalid trigger/i.test(msg)) {
+        return '未来间隔可计算，过去日期已拒绝（ERR_NOTIFICATIONS_INVALID_CALENDAR_TRIGGER）。';
+      }
+      throw error;
+    }
     assertResult(previous === null || previous < Date.now(), '过去触发器被移到未来。');
     return '未来间隔可计算，过去日期未生成未来预约。';
   }

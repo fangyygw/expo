@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-doctor",
-  "version": "1.20.6-oh.2",
+  "version": "1.20.6-oh.5",
   "main": "build/index.js",
   "description": "Check your Expo project for known issues",
   "keywords": [
@@ -40,10 +40,10 @@
   },
   "devDependencies": {
     "@expo/config": "workspace:@expo-rnoh/config@*",
-    "@expo/env": "workspace:@expo-rnoh/env@*",
-    "@expo/json-file": "workspace:@expo-rnoh/json-file@*",
+    "@expo/env": "2.4.4",
+    "@expo/json-file": "11.0.1",
     "@expo/metro": "~56.0.2",
-    "@expo/schemer": "workspace:@expo-rnoh/schemer@*",
+    "@expo/schemer": "2.3.0",
     "@expo/spawn-async": "^1.8.0",
     "@types/debug": "^4.1.8",
     "@types/getenv": "^1.0.0",

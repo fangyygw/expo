@@ -18,7 +18,7 @@ const REQUIRED_NODE_TYPES = ['VStackView', 'HStackView', 'TextView', 'ProgressVi
 
 export async function execute(): Promise<string> {
   if (String(Platform.OS) !== 'harmony') {
-    throw new CaseConditionError('此用例验证 HarmonyOS widgetRuntime JSX 源码还原与快照链路，仅适用于 HarmonyOS。');
+    throw new CaseConditionError(`此用例验证 HarmonyOS widgetRuntime JSX 源码还原与快照链路，当前平台（${Platform.OS}）不适用。`);
   }
   assertWidgetsRuntimeReady();
 

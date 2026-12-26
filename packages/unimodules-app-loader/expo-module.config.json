@@ -1,7 +1,5 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
   "harmony": {

@@ -1,6 +1,11 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 const node_module_1 = require("node:module");
+const node_path_1 = __importDefault(require("node:path"));
+const common_1 = require("../common");
 const client_module_proxy_plugin_1 = require("../plugins/client-module-proxy-plugin");
 const environment_restricted_imports_1 = require("../plugins/environment-restricted-imports");
 const expo_inline_manifest_plugin_1 = require("../plugins/expo-inline-manifest-plugin");
@@ -99,8 +104,23 @@ module.exports = function (api, options) {
     // Automatically add worklets or reanimated plugin when package is installed.
     if (options.worklets !== false && options.reanimated !== false) {
         // RNOH pins its own Worklets runtime. Compile worklets with its matching plugin.
-        const adapter = options.platform === 'harmony' &&
+        let adapter = options.platform === 'harmony' &&
             (0, resolveModule_1.resolveModule)(api, '@react-native-ohos/react-native-worklets/package.json');
+        if (options.platform === 'harmony' && !adapter) {
+            const entry = (0, resolveModule_1.resolveModule)(api, 'expo/harmony/companion-index.cjs');
+            const root = entry && require(entry)(api.caller(common_1.getPossibleProjectRoot) ?? process.cwd())?.root;
+            if (root) {
+                try {
+                    adapter = require.resolve('@react-native-ohos/react-native-worklets/package.json', {
+                        paths: [root],
+                    });
+                }
+                catch (error) {
+                    if (error.code !== 'MODULE_NOT_FOUND')
+                        throw error;
+                }
+            }
+        }
         const workletsPluginPath = adapter
             ? (0, node_module_1.createRequire)(adapter).resolve('react-native-worklets/plugin')
             : (0, resolveModule_1.resolveModule)(api, 'react-native-worklets/plugin');
@@ -115,7 +135,12 @@ module.exports = function (api, options) {
         }
     }
     if (options.expoUi !== false) {
-        const expoUiPluginPath = (0, resolveModule_1.resolveModule)(api, '@expo/ui/babel-plugin');
+        const reader = options.platform === 'harmony' && (0, resolveModule_1.resolveModule)(api, 'expo/harmony/companion-index.cjs');
+        const ui = reader &&
+            require(reader)(api.caller(common_1.getPossibleProjectRoot) ?? process.cwd())?.modules['@expo/ui'];
+        const expoUiPluginPath = ui?.babelPlugin
+            ? node_path_1.default.join(ui.dir, ui.babelPlugin)
+            : (0, resolveModule_1.resolveModule)(api, '@expo/ui/babel-plugin');
         if (expoUiPluginPath) {
             plugins.push([require(expoUiPluginPath)]);
         }

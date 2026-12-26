@@ -1,23 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "coreFeatures": [
-    "swiftui",
-    "compose"
-  ],
-  "apple": {
-    "modules": [
-      "MeshGradientModule"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.meshgradient.MeshGradientModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "MeshGradientModule"

@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withTaskManager from '../withTaskManager';
+import withTaskManager from '../../../app.plugin.js';
 
 describe('withTaskManager (HarmonyOS)', () => {
   let tempRoot: string;

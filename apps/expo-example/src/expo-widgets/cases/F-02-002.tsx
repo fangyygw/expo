@@ -1,4 +1,4 @@
-import * as widgetRuntime from 'expo-widgets/build/widgetRuntime';
+import { widgets } from '../../validation/harmonyExtras';
 import type { WidgetNode } from 'expo-widgets/build/widgetRuntime';
 import { Directory, File } from 'expo-file-system';
 import * as Widgets from 'expo-widgets';
@@ -33,11 +33,11 @@ function decodeBase64ToBytes(base64: string): Uint8Array {
 
 async function execute(): Promise<string> {
   if (String(Platform.OS) !== 'harmony') {
-    throw new CaseConditionError('此用例验证 HarmonyOS widgetRuntime 变体预渲染与沙箱图片注入，仅适用于 HarmonyOS。');
+    throw new CaseConditionError(`此用例验证 HarmonyOS widgetRuntime 变体预渲染与沙箱图片注入，当前平台（${Platform.OS}）不适用。`);
   }
   assertWidgetsRuntimeReady();
 
-  const variants = widgetRuntime.renderVariants(
+  const variants = widgets().renderVariants(
     getSampleRenderFunction(),
     SAMPLE_WIDGET_NAME,
     BASE_WIDGET_PROPS,

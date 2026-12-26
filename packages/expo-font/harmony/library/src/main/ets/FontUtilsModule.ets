@@ -2,7 +2,14 @@ import { util } from '@kit.ArkTS';
 import { display, LengthMetricsUnit } from '@kit.ArkUI';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 interface RenderOptions {
   fontFamily?: string;
@@ -74,16 +81,16 @@ function rgba(color: number): string {
   return 'rgba(' + ((color >>> 16) & 255) + ',' + ((color >>> 8) & 255) + ',' + (color & 255) + ',' + alpha + ')';
 }
 
-export class FontUtilsModule extends ExpoModule {
-  public name: string = 'ExpoFontUtils';
-
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('renderToImageAsync', (args: Object[]) => {
-      const textValue = typeof args[0] === 'string' ? args[0] : '';
-      const rawOptions = args[1] as RenderOptions | null | undefined;
-      const options: RenderOptions = rawOptions ? rawOptions : new DefaultRenderOptions();
-      return this.render(textValue, options);
+export class FontUtilsModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoFontUtils');
+      AsyncFunction('renderToImageAsync', (args: Object[]) => {
+        const textValue = typeof args[0] === 'string' ? args[0] : '';
+        const rawOptions = args[1] as RenderOptions | null | undefined;
+        const options: RenderOptions = rawOptions ? rawOptions : new DefaultRenderOptions();
+        return this.render(textValue, options);
+      });
     });
   }
 

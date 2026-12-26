@@ -846,6 +846,7 @@ export function getCacheKey(
     require.resolve('@expo/metro/metro-transform-worker/utils/getMinifier'),
     require.resolve('./collect-dependencies'),
     require.resolve('./asset-transformer'),
+    require.resolve('./getAssets'),
     require.resolve('./resolveOptions'),
     require.resolve('@expo/metro/metro/ModuleGraph/worker/generateImportNames'),
     require.resolve('@expo/metro/metro/ModuleGraph/worker/JsFileWrapping'),

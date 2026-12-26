@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-modules-autolinking",
-  "version": "57.0.18-oh.3",
+  "version": "57.0.18-oh.6",
   "description": "HarmonyOS port of expo-modules-autolinking",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -55,7 +55,7 @@
     "memfs": "^3.2.0"
   },
   "dependencies": {
-    "@expo/require-utils": "workspace:@expo-rnoh/require-utils@*",
+    "@expo/require-utils": "57.0.7",
     "@expo/spawn-async": "^1.8.0",
     "chalk": "^4.1.0",
     "commander": "^7.2.0"

@@ -8,7 +8,7 @@ if (process.argv.includes('--module') && !process.argv.includes('--clean-only'))
   if (fs.existsSync(file) && dir.startsWith(path.resolve(__dirname, '../../packages') + path.sep)) {
     const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
     const requested = process.argv[process.argv.indexOf('--module') + 1];
-    if (pkg.harmony?.alias === requested && pkg.name.startsWith('@expo-rnoh/')) {
+    if (pkg.harmony?.alias === requested && pkg.name === require('./bundled-versions.cjs').releaseName(requested)) {
       require('./bundled-versions.cjs').syncNativeRevision(dir, pkg.name, pkg.version);
     }
   }
@@ -16,4 +16,4 @@ if (process.argv.includes('--module') && !process.argv.includes('--clean-only'))
 if (!process.argv[2] || process.argv[2].startsWith('--')) {
   process.argv.splice(2, 0, path.resolve(__dirname, '../../apps/expo-example'));
 }
-require('../../packages/@expo/cli/src/run/harmony/build-library.cjs');
+require('../../packages/@expo/cli/src/run/harmony/build-library.cjs').main();

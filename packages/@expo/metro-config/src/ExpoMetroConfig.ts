@@ -235,14 +235,20 @@ export function getDefaultConfig(
   // Load it silently when installed and scope all hooks strictly to Harmony requests
   // so Android, iOS, and Web bundles in the same Metro server stay identical to upstream.
   const harmonyPackage = '@react-native-oh/react-native-harmony';
-  const harmonyMetroConfigPath = resolveFrom.silent(projectRoot, harmonyPackage + '/metro.config.js');
+  const readIndex = resolveFrom.silent(projectRoot, 'expo/harmony/companion-index.cjs');
+  const companions = readIndex ? require(readIndex)(projectRoot) : undefined;
+  const runtimeRoot = companions?.root ?? projectRoot;
+  const harmonyMetroConfigPath =
+    resolveFrom.silent(runtimeRoot, harmonyPackage + '/metro.config.js') ??
+    resolveFrom.silent(projectRoot, harmonyPackage + '/metro.config.js');
   const harmony = harmonyMetroConfigPath
     ? require(harmonyMetroConfigPath).createHarmonyMetroConfig({
         reactNativeHarmonyPackageName: harmonyPackage,
       })
     : null;
   const harmonyInitializeCore = harmony
-    ? resolveFrom.silent(projectRoot, harmonyPackage + '/Libraries/Core/InitializeCore')
+    ? (resolveFrom.silent(runtimeRoot, harmonyPackage + '/Libraries/Core/InitializeCore') ??
+      resolveFrom.silent(projectRoot, harmonyPackage + '/Libraries/Core/InitializeCore'))
     : null;
 
   const sourceExtsConfig = { isTS: true, isReact: true, isModern: true };
@@ -337,7 +343,8 @@ export function getDefaultConfig(
             resolveRequest: createHarmonyResolver(
               projectRoot,
               harmony.resolver.resolveRequest,
-              harmonyAliases
+              harmonyAliases,
+              companions
             ),
           }
         : {}),

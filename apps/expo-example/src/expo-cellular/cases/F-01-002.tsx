@@ -11,8 +11,10 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (Platform.OS !== 'android' && String(Platform.OS) !== 'harmony') {
-      throw new CaseConditionError('该 API（getCarrierNameAsync）在当前平台固定返回 null，不适用。');
+    if (Platform.OS === 'ios' || Platform.OS === 'web') {
+      const fallback = await API.getCarrierNameAsync();
+      assertResult(fallback === null, `当前平台（${Platform.OS}）预期返回 null，实际返回 ${String(fallback)}。`);
+      throw new CaseConditionError(`getCarrierNameAsync 在当前平台（${Platform.OS}）不适用（已验证安全返回 null）。`);
     }
     const value = await API.getCarrierNameAsync();
     assertResult(value === null || (typeof value === 'string' && value.trim().length > 0), '运营商字段格式不符。');
@@ -27,7 +29,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'使用鸿蒙或 Android 设备。有卡场景需插入已激活 SIM 卡；无卡或未就绪场景可验证安全返回 null 不崩溃。'}
+            {'Android / HarmonyOS 支持读取运营商名称（有卡需已激活 SIM；无卡安全返回 null）；iOS / Web 校验安全返回 null 并报条件不满足。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

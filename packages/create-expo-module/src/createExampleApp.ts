@@ -71,7 +71,13 @@ export async function createExampleApp(
     for (const platform of platforms) {
       await spawnAsync(
         process.execPath,
-        ['node_modules/expo/bin/cli', 'prebuild', '--platform', platform, '--no-install'],
+        [
+          'node_modules/expo/bin/cli',
+          'prebuild',
+          '--platform',
+          platform,
+          ...(platform === 'harmony' ? [] : ['--no-install']),
+        ],
         {
           cwd: root,
           stdio: 'inherit',

@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withExpoImage from '../withExpoImage';
+import withExpoImage from 'expo-image/app.plugin.js';
 
 describe('withExpoImage (HarmonyOS)', () => {
   let tempRoot: string;

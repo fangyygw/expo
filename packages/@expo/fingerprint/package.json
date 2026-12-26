@@ -1,73 +1,75 @@
 {
   "name": "@expo-rnoh/fingerprint",
-  "version": "0.20.17-oh.1",
-  "description": "A library to generate a fingerprint from a React Native project",
-  "main": "build/index.js",
-  "types": "build/index.d.ts",
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "pretest:e2e": "expo-module prepublishOnly",
-    "test:e2e": "expo-module test --config e2e/jest.config.js",
-    "typecheck": "expo-module typecheck",
-    "watch": "expo-module tsc --watch"
-  },
-  "bin": {
-    "fingerprint": "bin/cli.js"
-  },
-  "files": [
-    "bin",
-    "build",
-    "cli/build"
-  ],
+  "version": "0.20.17-oh.3",
+  "description": "HarmonyOS companion for @expo/fingerprint",
   "keywords": [
-    "expo",
     "react-native",
-    "fingerprint",
-    "hash",
-    "node"
+    "expo",
+    "expo-rnoh",
+    "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/@expo/fingerprint"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/fingerprint#readme",
-  "dependencies": {
-    "@expo/env": "workspace:@expo-rnoh/env@*",
-    "@expo/spawn-async": "^1.8.0",
-    "arg": "^5.0.2",
-    "chalk": "^4.1.2",
-    "debug": "^4.3.4",
-    "getenv": "^2.0.0",
-    "ignore": "^5.3.1",
-    "minimatch": "^10.2.6",
-    "resolve-from": "^5.0.0",
-    "semver": "^7.6.0"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "overlay/src/Fingerprint.types.ts",
+    "overlay/build/Fingerprint.types.js",
+    "overlay/src/Options.ts",
+    "overlay/build/Options.js",
+    "overlay/src/ProjectWorkflow.ts",
+    "overlay/build/ProjectWorkflow.js",
+    "overlay/src/sourcer/Expo.ts",
+    "overlay/build/sourcer/Expo.js",
+    "overlay/src/sourcer/Sourcer.ts",
+    "overlay/build/sourcer/Sourcer.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../../tools/harmony/companion/prepare.cjs prepack"
+  },
+  "peerDependencies": {
+    "@expo/fingerprint": "0.20.17"
   },
   "devDependencies": {
-    "@types/debug": "^4.1.5",
-    "@types/getenv": "^1.0.0",
-    "@types/semver": "^7.5.8",
-    "@types/node": "^22.14.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*",
-    "expo-splash-screen": "workspace:@expo-rnoh/expo-splash-screen@*",
-    "require-from-string": "^2.0.2"
+    "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
+    "@expo/fingerprint": "0.20.17",
+    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
   },
-  "harmony": {
-    "alias": "@expo/fingerprint"
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "harmony": {
+    "companion": 1,
+    "upstream": "@expo/fingerprint",
+    "version": "0.20.17",
+    "overlay": [
+      "src/Fingerprint.types.ts",
+      "src/Options.ts",
+      "src/ProjectWorkflow.ts",
+      "src/sourcer/Expo.ts",
+      "src/sourcer/Sourcer.ts"
+    ],
+    "compile": "commonjs",
+    "node": true
   }
 }

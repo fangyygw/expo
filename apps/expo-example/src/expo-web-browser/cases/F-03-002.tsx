@@ -9,7 +9,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
     if (Platform.OS !== 'android')
-      throw new CaseConditionError('官网将此方法标为 Android 专属；鸿蒙使用系统浏览器。');
+      throw new CaseConditionError(`当前平台（${Platform.OS}）不支持 Android Custom Tabs（仅 Android 支持）。`);
     const result = await WebBrowser.warmUpAsync();
     try {
       if (!result.servicePackage) throw new CaseConditionError('当前无可预热的浏览器服务。');

@@ -1,6 +1,12 @@
 import { preferences } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  Constant,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 function uniform(id: string): number {
   const hex = id.replace(/-/g, '');
@@ -12,18 +18,19 @@ function uniform(id: string): number {
   return Number(value >> 11n) / 9007199254740992;
 }
 
-export class EASClientModule extends ExpoModule {
-  public name: string = 'EASClient';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    const store = preferences.getPreferencesSync(context.ability, { name: 'expo-eas-client' });
-    let id = store.getSync('clientID', '') as string;
-    if (!id) {
-      id = util.generateRandomUUID(true);
-      store.putSync('clientID', id);
-      store.flush().catch((error: Error) => console.warn(error.message));
-    }
-    this.constants['clientID'] = id;
-    this.constants['deterministicUniformValue'] = uniform(id);
+export class EASClientModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('EASClient');
+      const store = preferences.getPreferencesSync(this.appContext.ability, { name: 'expo-eas-client' });
+      let id = store.getSync('clientID', '') as string;
+      if (!id) {
+        id = util.generateRandomUUID(true);
+        store.putSync('clientID', id);
+        store.flush().catch((error: Error) => console.warn(error.message));
+      }
+      Constant('clientID', (): string => id);
+      Constant('deterministicUniformValue', (): number => uniform(id));
+    });
   }
 }

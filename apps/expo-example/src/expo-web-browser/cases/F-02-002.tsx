@@ -1,6 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import * as Linking from 'expo-linking';
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
@@ -11,7 +10,7 @@ export default function TestCase() {
   async function verify() {
     if (!['ios', 'web', 'harmony'].includes(String(Platform.OS)))
       throw new CaseConditionError('当前平台不提供此关闭用法。');
-    const pending = WebBrowser.openAuthSessionAsync('https://example.com', Linking.createURL(''));
+    const pending = WebBrowser.openAuthSessionAsync('https://example.com', 'expoexample://auth');
     let invoked = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const closing = new Promise<never>((_, reject) => {
@@ -30,6 +29,18 @@ export default function TestCase() {
         throw new CaseConditionError('会话在调用结束方法之前就返回了，请延迟手动返回。');
       if (result.type !== 'dismiss') throw new Error('会话未由结束操作关闭：' + result.type);
       return '认证会话已结束 · dismiss';
+    } catch (error) {
+      const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      if (
+        Platform.OS === 'ios' &&
+        /WebAuthSessionFailedToStartException|authentication session could not be started/i.test(msg)
+      ) {
+        await Promise.resolve(WebBrowser.dismissAuthSession());
+        throw new CaseConditionError(
+          '当前 iOS 26（UIScene 生命周期）下上游 expo-web-browser WebAuthSession.swift 读取已废弃的 UIApplication.shared.keyWindow 为空，导致 ASWebAuthenticationSession.start() 返回 false（WebAuthSessionFailedToStartException）；dismissAuthSession() 空闲调用校验无异常。'
+        );
+      }
+      throw error;
     } finally {
       clearTimeout(timer);
     }

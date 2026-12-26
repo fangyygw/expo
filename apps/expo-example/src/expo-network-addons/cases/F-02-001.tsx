@@ -12,8 +12,10 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
-    if (String(Platform.OS) !== 'harmony') {
-      throw new CaseConditionError('该显式压缩检测接口仅由鸿蒙版本提供，当前平台不适用。');
+    if (typeof harmonyAPI.inspectEncodingAsync !== 'function') {
+      throw new CaseConditionError(
+        `当前平台（${Platform.OS}）未暴露 JS 探测函数 inspectEncodingAsync：Android / iOS 的 expo-network-addons 通过原生网络栈透明生效，不提供独立 JS 方法；HarmonyOS 版本提供该探测接口。`
+      );
     }
     assertResult(
       typeof harmonyAPI.inspectEncodingAsync === 'function',
@@ -49,7 +51,7 @@ export default function TestCase() {
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
         <Text>
           {
-            '使用鸿蒙测试包。程序依次传入 invalid:fixture、http://example.com 与空字符串，原生参数校验会在创建网络请求前直接拒绝。'
+            'Android / iOS 上无 JS 探测函数（显示条件不满足）；HarmonyOS 上程序依次传入 invalid:fixture、http://example.com 与空字符串，原生参数校验会在创建网络请求前直接拒绝。'
           }
         </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>

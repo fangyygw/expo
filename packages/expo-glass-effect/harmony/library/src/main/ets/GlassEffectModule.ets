@@ -1,16 +1,25 @@
-import { ExpoModule, ExpoModuleContext, ExpoViewConfig } from '@expo-rnoh/expo-modules-core';
+import {
+  Constant,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  Props,
+  View,
+} from '@expo-rnoh/expo-modules-core';
 
-export class GlassEffectModule extends ExpoModule {
-  public name: string = 'ExpoGlassEffect';
-
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.views['GlassView'] = new ExpoViewConfig(
-      ['glassEffectStyle', 'tintColor', 'colorScheme', 'isInteractive'],
-      []
-    );
-    this.views['GlassContainer'] = new ExpoViewConfig(['spacing'], []);
-    this.constants['isGlassEffectAPIAvailable'] = false;
-    this.constants['isLiquidGlassAvailable'] = false;
+export class GlassEffectModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoGlassEffect');
+      View('GlassView', () => {
+        Props('glassEffectStyle', 'tintColor', 'colorScheme', 'isInteractive');
+      });
+      View('GlassContainer', () => {
+        Props('spacing');
+      });
+      Constant('isGlassEffectAPIAvailable', (): boolean => false);
+      Constant('isLiquidGlassAvailable', (): boolean => false);
+    });
   }
 }

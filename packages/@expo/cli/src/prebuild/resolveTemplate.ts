@@ -66,14 +66,14 @@ export async function cloneTemplateAsync({
   }
 }
 
-/** Resolve the fork's own native template if expo/template.tgz is unavailable. */
+/** Fall back to the official native template for the installed SDK. */
 function getTemplateNpmPackageNameFromSdkVersion(sdkVersion?: string): string {
   // When undefined or UNVERSIONED, we use the latest version.
   if (!sdkVersion || sdkVersion === 'UNVERSIONED') {
     Log.log('Using an unspecified Expo SDK version. The latest template will be used.');
-    return `@expo-rnoh/expo-template-bare-minimum@latest`;
+    return `expo-template-bare-minimum@latest`;
   }
-  return `@expo-rnoh/expo-template-bare-minimum@sdk-${semver.major(sdkVersion)}`;
+  return `expo-template-bare-minimum@sdk-${semver.major(sdkVersion)}`;
 }
 
 async function getRepoInfo(url: any, examplePath?: string): Promise<RepoInfo | undefined> {

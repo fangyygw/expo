@@ -1,6 +1,19 @@
 import { sensor } from '@kit.SensorServiceKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Events,
+  ExpoError,
+  ExpoModuleContext,
+  Function,
+  Module,
+  Name,
+  OnAppEntersBackground,
+  OnAppEntersForeground,
+  OnDestroy,
+  OnStartObserving,
+  OnStopObserving,
+} from '@expo-rnoh/expo-modules-core';
 
 export const GRAVITY: number = 9.80665;
 export const NS_PER_SECOND: number = 1000000000;
@@ -21,21 +34,28 @@ export class Vector {
   }
 }
 
-export abstract class SensorBase extends ExpoModule {
+export abstract class SensorBase extends Module {
   private observing: boolean = false;
   private running: boolean = false;
   private lastEmitMs: number = 0;
   protected interval: number = 100;
   protected throttleEnabled: boolean = true;
-  protected event: string;
+  protected readonly sensorId: sensor.SensorId;
+  protected readonly event: string;
 
   constructor(context: ExpoModuleContext, id: sensor.SensorId, event: string) {
     super(context);
+    this.sensorId = id;
     this.event = event;
-    this.methods.set('isAvailableAsync', async (): Promise<boolean> => {
-      return await SensorBase.hasSensors([id]);
+  }
+
+  protected defineSensor(moduleName: string): void {
+    Name(moduleName);
+    Events(this.event);
+    AsyncFunction('isAvailableAsync', async (): Promise<boolean> => {
+      return await SensorBase.hasSensors([this.sensorId]);
     });
-    this.syncMethods.set('setUpdateInterval', (args: Object[]): Object | null => {
+    Function('setUpdateInterval', (args: Object[]): Object | null => {
       const interval = args[0] as number;
       if (typeof interval !== 'number' || !Number.isFinite(interval) || interval < 0) {
         throw new ExpoError('ERR_SENSOR_INTERVAL', 'Expected a non-negative interval in milliseconds');
@@ -47,6 +67,37 @@ export abstract class SensorBase extends ExpoModule {
         this.startHardware();
       }
       return null;
+    });
+    OnStartObserving(this.event, () => {
+      if (this.observing) {
+        return;
+      }
+      this.observing = true;
+      this.onObservationStart();
+      if (this.appContext.appState !== 'background') {
+        this.startHardware();
+      }
+    });
+    OnStopObserving(this.event, () => {
+      if (!this.observing) {
+        return;
+      }
+      this.observing = false;
+      this.stopHardware();
+    });
+    OnAppEntersForeground(() => {
+      if (this.observing) {
+        this.startHardware();
+      }
+    });
+    OnAppEntersBackground(() => {
+      if (this.observing) {
+        this.stopHardware();
+      }
+    });
+    OnDestroy(() => {
+      this.observing = false;
+      this.stopHardware();
     });
   }
 
@@ -108,36 +159,5 @@ export abstract class SensorBase extends ExpoModule {
       this.running = false;
       this.lastEmitMs = 0;
     }
-  }
-
-  public override observe(event: string, active: boolean): void {
-    if (event !== this.event || this.observing === active) {
-      return;
-    }
-    this.observing = active;
-    if (active) {
-      this.onObservationStart();
-      if (this.context.appState !== 'background') {
-        this.startHardware();
-      }
-    } else {
-      this.stopHardware();
-    }
-  }
-
-  public override onAppStateChange(state: string): void {
-    if (!this.observing) {
-      return;
-    }
-    if (state === 'background') {
-      this.stopHardware();
-    } else if (state === 'active') {
-      this.startHardware();
-    }
-  }
-
-  public override destroy(): void {
-    this.observing = false;
-    this.stopHardware();
   }
 }

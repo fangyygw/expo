@@ -32,7 +32,7 @@ export const expoScreenOrientationSections: Group[] = [
     title: 'F-03 独立方向策略与监听',
     data: [
       { id: 'F-03-001', title: '读取锁定策略', desc: '返回有效 OrientationLock 枚举。' },
-      { id: 'F-03-002', title: '读取平台方向策略', desc: 'Android 和鸿蒙返回整数策略。iOS 和 Web 的字段按各自的平台格式读取。' },
+      { id: 'F-03-002', title: '读取平台方向策略', desc: 'Android / HarmonyOS 返回整数策略；iOS 返回方向数组；Web 返回锁定字符串。' },
       { id: 'F-03-003', title: '设置平台专属策略', desc: '平台方向策略读回为 1。' },
       { id: 'F-03-004', title: '取消临时旋转锁定', desc: '解锁后策略为 DEFAULT。' },
       { id: 'F-03-005', title: '删除单条方向监听', desc: '已移除订阅的计数为 0，同时对照订阅收到至少一次方向变化。' },
@@ -42,6 +42,11 @@ export const expoScreenOrientationSections: Group[] = [
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
+  'Orientation': 'F-01-001',
+  'OrientationLock': 'F-01-003',
+  'SizeClassIOS': 'F-01-003',
+  'WebOrientation': 'F-01-003',
+  'WebOrientationLock': 'F-01-003',
   'getOrientationAsync': 'F-01-001',
   'lockAsync': 'F-01-002',
   'supportsOrientationLockAsync': 'F-01-003',

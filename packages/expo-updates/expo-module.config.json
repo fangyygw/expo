@@ -1,29 +1,7 @@
 {
   "platforms": [
-    "apple",
-    "android",
     "harmony"
   ],
-  "apple": {
-    "modules": [
-      "UpdatesModule"
-    ],
-    "reactDelegateHandlers": [
-      "ExpoUpdatesReactDelegateHandler"
-    ]
-  },
-  "android": {
-    "modules": [
-      "expo.modules.updates.UpdatesModule"
-    ],
-    "gradlePlugins": [
-      {
-        "id": "expo-updates-gradle-plugin",
-        "group": "expo.modules",
-        "sourceDir": "expo-updates-gradle-plugin"
-      }
-    ]
-  },
   "harmony": {
     "modules": [
       "UpdatesModule"

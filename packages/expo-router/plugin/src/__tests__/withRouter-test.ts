@@ -1,4 +1,5 @@
-import withRouter from '../withRouter';
+import officialRouter from 'expo-router/app.plugin.js';
+import withRouter from '../../../app.plugin.js';
 
 describe(withRouter, () => {
   it('merges router options into extra.router including harmony asyncRoutes', () => {
@@ -51,7 +52,7 @@ describe(withRouter, () => {
   });
 
   it('registers iOS mods without modifying Android/Harmony native mods', () => {
-    const config = withRouter({
+    const config = officialRouter({
       name: 'test-app',
       slug: 'test-app',
     });

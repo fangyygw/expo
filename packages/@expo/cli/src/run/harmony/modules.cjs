@@ -2,7 +2,38 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { compatibleRevision } = require('./revisions.cjs');
+const { scopeOf } = require('./sdk-names.cjs');
+const { entry } = require('./companion.cjs');
+
+function companionIndex(app) {
+  const sdk = entry(app);
+  if (sdk) return require(path.join(sdk.dir, 'harmony/companion-index.cjs'))(app);
+  let local;
+  try {
+    local = require.resolve('expo/harmony/companion-index.cjs', { paths: [app] });
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND' && error.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED')
+      throw error;
+  }
+  if (local) return require(local)(app);
+}
+
 function packageDir(app, name) {
+  const index = companionIndex(app);
+  if (index) {
+    if (name.startsWith('@react-native-oh'))
+      return path.dirname(require.resolve(name + '/package.json', { paths: [index.root] }));
+    const item = index.modules[name];
+    if (item?.node && item.source) return path.join(item.dir, 'node');
+    // Resolve Node tools from the entry and then the active CLI, not a hoisted upstream CLI.
+    if (name.startsWith('@expo/') || name === 'expo-modules-autolinking') {
+      return path.dirname(
+        require.resolve(name + '/package.json', {
+          paths: [__dirname, index.modules.expo?.source ?? app, app],
+        })
+      );
+    }
+  }
   // pnpm can put the SDK's transitive dependencies under expo instead of the app.
   const paths = [app];
   if (name !== 'expo') {
@@ -35,11 +66,12 @@ function resolve(app) {
       throw new Error('Duplicate OHPM dependency ' + mod.ohPackageName);
     byName.set(mod.ohPackageName, mod);
   }
+  const scope = scopeOf(modules.find(mod => mod.packageName==='expo-modules-core')?.ohPackageName);
   for (const mod of modules)
     for (const [dep, version] of Object.entries(mod.dependencies)) {
       const actual = byName.get(dep)?.ohPackageVersion;
       if (
-        dep.startsWith('@expo-rnoh/') &&
+        scope && scopeOf(dep) === scope &&
         actual !== version &&
         !compatibleRevision(actual, version)
       )
@@ -47,4 +79,4 @@ function resolve(app) {
     }
   return modules;
 }
-module.exports = { linking, resolve, packageDir };
+module.exports = { linking, resolve, packageDir, companionIndex };

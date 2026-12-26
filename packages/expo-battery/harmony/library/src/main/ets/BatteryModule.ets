@@ -1,5 +1,16 @@
 import { BusinessError, batteryInfo, commonEventManager, power } from '@kit.BasicServicesKit';
-import { ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Constant,
+  Events,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+  OnDestroy,
+  OnStartObserving,
+  OnStopObserving,
+} from '@expo-rnoh/expo-modules-core';
 
 const MODE_CUSTOM_POWER_SAVE: number = 650;
 
@@ -52,19 +63,53 @@ class PowerEvent {
   public lowPowerMode: boolean = saving();
 }
 
-export class BatteryModule extends ExpoModule {
-  public name: string = 'ExpoBattery';
+export class BatteryModule extends Module {
   private events: Set<string> = new Set();
   private last: Map<string, string> = new Map();
   private timer: number = -1;
   private subscriber: commonEventManager.CommonEventSubscriber | null = null;
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.constants['isSupported'] = true;
-    this.methods.set('getBatteryLevelAsync', async (): Promise<number> => level());
-    this.methods.set('getBatteryStateAsync', async (): Promise<number> => state());
-    this.methods.set('isLowPowerModeEnabledAsync', async (): Promise<boolean> => saving());
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoBattery');
+      Constant('isSupported', (): boolean => {
+        return true;
+      });
+      Events(
+        'Expo.batteryLevelDidChange',
+        'Expo.batteryStateDidChange',
+        'Expo.powerModeDidChange'
+      );
+      AsyncFunction('getBatteryLevelAsync', async (): Promise<number> => {
+        return level();
+      });
+      AsyncFunction('getBatteryStateAsync', async (): Promise<number> => {
+        return state();
+      });
+      AsyncFunction('isLowPowerModeEnabledAsync', async (): Promise<boolean> => {
+        return saving();
+      });
+      OnStartObserving((event: string): void => {
+        this.sample(event);
+        this.events.add(event);
+        this.startCommonEventSubscriber();
+        if (this.timer === -1) {
+          this.timer = setInterval(() => {
+            this.sampleAll();
+          }, 2000);
+        }
+      });
+      OnStopObserving((event: string): void => {
+        this.events.delete(event);
+        this.last.delete(event);
+        if (this.events.size === 0) {
+          this.unsubscribe();
+        }
+      });
+      OnDestroy((): void => {
+        this.unsubscribe();
+      });
+    });
   }
 
   private sample(event: string): void {
@@ -109,7 +154,7 @@ export class BatteryModule extends ExpoModule {
       const sub = commonEventManager.createSubscriberSync(subscribeInfo);
       this.subscriber = sub;
       commonEventManager.subscribe(sub, (err: BusinessError | null) => {
-        if (err) {
+        if (err || this.subscriber !== sub) {
           return;
         }
         this.sampleAll();
@@ -132,26 +177,7 @@ export class BatteryModule extends ExpoModule {
     }
   }
 
-  public override observe(event: string, active: boolean): void {
-    if (active) {
-      this.sample(event);
-      this.events.add(event);
-      this.startCommonEventSubscriber();
-      if (this.timer === -1) {
-        this.timer = setInterval(() => {
-          this.sampleAll();
-        }, 2000);
-      }
-    } else {
-      this.events.delete(event);
-      this.last.delete(event);
-      if (this.events.size === 0) {
-        this.destroy();
-      }
-    }
-  }
-
-  public override destroy(): void {
+  private unsubscribe(): void {
     if (this.timer !== -1) {
       clearInterval(this.timer);
       this.timer = -1;

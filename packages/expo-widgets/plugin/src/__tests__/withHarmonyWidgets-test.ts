@@ -8,7 +8,7 @@ import {
   buildHarmonyFormsConfig,
   mapFamiliesToHarmonyDimensions,
 } from '../harmony/withHarmonyWidgets';
-import withWidgets from '../withWidgets';
+import withWidgets from '../../../app.plugin.js';
 
 describe('withHarmonyWidgets (HarmonyOS)', () => {
   let tempRoot: string;

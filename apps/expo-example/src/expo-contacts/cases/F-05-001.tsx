@@ -13,9 +13,12 @@ export default function TestCase() {
 
   async function verify() {
     return withContact(async (contact, name, markDeleted) => {
-      await contact.patch({ note: '定向更新' });
-      assertResult(await contact.getGivenName() === name && await contact.getNote() === '定向更新', '备注更新影响了姓名或没生效。');
-      return '备注更新，姓名保留。';
+      await contact.patch({ company: '定向更新公司' });
+      assertResult(
+        (await contact.getGivenName()) === name && (await contact.getCompany()) === '定向更新公司',
+        '公司字段局部更新影响了姓名或没生效。'
+      );
+      return '公司字段已局部更新（定向更新公司），姓名保留。';
     });
   }
 

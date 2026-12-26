@@ -2,7 +2,14 @@ import { util } from '@kit.ArkTS';
 import { fileIo } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
 import { ImageLoaderService as ImageLoaderInterface, ImageLoaderResultListener } from '@expo-rnoh/expo-image-loader';
-import { ExpoModule, ExpoModuleContext, ExpoError as ExpoModuleError } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError as ExpoModuleError,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 import { fileUri } from '@kit.CoreFileKit';
 
 const FIXTURE = 'image-loader-fixture.png';
@@ -154,11 +161,14 @@ function serializeOutput(output: ProbeOutput): string {
   return JSON.stringify(output);
 }
 
-export class ImageLoaderProbeModule extends ExpoModule {
-  public name: string = 'ExpoExampleImageLoaderProbe';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('runCase', (args: Object[]) => this.runCase(args[0] as string));
+export class ImageLoaderProbeModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoExampleImageLoaderProbe');
+      AsyncFunction('runCase', (args: Object[]): Promise<string> => {
+        return this.runCase(args[0] as string);
+      });
+    });
   }
 
   private async runCase(id: string): Promise<string> {

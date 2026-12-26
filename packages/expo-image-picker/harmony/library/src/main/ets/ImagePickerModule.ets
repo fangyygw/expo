@@ -6,8 +6,16 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
 import { uniformTypeDescriptor as utd } from '@kit.ArkData';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
-import { ExpoPermissions, ExpoPermission } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  ExpoPermission,
+  ExpoPermissions,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 const EXIF_KEYS: image.PropertyKey[] = [
   image.PropertyKey.IMAGE_WIDTH,
@@ -91,6 +99,19 @@ function detectMimeType(ext: string): string | undefined {
   return undefined;
 }
 
+function isRotated90Or270(orientation: string | undefined): boolean {
+  return (
+    orientation === 'Right-top' ||
+    orientation === 'Left-bottom' ||
+    orientation === 'Left-top' ||
+    orientation === 'Right-bottom' ||
+    orientation === '5' ||
+    orientation === '6' ||
+    orientation === '7' ||
+    orientation === '8'
+  );
+}
+
 async function readExifProperties(source: image.ImageSource): Promise<Record<string, string>> {
   const exif: Record<string, string> = {};
   try {
@@ -128,21 +149,22 @@ async function readAllBytes(fd: number, totalSize: number): Promise<Uint8Array> 
   return new Uint8Array(buffer);
 }
 
-export class ImagePickerModule extends ExpoModule {
-  public name: string = 'ExponentImagePicker';
+export class ImagePickerModule extends Module {
   private busy: boolean = false;
 
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    const permissions = new ExpoPermissions(context);
-    this.methods.set('getCameraPermissionsAsync', async () => permissions.check('ohos.permission.CAMERA'));
-    this.methods.set('requestCameraPermissionsAsync', () => permissions.request(['ohos.permission.CAMERA']));
-    // System picker grants access to selected items only.
-    this.methods.set('getMediaLibraryPermissionsAsync', async () => this.pickerAccess());
-    this.methods.set('requestMediaLibraryPermissionsAsync', async () => this.pickerAccess());
-    this.methods.set('launchCameraAsync', (args: Object[]) => this.launch(args[0] as Options, true));
-    this.methods.set('launchImageLibraryAsync', (args: Object[]) => this.launch(args[0] as Options, false));
-    this.methods.set('getPendingResultAsync', async (): Promise<null> => null);
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExponentImagePicker');
+      const permissions = new ExpoPermissions(this.appContext);
+      AsyncFunction('getCameraPermissionsAsync', async () => permissions.check('ohos.permission.CAMERA'));
+      AsyncFunction('requestCameraPermissionsAsync', () => permissions.request(['ohos.permission.CAMERA']));
+      // System picker grants access to selected items only.
+      AsyncFunction('getMediaLibraryPermissionsAsync', async () => this.pickerAccess());
+      AsyncFunction('requestMediaLibraryPermissionsAsync', async () => this.pickerAccess());
+      AsyncFunction('launchCameraAsync', (args: Object[]) => this.launch(args[0] as Options, true));
+      AsyncFunction('launchImageLibraryAsync', (args: Object[]) => this.launch(args[0] as Options, false));
+      AsyncFunction('getPendingResultAsync', async (): Promise<null> => null);
+    });
   }
 
   private pickerAccess(): ExpoPermission {
@@ -152,6 +174,26 @@ export class ImagePickerModule extends ExpoModule {
   }
 
   private async launch(options: Options, capture: boolean): Promise<Selection> {
+    if (
+      options?.quality !== undefined &&
+      (!Number.isFinite(options.quality) || options.quality < 0 || options.quality > 1)
+    ) {
+      throw new ExpoError(
+        'ERR_INVALID_ARGUMENT',
+        "Invalid 'quality' value " + String(options.quality) + '. Provide a value between 0 and 1.'
+      );
+    }
+    if (
+      options?.videoMaxDuration !== undefined &&
+      (!Number.isFinite(options.videoMaxDuration) || options.videoMaxDuration < 0)
+    ) {
+      throw new ExpoError(
+        'ERR_INVALID_ARGUMENT',
+        "Invalid 'videoMaxDuration' value " +
+          String(options.videoMaxDuration) +
+          '. Provide a non-negative number.'
+      );
+    }
     if (this.busy) throw new ExpoError('ERR_PICKER_BUSY', 'Another selection is open');
     this.busy = true;
     try {
@@ -166,12 +208,15 @@ export class ImagePickerModule extends ExpoModule {
         const kinds: cameraPicker.PickerMediaType[] = [];
         if (photo) kinds.push(cameraPicker.PickerMediaType.PHOTO);
         if (video) kinds.push(cameraPicker.PickerMediaType.VIDEO);
-        const profile = new cameraPicker.PickerProfile();
-        profile.cameraPosition = options?.cameraType === 'front' ?
-          camera.CameraPosition.CAMERA_POSITION_FRONT : camera.CameraPosition.CAMERA_POSITION_BACK;
-        if (options?.videoMaxDuration && options.videoMaxDuration > 0) {
-          profile.videoDuration = options.videoMaxDuration;
-        }
+        const cameraPosition = options?.cameraType === 'front'
+          ? camera.CameraPosition.CAMERA_POSITION_FRONT
+          : camera.CameraPosition.CAMERA_POSITION_BACK;
+        const videoDuration = options?.videoMaxDuration && options.videoMaxDuration > 0
+          ? options.videoMaxDuration
+          : undefined;
+        const profile: cameraPicker.PickerProfile = videoDuration !== undefined
+          ? { cameraPosition: cameraPosition, videoDuration: videoDuration }
+          : { cameraPosition: cameraPosition };
         try {
           const picked = await cameraPicker.pick(this.context.ability, kinds, profile);
           if (picked.resultCode !== 0 || !picked.resultUri) return result;
@@ -262,8 +307,19 @@ export class ImagePickerModule extends ExpoModule {
         const source = image.createImageSource(file.fd);
         try {
           const info = await source.getImageInfo();
-          asset.width = info.size.width;
-          asset.height = info.size.height;
+          let orientation: string | undefined = undefined;
+          try {
+            orientation = await source.getImageProperty(image.PropertyKey.ORIENTATION);
+          } catch {
+            // Images without EXIF Orientation remain unrotated.
+          }
+          if (isRotated90Or270(orientation)) {
+            asset.width = info.size.height;
+            asset.height = info.size.width;
+          } else {
+            asset.width = info.size.width;
+            asset.height = info.size.height;
+          }
           if (includeExif) {
             asset.exif = await readExifProperties(source);
           }
@@ -275,6 +331,7 @@ export class ImagePickerModule extends ExpoModule {
               const packOptions: image.PackingOption = {
                 format: 'image/jpeg',
                 quality: qualityPercent,
+                needsPackProperties: true,
               };
               const compressed = await packer.packToData(source, packOptions);
               const compressedPath = this.context.ability.cacheDir + '/' + util.generateRandomUUID(true) + '.jpg';

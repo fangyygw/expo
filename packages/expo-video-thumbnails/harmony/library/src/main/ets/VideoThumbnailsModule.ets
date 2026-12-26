@@ -1,7 +1,15 @@
 import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { http } from '@kit.NetworkKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  ExpoError,
+  ExpoModuleContext,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name
+} from '@expo-rnoh/expo-modules-core';
 import { frameAt } from '@expo-rnoh/expo-video';
 import { ImageLoader } from '@expo-rnoh/expo-image-loader';
 
@@ -83,53 +91,55 @@ async function downloadRemoteVideo(
   return tempPath;
 }
 
-export class VideoThumbnailsModule extends ExpoModule {
-  public name: string = 'ExpoVideoThumbnails';
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.methods.set('getThumbnail', async (args: Object[]) => {
-      const rawUri = (args[0] as string | undefined) ?? '';
-      if (!rawUri) {
-        throw new ExpoError('ERR_VIDEO_THUMBNAIL', 'Video source URI is required');
-      }
-      const options: Options = (args[1] as Options | undefined) ?? {};
-      const time = options.time ?? 0;
-      const quality = options.quality ?? 1;
-      if (!Number.isFinite(time) || time < 0) {
-        throw new ExpoError('ERR_VIDEO_THUMBNAIL', 'Invalid time option');
-      }
-      if (!Number.isFinite(quality) || quality < 0 || quality > 1) {
-        throw new ExpoError('ERR_VIDEO_THUMBNAIL', 'Invalid quality option');
-      }
+export class VideoThumbnailsModule extends Module {
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      const context = this.appContext;
+      Name('ExpoVideoThumbnails');
+      AsyncFunction('getThumbnail', async (args: Object[]) => {
+        const rawUri = (args[0] as string | undefined) ?? '';
+        if (!rawUri) {
+          throw new ExpoError('ERR_VIDEO_THUMBNAIL', 'Video source URI is required');
+        }
+        const options: Options = (args[1] as Options | undefined) ?? {};
+        const time = options.time ?? 0;
+        const quality = options.quality ?? 1;
+        if (!Number.isFinite(time) || time < 0) {
+          throw new ExpoError('ERR_VIDEO_THUMBNAIL', 'Invalid time option');
+        }
+        if (!Number.isFinite(quality) || quality < 0 || quality > 1) {
+          throw new ExpoError('ERR_VIDEO_THUMBNAIL', 'Invalid quality option');
+        }
 
-      let tempPath: string | undefined = undefined;
-      try {
-        let targetUri: string;
-        if (isHttpUri(rawUri)) {
-          tempPath = await downloadRemoteVideo(context, rawUri, options.headers);
-          targetUri = tempPath;
-        } else {
-          targetUri = normalizeLocalUri(rawUri);
-        }
-        const map = await frameAt(context, targetUri, time);
+        let tempPath: string | undefined = undefined;
         try {
-          return await ImageLoader.save(context, map, { format: 'jpeg', compress: quality });
+          let targetUri: string;
+          if (isHttpUri(rawUri)) {
+            tempPath = await downloadRemoteVideo(context, rawUri, options.headers);
+            targetUri = tempPath;
+          } else {
+            targetUri = normalizeLocalUri(rawUri);
+          }
+          const map = await frameAt(context, targetUri, time);
+          try {
+            return await ImageLoader.save(context, map, { format: 'jpeg', compress: quality });
+          } finally {
+            try {
+              await map.release();
+            } catch (releaseError) {
+              console.warn((releaseError as Error).message);
+            }
+          }
         } finally {
-          try {
-            await map.release();
-          } catch (releaseError) {
-            console.warn((releaseError as Error).message);
+          if (tempPath) {
+            try {
+              await fs.unlink(tempPath);
+            } catch (unlinkError) {
+              console.warn((unlinkError as Error).message);
+            }
           }
         }
-      } finally {
-        if (tempPath) {
-          try {
-            await fs.unlink(tempPath);
-          } catch (unlinkError) {
-            console.warn((unlinkError as Error).message);
-          }
-        }
-      }
+      });
     });
   }
 }

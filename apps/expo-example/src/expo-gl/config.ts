@@ -135,8 +135,8 @@ export const expoGLSections: GLSection[] = [
     ],
   },
   {
-    id: 'F-98',
-    title: 'F-98 大帧截图',
+    id: 'F-04',
+    title: 'F-04 大帧截图',
     data: [glCases['F-98-001'], glCases['F-98-002']],
   },
 ];

@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getHarmonyAliases = getHarmonyAliases;
 exports.createHarmonyResolver = createHarmonyResolver;
+exports.withCompanionFiles = withCompanionFiles;
 const fs_1 = __importDefault(require("fs"));
 const module_1 = require("module");
 const path_1 = __importDefault(require("path"));
@@ -40,15 +41,16 @@ function getHarmonyAliases(projectRoot, names) {
 }
 // Keep the RNOH-specific component bindings in the SDK so apps can use
 // getDefaultConfig() unchanged, including with pnpm's separate package roots.
-function createHarmonyResolver(projectRoot, resolve, harmonyAliases = {}) {
-    const manifest = resolve_from_1.default.silent(projectRoot, '@react-native-ohos/react-native-screens/package.json');
+function createHarmonyResolver(projectRoot, resolve, harmonyAliases = {}, companions) {
+    const runtimeRoot = companions?.root ?? projectRoot;
+    const manifest = resolve_from_1.default.silent(runtimeRoot, '@react-native-ohos/react-native-screens/package.json');
     const screens = manifest && require(manifest).version === '4.9.1' ? path_1.default.dirname(manifest) : null;
-    const harmonyAssetRegistryRaw = resolve_from_1.default.silent(projectRoot, '@react-native-oh/react-native-harmony/Libraries/Image/AssetRegistry.harmony');
+    const harmonyAssetRegistryRaw = resolve_from_1.default.silent(runtimeRoot, '@react-native-oh/react-native-harmony/Libraries/Image/AssetRegistry.harmony');
     const harmonyAssetRegistry = harmonyAssetRegistryRaw
         ? fs_1.default.realpathSync(harmonyAssetRegistryRaw)
         : null;
     const hasHarmonyAliases = Object.keys(harmonyAliases).length > 0;
-    return (context, name, platform) => {
+    const resolver = (context, name, platform) => {
         if (platform !== 'harmony') {
             return typeof context.resolveRequest === 'function'
                 ? context.resolveRequest(context, name, platform)
@@ -88,7 +90,7 @@ function createHarmonyResolver(projectRoot, resolve, harmonyAliases = {}) {
             origin.includes('react-native-gesture-handler')) {
             return {
                 type: 'sourceFile',
-                filePath: (0, resolve_from_1.default)(projectRoot, '@react-native-oh/react-native-harmony/Libraries/Renderer/shims/ReactFabric'),
+                filePath: (0, resolve_from_1.default)(runtimeRoot, '@react-native-oh/react-native-harmony/Libraries/Renderer/shims/ReactFabric'),
             };
         }
         const harmonyContext = hasHarmonyAliases
@@ -101,6 +103,114 @@ function createHarmonyResolver(projectRoot, resolve, harmonyAliases = {}) {
             }
             : context;
         return resolve(harmonyContext, name, platform);
+    };
+    return companions ? withCompanionFiles(resolver, companions, projectRoot) : resolver;
+}
+// Resolve relative imports as if they originated in the official package. Only the
+// listed files live in the companion. Nothing is written to the published package.
+function withCompanionFiles(resolve, index, appRoot = path_1.default.dirname(index.root)) {
+    const virtual = new Map();
+    const original = new Map();
+    const platformFiles = new Map();
+    const extension = /(?:\.(?:ios|android|native))?\.[cm]?[jt]sx?$/;
+    for (const item of Object.values(index.modules)) {
+        if (!item.source)
+            continue;
+        for (const relative of item.files) {
+            const file = path_1.default.join(item.dir, 'overlay', relative);
+            const key = path_1.default.join(item.source, relative);
+            original.set(file, key);
+            virtual.set(key, file);
+            if (/\.harmony\.[cm]?[jt]sx?$/.test(key)) {
+                platformFiles.set(key.replace(/\.harmony\.[cm]?[jt]sx?$/, ''), file);
+            }
+        }
+    }
+    const runtimeModules = path_1.default.join(index.root, 'node_modules');
+    // RNOH packages import their upstream peers' dependencies (e.g. warn-once).
+    // With isolated pnpm layouts these are visible only from the peer itself.
+    const peerPaths = new Map();
+    // Reanimated checks the JS peer's version. RNOH's alias for the native
+    // adapter has an independent version and must not answer that request.
+    const peerManifests = new Map();
+    for (const peer of ['react-native-worklets', 'react-native-reanimated']) {
+        const adapter = resolve_from_1.default.silent(index.root, '@react-native-ohos/' + peer + '/package.json');
+        if (adapter)
+            peerManifests.set(peer + '/package.json', (0, module_1.createRequire)(adapter).resolve(peer + '/package.json'));
+    }
+    const adapterRoots = [
+        path_1.default.join(runtimeModules, '@react-native-ohos') + path_1.default.sep,
+        path_1.default.join(runtimeModules, '@oh-rn') + path_1.default.sep,
+    ];
+    return (context, name, platform) => {
+        if (platform !== 'harmony')
+            return resolve(context, name, platform);
+        const originModulePath = original.get(context.originModulePath) ?? context.originModulePath;
+        // A Harmony adapter may deliberately delegate to the upstream iOS implementation
+        // (e.g. expo-symbols/materialImageSource). Never map that request back to itself.
+        if (/\.(?:ios|android|web)(?:\.[cm]?[jt]sx?)?$/.test(name))
+            return resolve({ ...context, originModulePath }, name, platform);
+        const manifestFile = peerManifests.get(name);
+        if (manifestFile && originModulePath.startsWith(runtimeModules + path_1.default.sep))
+            return { type: 'sourceFile', filePath: manifestFile };
+        let lookup = context.nodeModulesPaths ?? [];
+        const adapterRoot = adapterRoots.find((prefix) => originModulePath.startsWith(prefix));
+        if (adapterRoot) {
+            const peer = originModulePath.slice(adapterRoot.length).split(path_1.default.sep)[0];
+            if (!peerPaths.has(peer)) {
+                const manifest = resolve_from_1.default.silent(appRoot, peer + '/package.json');
+                peerPaths.set(peer, manifest
+                    ? ((0, module_1.createRequire)(manifest).resolve.paths(peer) ?? []).filter((dir) => dir.endsWith('node_modules'))
+                    : []);
+            }
+            lookup = [...lookup, ...peerPaths.get(peer)];
+        }
+        const next = { ...context, originModulePath, nodeModulesPaths: [...lookup, runtimeModules] };
+        if (name.startsWith('.') || path_1.default.isAbsolute(name)) {
+            const key = path_1.default.resolve(path_1.default.dirname(originModulePath), name);
+            const file = platformFiles.get(key.replace(extension, '')) ??
+                virtual.get(key) ??
+                virtual.get(key + '.ts') ??
+                virtual.get(key + '.tsx') ??
+                virtual.get(key + '.js') ??
+                virtual.get(path_1.default.join(key, 'index.ts')) ??
+                virtual.get(path_1.default.join(key, 'index.js'));
+            if (file)
+                return { type: 'sourceFile', filePath: file };
+        }
+        // Additional imports such as expo-modules-core/src/HarmonyPlayer don't
+        // exist in the upstream package. Expose only files named by the catalog.
+        const entry = index.modules[name]?.source;
+        if (entry) {
+            const override = platformFiles.get(path_1.default.join(entry, 'index'));
+            if (override)
+                return { type: 'sourceFile', filePath: override };
+        }
+        if (name.includes('/')) {
+            const key = name
+                .split('/')
+                .slice(0, name.startsWith('@') ? 2 : 1)
+                .join('/');
+            const source = index.modules[key]?.source;
+            if (source &&
+                (name.startsWith(key + '/src/') ||
+                    name.startsWith(key + '/build/') ||
+                    name === '@expo/log-box/diagnostics')) {
+                const base = path_1.default.join(source, name.slice(key.length + 1));
+                for (const suffix of ['', '.ts', '.tsx', '.js']) {
+                    const file = virtual.get(base + suffix);
+                    if (file)
+                        return { type: 'sourceFile', filePath: file };
+                }
+            }
+        }
+        const result = resolve(next, name, platform);
+        if (result.type !== 'sourceFile')
+            return result;
+        const file = platformFiles.get(result.filePath.replace(extension, '')) ?? virtual.get(result.filePath);
+        return file && file !== context.originModulePath
+            ? { type: 'sourceFile', filePath: file }
+            : result;
     };
 }
 //# sourceMappingURL=harmonyResolver.js.map

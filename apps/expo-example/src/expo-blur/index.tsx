@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { expoBlurSections, type BlurCaseSpec } from './config';
 import meta from './meta';
 
@@ -15,32 +15,30 @@ export default function ExpoBlur() {
 
   return (
     <View style={styles.container}>
-      <SectionList
-        style={styles.list}
-        sections={expoBlurSections}
-        keyExtractor={row => row.id}
-        scrollEnabled={false}
-        renderSectionHeader={({ section }) => (
-          <View style={styles.header}>
-            <Text style={styles.headerText}>{section.title}</Text>
+      <View style={styles.list}>
+        {expoBlurSections.map((section, sectionIndex) => (
+          <View key={`${section.title}-${sectionIndex}`}>
+            <View style={styles.header}>
+              <Text style={styles.headerText}>{section.title}</Text>
+            </View>
+            {section.data.map(row => (
+              <View key={row.id} style={styles.row}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.cell,
+                    pressed && styles.cellPressed,
+                  ]}
+                  onPress={() => itemClick(row)}
+                >
+                  <Text style={styles.text}>{row.id} {row.title}</Text>
+                  <Text style={styles.desc}>{row.desc}</Text>
+                </Pressable>
+              </View>
+            ))}
+            <View style={styles.sectionFooter} />
           </View>
-        )}
-        renderSectionFooter={() => <View style={styles.sectionFooter} />}
-        renderItem={({ item: row }) => (
-          <View style={styles.row}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.cell,
-                pressed && styles.cellPressed,
-              ]}
-              onPress={() => itemClick(row)}
-            >
-              <Text style={styles.text}>{row.id} {row.title}</Text>
-              <Text style={styles.desc}>{row.desc}</Text>
-            </Pressable>
-          </View>
-        )}
-      />
+        ))}
+      </View>
     </View>
   );
 }

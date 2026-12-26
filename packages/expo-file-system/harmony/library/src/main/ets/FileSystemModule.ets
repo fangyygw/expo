@@ -5,7 +5,17 @@ import { CopyOperation } from './CopyOperation';
 import { startWatcher } from './FileWatcher';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs, fileUri, picker, statfs } from '@kit.CoreFileKit';
-import { ExpoError, ExpoModule, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Constant,
+  ExpoError,
+  ExpoModuleContext,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
 function computeDirectorySize(dirPath: string): number {
   let total: number = 0;
@@ -183,222 +193,227 @@ function trimTrailingSlashes(value: string): string {
   return value.substring(0, end);
 }
 
-export class FileSystemModule extends ExpoModule {
-  public name: string = 'FileSystem';
+export class FileSystemModule extends Module {
   private roots: string[] = [];
   private isPicking: boolean = false;
 
   constructor(context: ExpoModuleContext) {
     super(context);
-    const assets = new BundleAssets(context);
-    this.constants['bundleDirectory'] = BUNDLE_ROOT;
     this.roots = [trimTrailingSlashes(context.ability.filesDir), trimTrailingSlashes(context.ability.cacheDir)];
-    this.constants['documentDirectory'] = fileUri.getUriFromPath(context.ability.filesDir);
-    this.constants['cacheDirectory'] = fileUri.getUriFromPath(context.ability.cacheDir);
-    this.methods.set('pickDirectoryAsync', async (args: Object[]) => {
-      if (!canIUse('SystemCapability.FileManagement.UserFileService.FolderSelection')) {
-        throw new ExpoError(
-          'ERR_UNAVAILABLE',
-          'Directory selection is not supported on this HarmonyOS device (missing SystemCapability.FileManagement.UserFileService.FolderSelection).'
-        );
-      }
-      if (this.isPicking) {
-        throw new ExpoError('ERR_PICKER_IN_PROGRESS', 'File or directory selection is already in progress');
-      }
-      this.isPicking = true;
-      try {
-        const options = new picker.DocumentSelectOptions();
-        options.selectMode = picker.DocumentSelectMode.FOLDER;
-        options.maxSelectNumber = 1;
-        if (typeof args[0] === 'string' && (args[0] as string).length > 0) {
-          options.defaultFilePathUri = args[0] as string;
+  }
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('FileSystem');
+      const assets = new BundleAssets(this.appContext);
+      Constant('bundleDirectory', (): string => BUNDLE_ROOT);
+      Constant('documentDirectory', (): string => fileUri.getUriFromPath(this.appContext.ability.filesDir));
+      Constant('cacheDirectory', (): string => fileUri.getUriFromPath(this.appContext.ability.cacheDir));
+      AsyncFunction('pickDirectoryAsync', async (args: Object[]) => {
+        if (!canIUse('SystemCapability.FileManagement.UserFileService.FolderSelection')) {
+          throw new ExpoError(
+            'ERR_UNAVAILABLE',
+            'Directory selection is not supported on this HarmonyOS device (missing SystemCapability.FileManagement.UserFileService.FolderSelection).'
+          );
         }
-        const selected = await new picker.DocumentViewPicker(context.ability).select(options);
-        if (!selected || selected.length === 0) {
-          throw new ExpoError('ERR_DIRECTORY_PICKER_CANCELLED', 'Directory selection cancelled');
+        if (this.isPicking) {
+          throw new ExpoError('ERR_PICKER_IN_PROGRESS', 'File or directory selection is already in progress');
         }
-        const pickedUri = selected[0];
+        this.isPicking = true;
         try {
-          const pickedPath = trimTrailingSlashes(new fileUri.FileUri(pickedUri).path);
-          if (pickedPath.length > 0 && !this.roots.includes(pickedPath)) {
-            this.roots.push(pickedPath);
+          const options = new picker.DocumentSelectOptions();
+          options.selectMode = picker.DocumentSelectMode.FOLDER;
+          options.maxSelectNumber = 1;
+          if (typeof args[0] === 'string' && (args[0] as string).length > 0) {
+            options.defaultFilePathUri = args[0] as string;
           }
-        } catch (error) {
-          throw new ExpoError('ERR_FILE_URI', 'Invalid picked directory URI: ' + (error as Error).message);
+          const selected = await new picker.DocumentViewPicker(this.appContext.ability).select(options);
+          if (!selected || selected.length === 0) {
+            throw new ExpoError('ERR_DIRECTORY_PICKER_CANCELLED', 'Directory selection cancelled');
+          }
+          const pickedUri = selected[0];
+          try {
+            const pickedPath = trimTrailingSlashes(new fileUri.FileUri(pickedUri).path);
+            if (pickedPath.length > 0 && !this.roots.includes(pickedPath)) {
+              this.roots.push(pickedPath);
+            }
+          } catch (error) {
+            throw new ExpoError('ERR_FILE_URI', 'Invalid picked directory URI: ' + (error as Error).message);
+          }
+          return pickedUri;
+        } finally {
+          this.isPicking = false;
         }
-        return pickedUri;
-      } finally {
-        this.isPicking = false;
-      }
-    });
-    this.methods.set('pickFileAsync', async (args: Object[]) => {
-      const arg0: Object | undefined = args.length > 0 ? args[0] : undefined;
-      return this.pickFiles(arg0);
-    });
-    this.syncMethods.set('startWatching', (args: Object[]) => startWatcher(context, this.resolve(args[0]), args[1] as string));
-    this.syncMethods.set('stopWatching', (args: Object[]) => {
-      context.resources.release(args[0] as number);
-      return null;
-    });
-    this.syncMethods.set('mime', (args: Object[]) => {
-      let path: string;
-      if (isAsset(args[0])) {
-        const uri = args[0] as string;
-        if (!assets.info(uri).exists) {
-          return '';
-        }
-        path = uri;
-      } else {
-        path = this.resolve(args[0]);
-        if (!fs.accessSync(path)) {
-          return '';
-        }
-      }
-      const dot = path.lastIndexOf('.');
-      if (dot <= path.lastIndexOf('/')) {
-        return '';
-      }
-      try {
-        const type = utd.getUniformDataTypeByFilenameExtension(path.substring(dot).toLowerCase());
-        if (!type) {
-          return '';
-        }
-        const descriptor = utd.getTypeDescriptor(type);
-        if (!descriptor || !descriptor.mimeTypes || descriptor.mimeTypes.length === 0) {
-          return '';
-        }
-        return descriptor.mimeTypes[0];
-      } catch (error) {
-        return '';
-      }
-    });
-    this.syncMethods.set('md5', (args: Object[]) => {
-      const md = cryptoFramework.createMd('MD5');
-      if (isAsset(args[0])) {
-        const uri = args[0] as string;
-        if (!assets.info(uri).exists) return null;
-        md.updateSync({ data: assets.read(uri) });
-        return this.hex(md.digestSync().data);
-      }
-      const path = this.resolve(args[0]);
-      if (!fs.accessSync(path)) return null;
-      const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
-      try {
-        const chunk = new ArrayBuffer(65536);
-        let n = fs.readSync(file.fd, chunk);
-        while (n > 0) {
-          md.updateSync({ data: new Uint8Array(chunk, 0, n) });
-          n = fs.readSync(file.fd, chunk);
-        }
-        return this.hex(md.digestSync().data);
-      } finally {
-        fs.closeSync(file);
-      }
-    });
-    this.syncMethods.set('totalSpace', () => statfs.getTotalSizeSync(context.ability.filesDir));
-    this.syncMethods.set('freeSpace', () => statfs.getFreeSizeSync(context.ability.filesDir));
-    this.syncMethods.set('info', (args: Object[]) => {
-      if (isAsset(args[0])) return assets.info(args[0] as string);
-      return new PathInfo(this.resolve(args[0]));
-    });
-    this.syncMethods.set('create', (args: Object[]) => this.create(args));
-    this.syncMethods.set('list', (args: Object[]) => {
-      if (isAsset(args[0])) return assets.list(args[0] as string);
-      const path = this.resolve(args[0]);
-      return fs.listFileSync(path).map((name: string) => new PathInfo(this.resolve(path + '/' + name)));
-    });
-    this.syncMethods.set('delete', (args: Object[]) => {
-      const path = this.resolve(args[0], true);
-      const directory = fs.statSync(path).isDirectory();
-      if (directory !== args[1]) {
-        throw new ExpoError('ERR_FILE_TYPE', 'Mismatched file or directory');
-      }
-      if (directory) {
-        fs.rmdirSync(path);
-      } else {
-        fs.unlinkSync(path);
-      }
-      return null;
-    });
-    this.syncMethods.set('read', (args: Object[]) => {
-      const format = args[1] as string;
-      if (!isAsset(args[0])) return this.read(this.resolve(args[0]), format);
-      const bytes = assets.read(args[0] as string);
-      if (format === 'utf8') return util.TextDecoder.create('utf-8').decodeToString(bytes);
-      if (format === 'base64') return new util.Base64Helper().encodeToStringSync(bytes);
-      return Array.from(bytes);
-    });
-    this.syncMethods.set('readRange', (args: Object[]) => {
-      const offset = args[1] as number;
-      const length = args[2] as number;
-      if (offset < 0 || length < 0) {
-        throw new ExpoError('ERR_FILE_READ', 'Offset and length must be non-negative');
-      }
-      if (isAsset(args[0])) return Array.from(assets.read(args[0] as string).subarray(offset, offset + length));
-      const path = this.resolve(args[0]);
-      const size = Math.min(fs.statSync(path).size - offset, length);
-      if (size <= 0) {
-        return new Array<number>();
-      }
-      const buffer = new ArrayBuffer(size);
-      const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
-      try {
-        const count = fs.readSync(file.fd, buffer, { offset: offset });
-        return Array.from(new Uint8Array(buffer, 0, count));
-      } finally {
-        fs.closeSync(file);
-      }
-    });
-    this.syncMethods.set('writeRange', (args: Object[]) => {
-      const path = this.resolve(args[0], true);
-      const offset = Math.min(args[1] as number, fs.statSync(path).size);
-      const bytes = new Uint8Array(args[2] as number[]);
-      const file = fs.openSync(path, fs.OpenMode.WRITE_ONLY);
-      try {
-        const written = fs.writeSync(file.fd, bytes.buffer as ArrayBuffer, { offset: offset });
-        if (written !== bytes.byteLength) {
-          throw new ExpoError('ERR_FILE_WRITE', 'Incomplete file write');
-        }
-        return offset + written;
-      } finally {
-        fs.closeSync(file);
-      }
-    });
-    this.syncMethods.set('write', (args: Object[]) => this.write(args));
-    this.methods.set('copyAsync', async (args: Object[]): Promise<null> => {
-      await this.prepareCopy(assets, args).copy();
-      return null;
-    });
-    this.syncMethods.set('relocate', (args: Object[]) => {
-      if (args[2] !== true) {
-        this.prepareCopy(assets, args).copySync();
-        return args[1];
-      }
-      const origin = this.resolve(args[0], true);
-      const destination = this.resolve(args[1], true);
-      if (!fs.accessSync(origin)) {
-        throw new ExpoError('ERR_FILE_NOT_FOUND', 'Source path does not exist');
-      }
-      if (origin === destination || destination.startsWith(origin + '/') || origin.startsWith(destination + '/')) {
-        throw new ExpoError('ERR_FILE_URI', 'Move paths overlap');
-      }
-      if (fs.accessSync(destination)) {
-        if (args[3] !== true) {
-          throw new ExpoError('ERR_FILE_EXISTS', 'Destination exists');
-        }
-        const originIsDir = fs.lstatSync(origin).isDirectory();
-        const destIsDir = fs.lstatSync(destination).isDirectory();
-        if (originIsDir !== destIsDir) {
-          throw new ExpoError('ERR_FILE_TYPE', 'Cannot overwrite mismatched file or directory');
-        }
-        if (destIsDir) {
-          fs.rmdirSync(destination);
+      });
+      AsyncFunction('pickFileAsync', async (args: Object[]) => {
+        const arg0: Object | undefined = args.length > 0 ? args[0] : undefined;
+        return this.pickFiles(arg0);
+      });
+      Function('startWatching', (args: Object[]) => startWatcher(this.appContext, this.resolve(args[0]), args[1] as string));
+      Function('stopWatching', (args: Object[]) => {
+        this.appContext.resources.release(args[0] as number);
+        return null;
+      });
+      Function('mime', (args: Object[]) => {
+        let path: string;
+        if (isAsset(args[0])) {
+          const uri = args[0] as string;
+          if (!assets.info(uri).exists) {
+            return '';
+          }
+          path = uri;
         } else {
-          fs.unlinkSync(destination);
+          path = this.resolve(args[0]);
+          if (!fs.accessSync(path)) {
+            return '';
+          }
         }
-      }
-      fs.renameSync(origin, destination);
-      return fileUri.getUriFromPath(destination);
+        const dot = path.lastIndexOf('.');
+        if (dot <= path.lastIndexOf('/')) {
+          return '';
+        }
+        try {
+          const type = utd.getUniformDataTypeByFilenameExtension(path.substring(dot).toLowerCase());
+          if (!type) {
+            return '';
+          }
+          const descriptor = utd.getTypeDescriptor(type);
+          if (!descriptor || !descriptor.mimeTypes || descriptor.mimeTypes.length === 0) {
+            return '';
+          }
+          return descriptor.mimeTypes[0];
+        } catch (error) {
+          return '';
+        }
+      });
+      Function('md5', (args: Object[]) => {
+        const md = cryptoFramework.createMd('MD5');
+        if (isAsset(args[0])) {
+          const uri = args[0] as string;
+          if (!assets.info(uri).exists) return null;
+          md.updateSync({ data: assets.read(uri) });
+          return this.hex(md.digestSync().data);
+        }
+        const path = this.resolve(args[0]);
+        if (!fs.accessSync(path)) return null;
+        const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
+        try {
+          const chunk = new ArrayBuffer(65536);
+          let n = fs.readSync(file.fd, chunk);
+          while (n > 0) {
+            md.updateSync({ data: new Uint8Array(chunk, 0, n) });
+            n = fs.readSync(file.fd, chunk);
+          }
+          return this.hex(md.digestSync().data);
+        } finally {
+          fs.closeSync(file);
+        }
+      });
+      Function('totalSpace', () => statfs.getTotalSizeSync(this.appContext.ability.filesDir));
+      Function('freeSpace', () => statfs.getFreeSizeSync(this.appContext.ability.filesDir));
+      Function('info', (args: Object[]) => {
+        if (isAsset(args[0])) return assets.info(args[0] as string);
+        return new PathInfo(this.resolve(args[0]));
+      });
+      Function('create', (args: Object[]) => this.create(args));
+      Function('list', (args: Object[]) => {
+        if (isAsset(args[0])) return assets.list(args[0] as string);
+        const path = this.resolve(args[0]);
+        return fs.listFileSync(path).map((name: string) => new PathInfo(this.resolve(path + '/' + name)));
+      });
+      Function('delete', (args: Object[]) => {
+        const path = this.resolve(args[0], true);
+        const directory = fs.statSync(path).isDirectory();
+        if (directory !== args[1]) {
+          throw new ExpoError('ERR_FILE_TYPE', 'Mismatched file or directory');
+        }
+        if (directory) {
+          fs.rmdirSync(path);
+        } else {
+          fs.unlinkSync(path);
+        }
+        return null;
+      });
+      Function('read', (args: Object[]) => {
+        const format = args[1] as string;
+        if (!isAsset(args[0])) return this.read(this.resolve(args[0]), format);
+        const bytes = assets.read(args[0] as string);
+        if (format === 'utf8') return util.TextDecoder.create('utf-8').decodeToString(bytes);
+        if (format === 'base64') return new util.Base64Helper().encodeToStringSync(bytes);
+        return Array.from(bytes);
+      });
+      Function('readRange', (args: Object[]) => {
+        const offset = args[1] as number;
+        const length = args[2] as number;
+        if (offset < 0 || length < 0) {
+          throw new ExpoError('ERR_FILE_READ', 'Offset and length must be non-negative');
+        }
+        if (isAsset(args[0])) return Array.from(assets.read(args[0] as string).subarray(offset, offset + length));
+        const path = this.resolve(args[0]);
+        const size = Math.min(fs.statSync(path).size - offset, length);
+        if (size <= 0) {
+          return new Array<number>();
+        }
+        const buffer = new ArrayBuffer(size);
+        const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
+        try {
+          const count = fs.readSync(file.fd, buffer, { offset: offset });
+          return Array.from(new Uint8Array(buffer, 0, count));
+        } finally {
+          fs.closeSync(file);
+        }
+      });
+      Function('writeRange', (args: Object[]) => {
+        const path = this.resolve(args[0], true);
+        const offset = Math.min(args[1] as number, fs.statSync(path).size);
+        const bytes = new Uint8Array(args[2] as number[]);
+        const file = fs.openSync(path, fs.OpenMode.WRITE_ONLY);
+        try {
+          const written = fs.writeSync(file.fd, bytes.buffer as ArrayBuffer, { offset: offset });
+          if (written !== bytes.byteLength) {
+            throw new ExpoError('ERR_FILE_WRITE', 'Incomplete file write');
+          }
+          return offset + written;
+        } finally {
+          fs.closeSync(file);
+        }
+      });
+      Function('write', (args: Object[]) => this.write(args));
+      AsyncFunction('copyAsync', async (args: Object[]): Promise<null> => {
+        await this.prepareCopy(assets, args).copy();
+        return null;
+      });
+      Function('relocate', (args: Object[]) => {
+        if (args[2] !== true) {
+          this.prepareCopy(assets, args).copySync();
+          return args[1];
+        }
+        const origin = this.resolve(args[0], true);
+        const destination = this.resolve(args[1], true);
+        if (!fs.accessSync(origin)) {
+          throw new ExpoError('ERR_FILE_NOT_FOUND', 'Source path does not exist');
+        }
+        if (origin === destination || destination.startsWith(origin + '/') || origin.startsWith(destination + '/')) {
+          throw new ExpoError('ERR_FILE_URI', 'Move paths overlap');
+        }
+        if (fs.accessSync(destination)) {
+          if (args[3] !== true) {
+            throw new ExpoError('ERR_FILE_EXISTS', 'Destination exists');
+          }
+          const originIsDir = fs.lstatSync(origin).isDirectory();
+          const destIsDir = fs.lstatSync(destination).isDirectory();
+          if (originIsDir !== destIsDir) {
+            throw new ExpoError('ERR_FILE_TYPE', 'Cannot overwrite mismatched file or directory');
+          }
+          if (destIsDir) {
+            fs.rmdirSync(destination);
+          } else {
+            fs.unlinkSync(destination);
+          }
+        }
+        fs.renameSync(origin, destination);
+        return fileUri.getUriFromPath(destination);
+      });
     });
   }
 

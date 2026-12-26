@@ -22,14 +22,14 @@ export const sections: CaseSection[] = [
   },
   {
     id: 'F-11',
-    title: 'F-11 系统后台调度',
+    title: 'F-03 系统后台调度',
     data: [
       { id: 'F-11-001', title: '后台工作和定时获取', desc: '注册本示例的任务，核对系统调度、事件时间和取消结果。' },
     ],
   },
   {
     id: 'F-12',
-    title: 'F-12 原生能力',
+    title: 'F-04 原生能力',
     data: [
       { id: 'F-12-001', title: '检查后台任务管理能力', desc: '返回布尔值。' },
     ],

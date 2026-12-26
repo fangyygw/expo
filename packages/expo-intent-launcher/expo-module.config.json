@@ -1,13 +1,7 @@
 {
   "platforms": [
-    "android",
     "harmony"
   ],
-  "android": {
-    "modules": [
-      "expo.modules.intentlauncher.IntentLauncherModule"
-    ]
-  },
   "harmony": {
     "modules": [
       "IntentLauncherModule"

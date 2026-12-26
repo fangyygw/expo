@@ -27,7 +27,7 @@ export default function TestCase() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'使用当前设备。HarmonyOS 无需动态弹窗授权，直接返回 granted 状态。'}
+            {'支持 iOS / Android / HarmonyOS。Android 可能弹出授权提示；iOS / HarmonyOS 无需动态弹窗，直接返回 granted。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

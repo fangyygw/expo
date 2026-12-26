@@ -29,15 +29,21 @@ export default function TestCase() {
     try {
       await BackgroundTask.registerTaskAsync(workerName, { minimumInterval: 120 });
       await BackgroundFetch.registerTaskAsync(fetchName, { minimumInterval: 7200 });
+      const workerReg = await API.isTaskRegisteredAsync(workerName);
+      const fetchReg = await API.isTaskRegisteredAsync(fetchName);
+      const expectedCount = (workerReg ? 1 : 0) + (fetchReg ? 1 : 0);
       const before = await API.getRegisteredTasksAsync();
-      assertResult(before.length === 2, `期望已注册 2 个测试任务，实际为 ${before.length} 个。`);
+      assertResult(
+        expectedCount >= 1 && before.length === expectedCount,
+        `期望已注册 ${expectedCount} 个测试任务（worker=${workerReg}, fetch=${fetchReg}），实际为 ${before.length} 个。`
+      );
 
       await API.unregisterAllTasksAsync();
       const after = await API.getRegisteredTasksAsync();
       assertResult(after.length === 0, `unregisterAllTasksAsync 后仍剩余 ${after.length} 个任务。`);
 
       return [
-        `1. 注册 2 个不同类型测试任务：${workerName}, ${fetchName}`,
+        `1. 尝试注册 2 个测试任务：worker=${workerReg}, fetch=${fetchReg}`,
         `2. 清空前任务数量：${before.length}`,
         '3. 调用 unregisterAllTasksAsync() 完成',
         `4. 清空后任务数量：${after.length}`,

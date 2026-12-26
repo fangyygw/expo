@@ -12,7 +12,7 @@ export default function TestCase() {
   async function verify() {
     if (Platform.OS !== 'ios') {
       throw new CaseConditionError(
-        'disableAppSwitcherProtectionAsync 为 iOS 平台特有 API，HarmonyOS 不适用。在 HarmonyOS 上请使用 allowScreenCaptureAsync() 解除隐私窗口保护。'
+        `disableAppSwitcherProtectionAsync 为 iOS 平台特有 API，当前平台（${Platform.OS}）不适用。如需在 Android / HarmonyOS 解除隐私保护，请使用 allowScreenCaptureAsync()。`
       );
     }
     await API.enableAppSwitcherProtectionAsync();
@@ -24,7 +24,7 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"仅 iOS。请勿在含真实敏感内容的页面使用应用切换器测试。"}</Text>
+        <Text>{"仅 iOS 原生支持；Android / HarmonyOS 将显示「条件不满足」。请勿在含真实敏感内容的页面测试。"}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{"1. 点击「关闭应用切换器保护」。"}</Text>
         <Text>{"2. 打开系统应用切换器观察 Demo 卡片，再返回。"}</Text>

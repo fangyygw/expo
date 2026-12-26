@@ -3,8 +3,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { test } = require('node:test');
-const { updateHarmonyProject } = require('../../packages/@expo/inline-modules');
-const cache = require('../../packages/@expo/local-build-cache-provider').default;
+const { updateHarmonyProject } = require(
+  require('./companion/local.cjs')(path.resolve(__dirname, '../../apps/expo-example')).modules[
+    '@expo/inline-modules'
+  ].dir + '/node'
+);
+const cache = require(
+  require('./companion/local.cjs')(path.resolve(__dirname, '../../apps/expo-example')).modules[
+    '@expo/local-build-cache-provider'
+  ].dir + '/node'
+).default;
 const plugins = require('../../packages/@expo/config-plugins');
 
 function temp(t) {
@@ -102,7 +110,10 @@ test('Harmony JSON5 introspection runs without modifying the host', async (t) =>
 test('RNOH resolves the active HTTP bundle and ignores packaged rawfiles', () => {
   const ts = require('typescript');
   const src = fs.readFileSync(
-    path.resolve(__dirname, '../../packages/@expo/metro-runtime/src/getDevServer.harmony.ts'),
+    path.resolve(
+      __dirname,
+      '../../packages/@expo/metro-runtime/overlay/src/getDevServer.harmony.ts'
+    ),
     'utf8'
   );
   const code = ts.transpileModule(src, {

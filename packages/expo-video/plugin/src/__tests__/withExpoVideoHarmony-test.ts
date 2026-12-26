@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import withExpoVideo from '../withExpoVideo';
+import withExpoVideo from '../../../app.plugin.js';
 
 describe('withExpoVideo (HarmonyOS)', () => {
   let tempRoot: string;

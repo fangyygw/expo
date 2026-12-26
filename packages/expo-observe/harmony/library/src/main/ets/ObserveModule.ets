@@ -1,24 +1,42 @@
-import { ExpoModule, ExpoModuleContext, ExpoError } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Events,
+  ExpoError,
+  Function,
+  Module,
+  ModuleDefinition,
+  ModuleDefinitionData,
+  Name,
+} from '@expo-rnoh/expo-modules-core';
 
-export class ObserveModule extends ExpoModule {
-  public name: string = 'ExpoObserve';
-  private defaults: Record<string,Object> = {};
-  private integrations: Record<string,Object> = {};
-  constructor(context: ExpoModuleContext) {
-    super(context);
-    this.syncMethods.set('setBundleDefaults',(args: Object[]) => {
-      this.defaults = args[0] as Record<string,Object>;
-      return null;
-    });
-    this.syncMethods.set('configure',(args: Object[]) => {
-      const options = args[0] as Record<string,Object>;
-      if (options['integrations']) this.integrations = options['integrations'] as Record<string,Object>;
-      this.sendEvent('configure',options);
-      return null;
-    });
-    this.syncMethods.set('getIntegrations',() => this.integrations);
-    this.methods.set('dispatchEvents',async (): Promise<null> => {
-      throw new ExpoError('ERR_OBSERVE_TRANSPORT','No telemetry transport configured for HarmonyOS');
+export class ObserveModule extends Module {
+  private defaults: Record<string, Object> = {};
+  private integrations: Record<string, Object> = {};
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoObserve');
+      Events('configure');
+      Function('setBundleDefaults', (args: Object[]) => {
+        const input = (args[0] as Record<string, Object> | undefined) ?? {};
+        const env = input['environment'];
+        if (typeof env === 'string' && env.length > 0) {
+          this.defaults = input;
+        }
+        return null;
+      });
+      Function('configure', (args: Object[]) => {
+        const options = (args[0] as Record<string, Object> | undefined) ?? {};
+        const nextIntegrations = options['integrations'] as Record<string, Object> | undefined;
+        this.integrations = nextIntegrations ?? {};
+        const payload: Record<string, Object> = { 'integrations': this.integrations };
+        this.sendEvent('configure', payload);
+        return null;
+      });
+      Function('getIntegrations', () => this.integrations);
+      AsyncFunction('dispatchEvents', async (): Promise<null> => {
+        throw new ExpoError('ERR_OBSERVE_TRANSPORT', 'No telemetry transport configured for HarmonyOS');
+      });
     });
   }
 }

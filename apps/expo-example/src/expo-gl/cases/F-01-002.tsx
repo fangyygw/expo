@@ -77,7 +77,7 @@ export default function GLContextAndClearCase() {
   return (
     <GLCaseLayout spec={spec} state={state} manual>
       <View style={styles.glHost}>
-        <GLView onContextCreate={handleContextCreate} style={styles.glView} />
+        <GLView msaaSamples={0} onContextCreate={handleContextCreate} style={styles.glView} />
         <Text style={styles.glFoot}>
           {contextId > 0 ? `上下文 #${contextId} · 视口 ${viewport}` : '等待 onContextCreate 握手…'}
         </Text>

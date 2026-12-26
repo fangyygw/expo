@@ -1,46 +1,66 @@
 {
   "name": "@expo-rnoh/expo-image-loader",
-  "version": "57.0.1-oh.2",
-  "description": "HarmonyOS port of expo-image-loader",
-  "main": "index.js",
+  "version": "57.0.1-oh.4",
+  "description": "HarmonyOS companion for expo-image-loader",
   "keywords": [
-    "unimodules",
-    "image-loader",
-    "expo-image-loader",
     "react-native",
     "expo",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-image-loader"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://github.com/expo/expo/tree/main/packages/expo-image-loader",
-  "dependencies": {
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
-  },
-  "devDependencies": {
-    "expo": "workspace:@expo-rnoh/expo@*"
+  "files": [
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-image-loader": "57.0.1"
+  },
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "57.0.34",
+    "expo-image-loader": "57.0.1",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-image-loader"
-  },
-  "scripts": {
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-image-loader",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-image-loader --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-image-loader"
+    "companion": 1,
+    "upstream": "expo-image-loader",
+    "version": "57.0.1",
+    "native": true
   }
 }

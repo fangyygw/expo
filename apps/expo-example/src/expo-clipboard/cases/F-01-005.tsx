@@ -10,7 +10,7 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   async function verify() {
     if (Platform.OS !== 'ios')
-      throw new CaseConditionError('官网将独立 URL 剪贴板接口标为 iOS 专属。');
+      throw new CaseConditionError(`当前平台（${Platform.OS}）不支持独立 URL 剪贴板接口（仅 iOS 支持）。`);
     const value = await Clipboard.getUrlAsync();
     if (value === null) return '没有 URL 类型内容（null）。';
     if (value !== urlSample) throw new CaseConditionError('请准备示例 URL，其他内容不显示。');

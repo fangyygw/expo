@@ -14,7 +14,7 @@ export default function TestCase() {
   async function verify() {
     if (Platform.OS !== 'ios') {
       throw new CaseConditionError(
-        '该 API（addExpirationListener）为 iOS 平台特有（@platform ios），由 iOS 后台执行器在任务到期时触发，HarmonyOS 不适用。'
+        '该 API（addExpirationListener）为 iOS 平台特有（@platform ios），由 iOS 后台执行器在任务到期时触发，当前平台（' + Platform.OS + '）不适用。'
       );
     }
     let count = 0;
@@ -34,11 +34,11 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
         <Text>
-          {'该 API 为 iOS 平台特有（@platform ios），仅适用于 iOS 后台执行器；在 HarmonyOS 上点击测试按钮后预期直接进入「条件不满足」。'}
+          {'该 API 为 iOS 平台特有（@platform ios），仅适用于 iOS 后台执行器；在 Android / HarmonyOS 上点击测试按钮后预期直接进入「条件不满足」。'}
         </Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{'1. 点击下方「监听 iOS 调度到期」按钮。'}</Text>
-        <Text>{'2. 在 HarmonyOS 上确认 Result 显示「条件不满足」及平台说明；在 iOS 上确认订阅创建成功。'}</Text>
+        <Text>{'2. 在 Android / HarmonyOS 上确认 Result 显示「条件不满足」及平台说明；在 iOS 上确认订阅创建成功。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>

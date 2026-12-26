@@ -1,69 +1,86 @@
 {
   "name": "@expo-rnoh/expo-camera",
-  "version": "57.0.6-oh.4",
-  "description": "HarmonyOS port of expo-camera",
-  "main": "build/index.js",
-  "types": "build/index.d.ts",
-  "sideEffects": false,
-  "scripts": {
-    "build": "expo-module build",
-    "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
-    "test:plugin": "expo-module test plugin",
-    "prepublishOnly": "expo-module prepublishOnly",
-    "expo-module": "expo-module",
-    "harmony:build": "node ../../tools/harmony/build-library.cjs --module expo-camera",
-    "harmony:clean": "node ../../tools/harmony/build-library.cjs --module expo-camera --clean-only",
-    "prepack": "node ../../tools/harmony/build-library.cjs --module expo-camera"
-  },
+  "version": "57.0.6-oh.6",
+  "description": "HarmonyOS companion for expo-camera",
   "keywords": [
     "react-native",
     "expo",
-    "camera",
     "expo-rnoh",
     "harmonyos"
   ],
+  "license": "MIT",
+  "author": "Expo",
   "repository": {
     "type": "git",
-    "url": "https://github.com/expo/expo.git",
+    "url": "git+https://gitcode.com/fangyygw/expo-rnoh.git",
     "directory": "packages/expo-camera"
   },
+  "homepage": "https://gitcode.com/fangyygw/expo-rnoh",
   "bugs": {
-    "url": "https://github.com/expo/expo/issues"
+    "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "author": "650 Industries, Inc.",
-  "license": "MIT",
-  "homepage": "https://docs.expo.dev/versions/latest/sdk/camera/",
-  "jest": {
-    "preset": "expo-module-scripts"
-  },
-  "dependencies": {
-    "barcode-detector": "^3.0.0",
-    "expo-image-manipulator": "workspace:@expo-rnoh/expo-image-manipulator@*",
-    "expo-modules-core": "workspace:@expo-rnoh/expo-modules-core@*"
-  },
-  "devDependencies": {
-    "@types/react": "~19.2.0",
-    "@types/node": "^22.14.0",
-    "expo": "workspace:@expo-rnoh/expo@*",
-    "expo-module-scripts": "workspace:@expo-rnoh/expo-module-scripts@*"
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src",
+    "app.plugin.js",
+    "overlay/src/CameraView.tsx",
+    "overlay/build/CameraView.js",
+    "overlay/src/PictureRef.harmony.ts",
+    "overlay/build/PictureRef.harmony.js",
+    "overlay/src/utils/pictureMetadata.ts",
+    "overlay/build/utils/pictureMetadata.js"
+  ],
+  "scripts": {
+    "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
+    "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "expo": "*",
-    "react": "*",
-    "react-native": "*",
-    "react-native-web": "*"
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "expo-camera": "57.0.6"
   },
-  "peerDependenciesMeta": {
-    "react-native-web": {
-      "optional": true
-    }
+  "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
+    "@react-native-oh/react-native-harmony": "0.86.2",
+    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",
+    "expo-camera": "57.0.6",
+    "expo-modules-core": "57.0.26",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "typescript": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   },
   "publishConfig": {
     "access": "public"
   },
   "harmony": {
-    "alias": "expo-camera"
+    "companion": 1,
+    "upstream": "expo-camera",
+    "version": "57.0.6",
+    "native": true,
+    "overlay": [
+      "src/CameraView.tsx",
+      "src/PictureRef.harmony.ts",
+      "src/utils/pictureMetadata.ts"
+    ],
+    "compile": "esm",
+    "plugin": true
   }
 }

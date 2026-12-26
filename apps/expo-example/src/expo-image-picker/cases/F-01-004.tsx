@@ -17,9 +17,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>
-            {'当前鸿蒙实现通过系统选择器访问媒体，可能直接返回授权状态。'}
-          </Text>
+          <Text style={styles.text}>{'使用 iOS / Android / HarmonyOS 真机，保持 Demo 在前台。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>
@@ -34,7 +32,9 @@ export default function TestCase() {
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>{'• 返回权限字段有效且互相一致。'}</Text>
           <Text style={styles.text}>
-            {'• 鸿蒙可能直接返回系统选择器的局部访问状态，不弹权限框。'}
+            {
+              '• iOS 首次请求会弹系统授权框并返回 all/limited/none；Android API 33+ 或 HarmonyOS 系统选择器场景可能不弹窗并直接返回当前授权状态。'
+            }
           </Text>
         </View>
       </Panel>

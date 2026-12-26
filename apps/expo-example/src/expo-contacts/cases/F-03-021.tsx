@@ -4,7 +4,7 @@ import * as API from 'expo-contacts';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { withContact, requireMember, fieldMatches } from '../contactFixtures';
+import { withContact, requireMember, fieldMatches, setterSucceeded } from '../contactFixtures';
 
 const expected = "临时联系人的字段与本次写入的样本一致。";
 
@@ -18,7 +18,7 @@ export default function TestCase() {
       const sample = "CeShi";
       const changed = await contact.setPhoneticFamilyName(sample);
       const actual = await contact.getPhoneticFamilyName();
-      assertResult(changed && fieldMatches(actual, sample), '样例字段读回不一致。');
+      assertResult(setterSucceeded(changed) && fieldMatches(actual, sample), '样例字段读回不一致。');
       return JSON.stringify(actual);
     });
   }

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-live-photo",
-  "version": "57.0.2-oh.2",
+  "version": "57.0.2-oh.4",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {
