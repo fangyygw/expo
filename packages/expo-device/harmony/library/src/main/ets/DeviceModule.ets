@@ -1,5 +1,6 @@
 import { hidebug } from '@kit.PerformanceAnalysisKit';
-import { deviceInfo, settings, systemDateTime } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo, settings, systemDateTime } from '@kit.BasicServicesKit';
+import { safetyDetect } from '@kit.DeviceSecurityKit';
 import {
   AsyncFunction,
   Constant,
@@ -65,6 +66,76 @@ function getSupportedCpuArchitectures(): string[] {
     .split(',')
     .map((abi: string): string => abi.trim())
     .filter((abi: string): boolean => abi.length > 0);
+}
+
+interface LocalSysIntegrityResult {
+  basicIntegrity?: boolean;
+  detail?: string[];
+}
+
+export function parseLocalSysIntegrityRooted(raw: string): boolean {
+  let parsed: LocalSysIntegrityResult | null = null;
+  try {
+    parsed = JSON.parse(raw) as LocalSysIntegrityResult;
+  } catch (error) {
+    throw new ExpoError(
+      'ERR_DEVICE_ROOT_CHECK',
+      'Invalid Device Security local integrity JSON: ' + (error as Error).message
+    );
+  }
+  if (!parsed || typeof parsed.basicIntegrity !== 'boolean') {
+    throw new ExpoError(
+      'ERR_DEVICE_ROOT_CHECK',
+      'Invalid Device Security local integrity payload: missing basicIntegrity.'
+    );
+  }
+  if (parsed.basicIntegrity) {
+    return false;
+  }
+  const details = parsed.detail;
+  if (Array.isArray(details) && details.length > 0) {
+    for (let i = 0; i < details.length; i++) {
+      const item = details[i];
+      if (item === 'jailbreak' || item === 'unlock' || item === 'attack') {
+        return true;
+      }
+    }
+    if (details.every((item: string): boolean => item === 'emulator')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+async function checkIsRootedAsync(): Promise<boolean> {
+  let unavailableReason = '';
+  if (!canIUse('SystemCapability.Security.SafetyDetect') || deviceInfo.sdkApiVersion < 18) {
+    unavailableReason =
+      'SystemCapability.Security.SafetyDetect and API 18+ are required (current API: ' +
+      String(deviceInfo.sdkApiVersion) +
+      ').';
+  } else {
+    try {
+      const raw: string = await safetyDetect.checkSysIntegrityOnLocal();
+      return parseLocalSysIntegrityRooted(raw);
+    } catch (error) {
+      if (error instanceof ExpoError) {
+        throw error;
+      }
+      const bizError = error as BusinessError;
+      const code = typeof bizError.code === 'number' ? bizError.code : -1;
+      const message = bizError.message ? String(bizError.message) : String(error);
+      if (code === 201 || code === 801 || code === 1010800004) {
+        unavailableReason = 'code=' + String(code) + ' (' + message + ')';
+      } else {
+        throw new ExpoError(
+          'ERR_DEVICE_ROOT_CHECK',
+          'SafetyDetect local integrity check failed (code=' + String(code) + '): ' + message
+        );
+      }
+    }
+  }
+  throw new ExpoError('ERR_UNAVAILABLE', 'SafetyDetect unavailable: ' + unavailableReason);
 }
 
 export class DeviceModule extends Module {
@@ -134,6 +205,7 @@ export class DeviceModule extends Module {
       Constant('osInternalBuildId', (): string => String(deviceInfo.buildVersion));
       Constant('platformApiLevel', (): number => deviceInfo.sdkApiVersion);
       AsyncFunction('getDeviceTypeAsync', async (): Promise<number> => getType());
+      AsyncFunction('isRootedExperimentalAsync', async (): Promise<boolean> => checkIsRootedAsync());
       AsyncFunction('getUptimeAsync', async (): Promise<number> => {
         try {
           return systemDateTime.getUptime(systemDateTime.TimeType.STARTUP);

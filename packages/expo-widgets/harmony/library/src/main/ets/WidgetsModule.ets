@@ -96,9 +96,6 @@ export class WidgetsModule extends Module {
         return null;
       });
 
-      Function('debugFormIdsCount', (): number => this.records().length);
-      Function('debugFormRecords', (): string => JSON.stringify(this.records()));
-
       Function('takePendingInteractions', (args: Object[]): WidgetTap[] => {
         if (!fs.accessSync(this.dir)) {
           return [];

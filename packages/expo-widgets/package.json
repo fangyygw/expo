@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-widgets",
-  "version": "57.0.28-oh.4",
+  "version": "57.0.28-oh.5",
   "description": "HarmonyOS companion for expo-widgets",
   "keywords": [
     "react-native",
@@ -37,7 +37,6 @@
     "harmony/library/oh-package.json5",
     "harmony/library/src",
     "harmony/entry",
-    "harmony.d.ts",
     "app.plugin.js",
     "plugin/build/harmony/withHarmonyWidgets.js",
     "overlay/src/ExpoWidgets.harmony.ts",
@@ -58,7 +57,7 @@
     "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
     "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
     "@react-native-oh/react-native-harmony": "0.86.2",
-    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",
+    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.10",
     "expo-modules-core": "57.0.26",
     "expo-widgets": "57.0.28",
     "react": "19.2.3",
@@ -84,7 +83,6 @@
     "plugin": true,
     "helpers": [
       "harmony/withHarmonyWidgets.ts"
-    ],
-    "types": true
+    ]
   }
 }

@@ -23,8 +23,8 @@ export const sections: CaseSection[] = [
     id: 'F-03',
     title: 'F-03 安装与更新时间',
     data: [
-      { id: 'F-12-001', title: '读取首次安装时间', desc: '返回有效 Date，时间大于 Unix 纪元且不晚于当前时间。' },
-      { id: 'F-12-002', title: '核对应用更新时间', desc: 'Android 与 HarmonyOS 核对首次安装不晚于最后更新且不晚于当前时间；iOS/Web 显示条件不满足。' },
+      { id: 'F-03-001', title: '读取首次安装时间', desc: '返回有效 Date，时间大于 Unix 纪元且不晚于当前时间。' },
+      { id: 'F-03-002', title: '核对应用更新时间', desc: 'Android 与 HarmonyOS 核对首次安装不晚于最后更新且不晚于当前时间；iOS/Web 显示条件不满足。' },
     ],
   },
 ];
@@ -40,6 +40,6 @@ export const methodCases: Readonly<Record<string, string>> = {
   'getIosIdForVendorAsync': 'F-02-002',
   'getIosPushNotificationServiceEnvironmentAsync': 'F-02-003',
   'getIosApplicationReleaseTypeAsync': 'F-02-004',
-  'getInstallationTimeAsync': 'F-12-001',
-  'getLastUpdateTimeAsync': 'F-12-002',
+  'getInstallationTimeAsync': 'F-03-001',
+  'getLastUpdateTimeAsync': 'F-03-002',
 };

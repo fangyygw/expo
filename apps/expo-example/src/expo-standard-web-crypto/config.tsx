@@ -24,11 +24,11 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-12',
+    id: 'F-02',
     title: 'F-02 原有接口断言',
     data: [
       {
-        id: 'F-12-001',
+        id: 'F-02-001',
         title: '随机数组类型和引用',
         desc: '复测两种整数数组是否原地填充。',
       },

@@ -42,8 +42,6 @@ export function execute(): string {
       ['LiveActivityFactory', nativeModule.LiveActivityFactory],
       ['reloadAllWidgets', nativeModule.reloadAllWidgets],
       ['takePendingInteractions', nativeModule.takePendingInteractions],
-      ['debugFormIdsCount', nativeModule.debugFormIdsCount],
-      ['debugFormRecords', nativeModule.debugFormRecords],
       ['simulateUserInteraction', nativeModule.simulateUserInteraction],
       ['simulatePushToStartToken', nativeModule.simulatePushToStartToken],
     ] as const;

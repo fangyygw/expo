@@ -89,7 +89,7 @@ function contextText(item: PublicItem) {
 function linkedCase(item: PublicItem): [string, string, string] | undefined {
   const name = feature(item);
   if (item.entry === 'expo-camera' && /PictureRef|takePicture|Barcode/.test(item.key))
-    return ['expo-camera', 'F-11-001', '照片引用与连续扫码'];
+    return ['expo-camera', 'F-06-001', '照片引用与连续扫码'];
   if (item.entry === 'expo-document-picker' && item.key === 'getDocumentAsync')
     return ['expo-document-picker', 'F-01-001', '单选、多选与取消'];
   if (item.entry === 'expo-print') {
@@ -104,29 +104,29 @@ function linkedCase(item: PublicItem): [string, string, string] | undefined {
   if (item.entry === 'expo-video-thumbnails' && item.key === 'getThumbnailAsync')
     return ['expo-video-thumbnails', 'F-01-001', '本地视频取帧'];
   if (item.entry === 'expo-app-metrics' && /NetworkRequestObserver/.test(item.key))
-    return ['expo-app-metrics', 'F-11-001', '网络请求观察'];
+    return ['expo-app-metrics', 'F-05-001', '网络请求观察'];
   if (item.entry === 'expo-dev-launcher')
-    return ['expo-dev-launcher', 'F-11-001', '开发服务器切换'];
+    return ['expo-dev-launcher', 'F-02-001', '开发服务器切换'];
   if (
     item.entry === 'expo-updates' &&
     /reload|log|fetchUpdate|checkForUpdate|isEnabled|useUpdates/i.test(name)
   )
-    return ['expo-updates', 'F-11-001', '更新与回滚'];
+    return ['expo-updates', 'F-03-001', '更新与回滚'];
   if (item.entry === 'expo-location' && /LocationUpdates|Geofenc|BackgroundPermission/.test(name))
-    return ['expo-location', 'F-11-001', '后台定位与围栏'];
+    return ['expo-location', 'F-06-001', '后台定位与围栏'];
   if (['expo-task-manager', 'expo-background-fetch', 'expo-background-task'].includes(item.entry))
-    return ['expo-task-manager', 'F-11-001', '注册与执行任务'];
+    return ['expo-task-manager', 'F-03-001', '注册与执行任务'];
   if (item.entry === 'expo-notifications' && /Schedule|schedule/.test(name))
-    return ['expo-notifications', 'F-11-001', '本地通知预约'];
-  if (item.entry === 'expo-secure-store') return ['expo-secure-store', 'F-11-001', '生物认证保护'];
+    return ['expo-notifications', 'F-06-001', '本地通知预约'];
+  if (item.entry === 'expo-secure-store') return ['expo-secure-store', 'F-04-001', '生物认证保护'];
   if (item.entry === 'expo-file-system' && /Download/.test(item.key))
-    return ['expo-file-system', 'F-11-001', '断点续传'];
+    return ['expo-file-system', 'F-02-001', '断点续传'];
   if (item.entry === 'expo-router/js-top-tabs' || item.entry === 'expo-router/unstable-split-view')
     return ['expo-router', 'F-11-001', '顶部标签与分栏导航'];
   if (item.entry === 'expo-sqlite' && /^SQLiteStatement#execute(Async|Sync)$/.test(item.key))
     return [
       'expo-sqlite',
-      item.key.endsWith('Async') ? 'F-12-005' : 'F-12-006',
+      item.key.endsWith('Async') ? 'F-09-005' : 'F-09-006',
       '预处理语句与游标',
     ];
 }

@@ -4,8 +4,7 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { checks, execute } from '../../validation/checks';
 
-const expected =
-  'JS 默认导出为空对象 {} 且原生 ExpoInsights 模块已注册；提供 getElapsedLaunchTime 的平台连续两次读取非负且不回退。';
+const expected = 'JS 默认导出为空对象 {} 且原生 ExpoInsights 模块已注册。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

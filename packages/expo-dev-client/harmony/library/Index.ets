@@ -1,1 +1,1 @@
-export * from './src/main/ets/DevClientModule';
+export * from './src/main/ets/DevClient';

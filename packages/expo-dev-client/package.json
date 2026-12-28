@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-dev-client",
-  "version": "57.0.22-oh.4",
+  "version": "57.0.22-oh.5",
   "description": "HarmonyOS companion for expo-dev-client",
   "keywords": [
     "react-native",
@@ -35,9 +35,7 @@
     "harmony/library/build-profile.json5",
     "harmony/library/hvigorfile.ts",
     "harmony/library/oh-package.json5",
-    "harmony/library/src",
-    "overlay/src/DevClient.harmony.ts",
-    "overlay/build/DevClient.harmony.js"
+    "harmony/library/src"
   ],
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
@@ -70,10 +68,6 @@
     "companion": 1,
     "upstream": "expo-dev-client",
     "version": "57.0.22",
-    "native": true,
-    "overlay": [
-      "src/DevClient.harmony.ts"
-    ],
-    "compile": "esm"
+    "native": true
   }
 }

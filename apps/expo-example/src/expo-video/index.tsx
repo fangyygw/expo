@@ -1,25 +1,23 @@
 /* eslint-disable @stylistic/quotes */
 import { useRouter } from 'expo-router';
 import { View, StyleSheet, Text, Pressable } from 'react-native';
-import { normalizeCaseSections, type DisplayCaseCard } from '../validation/SectionedCaseList';
 import { expoVideoSections, type Item } from './config';
 
 export function ExpoVideo() {
   const router = useRouter();
-  const normalizedSections = normalizeCaseSections(expoVideoSections);
-  function itemClick(cell: DisplayCaseCard<Item>) {
+  function itemClick(cell: Item) {
     router.navigate({
       pathname: "/case/" + cell.id,
-      params: { id: cell.id, displayId: cell.displayId, title: cell.title, module: "expo-video" },
+      params: { id: cell.id, title: cell.title, module: "expo-video" },
     });
   }
   return (
     <View style={styles.container}>
       <View style={styles.list}>
-        {normalizedSections.map(section => (
+        {expoVideoSections.map(section => (
           <View key={section.id}>
             <View style={styles.header}>
-              <Text style={styles.headerText}>{section.displayTitle}</Text>
+              <Text style={styles.headerText}>{section.title}</Text>
             </View>
             {section.data.map(row => (
               <View key={row.id} style={styles.row}>
@@ -30,7 +28,7 @@ export function ExpoVideo() {
                   ]}
                   onPress={() => itemClick(row)}
                 >
-                  <Text style={styles.text}>{row.displayId} {row.title}</Text>
+                  <Text style={styles.text}>{row.id} {row.title}</Text>
                   <Text style={styles.desc}>{row.desc}</Text>
                 </Pressable>
               </View>

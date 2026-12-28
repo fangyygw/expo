@@ -34,6 +34,12 @@ const decisions = [
     '未查询运营商 VoIP 能力，返回 null',
   ],
   [
+    'DeviceModule.ets',
+    /ERR_UNAVAILABLE.*SafetyDetect unavailable/,
+    '设备条件',
+    '本地系统完整性检测需 API 18+ 且在 AGC 开通 Device Security 安全检测服务与签名 Profile',
+  ],
+  [
     'ImageManipulatorModule.ets',
     /ERR_IMAGE_MANIPULATOR_FLIP.*Unsupported flip type/,
     '参数校验',
@@ -357,9 +363,9 @@ const declarations = [
   ],
   [
     'expo-device',
-    'deviceYearClass getPlatformFeaturesAsync isRootedExperimentalAsync isSideLoadingEnabledAsync',
+    'deviceYearClass getPlatformFeaturesAsync isSideLoadingEnabledAsync',
     '平台差异',
-    '尚无与 Android 年份分类、特性列表、Root 和侧载状态相同的结果',
+    '尚无与 Android 年份分类、特性列表和侧载状态相同的结果',
   ],
   [
     'expo-file-system',

@@ -25,6 +25,7 @@ const excluded = new Set([
   '.cxx',
   '.hvigor',
   '.deps',
+  'BuildProfile.ets',
 ]);
 function files(dir, accept) {
   if (!fs.existsSync(dir)) return [];

@@ -31,17 +31,17 @@ export const widgetsCases = {
   },
   'F-02-001': {
     id: 'F-02-001',
-    title: 'JSX 组件编译与视图树渲染',
-    desc: '验证带 "widget" 指令的 @expo/ui/swift-ui 组件编译还原、节点渲染、按钮 target 补全及快照落库。',
+    title: 'JSX 组件编译与快照渲染',
+    desc: '验证通过公开 updateSnapshot / getTimeline 校验快照落库及按钮 target 与 props 渲染结果。',
     action: '验证 JSX 渲染',
-    expected: 'widget 函数经 Babel 替换为源码串并由 widgetRuntime 还原为 VStackView / HStackView / TextView / ProgressView / Button 节点；显式 target 原样保留、未命名按钮自动补全 __expo_widgets_target_0；props 文字注入视图树并写入时间线。',
+    expected: '公开 updateSnapshot / getTimeline 读写一致；HarmonyOS 渲染结果中显式 target（inc / noop）原样保留、未命名按钮自动补全 __expo_widgets_target_0，props 文字正确注入。',
   },
   'F-02-002': {
     id: 'F-02-002',
     title: '多尺寸、深浅色变体与沙箱图片',
-    desc: '验证 renderVariants 按 systemSmall / systemMedium 与 light / dark 分别预渲染，以及沙箱 PNG 图片接入 ImageView。',
+    desc: '验证公开快照持久化沙箱 PNG 图片 URI，以及 HarmonyOS 6 个尺寸×深浅色预渲染变体。',
     action: '验证变体与图片',
-    expected: 'systemSmall 与 systemMedium 渲染树不同，light 与 dark 渲染树不同；写入 widgetsDirectory 的 PNG 文件 URI 正确注入 ImageView.props.uiImage 并随快照写入时间线。',
+    expected: '写入 widgetsDirectory 的 PNG 文件 URI 随公开 updateSnapshot / getTimeline 正确保存；HarmonyOS 生成 6 个尺寸×深浅色变体且 systemSmall 与 systemMedium 渲染树不同。',
   },
   'F-03-001': {
     id: 'F-03-001',
@@ -75,12 +75,12 @@ export const widgetsCases = {
   },
   'F-04-002': {
     id: 'F-04-002',
-    title: '桌面卡片登记状态与推送目检',
-    desc: '查看当前宿主桌面卡片注册表（formId/名称/尺寸），并手动推送快照或 6 分钟定时换条时间线。',
-    action: '刷新卡片注册表',
-    precondition: '若需在桌面观察真实服务卡片变化，宿主需在 app.json 配置 harmony.widgets并在桌面添加对应服务卡片；未加卡时可核对注册表为 0 条及推送 no-op 行为。',
-    steps: '1. 点击「刷新卡片注册表」，查看当前已登记的桌面卡片数量与明细。\n2. 点击「推送测试快照」「排程 6 分钟定时换条」或「全量重载」，观察接口无报错。\n3. 若桌面已添加对应卡片，返回桌面目检卡片内容与 6 分钟后自动换条效果。',
-    expected: '可准确读取 debugFormIdsCount 与 debugFormRecords；推送快照、定时换条与全量重载均无异常；已加卡场景下桌面卡片内容随推送同步更新。',
+    title: '桌面卡片时间线快照与推送目检',
+    desc: '通过公开 getTimeline() 读取当前时间线快照，并手动推送快照或 6 分钟定时换条时间线。',
+    action: '读取当前时间线快照',
+    precondition: '若需在桌面观察真实服务卡片变化，宿主需在 app.json 配置 expo-widgets 插件并在桌面添加对应服务卡片；未加卡时可核对公开时间线读写及推送 no-op 行为。',
+    steps: '1. 点击「读取当前时间线快照」，核对通过公开 getTimeline() 返回的条目数与明细。\n2. 点击「推送测试快照」「排程 6 分钟定时换条」或「全量重载」，观察接口无报错。\n3. 若桌面已添加对应卡片，返回桌面目检卡片内容与 6 分钟后自动换条效果。',
+    expected: '可准确通过公开 getTimeline() 读取时间线条目；推送快照、定时换条与全量重载均无异常；已加卡场景下桌面卡片内容随推送同步更新。',
   },
 } satisfies Record<string, WidgetsCaseSpec>;
 

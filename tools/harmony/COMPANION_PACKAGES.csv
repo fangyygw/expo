@@ -14,7 +14,7 @@
 4 运行时与打包,babel-preset-expo,打包工具,按平台选择匹配的 worklets 插件并处理 widgets。优先在预设组合层处理。,否,1,src/configs/expo.ts,,,packages/babel-preset-expo
 4 运行时与打包,expo-asset,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,src/AssetSourceResolver.harmony.ts,plugin/src/utils.ts | plugin/src/withAssets.ts | plugin/src/withAssetsHarmony.ts,packages/expo-asset
 4 运行时与打包,expo-constants,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-constants
-4 运行时与打包,expo-dev-client,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,src/DevClient.harmony.ts,,packages/expo-dev-client
+4 运行时与打包,expo-dev-client,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-dev-client
 4 运行时与打包,expo-dev-launcher,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-dev-launcher
 4 运行时与打包,expo-dev-menu,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-dev-menu
 4 运行时与打包,expo-dev-menu-interface,宿主配套,按上游导入提供鸿蒙原生或 JS 实现，核对启动顺序、资源加载和注册。,是,0,,,,packages/expo-dev-menu-interface
@@ -108,7 +108,7 @@
 8.4 其余包,expo-modules-test-core,按需审查,逐项检查改动是否涉及鸿蒙功能。仅版本号、发布名或依赖改写可直接移除。,否,0,,,,packages/expo-modules-test-core
 8.4 其余包,expo-navigation-bar,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,src/ExpoNavigationBar.harmony.ts | src/NavigationBar.harmony.ts,,packages/expo-navigation-bar
 8.4 其余包,expo-network,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-network
-8.4 其余包,expo-network-addons,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,1,src/index.ts,src/index.harmony.ts | src/networkAddons.harmony.ts,,packages/expo-network-addons
+8.4 其余包,expo-network-addons,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,0,,,,packages/expo-network-addons
 8.4 其余包,expo-notifications,原生伴生与 JS,核对模块内相对导入、子路径与类型，只在鸿蒙解析时应用差异。,是,5,src/DevicePushTokenAutoRegistration.fx.ts | src/NotificationScheduler.types.ts | src/Tokens.types.ts | src/getExpoPushTokenAsync.ts | src/scheduleNotificationAsync.ts,src/TopicSubscriptionModule.harmony.ts | src/deleteNotificationChannelAsync.harmony.ts | src/deleteNotificationChannelGroupAsync.harmony.ts | src/getNotificationChannelAsync.harmony.ts | src/getNotificationChannelGroupAsync.harmony.ts | src/getNotificationChannelGroupsAsync.harmony.ts | src/getNotificationChannelsAsync.harmony.ts | src/setNotificationChannelAsync.harmony.ts | src/setNotificationChannelGroupAsync.harmony.ts,,packages/expo-notifications
 8.4 其余包,expo-observe,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-observe
 8.4 其余包,expo-print,原生伴生优先,优先复用上游 JS，提供鸿蒙原生模块及所需插件，先验证桥接协议。,是,0,,,,packages/expo-print

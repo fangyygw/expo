@@ -15,16 +15,16 @@ export type GLSection = {
 };
 
 export const glCases = {
-  'F-98-002': {
-    id: 'F-98-002',
+  'F-04-002': {
+    id: 'F-04-002',
     title: '合成帧纹理上传和释放',
     desc: '不访问相机，用一个红色像素检查预览纹理的上传路径。',
     action: '验证纹理',
     steps: '1. 点击「验证纹理」。\n2. 观察 Result 中的自动断言结论，确认合成帧纹理上传、绑定还原、像素回读与重复释放均通过。',
     expected: '纹理上传与读回一致（rgba 255,0,0,255），原 TEXTURE_BINDING_2D 绑定得到还原，首次释放返回 true、重复释放返回 false。',
   },
-  'F-98-001': {
-    id: 'F-98-001',
+  'F-04-001': {
+    id: 'F-04-001',
     title: '大帧截图与跨块像素',
     desc: '绘制红蓝双色画面，检查 192 KiB 分块前后的像素。',
     action: '绘制并验证',
@@ -137,6 +137,19 @@ export const expoGLSections: GLSection[] = [
   {
     id: 'F-04',
     title: 'F-04 大帧截图',
-    data: [glCases['F-98-001'], glCases['F-98-002']],
+    data: [glCases['F-04-001'], glCases['F-04-002']],
+  },
+  {
+    id: 'F-05',
+    title: 'F-05 自动验证',
+    data: [
+      {
+        id: 'F-05-001',
+        title: '离屏绘制与截图',
+        desc: '建立 WebGL 上下文，清屏后逐字节读取 RGBA，导出 PNG 并释放上下文。',
+        action: '运行用例',
+        expected: '建立 WebGL 上下文，清屏后逐字节读取 RGBA，导出 PNG 并释放上下文。',
+      },
+    ],
   },
 ];

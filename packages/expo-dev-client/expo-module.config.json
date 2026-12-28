@@ -3,8 +3,9 @@
     "harmony"
   ],
   "harmony": {
-    "modules": [
-      "DevClientModule"
+    "modules": [],
+    "sources": [
+      "DevClient"
     ]
   }
 }

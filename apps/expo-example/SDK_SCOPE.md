@@ -1,6 +1,6 @@
 # SDK 57 工作区验证范围
 
-共 140 个包。示例中有 85 个公开 API 目录和 7 个原生服务探针入口。另有 48 个包通过其他入口或环境检查。
+共 140 个包。示例中有 84 个公开 API 目录和 8 个原生服务探针入口。另有 48 个包通过其他入口或环境检查。
 
 这张表描述验证位置，不能用来判定适配或测试通过。目录包含平台专属接口及需要配置、授权或手工操作的场景。真机结果单列在[验收记录](../../tools/harmony/docs/DEVICE.md)。
 
@@ -20,7 +20,7 @@
 | [`@expo/inline-modules`](../../packages/@expo/inline-modules) | 通过主机构建、依赖解析与应用启动验证 |
 | [`@expo/json-file`](../../packages/@expo/json-file) | 通过主机构建、依赖解析与应用启动验证 |
 | [`@expo/local-build-cache-provider`](../../packages/@expo/local-build-cache-provider) | 通过主机构建、依赖解析与应用启动验证 |
-| [`@expo/log-box`](../../packages/@expo/log-box) | [公开 API 目录](./src/expo-log-box/api.config.json) · 5 条 · [功能用例](./src/expo-log-box/cases) |
+| [`@expo/log-box`](../../packages/@expo/log-box) | [公开 API 目录](./src/expo-log-box/api.config.json) · 2 条 · [功能用例](./src/expo-log-box/cases) |
 | [`@expo/metro-config`](../../packages/@expo/metro-config) | 通过主机构建、依赖解析与应用启动验证 |
 | [`@expo/metro-file-map`](../../packages/@expo/metro-file-map) | 通过主机构建、依赖解析与应用启动验证 |
 | [`@expo/metro-runtime`](../../packages/@expo/metro-runtime) | 由 Metro 入口安装运行时，随应用启动验证，没有独立 JS 导出 |
@@ -66,8 +66,8 @@
 | [`expo-constants`](../../packages/expo-constants) | [公开 API 目录](./src/expo-constants/api.config.json) · 26 条 · [功能用例](./src/expo-constants/cases) |
 | [`expo-contacts`](../../packages/expo-contacts) | [公开 API 目录](./src/expo-contacts/api.config.json) · 347 条 · [功能用例](./src/expo-contacts/cases) |
 | [`expo-crypto`](../../packages/expo-crypto) | [公开 API 目录](./src/expo-crypto/api.config.json) · 27 条 · [功能用例](./src/expo-crypto/cases) |
-| [`expo-dev-client`](../../packages/expo-dev-client) | [公开 API 目录](./src/expo-dev-client/api.config.json) · 7 条 · [功能用例](./src/expo-dev-client/cases) |
-| [`expo-dev-launcher`](../../packages/expo-dev-launcher) | [公开 API 目录](./src/expo-dev-launcher/api.config.json) · 3 条 · [功能用例](./src/expo-dev-launcher/cases) |
+| [`expo-dev-client`](../../packages/expo-dev-client) | [公开 API 目录](./src/expo-dev-client/api.config.json) · 4 条 · [功能用例](./src/expo-dev-client/cases) |
+| [`expo-dev-launcher`](../../packages/expo-dev-launcher) | [原生服务探针](./src/expo-dev-launcher/cases) |
 | [`expo-dev-menu`](../../packages/expo-dev-menu) | [公开 API 目录](./src/expo-dev-menu/api.config.json) · 4 条 · [功能用例](./src/expo-dev-menu/cases) |
 | [`expo-dev-menu-interface`](../../packages/expo-dev-menu-interface) | [原生服务探针](./src/expo-dev-menu-interface/cases) |
 | [`expo-device`](../../packages/expo-device) | [公开 API 目录](./src/expo-device/api.config.json) · 26 条 · [功能用例](./src/expo-device/cases) |
@@ -107,7 +107,7 @@
 | [`expo-modules-test-core`](../../packages/expo-modules-test-core) | 在主机执行静态检查、类型检查或测试框架 |
 | [`expo-navigation-bar`](../../packages/expo-navigation-bar) | [公开 API 目录](./src/expo-navigation-bar/api.config.json) · 10 条 · [功能用例](./src/expo-navigation-bar/cases) |
 | [`expo-network`](../../packages/expo-network) | [公开 API 目录](./src/expo-network/api.config.json) · 6 条 · [功能用例](./src/expo-network/cases) |
-| [`expo-network-addons`](../../packages/expo-network-addons) | [公开 API 目录](./src/expo-network-addons/api.config.json) · 3 条 · [功能用例](./src/expo-network-addons/cases) |
+| [`expo-network-addons`](../../packages/expo-network-addons) | [公开 API 目录](./src/expo-network-addons/api.config.json) · 1 条 · [功能用例](./src/expo-network-addons/cases) |
 | [`expo-notifications`](../../packages/expo-notifications) | [公开 API 目录](./src/expo-notifications/api.config.json) · 52 条 · [功能用例](./src/expo-notifications/cases) |
 | [`expo-observe`](../../packages/expo-observe) | [公开 API 目录](./src/expo-observe/api.config.json) · 53 条 · [功能用例](./src/expo-observe/cases) |
 | [`expo-print`](../../packages/expo-print) | [公开 API 目录](./src/expo-print/api.config.json) · 6 条 · [功能用例](./src/expo-print/cases) |

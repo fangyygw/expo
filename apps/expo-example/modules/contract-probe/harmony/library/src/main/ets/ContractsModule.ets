@@ -32,7 +32,7 @@ export class ContractsModule extends Module {
         const id = args[0] as number;
         const name = args[1] as string;
         verify(Number.isSafeInteger(id) && id > 0 &&
-          ['expo-example.probe.worker.v1','expo-example.probe.fetch.v1'].includes(name), 'Invalid probe task');
+          ['expo-example.probe.worker.v1', 'expo-example.probe.fetch.v1', 'expo-example.fetch.v1'].includes(name), 'Invalid probe task');
         const queue = new AppLoader(this.appContext.ability.filesDir);
         queue.enqueue(id, name);
         const item = queue.pending().find(entry => entry.workId === id && entry.name === name);

@@ -34,6 +34,13 @@ export const expoHapticsSections: Group[] = [
       { id: 'F-03-001', title: 'Android 触感反馈', desc: '核对 performAndroidHapticsAsync（@platform android）与 AndroidHaptics 枚举，非 Android 平台进入条件不满足。' },
     ],
   },
+  {
+    id: 'F-04',
+    title: 'F-04 自动验证',
+    data: [
+      { id: 'F-04-001', title: '无振动反馈和非法参数', desc: '无振动模式应正常返回，未知模式必须拒绝。' },
+    ],
+  },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {

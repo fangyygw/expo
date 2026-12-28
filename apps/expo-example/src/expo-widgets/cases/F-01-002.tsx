@@ -1,10 +1,10 @@
-import { widgets } from '../../validation/harmonyExtras';
 import { createWidget } from 'expo-widgets';
 import { Platform } from 'react-native';
 import { WidgetsCase } from '../WidgetsCase';
 import { widgetsCases } from '../config';
 import {
   JSON_TREE_LAYOUT,
+  asHarmonyTimelineEntry,
   assertCondition,
   assertWidgetsRuntimeReady,
   deepEqual,
@@ -35,9 +35,6 @@ export async function execute(): Promise<string> {
     });
   }
 
-  const classified = widgets().classifyLayout(JSON_TREE_LAYOUT);
-  assertCondition(classified.kind === 'tree', `手写 JSON 树应识别为 tree，实际 kind=${classified.kind}。`);
-
   const treeWidget = createWidget<{ label: string }>('example-json-tree', JSON_TREE_LAYOUT as never);
   treeWidget.updateSnapshot({ label: 'v1-json-ok' });
   treeWidget.reload();
@@ -48,8 +45,15 @@ export async function execute(): Promise<string> {
     deepEqual(timeline[0]?.props, { label: 'v1-json-ok' }),
     `JSON 树卡片 props 不一致：${JSON.stringify(timeline[0]?.props)}`
   );
+  if (String(Platform.OS) === 'harmony') {
+    const rendered = asHarmonyTimelineEntry(timeline[0]);
+    assertCondition(
+      Boolean(rendered?.display?.title?.includes('v1-json-ok')),
+      `JSON 树模板渲染结果缺少插值内容：${JSON.stringify(rendered?.display)}`
+    );
+  }
 
-  return '空名称与非法布局均正确抛出 TypeError；JSON 树布局识别为 tree，updateSnapshot / reload / getTimeline 全链路通过';
+  return '空名称与非法布局均正确抛出 TypeError；JSON 树 createWidget / updateSnapshot / reload / getTimeline 全链路通过';
 }
 
 export default function WidgetsValidationAndJsonTreeCase() {

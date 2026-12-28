@@ -2,27 +2,11 @@
   "cases": [
     {
       "entry": "expo-dev-client",
-      "key": "getCurrentProject",
-      "kind": "call",
-      "group": 20,
-      "sig": "() => string | null",
-      "id": "F-20-004"
-    },
-    {
-      "entry": "expo-dev-client",
       "key": "hideMenu",
       "kind": "call",
       "group": 20,
       "sig": "() => void",
       "id": "F-20-001"
-    },
-    {
-      "entry": "expo-dev-client",
-      "key": "isDevelopmentBuild",
-      "kind": "call",
-      "group": 20,
-      "sig": "() => boolean",
-      "id": "F-20-005"
     },
     {
       "entry": "expo-dev-client",
@@ -43,14 +27,6 @@
       ],
       "min": 1,
       "id": "F-20-003"
-    },
-    {
-      "entry": "expo-dev-client",
-      "key": "returnToLauncher",
-      "kind": "call",
-      "group": 20,
-      "sig": "() => Promise<void>",
-      "id": "F-20-006"
     },
     {
       "entry": "expo-dev-client",

@@ -39,6 +39,13 @@ export const expoScreenOrientationSections: Group[] = [
       { id: 'F-03-006', title: '删除所有方向监听', desc: '已移除订阅的计数为 0，同时对照订阅收到至少一次方向变化。' },
     ],
   },
+  {
+    id: 'F-04',
+    title: 'F-04 自动验证',
+    data: [
+      { id: 'F-04-001', title: '方向和锁定', desc: '读取当前方向、方向锁和竖屏支持状态，不旋转设备。' },
+    ],
+  },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {

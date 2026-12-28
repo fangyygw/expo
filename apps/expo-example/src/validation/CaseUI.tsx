@@ -1,43 +1,8 @@
-import { useRouter } from 'expo-router';
-import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
 import { CaseResult, useCaseResult } from '../registry';
 import { ActionButton, Panel, Note, palette } from '../ui';
 import { additionalChecks, checks, execute } from './checks';
 
-export function probeId(index: number) {
-  return 'F-01-' + String(index + 1).padStart(3, '0');
-}
-export function CaseList({ moduleId }: { moduleId: string }) {
-  const router = useRouter();
-  return (
-    <View style={{ gap: 8 }}>
-      <Text style={styles.header}>
-        {additionalChecks[moduleId] ? 'F-99 自动验证' : 'F-01 功能验证'}
-      </Text>
-      {(additionalChecks[moduleId] ?? checks[moduleId])!.map((probe, i) => {
-        const id = additionalChecks[moduleId] ? 'F-99-001' : probeId(i);
-        return (
-          <Pressable
-            key={id}
-            accessibilityRole="button"
-            testID={moduleId + '-' + id}
-            style={styles.cell}
-            onPress={() =>
-              router.navigate({
-                pathname: '/case/' + id,
-                params: { module: moduleId, id, title: probe.name },
-              })
-            }>
-            <Text style={styles.title}>
-              {id} {probe.name}
-            </Text>
-            <Text style={styles.description}>{probe.expected}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 export function ProbeCase({ moduleId, index }: { moduleId: string; index: number }) {
   const { state, run } = useCaseResult();
   const probe = (additionalChecks[moduleId] ?? checks[moduleId])![index]!;
@@ -65,8 +30,5 @@ export function ProbeCase({ moduleId, index }: { moduleId: string; index: number
   );
 }
 const styles = StyleSheet.create({
-  header: { fontSize: 18, color: '#707986', marginBottom: 4 },
   title: { fontSize: 15, fontWeight: '600', color: palette.text },
-  description: { fontSize: 13, lineHeight: 20, color: '#636E7D', marginTop: 7 },
-  cell: { padding: 14, borderRadius: 10, backgroundColor: palette.surface },
 });

@@ -14,13 +14,12 @@ function getParam(value: string | string[] | undefined): string | undefined {
 export default function CaseScreen() {
   const params = useLocalSearchParams<{
     id?: string | string[];
-    displayId?: string | string[];
     title?: string | string[];
     module?: string | string[];
   }>();
 
   const id = getParam(params.id);
-  const displayCode = getParam(params.displayId) ?? id;
+  const displayCode = id;
   const title = getParam(params.title);
   const moduleId = getParam(params.module);
   const screenTitle = title ? `${displayCode ?? ''} ${title}`.trim() : (displayCode ?? '用例详情');

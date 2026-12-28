@@ -8,7 +8,7 @@ export const sections: CaseSection[] = [
       { id: 'F-01-001', title: '读取设备类型', desc: '校验 DeviceType 枚举；原生平台同步 deviceType 与异步 getDeviceTypeAsync() 一致。' },
       { id: 'F-01-002', title: '读取应用内存上限', desc: 'Android 与 HarmonyOS 校验内存上限及 totalMemory 为正安全整数；iOS/Web 验证抛 ERR_UNAVAILABLE。' },
       { id: 'F-01-003', title: '列出系统功能', desc: 'Android 返回非空系统功能清单；其他平台验证返回空数组 [] 后显示条件不满足。' },
-      { id: 'F-01-004', title: '查询实验性 Root 状态', desc: 'Android/iOS 返回布尔值（Web 为 false）；不支持平台（ERR_UNAVAILABLE）显示条件不满足。' },
+      { id: 'F-01-004', title: '查询实验性 Root 状态', desc: 'Android/iOS 返回布尔值（Web 为 false）；HarmonyOS API 18+ 且已开通 AGC Device Security 时返回布尔值，否则（ERR_UNAVAILABLE）显示条件不满足。' },
       { id: 'F-01-005', title: '读取外部应用安装权限', desc: 'Android 特有 API，支持平台返回布尔值；其他平台验证抛 ERR_UNAVAILABLE 后显示条件不满足。' },
     ],
   },
@@ -23,8 +23,8 @@ export const sections: CaseSection[] = [
     id: 'F-03',
     title: 'F-03 运行时长与系统能力',
     data: [
-      { id: 'F-12-001', title: '检查启动时长', desc: '两次时长均为非负的毫秒数，保持前台间隔 300 ms 后第二次读数严格增长。' },
-      { id: 'F-12-002', title: '核对系统能力', desc: 'Android 与 HarmonyOS 对已知能力返回 true、虚构/跨平台/空串返回 false；iOS/Web 返回 false。' },
+      { id: 'F-03-001', title: '检查启动时长', desc: '两次时长均为非负的毫秒数，保持前台间隔 300 ms 后第二次读数严格增长。' },
+      { id: 'F-03-002', title: '核对系统能力', desc: 'Android 与 HarmonyOS 对已知能力返回 true、虚构/跨平台/空串返回 false；iOS/Web 返回 false。' },
     ],
   },
 ];
@@ -54,6 +54,6 @@ export const methodCases: Readonly<Record<string, string>> = {
   getPlatformFeaturesAsync: 'F-01-003',
   isRootedExperimentalAsync: 'F-01-004',
   isSideLoadingEnabledAsync: 'F-01-005',
-  getUptimeAsync: 'F-12-001',
-  hasPlatformFeatureAsync: 'F-12-002',
+  getUptimeAsync: 'F-03-001',
+  hasPlatformFeatureAsync: 'F-03-002',
 };

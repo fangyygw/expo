@@ -3,33 +3,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 export type CaseCard = { id: string; title: string; desc: string };
 export type CaseSection = { id: string; title: string; data: CaseCard[] };
-export type DisplayCaseCard<T extends { id: string; title: string }> = T & { displayId: string };
-export type DisplayCaseSection<T extends { id: string; title: string }> = {
-  id: string;
-  title: string;
-  displayTitle: string;
-  data: DisplayCaseCard<T>[];
-};
-
-export function normalizeCaseSections<T extends { id: string; title: string }>(
-  sections: { id?: string; title: string; data: T[] }[]
-): DisplayCaseSection<T>[] {
-  return sections.map((section, sectionIndex) => {
-    const sectionCode = `F-${String(sectionIndex + 1).padStart(2, '0')}`;
-    const displayTitle = /^F-\d{2}\b/.test(section.title)
-      ? section.title.replace(/^F-\d{2}\s*/, `${sectionCode} `)
-      : `${sectionCode} ${section.title}`;
-    return {
-      id: section.id ?? sectionCode,
-      title: section.title,
-      displayTitle,
-      data: section.data.map((item, itemIndex) => ({
-        ...item,
-        displayId: `${sectionCode}-${String(itemIndex + 1).padStart(3, '0')}`,
-      })),
-    };
-  });
-}
 
 export function SectionedCaseList({
   moduleId,
@@ -39,13 +12,12 @@ export function SectionedCaseList({
   sections: CaseSection[];
 }) {
   const router = useRouter();
-  const normalizedSections = normalizeCaseSections(sections);
   return (
     <View style={styles.list}>
-      {normalizedSections.map((section) => (
+      {sections.map((section) => (
         <View key={section.id}>
           <View style={styles.header}>
-            <Text style={styles.headerText}>{section.displayTitle}</Text>
+            <Text style={styles.headerText}>{section.title}</Text>
           </View>
           {section.data.map((item) => (
             <Pressable
@@ -58,14 +30,13 @@ export function SectionedCaseList({
                   pathname: '/case/[id]',
                   params: {
                     id: item.id,
-                    displayId: item.displayId,
                     title: item.title,
                     module: moduleId,
                   },
                 })
               }>
               <Text style={styles.title}>
-                {item.displayId} {item.title}
+                {item.id} {item.title}
               </Text>
               <Text style={styles.description}>{item.desc}</Text>
             </Pressable>

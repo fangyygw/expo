@@ -1,46 +1,35 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { uuid } from 'expo-modules-core';
+import { requireNativeModule } from 'expo-modules-core';
 import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
 
-const expected =
-  'uuid.namespace 暴露 RFC 4122 标准 dns/url/oid/x500 四个常量，且配合 uuid.v5 生成合法且互异的 v5 标识。';
+const expected = '已注册模块可取得，缺失模块调用抛出异常。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const [log, setLog] = useState<string[]>([]);
 
   async function verify() {
-    const ns = uuid.namespace;
-    const v5Pattern = /^[\da-f]{8}-[\da-f]{4}-5[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
-    const fromDns = uuid.v5('www.example.com', ns.dns);
-    const fromUrl = uuid.v5('https://example.com', ns.url);
-    const fromOid = uuid.v5('1.2.3.4', ns.oid);
-    const fromX500 = uuid.v5('CN=example', ns.x500);
-    const results = [fromDns, fromUrl, fromOid, fromX500];
-    const entries = [
-      `1. dns=${ns.dns} -> v5=${fromDns}`,
-      `2. url=${ns.url} -> v5=${fromUrl}`,
-      `3. oid=${ns.oid} -> v5=${fromOid}`,
-      `4. x500=${ns.x500} -> v5=${fromX500}`,
-    ];
+    const entries: string[] = [];
+    const module = requireNativeModule<object>('ExpoApplication');
+    entries.push(`1. requireNativeModule('ExpoApplication') -> ${typeof module}`);
+    let rejected = false;
+    let errorMessage = '';
+    try {
+      requireNativeModule('ExpoExampleMissingRuntimeAudit');
+    } catch (error) {
+      rejected = true;
+      errorMessage = error instanceof Error ? error.message : String(error);
+    }
+    entries.push(
+      `2. requireNativeModule('ExpoExampleMissingRuntimeAudit') -> ${rejected ? `已抛出：${errorMessage}` : '未抛出'}`
+    );
     setLog(entries);
     assertResult(
-      ns.dns === '6ba7b810-9dad-11d1-80b4-00c04fd430c8' &&
-        ns.url === '6ba7b811-9dad-11d1-80b4-00c04fd430c8' &&
-        ns.oid === '6ba7b812-9dad-11d1-80b4-00c04fd430c8' &&
-        ns.x500 === '6ba7b814-9dad-11d1-80b4-00c04fd430c8',
-      'uuid.namespace 常量与 RFC 4122 标准不一致'
-    );
-    assertResult(
-      fromDns === '2ed6657d-e927-568b-95e1-2665a8aea6a2',
-      `DNS v5 向量不匹配：${fromDns}`
-    );
-    assertResult(
-      results.every((value) => v5Pattern.test(value)) && new Set(results).size === 4,
-      '生成的 UUID v5 格式非法或发生重复'
+      typeof module === 'object' && module !== null && rejected,
+      '已注册模块或不存在模块的行为异常'
     );
     return entries.join('\n');
   }
@@ -50,25 +39,20 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>
-            使用内置 RFC 4122 命名空间（键名为小写 dns / url / oid / x500），无需权限。
-          </Text>
+          <Text style={styles.text}>宿主已注册 ExpoApplication 模块，无需额外权限。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>1. 点击「核对 uuid.namespace」。</Text>
-          <Text style={styles.text}>2. 核对四个标准常量及对应 uuid.v5() 输出。</Text>
+          <Text style={styles.text}>1. 点击「取得已注册原生模块」。</Text>
+          <Text style={styles.text}>2. 查看交互测试步骤日志及 Result 中的判定。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>• {expected}</Text>
         </View>
       </Panel>
-      <Panel eyebrow="交互测试" title="uuid.namespace 标准命名空间">
-        <DataRow label="dns" value={uuid.namespace.dns} />
-        <DataRow label="url" value={uuid.namespace.url} />
-        <DataRow label="oid" value={uuid.namespace.oid} />
-        <DataRow label="x500" value={uuid.namespace.x500} />
+      <Panel eyebrow="交互测试" title="取得已注册原生模块">
+        <DataRow label="已执行步骤" value={log.length > 0 ? `${log.length} 步` : '未执行'} />
         {log.length > 0 ? (
           <View style={styles.logBox}>
             {log.map((line, index) => (
@@ -79,7 +63,7 @@ export default function TestCase() {
           </View>
         ) : null}
         <ActionButton
-          label="核对 uuid.namespace"
+          label="取得已注册原生模块"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

@@ -19,10 +19,10 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-12',
+    id: 'F-03',
     title: 'F-03 网络状态 Hook',
     data: [
-      { id: 'F-12-001', title: '核对实时网络 Hook', desc: '实时展示 useNetworkState 状态并核对与 getNetworkStateAsync 一致。' },
+      { id: 'F-03-001', title: '核对实时网络 Hook', desc: '实时展示 useNetworkState 状态并核对与 getNetworkStateAsync 一致。' },
     ],
   },
 ];
@@ -34,5 +34,5 @@ export const methodCases: Readonly<Record<string, string>> = {
   'isAirplaneModeEnabledAsync': 'F-02-001',
   'addNetworkStateListener': 'F-02-002',
   'EventSubscription#remove': 'F-02-003',
-  'useNetworkState': 'F-12-001',
+  'useNetworkState': 'F-03-001',
 };

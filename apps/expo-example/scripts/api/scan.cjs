@@ -37,17 +37,7 @@ for (const id of dirs) {
     entries.push({ id, name: name + sub, file: target });
   };
   if (id === 'expo-log-box') {
-    add('/diagnostics', path.join(companion, 'overlay/diagnostics.d.ts'));
     add('/utils', 'utils.d.ts');
-    continue;
-  }
-  const platformEntry = {
-    'expo-dev-client': 'src/DevClient.harmony.ts',
-    'expo-network-addons': 'src/index.harmony.ts',
-    'expo-dev-launcher': 'index.d.ts',
-  }[id];
-  if (platformEntry) {
-    add('', path.join(companion, 'overlay', platformEntry));
     continue;
   }
   add(

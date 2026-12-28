@@ -21,23 +21,23 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-11',
+    id: 'F-03',
     title: 'F-03 系统后台调度',
     data: [
-      { id: 'F-11-001', title: '后台工作和定时获取', desc: '注册本示例的任务，核对系统调度、事件时间和取消结果。' },
+      { id: 'F-03-001', title: '后台工作和定时获取', desc: '注册本示例的任务，核对系统调度、事件时间和取消结果。' },
     ],
   },
   {
-    id: 'F-12',
+    id: 'F-04',
     title: 'F-04 原生能力',
     data: [
-      { id: 'F-12-001', title: '检查后台任务管理能力', desc: '返回布尔值。' },
+      { id: 'F-04-001', title: '检查后台任务管理能力', desc: '返回布尔值。' },
     ],
   },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
-  'isAvailableAsync': 'F-12-001',
+  'isAvailableAsync': 'F-04-001',
   'isTaskDefined': 'F-01-001',
   'defineTask': 'F-01-002',
   'getRegisteredTasksAsync': 'F-02-001',

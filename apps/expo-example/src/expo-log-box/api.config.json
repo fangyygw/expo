@@ -1,26 +1,6 @@
 {
   "cases": [
     {
-      "entry": "@expo/log-box/diagnostics",
-      "key": "isEnabled",
-      "kind": "call",
-      "group": 20,
-      "sig": "() => boolean",
-      "id": "F-20-001"
-    },
-    {
-      "entry": "@expo/log-box/diagnostics",
-      "key": "show",
-      "kind": "call",
-      "group": 20,
-      "sig": "(message: string) => void",
-      "args": [
-        "message"
-      ],
-      "min": 1,
-      "id": "F-20-002"
-    },
-    {
       "entry": "@expo/log-box/utils",
       "key": "parseWebBuildErrors",
       "kind": "call",
@@ -43,18 +23,6 @@
       ],
       "min": 1,
       "id": "F-20-004"
-    },
-    {
-      "entry": "@expo/log-box/diagnostics",
-      "key": "addMessageListener",
-      "kind": "call",
-      "group": 22,
-      "sig": "(listener: (message: string) => void) => { remove(): void; }",
-      "args": [
-        "listener"
-      ],
-      "min": 1,
-      "id": "F-22-001"
     }
   ]
 }

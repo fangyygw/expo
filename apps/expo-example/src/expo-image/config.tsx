@@ -122,4 +122,11 @@ export const expoImageSections: Group[] = [
       { id: 'F-11-002', title: 'Web / iOS 专属属性', desc: 'loading、responsivePolicy、draggable、enableLiveTextInteraction、enforceEarlyResizing、preferHighDynamicRange、useAppleWebpCodec、sfEffect 零崩溃兼容' },
     ],
   },
+  {
+    id: 'F-12',
+    title: 'F-12 自动验证',
+    data: [
+      { id: 'F-12-001', title: '图片解码和释放', desc: '本地 PNG 解码后宽 160、高 96，并释放本地图片引用。' },
+    ],
+  },
 ];

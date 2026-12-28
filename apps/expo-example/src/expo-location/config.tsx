@@ -61,18 +61,18 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-11',
+    id: 'F-06',
     title: 'F-06 后台真机场景',
     data: [
-      { id: 'F-11-001', title: '后台定位与地理围栏', desc: '单独申请授权，检查采样、进出围栏和停止后的状态。' },
+      { id: 'F-06-001', title: '后台定位与地理围栏', desc: '单独申请授权，检查采样、进出围栏和停止后的状态。' },
     ],
   },
   {
-    id: 'F-12',
+    id: 'F-07',
     title: 'F-07 前台权限与系统开关',
     data: [
-      { id: 'F-12-001', title: '读取前台定位权限', desc: 'status、granted 和 canAskAgain 符合权限契约。' },
-      { id: 'F-12-002', title: '检查系统定位开关', desc: '返回布尔值，与系统定位开关一致。' },
+      { id: 'F-07-001', title: '读取前台定位权限', desc: 'status、granted 和 canAskAgain 符合权限契约。' },
+      { id: 'F-07-002', title: '检查系统定位开关', desc: '返回布尔值，与系统定位开关一致。' },
     ],
   },
 ];
@@ -118,6 +118,6 @@ export const methodCases: Readonly<Record<string, string>> = {
   'hasStartedGeofencingAsync': 'F-05-004',
   'startGeofencingAsync': 'F-05-005',
   'stopGeofencingAsync': 'F-05-006',
-  'getForegroundPermissionsAsync': 'F-12-001',
-  'hasServicesEnabledAsync': 'F-12-002',
+  'getForegroundPermissionsAsync': 'F-07-001',
+  'hasServicesEnabledAsync': 'F-07-002',
 };

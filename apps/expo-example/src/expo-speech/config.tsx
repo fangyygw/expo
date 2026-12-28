@@ -32,7 +32,7 @@ export const sections: CaseSection[] = [
         desc: '支持选择语速播报短句，确认起止回调正常后人工核对听感。',
       },
       {
-        id: 'F-12-001',
+        id: 'F-02-003',
         title: '暂停与恢复播报平台能力',
         desc: 'iOS/Web 验证真实 pause/resume；Android/HarmonyOS 核对 UnavailabilityError。',
       },
@@ -47,6 +47,6 @@ export const methodCases: Readonly<Record<string, string>> = {
   getAvailableVoicesAsync: 'F-01-002',
   speak: 'F-02-001',
   stop: 'F-02-001',
-  pause: 'F-12-001',
-  resume: 'F-12-001',
+  pause: 'F-02-003',
+  resume: 'F-02-003',
 };

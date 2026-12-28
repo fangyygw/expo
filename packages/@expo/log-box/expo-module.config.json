@@ -3,8 +3,9 @@
     "harmony"
   ],
   "harmony": {
-    "modules": [
-      "LogBoxModule"
+    "modules": [],
+    "sources": [
+      "LogBox"
     ]
   }
 }

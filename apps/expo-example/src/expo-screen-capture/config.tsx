@@ -49,6 +49,21 @@ export const expoScreenCaptureSections: Group[] = [
       { id: 'F-04-003', title: '关闭应用切换器保护', desc: '关闭保护后应用切换器预览不再被 Demo 模糊覆盖。' },
     ],
   },
+  {
+    id: 'F-05',
+    title: 'F-05 公开接口断言',
+    data: [
+      { id: 'F-05-001', title: '截屏服务能力', desc: '返回布尔值，表示截屏保护能力是否可用。' },
+      { id: 'F-05-002', title: '截屏监听权限', desc: '查询截屏监听权限状态对象。' },
+    ],
+  },
+  {
+    id: 'F-06',
+    title: 'F-06 自动验证',
+    data: [
+      { id: 'F-06-001', title: '截屏能力和订阅', desc: '查询能力并注册、取消截屏监听，不触发截屏。' },
+    ],
+  },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {

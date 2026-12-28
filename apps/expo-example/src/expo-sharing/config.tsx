@@ -53,10 +53,10 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-12',
+    id: 'F-03',
     title: 'F-03 分享服务断言',
     data: [
-      { id: 'F-12-001', title: '系统分享服务', desc: '检查设备是否提供分享服务，查看可用状态。' },
+      { id: 'F-03-001', title: '系统分享服务', desc: '检查设备是否提供分享服务，查看可用状态。' },
     ],
   },
 ];

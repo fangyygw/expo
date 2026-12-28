@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-dev-launcher",
-  "version": "57.0.23-oh.5",
+  "version": "57.0.23-oh.6",
   "description": "HarmonyOS companion for expo-dev-launcher",
   "keywords": [
     "react-native",
@@ -19,9 +19,7 @@
   "bugs": {
     "url": "https://gitcode.com/fangyygw/expo-rnoh/issues"
   },
-  "types": "index.d.ts",
   "files": [
-    "index.d.ts",
     "expo-module.config.json",
     "harmony/AppScope",
     "harmony/build-profile.json5",
@@ -33,9 +31,7 @@
     "harmony/library/build-profile.json5",
     "harmony/library/hvigorfile.ts",
     "harmony/library/oh-package.json5",
-    "harmony/library/src",
-    "harmony.d.ts",
-    "overlay/index.harmony.js"
+    "harmony/library/src"
   ],
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
@@ -67,10 +63,6 @@
     "companion": 1,
     "upstream": "expo-dev-launcher",
     "version": "57.0.23",
-    "native": true,
-    "overlay": [
-      "index.harmony.js"
-    ],
-    "types": true
+    "native": true
   }
 }

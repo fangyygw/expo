@@ -50,11 +50,11 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-12',
+    id: 'F-02',
     title: 'F-02 原有接口断言',
     data: [
       {
-        id: 'F-12-001',
+        id: 'F-02-001',
         title: '中文边界与独立副本',
         desc: '同时验证 MIME、中文切片和修改副本后的原始文本。',
       },

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/log-box",
-  "version": "57.0.5-oh.4",
+  "version": "57.0.5-oh.5",
   "description": "HarmonyOS companion for @expo/log-box",
   "keywords": [
     "react-native",
@@ -36,9 +36,7 @@
     "harmony/library/hvigorfile.ts",
     "harmony/library/oh-package.json5",
     "harmony/library/src",
-    "harmony/entry",
-    "harmony.d.ts",
-    "overlay/diagnostics.js"
+    "harmony/entry"
   ],
   "scripts": {
     "harmony:clean": "node ../../../tools/harmony/companion/prepare.cjs clean",
@@ -68,10 +66,6 @@
     "companion": 1,
     "upstream": "@expo/log-box",
     "version": "57.0.5",
-    "native": true,
-    "overlay": [
-      "diagnostics.js"
-    ],
-    "types": true
+    "native": true
   }
 }

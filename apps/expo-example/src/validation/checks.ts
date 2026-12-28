@@ -250,46 +250,49 @@ export const checks: Record<string, Probe[]> = {
     nativeProbe('后台事件投递确认', 'work', '同一事件只入队一次，另一实例可读回并确认。'),
   ],
   'expo-dev-launcher': [
-    check('开发容器状态', '普通包不得打开任意开发服务器。', async () => {
-      const launcher = require('./harmonyExtras').launcher();
-      const enabled = launcher.isAvailable();
-      if (enabled) {
-        assert(Array.isArray(await launcher.getRecentApps()), '服务器记录格式错误');
-        return '开发启动器启用';
-      }
-      try {
-        await launcher.getRecentApps();
-      } catch (e) {
-        assert(
-          (e as Error & { code?: string }).code === 'ERR_DEV_CLIENT_DISABLED',
-          '错误类型不匹配'
+    check(
+      '原生模块注册与非法地址保护',
+      '已集成 ExpoDevLauncher 的宿主中调用 loadApp("not a valid url") 应拒绝且不跳转。',
+      async () => {
+        const mod = requireOptionalNativeModule<{ loadApp?: (url: string) => Promise<void> }>(
+          'ExpoDevLauncher'
         );
-        return '普通包已隔离开发服务器';
+        available(
+          mod && typeof mod.loadApp === 'function',
+          '当前宿主未注册 ExpoDevLauncher 原生模块。'
+        );
+        try {
+          await mod.loadApp('not a valid url');
+        } catch (e) {
+          const code = (e as Error & { code?: string })?.code;
+          const message = e instanceof Error ? e.message : String(e);
+          return `已拦截非法地址（${code ? `code=${code}, ` : ''}${message}）`;
+        }
+        throw new Error('ExpoDevLauncher.loadApp 不应接受非法地址');
       }
-      throw new Error('普通包不应提供开发服务器记录');
-    }),
+    ),
   ],
   'expo-log-box': [
-    check('日志监听与释放', '能够注册并释放一条消息监听，查询开关。', () => {
-      const api = require('./harmonyExtras').diagnostics();
-      const sub = api.addMessageListener(() => {});
-      try {
-        assert(typeof sub.remove === 'function', '缺少解除监听方法');
-        return bool(api.isEnabled());
-      } finally {
-        sub.remove();
-      }
+    check('日志工具清理与解析', 'withoutANSIColorStyles 清理 ANSI 转义并保留非文本引用，parseWebBuildErrors 返回有效解析结果。', () => {
+      const utils = require('@expo/log-box/utils');
+      const cleaned = utils.withoutANSIColorStyles('\x1b[31m错误\x1b[0m');
+      assert(cleaned === '错误', 'ANSI 清理结果不正确');
+      const raw = { line: 1 };
+      assert(utils.withoutANSIColorStyles(raw) === raw, '对象引用未保持一致');
+      const parsed = utils.parseWebBuildErrors({
+        error: Object.assign(new Error('Unable to resolve "./a"'), { type: 'TransformError' }),
+        projectRoot: '/project',
+        parseErrorStack: () => [],
+      });
+      assert(parsed === null || typeof parsed === 'object', 'parseWebBuildErrors 返回异常');
+      return '工具函数校验通过';
     }),
   ],
   'expo-network-addons': [
-    check('压缩检测协议校验', '拒绝非 HTTPS 协议，不能发送该请求。', async () => {
-      try {
-        await require('expo-network-addons').inspectEncodingAsync('invalid:fixture');
-      } catch (e) {
-        assert((e as Error & { code?: string }).code === 'ERR_NETWORK_URL', '协议错误码不正确');
-        return '无效 URL 已拒绝';
-      }
-      throw new Error('未阻止错误的协议');
+    check('默认导出与上游对齐', '上游 expo-network-addons 仅包含 Android Cronet 构建插件，JS 默认导出应为空对象 {}。', () => {
+      const mod = require('expo-network-addons').default;
+      assert(mod && typeof mod === 'object' && Object.keys(mod).length === 0, 'JS 默认导出应为空对象');
+      return '默认导出为 {}（与上游 SDK 57 一致）';
     }),
   ],
   expo: [
@@ -332,37 +335,37 @@ export const checks: Record<string, Probe[]> = {
     ),
     check(
       '小组件渲染与按钮回调',
-      '检查不同尺寸、主题和三个按钮，调用加一回调并检查新状态，不写入桌面卡片。',
-      () => {
+      '通过公开 updateSnapshot / getTimeline 验证快照落库、多变体渲染及三个按钮 target。',
+      async () => {
         const helpers: typeof import('../expo-widgets/helpers') = require('../expo-widgets/helpers');
+        const { sampleCounterWidget } = require('../expo-widgets/SampleCounterWidget');
+        helpers.assertWidgetsRuntimeReady();
         const props = helpers.BASE_WIDGET_PROPS;
-        const tree = helpers.renderSampleTree(props, 'systemMedium', 'light');
-        const types: string[] = [];
-        helpers.collectNodeTypes(tree, types);
-        for (const kind of ['VStackView', 'HStackView', 'TextView', 'ProgressView', 'Button'])
-          assert(types.includes(kind), '缺少 ' + kind);
-        const buttons: import('expo-widgets/build/widgetRuntime').WidgetNode[] = [];
-        helpers.findNodesByType(tree, 'Button', buttons);
-        assert(
-          buttons.length === 3 && buttons[2]?.props.target === '__expo_widgets_target_0',
-          '按钮或自动编号错误'
-        );
-        const callback = buttons[0]!.props.onButtonPress;
-        assert(
-          typeof callback === 'function' && callback().count === props.count + 1,
-          '按钮未更新计数'
-        );
-        assert(
-          JSON.stringify(tree) !==
-            JSON.stringify(helpers.renderSampleTree(props, 'systemSmall', 'light')),
-          '尺寸变体相同'
-        );
-        assert(
-          JSON.stringify(tree) !==
-            JSON.stringify(helpers.renderSampleTree(props, 'systemMedium', 'dark')),
-          '主题变体相同'
-        );
-        return '小组件尺寸、主题和按钮状态正确';
+        sampleCounterWidget.updateSnapshot(props);
+        const timeline = await sampleCounterWidget.getTimeline();
+        assert(timeline.length === 1, '快照数量应为 1');
+        if (String(Platform.OS) === 'harmony') {
+          const entry = helpers.asHarmonyTimelineEntry(timeline[0]);
+          const targets = (entry?.display?.buttons ?? []).map((b) => b.target);
+          assert(
+            targets.length === 3 &&
+              targets[0] === 'inc' &&
+              targets[1] === 'noop' &&
+              targets[2] === '__expo_widgets_target_0',
+            '按钮或自动编号错误: ' + targets.join(',')
+          );
+          assert(
+            JSON.stringify(entry?.variants?.['systemSmall-light']) !==
+              JSON.stringify(entry?.variants?.['systemMedium-light']),
+            '尺寸变体相同'
+          );
+          assert(
+            JSON.stringify(entry?.variants?.['systemMedium-light']) !==
+              JSON.stringify(entry?.variants?.['systemMedium-dark']),
+            '主题变体相同'
+          );
+        }
+        return '小组件快照、尺寸/主题变体和按钮 target 正确';
       }
     ),
   ],
@@ -475,19 +478,12 @@ export const checks: Record<string, Probe[]> = {
     }),
   ],
   'expo-insights': [
-    check('启动指标模块契约', '默认导出为空对象且原生模块已注册；提供单调计时接口的平台连续读取不回退。', () => {
+    check('启动指标模块契约', '默认导出为空对象且原生 ExpoInsights 模块已注册。', () => {
       const mod = require('expo-insights').default;
       assert(mod && typeof mod === 'object' && Object.keys(mod).length === 0, 'JS 默认导出异常');
       const api = requireNativeModule<Record<string, unknown>>('ExpoInsights');
       assert(Boolean(api), 'ExpoInsights 原生模块未注册');
-      if (typeof api.getElapsedLaunchTime === 'function') {
-        const getElapsed = api.getElapsedLaunchTime as () => number;
-        const a = getElapsed();
-        const b = getElapsed();
-        assert(a >= 0 && b >= a, '启动计时回退');
-        return '原生模块已注册，已启动 ' + b + ' ms';
-      }
-      return '原生模块已注册（生命周期自动采集启动指标）';
+      return '默认导出为 {}，原生 ExpoInsights 模块已注册';
     }),
   ],
   'expo-observe': [

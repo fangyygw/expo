@@ -8,6 +8,18 @@ import { scenarios, caseId } from './validation/scenarios';
 import { additionalChecks, checks, execute } from './validation/checks';
 import { CaseConditionError, MODULES, SCANNED_CASE_KEYS } from './registry';
 
+const additionalCheckIds: Readonly<Record<string, string>> = {
+  'expo-gl': 'F-05-001',
+  'expo-haptics': 'F-04-001',
+  'expo-image': 'F-12-001',
+  'expo-keep-awake': 'F-05-001',
+  'expo-mesh-gradient': 'F-04-001',
+  'expo-screen-capture': 'F-06-001',
+  'expo-screen-orientation': 'F-04-001',
+  'expo-system-ui': 'F-04-001',
+  'expo-video': 'F-08-001',
+};
+
 // Explicit allowlist. Loading a component does not automatically execute its test.
 export const probes = [
   ...imageChecks,
@@ -17,7 +29,7 @@ export const probes = [
   ...platformChecks,
   {
     key: 'expo-gl',
-    code: 'F-98-002',
+    code: 'F-04-002',
     item: {
       name: '合成帧纹理上传',
       expected: '纹理绑定还原、像素回读及资源释放',
@@ -35,7 +47,7 @@ export const probes = [
   },
   {
     key: 'expo-gl',
-    code: 'F-98-001',
+    code: 'F-04-001',
     item: {
       name: '分块截图',
       expected: '256 KiB 双色帧跨块像素与参考色一致',
@@ -43,12 +55,12 @@ export const probes = [
     },
   },
   ...Object.entries(scenarios).flatMap(([key, items]) =>
-    items.map((item, i) => ({ key, item, code: caseId(i) }))
+    items.map((item, i) => ({ key, item, code: caseId(key, i) }))
   ),
   ...Object.entries(additionalChecks).map(([key, items]) => ({
     key,
     item: items[0]!,
-    code: 'F-99-001',
+    code: additionalCheckIds[key]!,
   })),
   ...['F-01-001', 'F-01-002', 'F-02-001', 'F-02-002', 'F-03-001', 'F-04-001'].map((code) => ({
     key: 'expo-image-loader',

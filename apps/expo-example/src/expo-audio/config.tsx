@@ -108,27 +108,27 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-11',
-    title: 'F-11 真机场景',
+    id: 'F-08',
+    title: 'F-08 真机场景',
     data: [
       {
-        id: 'F-11-001',
+        id: 'F-08-001',
         title: '系统播放控制',
         desc: '使用可听样例 A/B 验证系统媒体控制卡片、标题切换和播放进度。',
       },
     ],
   },
   {
-    id: 'F-12',
-    title: 'F-12 录音和音频流',
+    id: 'F-09',
+    title: 'F-09 录音和音频流',
     data: [
       {
-        id: 'F-12-001',
+        id: 'F-09-001',
         title: '检查空闲录音器',
         desc: '创建临时录音器，读取初始时长并释放。',
       },
       {
-        id: 'F-12-002',
+        id: 'F-09-002',
         title: '空闲音频流与重复停止',
         desc: '创建 48 kHz 单声道流，重复停止并检查静止状态。',
       },
@@ -188,5 +188,5 @@ export const methodCases: Readonly<Record<string, string>> = {
   "useAudioSampleListener": "F-07-008",
   "getRecordingPermissionsAsync": "F-01-001",
   "createAudioPlayer": "F-01-002",
-  "AudioRecorder#getStatus": "F-12-001",
+  "AudioRecorder#getStatus": "F-09-001",
 };

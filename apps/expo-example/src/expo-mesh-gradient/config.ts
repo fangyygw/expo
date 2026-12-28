@@ -99,4 +99,17 @@ export const expoMeshGradientSections: MeshGradientSection[] = [
       meshGradientCases['F-03-002'],
     ],
   },
+  {
+    id: 'F-04',
+    title: 'F-04 自动验证',
+    data: [
+      {
+        id: 'F-04-001',
+        title: '原生视图属性',
+        desc: '网格的行、列、顶点、颜色、平滑和分辨率均已注册。',
+        action: '运行用例',
+        expected: '网格的行、列、顶点、颜色、平滑和分辨率均已注册。',
+      },
+    ],
+  },
 ];

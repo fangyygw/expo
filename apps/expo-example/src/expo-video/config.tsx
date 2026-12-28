@@ -65,43 +65,50 @@ export const expoVideoSections: { id: string; title: string; data: Item[] }[] = 
     ],
   },
   {
-    id: 'F-12',
-    title: 'F-12 设备能力',
+    id: 'F-05',
+    title: 'F-05 设备能力',
     data: [
-      { id: 'F-12-001', title: '查询画中画支持', desc: '读取设备的画中画支持标记，核对布尔结果。' },
+      { id: 'F-05-001', title: '查询画中画支持', desc: '读取设备的画中画支持标记，核对布尔结果。' },
       {
-        id: 'F-12-002',
+        id: 'F-05-002',
         title: 'VideoAirPlayButton（iOS 专用）',
         desc: '验证 iOS 专用 AirPlay 按钮在 HarmonyOS 上明确提示条件不满足。',
       },
     ],
   },
   {
-    id: 'F-13',
-    title: 'F-13 播放器生命周期',
+    id: 'F-06',
+    title: 'F-06 播放器生命周期',
     data: [
-      { id: 'F-13-001', title: 'createVideoPlayer', desc: '空视频源可以创建独立播放器，并读取播放器的初始状态。' },
-      { id: 'F-13-002', title: 'VideoPlayer.replace', desc: '替换源后播放器进入 readyToPlay，视频时长大于 0。' },
-      { id: 'F-13-003', title: 'VideoPlayer.release', desc: '可显式释放未绑定视图的独立播放器。' },
+      { id: 'F-06-001', title: 'createVideoPlayer', desc: '空视频源可以创建独立播放器，并读取播放器的初始状态。' },
+      { id: 'F-06-002', title: 'VideoPlayer.replace', desc: '替换源后播放器进入 readyToPlay，视频时长大于 0。' },
+      { id: 'F-06-003', title: 'VideoPlayer.release', desc: '可显式释放未绑定视图的独立播放器。' },
     ],
   },
   {
-    id: 'F-14',
-    title: 'F-14 视频缓存',
+    id: 'F-07',
+    title: 'F-07 视频缓存',
     data: [
-      { id: 'F-14-001', title: 'getCurrentVideoCacheSize', desc: '返回非负整数，单位为字节。' },
+      { id: 'F-07-001', title: 'getCurrentVideoCacheSize', desc: '返回非负整数，单位为字节。' },
       {
-        id: 'F-14-002',
+        id: 'F-07-002',
         title: 'setVideoCacheSizeAsync',
         desc: '在无活跃 VideoPlayer 时设置缓存上限并恢复默认 1 GB，核对调用成功与缓存字节状态。',
       },
-      { id: 'F-14-003', title: 'clearVideoCacheAsync', desc: '清空视频缓存并核对清空后占用为 0 字节。' },
+      { id: 'F-07-003', title: 'clearVideoCacheAsync', desc: '清空视频缓存并核对清空后占用为 0 字节。' },
+    ],
+  },
+  {
+    id: 'F-08',
+    title: 'F-08 自动验证',
+    data: [
+      { id: 'F-08-001', title: '播放器提取缩略图', desc: '从包内视频的不同时间点提取两帧并释放图像和播放器。' },
     ],
   },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
-  'isPictureInPictureSupported': 'F-12-001',
+  'isPictureInPictureSupported': 'F-05-001',
   'useVideoPlayer': 'F-01-001',
   'VideoPlayer#generateThumbnailsAsync': 'F-04-001',
   'VideoPlayer#pause': 'F-02-001',
@@ -114,10 +121,10 @@ export const methodCases: Readonly<Record<string, string>> = {
   'VideoView#startPictureInPicture': 'F-03-003',
   'VideoView#stopPictureInPicture': 'F-03-003',
   'VideoThumbnail#release': 'F-04-001',
-  'createVideoPlayer': 'F-13-001',
-  'VideoPlayer#replace': 'F-13-002',
-  'VideoPlayer#release': 'F-13-003',
-  'getCurrentVideoCacheSize': 'F-14-001',
-  'setVideoCacheSizeAsync': 'F-14-002',
-  'clearVideoCacheAsync': 'F-14-003',
+  'createVideoPlayer': 'F-06-001',
+  'VideoPlayer#replace': 'F-06-002',
+  'VideoPlayer#release': 'F-06-003',
+  'getCurrentVideoCacheSize': 'F-07-001',
+  'setVideoCacheSizeAsync': 'F-07-002',
+  'clearVideoCacheAsync': 'F-07-003',
 };

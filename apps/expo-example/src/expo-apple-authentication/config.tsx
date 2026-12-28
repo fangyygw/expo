@@ -27,7 +27,7 @@ export const sections: CaseSection[] = [
     title: 'F-02 凭据状态查询与交互式登录流程',
     data: [
       {
-        id: 'F-12-001',
+        id: 'F-02-001',
         title: '查询用户凭据状态 getCredentialStateAsync',
         desc: 'iOS 真机查询凭据状态（模拟器受系统限制提示条件不满足）；其他平台核对 UnavailabilityError。',
       },
@@ -51,7 +51,7 @@ export const methodCases: Readonly<Record<string, string>> = {
   formatFullName: 'F-01-002',
   addRevokeListener: 'F-01-003',
   AppleAuthenticationButton: 'F-01-003',
-  getCredentialStateAsync: 'F-12-001',
+  getCredentialStateAsync: 'F-02-001',
   signInAsync: 'F-02-002',
   refreshAsync: 'F-02-002',
   signOutAsync: 'F-02-002',

@@ -1,1 +1,1 @@
-export * from './src/main/ets/LogBoxModule';
+export * from './src/main/ets/LogBox';

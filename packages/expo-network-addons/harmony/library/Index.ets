@@ -1,1 +1,1 @@
-export * from './src/main/ets/NetworkAddonsModule';
+export * from './src/main/ets/NetworkAddons';

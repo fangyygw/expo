@@ -12,6 +12,7 @@ const native = new Set([
   'expo-updates-interface',
   'unimodules-app-loader',
   'expo-dev-menu-interface',
+  'expo-dev-launcher',
   'expo-image-loader',
 ]);
 exports.native = native;

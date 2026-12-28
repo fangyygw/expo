@@ -39,17 +39,17 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-11',
+    id: 'F-05',
     title: 'F-05 网络请求真机场景',
     data: [
-      { id: 'F-11-001', title: '网络请求观察', desc: '筛选测试主机，核对开始与结束事件。' },
+      { id: 'F-05-001', title: '网络请求观察', desc: '筛选测试主机，核对开始与结束事件。' },
     ],
   },
   {
-    id: 'F-12',
+    id: 'F-06',
     title: 'F-06 观察器生命周期',
     data: [
-      { id: 'F-12-001', title: '释放请求观察器', desc: '释放前两个事件各有一个监听，释放后均为零。' },
+      { id: 'F-06-001', title: '释放请求观察器', desc: '释放前两个事件各有一个监听，释放后均为零。' },
     ],
   },
 ];
@@ -64,7 +64,7 @@ export const methodCases: Readonly<Record<string, string>> = {
   'NetworkRequestObserver': 'F-03-001',
   'default.NetworkRequestObserver': 'F-03-001',
   'useNetworkRequestObserver': 'F-03-001',
-  'NetworkRequestObserver#release': 'F-12-001',
+  'NetworkRequestObserver#release': 'F-06-001',
   'NetworkRequestObserver#requestStarted': 'F-03-002',
   'NetworkRequestObserver#requestCompleted': 'F-03-003',
   'NetworkRequestObserver#setFilter': 'F-03-004',

@@ -11,7 +11,7 @@ export const sections: CaseSection[] = [
         desc: '校验 isEnabled、isEmbeddedLaunch、runtimeVersion、5 个枚举、latestContext 与 useUpdates。',
       },
       {
-        id: 'F-12-001',
+        id: 'F-01-002',
         title: '读取本地更新日志 readLogEntriesAsync',
         desc: '校验日志条目时间戳与级别结构，不清空日志。',
       },
@@ -43,7 +43,7 @@ export const sections: CaseSection[] = [
     title: 'F-03 远程检查、下载与重载生命周期',
     data: [
       {
-        id: 'F-11-001',
+        id: 'F-03-001',
         title: '检查、下载、回滚与重载生命周期',
         desc: '检查签名更新、日志、待切换版本和回滚状态（需独立发布包）。',
       },
@@ -70,13 +70,13 @@ export const methodCases: Readonly<Record<string, string>> = {
   UpdatesCheckAutomaticallyValue: 'F-01-001',
   UpdatesLogEntryCode: 'F-01-001',
   UpdatesLogEntryLevel: 'F-01-001',
-  readLogEntriesAsync: 'F-12-001',
+  readLogEntriesAsync: 'F-01-002',
   clearLogEntriesAsync: 'F-01-003',
   getExtraParamsAsync: 'F-02-001',
   setExtraParamAsync: 'F-02-001',
   setUpdateRequestHeadersOverride: 'F-02-002',
   setUpdateURLAndRequestHeadersOverride: 'F-02-002',
-  checkForUpdateAsync: 'F-11-001',
-  fetchUpdateAsync: 'F-11-001',
-  reloadAsync: 'F-11-001',
+  checkForUpdateAsync: 'F-03-001',
+  fetchUpdateAsync: 'F-03-001',
+  reloadAsync: 'F-03-001',
 };

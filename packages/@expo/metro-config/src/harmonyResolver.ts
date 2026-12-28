@@ -227,9 +227,7 @@ export function withCompanionFiles(
       const source = index.modules[key]?.source;
       if (
         source &&
-        (name.startsWith(key + '/src/') ||
-          name.startsWith(key + '/build/') ||
-          name === '@expo/log-box/diagnostics')
+        (name.startsWith(key + '/src/') || name.startsWith(key + '/build/'))
       ) {
         const base = path.join(source, name.slice(key.length + 1));
         for (const suffix of ['', '.ts', '.tsx', '.js']) {

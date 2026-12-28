@@ -1,16 +1,8 @@
-import * as swiftUiModifiers from '@expo/ui/swift-ui/modifiers';
-import { widgets } from '../validation/harmonyExtras';
-import type * as widgetRuntime from 'expo-widgets/build/widgetRuntime';
-import type { WidgetEnvironment, WidgetNode } from 'expo-widgets/build/widgetRuntime';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import * as Widgets from 'expo-widgets';
 import { Platform } from 'react-native';
 import { CaseConditionError } from '../registry';
-import {
-  renderSampleCounterWidget,
-  sampleCounterWidgetSource,
-  type SampleWidgetProps,
-} from './SampleCounterWidget';
+import type { SampleWidgetProps } from './SampleCounterWidget';
 
 export type HarmonyWidgetsNativeModule = {
   widgetsDirectory?: string;
@@ -18,16 +10,21 @@ export type HarmonyWidgetsNativeModule = {
   LiveActivityFactory?: unknown;
   reloadAllWidgets?: () => void;
   takePendingInteractions?: () => unknown[];
-  debugFormIdsCount?: () => number;
-  debugFormRecords?: () => string;
   simulateUserInteraction?: (source: string, target: string) => void;
   simulatePushToStartToken?: (token: string) => void;
 };
 
-export type FormRecordInfo = {
-  formId: string;
-  widgetName: string;
-  dimension?: number;
+export type HarmonyRenderedDisplay = {
+  title: string;
+  subtitle: string;
+  buttons: { label: string; target: string }[];
+};
+
+export type HarmonyRenderedTimelineEntry = {
+  timestamp: number;
+  props: Record<string, unknown>;
+  display?: HarmonyRenderedDisplay;
+  variants?: Record<string, HarmonyRenderedDisplay>;
 };
 
 export const BASE_WIDGET_PROPS: SampleWidgetProps = {
@@ -87,6 +84,13 @@ export function assertWidgetsRuntimeReady(): HarmonyWidgetsNativeModule {
   return nativeModule;
 }
 
+export function asHarmonyTimelineEntry(entry: unknown): HarmonyRenderedTimelineEntry | null {
+  if (!entry || typeof entry !== 'object') {
+    return null;
+  }
+  return entry as HarmonyRenderedTimelineEntry;
+}
+
 export function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
@@ -106,130 +110,4 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 
 export function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-let cachedRenderFn: widgetRuntime.WidgetFunction<SampleWidgetProps, WidgetEnvironment> | null = null;
-
-export function getSampleRenderFunction(): widgetRuntime.WidgetFunction<SampleWidgetProps, WidgetEnvironment> {
-  if (cachedRenderFn === null) {
-    if (typeof sampleCounterWidgetSource === 'function') {
-      const classified = widgets().classifyLayout(sampleCounterWidgetSource);
-      assertCondition(
-        classified.kind === 'component' && typeof classified.source === 'string',
-        `SampleCounterWidget 未被识别为组件布局（kind=${classified.kind}）。`
-      );
-      cachedRenderFn = widgets().reviveWidgetFunction<SampleWidgetProps, WidgetEnvironment>(
-        classified.source,
-        swiftUiModifiers as unknown as Record<string, widgetRuntime.ModifierFactory>
-      );
-    } else {
-      cachedRenderFn = renderSampleCounterWidget;
-    }
-  }
-  return cachedRenderFn;
-}
-
-export function renderSampleTree(
-  props: SampleWidgetProps,
-  family: string = 'systemMedium',
-  colorScheme: string = 'light'
-): WidgetNode {
-  return widgets().renderWidgetTree(
-    getSampleRenderFunction(),
-    props,
-    widgets().environmentFor(Date.now(), family, colorScheme)
-  );
-}
-
-export function collectNodeTypes(node: WidgetNode | WidgetNode[] | string | undefined, out: string[]): void {
-  if (node === undefined) return;
-  if (Array.isArray(node)) {
-    for (const item of node) collectNodeTypes(item, out);
-    return;
-  }
-  if (typeof node === 'string') {
-    out.push('#text');
-    return;
-  }
-  out.push(node.type);
-  const children = node.props?.children;
-  if (Array.isArray(children)) {
-    for (const child of children) {
-      if (typeof child === 'object' && child !== null && 'type' in child) {
-        collectNodeTypes(child as WidgetNode, out);
-      } else if (typeof child === 'string') {
-        collectNodeTypes(child, out);
-      }
-    }
-  }
-}
-
-export function findNodesByType(node: WidgetNode | undefined, type: string, out: WidgetNode[]): void {
-  if (node === undefined) return;
-  if (node.type === type) out.push(node);
-  const children = node.props?.children;
-  if (Array.isArray(children)) {
-    for (const child of children) {
-      if (typeof child === 'object' && child !== null && 'type' in child) {
-        findNodesByType(child as WidgetNode, type, out);
-      }
-    }
-  }
-}
-
-export function collectNodeTexts(node: WidgetNode | undefined, out: string[]): void {
-  if (node === undefined) return;
-  const children = node.props?.children;
-  if (node.type === 'TextView' && Array.isArray(children)) {
-    for (const child of children) {
-      if (typeof child === 'string') out.push(child);
-      else if (typeof child === 'object' && child !== null && 'type' in child) {
-        collectNodeTexts(child as WidgetNode, out);
-      }
-    }
-    return;
-  }
-  if (Array.isArray(children)) {
-    for (const child of children) {
-      if (typeof child === 'object' && child !== null && 'type' in child) {
-        collectNodeTexts(child as WidgetNode, out);
-      }
-    }
-  }
-}
-
-export function readDebugFormRecords(nativeModule: HarmonyWidgetsNativeModule): FormRecordInfo[] {
-  if (typeof nativeModule.debugFormRecords !== 'function') {
-    return [];
-  }
-  const raw = nativeModule.debugFormRecords();
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    const records: FormRecordInfo[] = [];
-    for (const item of parsed) {
-      if (Array.isArray(item) && typeof item[0] === 'string' && typeof item[1] === 'string') {
-        records.push({
-          formId: item[0],
-          widgetName: item[1],
-          dimension: typeof item[2] === 'number' ? item[2] : undefined,
-        });
-      } else if (
-        typeof item === 'object' &&
-        item !== null &&
-        typeof (item as Record<string, unknown>).formId === 'string' &&
-        typeof (item as Record<string, unknown>).widgetName === 'string'
-      ) {
-        const obj = item as Record<string, unknown>;
-        records.push({
-          formId: obj.formId as string,
-          widgetName: obj.widgetName as string,
-          dimension: typeof obj.dimension === 'number' ? obj.dimension : undefined,
-        });
-      }
-    }
-    return records;
-  } catch (_error) {
-    return [];
-  }
 }

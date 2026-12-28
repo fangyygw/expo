@@ -5,9 +5,6 @@ export const methodCases: Readonly<Record<string, string>> = {
   hideMenu: 'F-01-001',
   closeMenu: 'F-01-001',
   registerDevMenuItems: 'F-01-002',
-  isDevelopmentBuild: 'F-02-001',
-  getCurrentProject: 'F-02-001',
-  returnToLauncher: 'F-02-001',
 };
 
 export const sections: CaseSection[] = [
@@ -24,17 +21,6 @@ export const sections: CaseSection[] = [
         id: 'F-01-002',
         title: '自定义开发菜单项注册与重置',
         desc: '通过 registerDevMenuItems 注册测试项后自动恢复为空列表。',
-      },
-    ],
-  },
-  {
-    id: 'F-02',
-    title: 'F-02 开发容器状态查询',
-    data: [
-      {
-        id: 'F-02-001',
-        title: '查询开发构建状态与返回启动器保护',
-        desc: '核对 isDevelopmentBuild / getCurrentProject 与普通包 returnToLauncher 隔离。',
       },
     ],
   },

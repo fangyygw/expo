@@ -55,8 +55,8 @@ export const secureStoreCases = {
     expected:
       'iOS 上完成往返并断言删除后为 null（或缺少 entitlement 时进入「条件不满足」）；Android / HarmonyOS 上进入「条件不满足」。',
   },
-  'F-11-001': {
-    id: 'F-11-001',
+  'F-04-001': {
+    id: 'F-04-001',
     title: '生物认证保护',
     desc: '用系统生物认证写入并读取临时值（含省略 requireAuthentication 时的自动认证触发），并在结束后清理。',
     action: '运行认证读写',
@@ -67,8 +67,8 @@ export const secureStoreCases = {
     expected:
       '系统弹出自定义标题认证框；认证通过后两次读回值均与随机样本完全匹配，删除后为 null，取消则明确报错。',
   },
-  'F-12-001': {
-    id: 'F-12-001',
+  'F-05-001': {
+    id: 'F-05-001',
     title: 'isAvailableAsync',
     desc: '检查原生安全存储模块是否可用。',
     action: '读取安全存储能力',
@@ -77,8 +77,8 @@ export const secureStoreCases = {
       '1. 点击「读取安全存储能力」。\n2. 查看 Result 日志中的返回值，确认自动判定为 PASS。',
     expected: '可用的 HarmonyOS / Android / iOS 宿主应返回 true。',
   },
-  'F-12-002': {
-    id: 'F-12-002',
+  'F-05-002': {
+    id: 'F-05-002',
     title: 'setItemAsync',
     desc: '异步写入中文样本并读回校验。',
     action: '异步写入中文样本',
@@ -87,8 +87,8 @@ export const secureStoreCases = {
       '1. 点击「异步写入中文样本」。\n2. 查看 Result 中的写入与回读日志，确认自动判定为 PASS。',
     expected: '同一测试键异步写入后读回值与「中文-42」完全相同。',
   },
-  'F-12-003': {
-    id: 'F-12-003',
+  'F-05-003': {
+    id: 'F-05-003',
     title: 'getItemAsync',
     desc: '异步读取未写入的空键与已写入的临时键。',
     action: '异步读取临时键',
@@ -97,8 +97,8 @@ export const secureStoreCases = {
       '1. 点击「异步读取临时键」。\n2. 查看 Result 中的读取前后对比日志，确认自动判定为 PASS。',
     expected: '写入前读取返回 null，写入后返回原始样本「中文-42」。',
   },
-  'F-12-004': {
-    id: 'F-12-004',
+  'F-05-004': {
+    id: 'F-05-004',
     title: 'deleteItemAsync',
     desc: '删除已写入的临时键与不存在的键，核对幂等性与空结果。',
     action: '删除临时键',
@@ -107,8 +107,8 @@ export const secureStoreCases = {
       '1. 点击「删除临时键」。\n2. 查看 Result 中删除前读回、首次删除后读回 null、重复删除不报错的日志，确认自动判定为 PASS。',
     expected: '删除前可读回样本，删除后返回 null，重复删除不存在的键正常 resolve 不抛错。',
   },
-  'F-12-005': {
-    id: 'F-12-005',
+  'F-05-005': {
+    id: 'F-05-005',
     title: 'setItem',
     desc: '同步写入中文样本并异步读回同一测试键。',
     action: '同步写入中文样本',
@@ -117,8 +117,8 @@ export const secureStoreCases = {
       '1. 点击「同步写入中文样本」。\n2. 查看 Result 中的同步写入与异步回读日志，确认自动判定为 PASS。',
     expected: '同步写入无报错，异步读回结果与「中文-42」完全相同。',
   },
-  'F-12-006': {
-    id: 'F-12-006',
+  'F-05-006': {
+    id: 'F-05-006',
     title: 'getItem',
     desc: '同步读取未写入的空键与已写入的临时键。',
     action: '同步读取临时键',
@@ -127,8 +127,8 @@ export const secureStoreCases = {
       '1. 点击「同步读取临时键」。\n2. 查看 Result 中的写入前/后同步读取日志，确认自动判定为 PASS。',
     expected: '写入前同步读取返回 null，写入后同步读取返回原始样本「中文-42」。',
   },
-  'F-12-007': {
-    id: 'F-12-007',
+  'F-05-007': {
+    id: 'F-05-007',
     title: 'canUseBiometricAuthentication',
     desc: '同步查询当前设备是否满足强生物认证能力要求。',
     action: '读取生物认证能力',
@@ -156,33 +156,33 @@ export const sections: CaseSection[] = [
     data: [secureStoreCases['F-03-001']],
   },
   {
-    id: 'F-11',
+    id: 'F-04',
     title: 'F-04 生物认证',
-    data: [secureStoreCases['F-11-001']],
+    data: [secureStoreCases['F-04-001']],
   },
   {
-    id: 'F-12',
+    id: 'F-05',
     title: 'F-05 公开方法',
     data: [
-      secureStoreCases['F-12-001'],
-      secureStoreCases['F-12-002'],
-      secureStoreCases['F-12-003'],
-      secureStoreCases['F-12-004'],
-      secureStoreCases['F-12-005'],
-      secureStoreCases['F-12-006'],
-      secureStoreCases['F-12-007'],
+      secureStoreCases['F-05-001'],
+      secureStoreCases['F-05-002'],
+      secureStoreCases['F-05-003'],
+      secureStoreCases['F-05-004'],
+      secureStoreCases['F-05-005'],
+      secureStoreCases['F-05-006'],
+      secureStoreCases['F-05-007'],
     ],
   },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {
-  isAvailableAsync: 'F-12-001',
-  setItemAsync: 'F-12-002',
-  getItemAsync: 'F-12-003',
-  deleteItemAsync: 'F-12-004',
-  setItem: 'F-12-005',
-  getItem: 'F-12-006',
-  canUseBiometricAuthentication: 'F-12-007',
+  isAvailableAsync: 'F-05-001',
+  setItemAsync: 'F-05-002',
+  getItemAsync: 'F-05-003',
+  deleteItemAsync: 'F-05-004',
+  setItem: 'F-05-005',
+  getItem: 'F-05-006',
+  canUseBiometricAuthentication: 'F-05-007',
   AFTER_FIRST_UNLOCK: 'F-02-001',
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'F-02-001',
   ALWAYS: 'F-02-001',

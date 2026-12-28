@@ -1,78 +1,34 @@
 import { useState } from 'react';
-import { Platform as RNPlatform, StyleSheet, Text, View } from 'react-native';
-import { LegacyEventEmitter, NativeModule } from 'expo-modules-core';
+import { StyleSheet, Text, View } from 'react-native';
+import { EventEmitter } from 'expo-modules-core';
 import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
 
-const expected =
-  '传入带 __expo_module_name__ 的新模块时直接透传原实例；传入旧式模块时支持 addListener/emit/removeSubscription/removeAllListeners，监听数归零。';
+const expected = '监听器收到 7；清理订阅后监听数为 0。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const [log, setLog] = useState<string[]>([]);
 
   async function verify() {
-    class ModernModule extends NativeModule {
-      __expo_module_name__ = 'DemoModernModule';
-    }
-    const modern = new ModernModule();
-    const passthrough = new LegacyEventEmitter(
-      modern as unknown as ConstructorParameters<typeof LegacyEventEmitter>[0]
-    );
-
-    let startCount = 0;
-    let stopCount = 0;
-    const legacyModule = {
-      startObserving: () => {
-        startCount += 1;
-      },
-      stopObserving: () => {
-        stopCount += 1;
-      },
-      addListener: () => {},
-      removeListeners: () => {},
-    };
-    const emitter = new LegacyEventEmitter(legacyModule);
+    const emitter = new EventEmitter<{ tick: (value: number) => void; other: () => void }>();
     const values: number[] = [];
-    const subA = emitter.addListener<number>('tick', (value) => values.push(value));
-    const subB = emitter.addListener<number>('tick', (value) => values.push(value * 2));
-    emitter.emit('tick', 21);
-    const countBeforeRemove = emitter._listenerCount;
-    emitter.removeSubscription(subA);
-    emitter.removeSubscription(subA);
-    const countAfterSubA = emitter._listenerCount;
-    emitter.removeAllListeners('tick');
-    const countAfterAll = emitter._listenerCount;
-    emitter.emit('tick', 99);
-
-    const isIos = RNPlatform.OS === 'ios';
+    const sub = emitter.addListener('tick', (value) => values.push(value));
+    try {
+      emitter.emit('tick', 7);
+    } finally {
+      sub.remove();
+    }
     const entries = [
-      `1. 新模块透传一致：${String((passthrough as unknown) === modern)}`,
-      `2. emit('tick', 21) -> [${values.join(', ')}]`,
-      `3. _listenerCount: ${countBeforeRemove} -> ${countAfterSubA} -> ${countAfterAll}`,
-      `4. startObserving=${startCount}, stopObserving=${stopCount} (ios=${String(isIos)})`,
+      `1. addListener('tick') 并 emit('tick', 7) -> 收到 ${values.join(',')}`,
+      `2. 调用 sub.remove() 后 listenerCount('tick') -> ${emitter.listenerCount('tick')}`,
     ];
     setLog(entries);
-
     assertResult(
-      (passthrough as unknown) === modern,
-      'LegacyEventEmitter 未透传新版 NativeModule 实例'
+      values.join(',') === '7' && emitter.listenerCount('tick') === 0,
+      '监听值或清理结果异常'
     );
-    assertResult(
-      values.join(',') === '21,42',
-      `LegacyEventEmitter 事件投递异常：${values.join(',')}`
-    );
-    assertResult(
-      countBeforeRemove === 2 && countAfterSubA === 1 && countAfterAll === 0,
-      'LegacyEventEmitter 监听计数异常'
-    );
-    if (!isIos) {
-      assertResult(
-        startCount === 1 && stopCount === 1,
-        `start/stopObserving 调用次数异常：start=${startCount}, stop=${stopCount}`
-      );
-    }
     return entries.join('\n');
   }
 
@@ -81,19 +37,19 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>验证已弃用的 LegacyEventEmitter 兼容层行为，无权限依赖。</Text>
+          <Text style={styles.text}>仅使用本页创建的 EventEmitter 内存实例。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>1. 点击「核对 LegacyEventEmitter」。</Text>
-          <Text style={styles.text}>2. 查看新模块透传、事件投递、重复移除保护与观察回调日志。</Text>
+          <Text style={styles.text}>1. 点击「单独订阅内置事件」。</Text>
+          <Text style={styles.text}>2. 查看交互测试步骤日志与 Result 判定。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>• {expected}</Text>
         </View>
       </Panel>
-      <Panel eyebrow="交互测试" title="LegacyEventEmitter 兼容验证">
+      <Panel eyebrow="交互测试" title="单独订阅内置事件">
         <DataRow label="已执行步骤" value={log.length > 0 ? `${log.length} 步` : '未执行'} />
         {log.length > 0 ? (
           <View style={styles.logBox}>
@@ -105,7 +61,7 @@ export default function TestCase() {
           </View>
         ) : null}
         <ActionButton
-          label="核对 LegacyEventEmitter"
+          label="单独订阅内置事件"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

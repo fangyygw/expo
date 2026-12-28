@@ -158,7 +158,7 @@ def back_navigation():
             y = str(height // 2)
             run('shell', 'uitest', 'uiInput', 'swipe', str(start), y, str(width // 2), y, '1200')
 
-    case = 'F-99-001 根窗口背景色'
+    case = 'F-04-001 根窗口背景色'
     home_labels = ['模块实验室', '系统界面', '真机验证 →']
     home_nodes = expect(home_labels, '首页', [case, '运行用例', '运行自动用例'])
     root = destination('模块实验室')

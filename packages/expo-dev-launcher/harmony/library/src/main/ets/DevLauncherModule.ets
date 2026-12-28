@@ -9,7 +9,7 @@ import {
   ModuleDefinitionData,
   Name,
 } from '@expo-rnoh/expo-modules-core';
-import { requireLauncher, getLauncher } from '@expo-rnoh/expo-dev-menu-interface';
+import { requireLauncher } from '@expo-rnoh/expo-dev-menu-interface';
 
 export function metroURL(value: string): string {
   const text = value.trim();
@@ -40,14 +40,9 @@ export class DevLauncherModule extends Module {
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
       Name('ExpoDevLauncher');
-      Function('isAvailable', () => getLauncher(this.appContext.ability) !== undefined);
-      AsyncFunction('getRecentApps', async (): Promise<string[]> => {
-        requireLauncher(this.appContext.ability);
-        return recentServers(this.appContext.ability);
-      });
       AsyncFunction('loadApp', async (args: Object[]): Promise<undefined> => {
-        const launcher = requireLauncher(this.appContext.ability);
         const target = metroURL(args[0] as string);
+        const launcher = requireLauncher(this.appContext.ability);
         await rememberServer(this.appContext.ability, target.split('?')[0]);
         setTimeout(() => launcher.load(target), 10);
         return undefined;

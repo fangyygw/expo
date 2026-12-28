@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-network-addons",
-  "version": "57.0.1-oh.5",
+  "version": "57.0.1-oh.6",
   "description": "HarmonyOS companion for expo-network-addons",
   "keywords": [
     "react-native",
@@ -35,16 +35,7 @@
     "harmony/library/build-profile.json5",
     "harmony/library/hvigorfile.ts",
     "harmony/library/oh-package.json5",
-    "harmony/library/src",
-    "harmony.d.ts",
-    "overlay/src/index.harmony.ts",
-    "overlay/build/index.harmony.js",
-    "overlay/src/index.ts",
-    "overlay/build/index.js",
-    "overlay/src/networkAddons.harmony.ts",
-    "overlay/build/networkAddons.harmony.js",
-    "overlay/src/networkAddons.ts",
-    "overlay/build/networkAddons.js"
+    "harmony/library/src"
   ],
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
@@ -75,14 +66,6 @@
     "companion": 1,
     "upstream": "expo-network-addons",
     "version": "57.0.1",
-    "native": true,
-    "overlay": [
-      "src/index.harmony.ts",
-      "src/index.ts",
-      "src/networkAddons.harmony.ts",
-      "src/networkAddons.ts"
-    ],
-    "compile": "esm",
-    "types": true
+    "native": true
   }
 }

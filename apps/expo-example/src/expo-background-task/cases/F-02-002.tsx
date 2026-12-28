@@ -58,7 +58,7 @@ export default function TestCase() {
         `1. 无已注册任务时 triggerTaskWorkerForTestingAsync() => ${triggeredWhenEmpty}`,
         `2. 注册测试任务 "${name}" (minimumInterval=120 分钟) => true`,
         `3. 已注册任务时 triggerTaskWorkerForTestingAsync() => ${triggered}`,
-        '4. 用例结束后已在 finally 中自动注销该测试任务（系统周期唤醒另由任务管理 F-11-001 验收）',
+        '4. 用例结束后已在 finally 中自动注销该测试任务（系统周期唤醒另由任务管理 F-03-001 验收）',
       ].join('\n');
     } catch (error) {
       if (isNotConfigured(error)) {

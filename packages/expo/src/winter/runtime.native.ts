@@ -52,3 +52,51 @@ if (!useRnFetch) {
   }
   install('fetch', () => require('./fetch').fetch);
 }
+
+if (process.env.EXPO_OS === 'harmony') {
+  const needsDateLocaleFallback = (sample: unknown): boolean =>
+    typeof sample !== 'string' || !/\d/.test(sample) || sample.includes('\0');
+  const pad2 = (value: number): string => (value < 10 ? '0' + value : String(value));
+  const formatDate = (date: Date): string =>
+    `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())}`;
+  const formatTime = (date: Date): string =>
+    `${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+  const ensureDate = (value: unknown): Date => {
+    if (!(value instanceof Date)) {
+      throw new TypeError('this is not a Date object');
+    }
+    return value;
+  };
+  const define = (
+    key: 'toLocaleTimeString' | 'toLocaleDateString' | 'toLocaleString',
+    fn: (this: Date) => string
+  ) => {
+    Object.defineProperty(Date.prototype, key, {
+      value: fn,
+      writable: true,
+      configurable: true,
+      enumerable: false,
+    });
+  };
+  const probe = new Date(0);
+  if (needsDateLocaleFallback(probe.toLocaleTimeString())) {
+    define('toLocaleTimeString', function toLocaleTimeString(this: Date): string {
+      const date = ensureDate(this);
+      return Number.isNaN(date.getTime()) ? 'Invalid Date' : formatTime(date);
+    });
+  }
+  if (needsDateLocaleFallback(probe.toLocaleDateString())) {
+    define('toLocaleDateString', function toLocaleDateString(this: Date): string {
+      const date = ensureDate(this);
+      return Number.isNaN(date.getTime()) ? 'Invalid Date' : formatDate(date);
+    });
+  }
+  if (needsDateLocaleFallback(probe.toLocaleString())) {
+    define('toLocaleString', function toLocaleString(this: Date): string {
+      const date = ensureDate(this);
+      return Number.isNaN(date.getTime())
+        ? 'Invalid Date'
+        : `${formatDate(date)} ${formatTime(date)}`;
+    });
+  }
+}

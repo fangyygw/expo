@@ -5,7 +5,7 @@ import { ActionButton, Panel, palette } from '../../ui';
 import { checks, execute } from '../../validation/checks';
 
 const expected =
-  '普通包未启用启动器时拒绝 ERR_DEV_CLIENT_DISABLED；开发包返回历史记录数组；未集成伴生入口的平台显示条件不满足。';
+  '已注册原生 ExpoDevLauncher 模块的宿主调用 loadApp("not a valid url") 应拒绝且不发生跳转；未集成该原生模块的宿主显示条件不满足。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -16,22 +16,22 @@ export default function TestCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'在普通包或 --dev-client 开发包中运行，仅查询启动器状态与隔离保护，不切换当前项目。'}
+            {'上游 SDK 57 expo-dev-launcher 不再导出 JS 入口，仅保留原生 ExpoDevLauncher.loadApp；可在 iOS / Android / HarmonyOS 三端运行。'}
           </Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>{'1. 点击「检查开发容器状态」。'}</Text>
-          <Text style={styles.text}>{'2. 查看 Result 中的隔离拦截结果或开发包历史记录状态。'}</Text>
+          <Text style={styles.text}>{'1. 点击「验证原生模块与非法地址拦截」。'}</Text>
+          <Text style={styles.text}>{'2. 查看 Result 中的原生报错码与拦截说明。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>• {expected}</Text>
         </View>
       </Panel>
-      <Panel eyebrow="交互测试" title="检查启动器可用性与普通包隔离">
+      <Panel eyebrow="交互测试" title="原生模块注册与非法地址保护">
         <ActionButton
-          label="检查开发容器状态"
+          label="验证原生模块与非法地址拦截"
           disabled={state.phase === 'running'}
           onPress={() => void run(() => execute(checks['expo-dev-launcher']![0]!))}
         />

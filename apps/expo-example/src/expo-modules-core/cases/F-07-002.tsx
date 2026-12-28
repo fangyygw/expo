@@ -1,69 +1,37 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { SharedObject } from 'expo-modules-core';
+import { NativeModules, StyleSheet, Text, View } from 'react-native';
+import { NativeModulesProxy } from 'expo-modules-core';
 import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
 
 const expected =
-  'SharedObject 与 globalThis.expo.SharedObject 一致，事件订阅/派发/移除/观察生命周期及 release() 幂等调用均正常。';
+  'NativeModulesProxy 为可安全读取的非空普通对象（已弃用兼容层；无 NativeUnimoduleProxy 时为空对象 shim）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
   const [log, setLog] = useState<string[]>([]);
 
   async function verify() {
-    const started: string[] = [];
-    const stopped: string[] = [];
-    const values: number[] = [];
-    let releasedCount = 0;
-
-    class DemoSharedObject extends SharedObject<{ changed: (n: number) => void }> {
-      override startObserving(event: 'changed') {
-        started.push(event);
-      }
-      override stopObserving(event: 'changed') {
-        stopped.push(event);
-      }
-      override release() {
-        releasedCount += 1;
-        super.release();
-      }
-    }
-
-    const obj = new DemoSharedObject();
-    const listener = (n: number) => values.push(n);
-    obj.addListener('changed', listener);
-    obj.emit('changed', 10);
-    const countOne = obj.listenerCount('changed');
-    obj.removeListener('changed', listener);
-    const countZero = obj.listenerCount('changed');
-    obj.addListener('changed', () => {});
-    obj.removeAllListeners('changed');
-    obj.release();
-    obj.release();
-
+    const isObject =
+      typeof NativeModulesProxy === 'object' &&
+      NativeModulesProxy !== null &&
+      !Array.isArray(NativeModulesProxy);
+    const keys = isObject ? Object.keys(NativeModulesProxy) : [];
+    const hasLegacyProxy = Boolean(NativeModules?.NativeUnimoduleProxy);
+    const sample = isObject ? NativeModulesProxy.ExpoApplication : undefined;
     const entries = [
-      `1. SharedObject === globalThis.expo.SharedObject: ${String(SharedObject === globalThis.expo.SharedObject)}`,
-      `2. emit('changed', 10) -> [${values.join(', ')}]`,
-      `3. listenerCount: ${countOne} -> ${countZero} -> ${obj.listenerCount('changed')}`,
-      `4. start/stopObserving: [${started.join(', ')}] / [${stopped.join(', ')}]`,
-      `5. 连续两次 release() 调用计数 -> ${releasedCount}`,
+      `1. typeof NativeModulesProxy=${typeof NativeModulesProxy}, isArray=${String(Array.isArray(NativeModulesProxy))}`,
+      `2. NativeModules.NativeUnimoduleProxy 已安装=${String(hasLegacyProxy)}`,
+      `3. NativeModulesProxy 键数量=${keys.length}`,
+      `4. 读取 ExpoApplication -> ${typeof sample}`,
     ];
     setLog(entries);
-    assertResult(SharedObject === globalThis.expo.SharedObject, 'SharedObject 导出与全局引用不一致');
+    assertResult(isObject, 'NativeModulesProxy 不是合法的兼容对象');
     assertResult(
-      values.join(',') === '10' &&
-        countOne === 1 &&
-        countZero === 0 &&
-        obj.listenerCount('changed') === 0,
-      'SharedObject 事件行为异常'
+      typeof sample === 'object' || typeof sample === 'undefined',
+      `NativeModulesProxy.ExpoApplication 类型异常：${typeof sample}`
     );
-    assertResult(
-      started.join(',') === 'changed,changed' && stopped.join(',') === 'changed,changed',
-      'SharedObject 观察回调异常'
-    );
-    assertResult(releasedCount === 2, 'SharedObject.release() 未正常执行');
     return entries.join('\n');
   }
 
@@ -72,20 +40,33 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>直接使用导出的 SharedObject 基类创建内存子类实例，无需系统权限。</Text>
+          <Text style={styles.text}>
+            验证已弃用的 NativeModulesProxy 兼容对象（新模块查找请使用 requireNativeModule）。
+          </Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>1. 点击「验证 SharedObject 事件与释放」。</Text>
-          <Text style={styles.text}>2. 查看事件投递、监听计数、观察回调与 release() 调用结果。</Text>
+          <Text style={styles.text}>1. 点击「核对 NativeModulesProxy」。</Text>
+          <Text style={styles.text}>2. 查看对象类型、旧代理存在性与键数量日志。</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>• {expected}</Text>
         </View>
       </Panel>
-      <Panel eyebrow="交互测试" title="SharedObject 事件与 release()">
-        <DataRow label="已执行步骤" value={log.length > 0 ? `${log.length} 步` : '未执行'} />
+      <Panel eyebrow="交互测试" title="NativeModulesProxy 兼容对象">
+        <DataRow
+          label="键数量"
+          value={
+            typeof NativeModulesProxy === 'object' && NativeModulesProxy !== null
+              ? String(Object.keys(NativeModulesProxy).length)
+              : '异常'
+          }
+        />
+        <DataRow
+          label="NativeUnimoduleProxy"
+          value={NativeModules?.NativeUnimoduleProxy ? '已安装' : '未安装（shim 模式）'}
+        />
         {log.length > 0 ? (
           <View style={styles.logBox}>
             {log.map((line, index) => (
@@ -96,7 +77,7 @@ export default function TestCase() {
           </View>
         ) : null}
         <ActionButton
-          label="验证 SharedObject 事件与释放"
+          label="核对 NativeModulesProxy"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

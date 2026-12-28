@@ -3,11 +3,9 @@
     "harmony"
   ],
   "harmony": {
-    "modules": [
-      "NetworkAddonsModule"
-    ],
-    "permissions": [
-      "ohos.permission.INTERNET"
+    "modules": [],
+    "sources": [
+      "NetworkAddons"
     ]
   }
 }

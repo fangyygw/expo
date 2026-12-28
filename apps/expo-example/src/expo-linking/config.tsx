@@ -216,8 +216,8 @@ export const linkingCases: Readonly<Record<string, LinkingCaseSpec>> = {
       '1. 点击「观察深链 URL 事件」，程序注册 addEventListener("url", handler) 并生成带时间戳 demoMarker 的深链。\n2. 程序调用 openURL 触发系统深链派发，等待监听回调并校验 scheme 与 demoMarker，最后调用 subscription.remove() 清理监听。\n3. 在「执行步骤日志」和 Result 核对自动判定为 PASS。',
     expected: '监听器收到带本轮 demoMarker 的 expoexample 深链事件，且在结束时成功移除监听。',
   },
-  'F-12-001': {
-    id: 'F-12-001',
+  'F-04-001': {
+    id: 'F-04-001',
     title: '验证中文、加号与空格',
     desc: '验证中文、空格、加号、字面百分号及 & 等特殊字符经 createURL -> parse 往返完全还原。',
     api: 'Linking.createURL + Linking.parse',
@@ -253,9 +253,9 @@ export const sections: CaseSection[] = [
     data: toSectionData(['F-03-001', 'F-03-002', 'F-03-003', 'F-03-004', 'F-03-005']),
   },
   {
-    id: 'F-12',
-    title: 'F-12 中文参数往返',
-    data: toSectionData(['F-12-001']),
+    id: 'F-04',
+    title: 'F-04 中文参数往返',
+    data: toSectionData(['F-04-001']),
   },
 ];
 

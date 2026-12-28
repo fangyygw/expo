@@ -67,7 +67,6 @@ import { methodCases as audio } from '../expo-audio/config';
 import { methodCases as mediaLibrary } from '../expo-media-library/config';
 import { methodCases as device } from '../expo-device/config';
 import { methodCases as devClient } from '../expo-dev-client/config';
-import { methodCases as devLauncher } from '../expo-dev-launcher/config';
 import { methodCases as devMenu } from '../expo-dev-menu/config';
 import { methodCases as logBox } from '../expo-log-box/config';
 import { methodCases as secureStore } from '../expo-secure-store/config';
@@ -82,7 +81,6 @@ export const methodScenarios: Partial<Record<string, Readonly<Record<string, str
   'expo-auth-session': authSession,
   'expo-brownfield': brownfield,
   'expo-dev-client': devClient,
-  'expo-dev-launcher': devLauncher,
   'expo-dev-menu': devMenu,
   'expo-eas-client': easClient,
   'expo-insights': insights,

@@ -14,16 +14,34 @@ test('P0-1: expo-dev-client, expo-network-addons, expo-dev-launcher do not hijac
   assert.equal(devClient.main, 'build/DevClient.js');
   assert.equal(devClient.types, 'build/DevClient.d.ts');
 
+  const devClientHarmony = readJson('packages/expo-dev-client/package.json');
+  assert.equal(devClientHarmony.harmony.overlay, undefined);
+
   const netAddons = readJson('apps/expo-example/node_modules/expo-network-addons/package.json');
   assert.equal(netAddons['react-native'], undefined);
   assert.equal(netAddons.main, 'build/index.js');
   assert.equal(netAddons.types, 'build/index.d.ts');
+  const netAddonsHarmony = readJson('packages/expo-network-addons/package.json');
+  assert.equal(netAddonsHarmony.harmony.overlay, undefined);
+  assert.equal(netAddonsHarmony.harmony.types, undefined);
+
+  const logBoxHarmony = readJson('packages/@expo/log-box/package.json');
+  assert.equal(logBoxHarmony.harmony.overlay, undefined);
+  assert.equal(logBoxHarmony.harmony.types, undefined);
+
+  const widgetsHarmony = readJson('packages/expo-widgets/package.json');
+  assert.equal(widgetsHarmony.harmony.types, undefined);
 
   const devLauncher = readJson('packages/expo-dev-launcher/package.json');
   assert.equal(devLauncher.main, undefined);
-  assert.deepEqual(devLauncher.harmony.overlay, ['index.harmony.js']);
-  const devLauncherHarmony = readText('packages/expo-dev-launcher/overlay/index.harmony.js');
-  assert.match(devLauncherHarmony, /requireNativeModule\('ExpoDevLauncher'\)/);
+  assert.equal(devLauncher.types, undefined);
+  assert.equal(devLauncher.harmony.overlay, undefined);
+  const devLauncherNative = readText(
+    'packages/expo-dev-launcher/harmony/library/src/main/ets/DevLauncherModule.ets'
+  );
+  assert.match(devLauncherNative, /Name\('ExpoDevLauncher'\)/);
+  assert.match(devLauncherNative, /AsyncFunction\('loadApp'/);
+  assert.doesNotMatch(devLauncherNative, /isAvailable|getRecentApps/);
 });
 
 test('P0-2: Metro Harmony resolver & config are strictly scoped to platform === "harmony"', () => {
@@ -303,4 +321,87 @@ test('writePrebuildTemplate writes template.tgz even when npm_config_dry_run=tru
   const tarball = path.join(outDir, 'template.tgz');
   assert.ok(fs.existsSync(tarball), 'template.tgz should exist on disk');
   assert.ok(fs.statSync(tarball).size > 1000, 'template.tgz should be non-empty');
+});
+
+test('HarmonyOS runtime.native.ts patches broken Hermes Date locale stubs without overriding valid ICU implementations', () => {
+  const ts = require('typescript');
+  const source = readText('packages/expo/src/winter/runtime.native.ts');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+
+  const keys = ['toLocaleTimeString', 'toLocaleDateString', 'toLocaleString'];
+  const originals = Object.fromEntries(
+    keys.map((key) => [key, Object.getOwnPropertyDescriptor(Date.prototype, key)])
+  );
+  const prevExpoOs = process.env.EXPO_OS;
+  const runRuntime = () => {
+    const stubs = {
+      'react-native/Libraries/Core/InitializeCore': {},
+      '../../types': {},
+      './AbortSignal': { installAbortSignalPatch() {} },
+      './FormData': { installFormDataPatch() {} },
+      './installGlobal': { installGlobal() {} },
+      './fetch': { fetch() {} },
+    };
+    const stubRequire = (id) => {
+      if (Object.hasOwn(stubs, id)) return stubs[id];
+      throw new Error('Unexpected require in runtime.native.ts test: ' + id);
+    };
+    new Function('exports', 'require', 'FormData', 'AbortSignal', outputText)(
+      {},
+      stubRequire,
+      function FormData() {},
+      function AbortSignal() {}
+    );
+  };
+
+  try {
+    process.env.EXPO_OS = 'harmony';
+    for (const key of keys) {
+      Object.defineProperty(Date.prototype, key, {
+        value: () => 'dateFormat not implemented\0',
+        writable: true,
+        configurable: true,
+        enumerable: false,
+      });
+    }
+    runRuntime();
+
+    for (const key of keys) {
+      const desc = Object.getOwnPropertyDescriptor(Date.prototype, key);
+      assert.equal(desc.enumerable, false, key + ' should be non-enumerable');
+      assert.equal(desc.writable, true, key + ' should be writable');
+      assert.equal(desc.configurable, true, key + ' should be configurable');
+    }
+
+    const sample = new Date(2026, 11, 28, 11, 5, 9);
+    assert.equal(sample.toLocaleTimeString(), '11:05:09');
+    assert.equal(sample.toLocaleDateString(), '2026/12/28');
+    assert.equal(sample.toLocaleString(), '2026/12/28 11:05:09');
+    assert.ok(!sample.toLocaleString().includes('\0'));
+
+    const invalid = new Date(NaN);
+    for (const key of keys) {
+      assert.equal(invalid[key](), 'Invalid Date', key + ' on invalid Date');
+      assert.throws(() => Date.prototype[key].call({}), TypeError, key + ' on non-Date');
+    }
+
+    const validTime = () => '08:00:00';
+    Object.defineProperty(Date.prototype, 'toLocaleTimeString', {
+      value: validTime,
+      writable: true,
+      configurable: true,
+      enumerable: false,
+    });
+    runRuntime();
+    assert.equal(Date.prototype.toLocaleTimeString, validTime);
+  } finally {
+    if (prevExpoOs === undefined) delete process.env.EXPO_OS;
+    else process.env.EXPO_OS = prevExpoOs;
+    for (const key of keys) {
+      if (originals[key]) Object.defineProperty(Date.prototype, key, originals[key]);
+      else delete Date.prototype[key];
+    }
+  }
 });

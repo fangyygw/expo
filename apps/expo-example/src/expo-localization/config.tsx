@@ -48,16 +48,16 @@ export const sections: CaseSection[] = [
     ],
   },
   {
-    id: 'F-12',
+    id: 'F-03',
     title: 'F-03 原有接口断言',
     data: [
       {
-        id: 'F-12-001',
+        id: 'F-03-001',
         title: '地区列表',
         desc: '查看所有语言标签并确认至少一项。',
       },
       {
-        id: 'F-12-002',
+        id: 'F-03-002',
         title: '日历记录',
         desc: '核对返回列表中存在时区和小时制偏好。',
       },

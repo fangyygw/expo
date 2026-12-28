@@ -2,7 +2,6 @@ import { feature, type PublicItem } from './publicTypes';
 
 const fixed: Record<string, unknown[]> = {
   loadApp:['127.0.0.1:8081'],
-  inspectEncodingAsync:['https://example.org/'],
   show:['示例错误详情'],
 
   fetch: ['https://example.org/', { method: 'GET' }],

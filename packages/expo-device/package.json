@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-device",
-  "version": "57.0.2-oh.4",
+  "version": "57.0.2-oh.5",
   "description": "HarmonyOS companion for expo-device",
   "keywords": [
     "react-native",

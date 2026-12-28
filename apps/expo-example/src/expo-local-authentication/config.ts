@@ -112,6 +112,28 @@ export const expoLocalAuthSections: LocalAuthSection[] = [
     title: 'F-04 平台特有能力',
     data: [localAuthCases['F-04-001'], localAuthCases['F-04-002']],
   },
+  {
+    id: 'F-05',
+    title: 'F-05 公开接口断言',
+    data: [
+      {
+        id: 'F-05-001',
+        title: '生物认证硬件检测',
+        desc: '调用 hasHardwareAsync 并验证返回布尔值。',
+        action: '运行用例',
+        steps: '1. 点击「运行用例」。\n2. 核对 Result 返回布尔值。',
+        expected: '返回布尔值。',
+      },
+      {
+        id: 'F-05-002',
+        title: '认证信息录入状态',
+        desc: '调用 isEnrolledAsync 并验证返回布尔值。',
+        action: '运行用例',
+        steps: '1. 点击「运行用例」。\n2. 核对 Result 返回布尔值。',
+        expected: '返回布尔值。',
+      },
+    ],
+  },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {

@@ -34,6 +34,13 @@ export const expoSystemUISections: Group[] = [
       { id: 'F-03-001', title: '读取根窗口底色', desc: '返回合法的颜色值，或 null 表示未设置根窗口背景色。' },
     ],
   },
+  {
+    id: 'F-04',
+    title: 'F-04 自动验证',
+    data: [
+      { id: 'F-04-001', title: '根窗口背景色', desc: '应读回示例根布局设置的画布颜色。' },
+    ],
+  },
 ];
 
 export const methodCases: Readonly<Record<string, string>> = {

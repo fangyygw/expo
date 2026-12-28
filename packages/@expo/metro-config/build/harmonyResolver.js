@@ -193,9 +193,7 @@ function withCompanionFiles(resolve, index, appRoot = path_1.default.dirname(ind
                 .join('/');
             const source = index.modules[key]?.source;
             if (source &&
-                (name.startsWith(key + '/src/') ||
-                    name.startsWith(key + '/build/') ||
-                    name === '@expo/log-box/diagnostics')) {
+                (name.startsWith(key + '/src/') || name.startsWith(key + '/build/'))) {
                 const base = path_1.default.join(source, name.slice(key.length + 1));
                 for (const suffix of ['', '.ts', '.tsx', '.js']) {
                     const file = virtual.get(base + suffix);

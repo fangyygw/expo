@@ -564,3 +564,150 @@ test('track selection is confirmed by native updates, never carried over to a ne
   player.release();
   assert.equal(update, undefined);
 });
+
+test('DeviceModule.isRootedExperimentalAsync maps SafetyDetect local integrity and availability errors', async () => {
+  const core = loadCore();
+  const deviceInfo = {
+    deviceType: 'phone',
+    productModel: 'TestPhone',
+    brand: 'HUAWEI',
+    hardwareModel: 'HW',
+    versionId: 'v1',
+    buildRootHash: 'hash',
+    abiList: 'arm64-v8a',
+    manufacture: 'HUAWEI',
+    productSeries: 'Test',
+    marketName: 'Test Phone',
+    osFullName: 'HarmonyOS 5.1',
+    displayVersion: '5.1.0',
+    buildVersion: 1,
+    sdkApiVersion: 21,
+  };
+  let safetyCap = true;
+  let integrityHandler = async () => JSON.stringify({ basicIntegrity: true });
+
+  const device = load(
+    'expo-device/harmony/library/src/main/ets/DeviceModule.ets',
+    {
+      '@expo-rnoh/expo-modules-core': core,
+      '@kit.PerformanceAnalysisKit': {
+        hidebug: {
+          getSystemMemInfo: () => ({ totalMem: 8192 }),
+          getAppMemoryLimit: () => ({ rssLimit: 1024 }),
+        },
+      },
+      '@kit.BasicServicesKit': {
+        deviceInfo,
+        settings: {
+          general: { DEVICE_NAME: 'device_name' },
+          domainName: { USER_PROPERTY: 'USER_PROPERTY' },
+          getValueSync: () => '',
+        },
+        systemDateTime: {
+          TimeType: { STARTUP: 0 },
+          getUptime: () => 1000,
+        },
+      },
+      '@kit.DeviceSecurityKit': {
+        safetyDetect: {
+          checkSysIntegrityOnLocal: () => integrityHandler(),
+        },
+      },
+    },
+    {
+      canIUse: (cap) => (cap === 'SystemCapability.Security.SafetyDetect' ? safetyCap : true),
+    }
+  );
+
+  // Direct parser coverage
+  assert.equal(device.parseLocalSysIntegrityRooted(JSON.stringify({ basicIntegrity: true })), false);
+  assert.equal(
+    device.parseLocalSysIntegrityRooted(JSON.stringify({ basicIntegrity: false, detail: ['jailbreak'] })),
+    true
+  );
+  assert.equal(
+    device.parseLocalSysIntegrityRooted(JSON.stringify({ basicIntegrity: false, detail: ['unlock'] })),
+    true
+  );
+  assert.equal(
+    device.parseLocalSysIntegrityRooted(JSON.stringify({ basicIntegrity: false, detail: ['attack'] })),
+    true
+  );
+  assert.equal(
+    device.parseLocalSysIntegrityRooted(
+      JSON.stringify({ basicIntegrity: false, detail: ['emulator', 'jailbreak'] })
+    ),
+    true
+  );
+  assert.equal(
+    device.parseLocalSysIntegrityRooted(JSON.stringify({ basicIntegrity: false })),
+    true
+  );
+  assert.equal(
+    device.parseLocalSysIntegrityRooted(JSON.stringify({ basicIntegrity: false, detail: ['emulator'] })),
+    false
+  );
+
+  const mod = new device.DeviceModule({ ability: {}, emit() {}, registerFont() {} });
+  mod.initializeModule();
+  const isRooted = mod.methods.get('isRootedExperimentalAsync');
+  assert.ok(isRooted, 'isRootedExperimentalAsync must be registered');
+
+  assert.equal(await isRooted([]), false);
+
+  integrityHandler = async () => JSON.stringify({ basicIntegrity: false, detail: ['jailbreak'] });
+  assert.equal(await isRooted([]), true);
+
+  integrityHandler = async () => JSON.stringify({ basicIntegrity: false, detail: ['emulator'] });
+  assert.equal(await isRooted([]), false);
+
+  // Missing capability / API < 18 -> ERR_UNAVAILABLE
+  safetyCap = false;
+  await assert.rejects(
+    () => isRooted([]),
+    (err) => err instanceof core.ExpoError && err.code === 'ERR_UNAVAILABLE'
+  );
+  safetyCap = true;
+
+  deviceInfo.sdkApiVersion = 17;
+  await assert.rejects(
+    () => isRooted([]),
+    (err) => err instanceof core.ExpoError && err.code === 'ERR_UNAVAILABLE'
+  );
+  deviceInfo.sdkApiVersion = 21;
+
+  // AGC / capability / unsupported native error codes -> ERR_UNAVAILABLE with code
+  for (const code of [1010800004, 201, 801]) {
+    integrityHandler = async () => {
+      throw Object.assign(new Error('mock ' + code), { code });
+    };
+    await assert.rejects(
+      () => isRooted([]),
+      (err) =>
+        err instanceof core.ExpoError &&
+        err.code === 'ERR_UNAVAILABLE' &&
+        err.message.includes('code=' + code)
+    );
+  }
+
+  // Transient error / invalid JSON / missing basicIntegrity -> ERR_DEVICE_ROOT_CHECK
+  integrityHandler = async () => {
+    throw Object.assign(new Error('timeout'), { code: 1010800007 });
+  };
+  await assert.rejects(
+    () => isRooted([]),
+    (err) => err instanceof core.ExpoError && err.code === 'ERR_DEVICE_ROOT_CHECK'
+  );
+
+  integrityHandler = async () => '{bad json';
+  await assert.rejects(
+    () => isRooted([]),
+    (err) => err instanceof core.ExpoError && err.code === 'ERR_DEVICE_ROOT_CHECK'
+  );
+
+  integrityHandler = async () => JSON.stringify({ detail: [] });
+  await assert.rejects(
+    () => isRooted([]),
+    (err) => err instanceof core.ExpoError && err.code === 'ERR_DEVICE_ROOT_CHECK'
+  );
+});

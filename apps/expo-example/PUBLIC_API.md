@@ -2,7 +2,7 @@
 
 本清单由安装的 SDK 声明生成。标识按模块和入口区分，类的实例成员使用 #，组件属性使用 @。类型声明、内部符号和私有成员不单独生成操作。
 
-共 85 个模块、126 个入口、3650 个声明条目、1902 个属性条目。条目数包含同名别名、兼容入口和通过工厂获得的对象。七个 ArkTS 服务另有真机探针，详见[工作区验证范围](./SDK_SCOPE.md)。
+共 84 个模块、124 个入口、3639 个声明条目、1902 个属性条目。条目数包含同名别名、兼容入口和通过工厂获得的对象。七个 ArkTS 服务另有真机探针，详见[工作区验证范围](./SDK_SCOPE.md)。
 
 这里统计可检索的用例项。是否能运行、是否通过、是否仍需操作或专用环境，要看实际结果。不会把目录条目数当作功能覆盖率。
 
@@ -50,8 +50,7 @@
 | [`expo-contacts/legacy`](./src/expo-contacts/api.config.json) | 34 | 7 |
 | [`expo-contacts/next`](./src/expo-contacts/api.config.json) | 146 | 7 |
 | [`expo-crypto`](./src/expo-crypto/api.config.json) | 27 | 0 |
-| [`expo-dev-client`](./src/expo-dev-client/api.config.json) | 7 | 0 |
-| [`expo-dev-launcher`](./src/expo-dev-launcher/api.config.json) | 3 | 0 |
+| [`expo-dev-client`](./src/expo-dev-client/api.config.json) | 4 | 0 |
 | [`expo-dev-menu`](./src/expo-dev-menu/api.config.json) | 4 | 0 |
 | [`expo-device`](./src/expo-device/api.config.json) | 26 | 0 |
 | [`expo-document-picker`](./src/expo-document-picker/api.config.json) | 1 | 0 |
@@ -76,7 +75,6 @@
 | [`expo-local-authentication`](./src/expo-local-authentication/api.config.json) | 8 | 0 |
 | [`expo-localization`](./src/expo-localization/api.config.json) | 6 | 0 |
 | [`expo-location`](./src/expo-location/api.config.json) | 41 | 0 |
-| [`@expo/log-box/diagnostics`](./src/expo-log-box/api.config.json) | 3 | 0 |
 | [`@expo/log-box/utils`](./src/expo-log-box/api.config.json) | 2 | 0 |
 | [`expo-mail-composer`](./src/expo-mail-composer/api.config.json) | 4 | 0 |
 | [`expo-maps`](./src/expo-maps/api.config.json) | 14 | 27 |
@@ -87,7 +85,7 @@
 | [`expo-modules-core`](./src/expo-modules-core/api.config.json) | 86 | 0 |
 | [`expo-navigation-bar`](./src/expo-navigation-bar/api.config.json) | 8 | 2 |
 | [`expo-network`](./src/expo-network/api.config.json) | 6 | 0 |
-| [`expo-network-addons`](./src/expo-network-addons/api.config.json) | 3 | 0 |
+| [`expo-network-addons`](./src/expo-network-addons/api.config.json) | 1 | 0 |
 | [`expo-notifications`](./src/expo-notifications/api.config.json) | 52 | 0 |
 | [`expo-observe`](./src/expo-observe/api.config.json) | 42 | 3 |
 | [`expo-observe/integrations/react-navigation`](./src/expo-observe/api.config.json) | 7 | 1 |
