@@ -49,6 +49,10 @@ export struct ExpoRoot {
   private generation: number = 0;
   public enableDebugger: boolean = false;
 
+  aboutToAppear(): void {
+    AppStorage.setOrCreate<boolean>('ExpoDevDebugEnabled', this.enableDebugger);
+  }
+
   private resolveBundleProvider(): JSBundleProvider {
     if (this.bundle) {
       return this.bundle;

@@ -41,7 +41,28 @@ test('P0-1: expo-dev-client, expo-network-addons, expo-dev-launcher do not hijac
   );
   assert.match(devLauncherNative, /Name\('ExpoDevLauncher'\)/);
   assert.match(devLauncherNative, /AsyncFunction\('loadApp'/);
+  assert.match(devLauncherNative, /OnURL\(/);
+  assert.match(devLauncherNative, /new RegExp\(/);
+  assert.match(devLauncherNative, /extractDevClientUrl/);
   assert.doesNotMatch(devLauncherNative, /isAvailable|getRecentApps/);
+
+  const devMenuNative = readText(
+    'packages/expo-dev-menu/harmony/library/src/main/ets/DevMenuModule.ets'
+  );
+  assert.match(devMenuNative, /OnDestroy\(/);
+  assert.match(devMenuNative, /showFloatingActionButton/);
+  assert.match(devMenuNative, /showsAtLaunch/);
+  assert.match(devMenuNative, /ExpoDevDebugEnabled/);
+
+  const devMenuOverlay = readText(
+    'packages/expo/harmony/library/src/main/ets/DevMenuOverlay.ets'
+  );
+  assert.match(devMenuOverlay, /item\.shouldCollapse !== false/);
+
+  const devMenuInterface = readText(
+    'packages/expo-dev-menu-interface/harmony/library/src/main/ets/DevMenuInterface.ets'
+  );
+  assert.match(devMenuInterface, /Array\.isArray\(items\)/);
 });
 
 test('P0-2: Metro Harmony resolver & config are strictly scoped to platform === "harmony"', () => {

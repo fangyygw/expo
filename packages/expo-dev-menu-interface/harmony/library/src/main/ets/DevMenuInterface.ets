@@ -31,12 +31,21 @@ export function requireLauncher(context: common.UIAbilityContext): Launcher {
 }
 
 export function checkedItems(items: MenuItem[]): MenuItem[] {
+  if (!Array.isArray(items)) {
+    throw new ExpoError('ERR_DEV_MENU_ITEM', 'Menu entries must be an array');
+  }
   const names: Set<string> = new Set();
+  const normalized: MenuItem[] = [];
   for (const item of items) {
     if (typeof item?.name !== 'string' || !item.name.trim() || names.has(item.name)) {
       throw new ExpoError('ERR_DEV_MENU_ITEM', 'Menu entries need distinct nonempty names');
     }
     names.add(item.name);
+    const entry: MenuItem = {
+      name: item.name,
+      shouldCollapse: item.shouldCollapse !== false,
+    };
+    normalized.push(entry);
   }
-  return items;
+  return normalized;
 }

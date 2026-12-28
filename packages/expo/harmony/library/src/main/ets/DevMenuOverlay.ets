@@ -634,7 +634,7 @@ export struct DevMenuOverlay {
                       }
                       this.actionRow($r('sys.symbol.chevron_right'), item.name, () => {
                         this.onEmitCustomItem(item.name);
-                        if (item.shouldCollapse === true) {
+                        if (item.shouldCollapse !== false) {
                           this.closeMenu();
                         }
                       })
