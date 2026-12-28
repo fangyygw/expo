@@ -289,7 +289,7 @@ export const checks: Record<string, Probe[]> = {
     }),
   ],
   'expo-network-addons': [
-    check('默认导出与上游对齐', '上游 expo-network-addons 仅包含 Android Cronet 构建插件，JS 默认导出应为空对象 {}。', () => {
+    check('默认导出与上游对齐', '上游 expo-network-addons 仅包含 Android OkHttp Zstd/Brotli/Gzip 压缩构建插件，JS 默认导出应为空对象 {}。', () => {
       const mod = require('expo-network-addons').default;
       assert(mod && typeof mod === 'object' && Object.keys(mod).length === 0, 'JS 默认导出应为空对象');
       return '默认导出为 {}（与上游 SDK 57 一致）';

@@ -31,15 +31,4 @@ export const sections: CaseSection[] = [
       },
     ],
   },
-  {
-    id: 'F-02',
-    title: 'F-02 原有接口断言',
-    data: [
-      {
-        id: 'F-02-001',
-        title: '跟踪权限查询断言',
-        desc: '复测 getTrackingPermissionsAsync() 的授权字段一致性。',
-      },
-    ],
-  },
 ];

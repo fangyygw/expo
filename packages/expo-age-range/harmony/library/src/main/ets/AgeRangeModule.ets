@@ -14,6 +14,9 @@ class RangeResult {
 }
 
 function isMinorsModeSupported(): boolean {
+  if (!canIUse('SystemCapability.AuthenticationServices.HuaweiID.MinorsProtection')) {
+    return false;
+  }
   try {
     return minorsProtection.supportMinorsMode();
   } catch {
@@ -33,14 +36,10 @@ export class AgeRangeModule extends Module {
         if (!isMinorsModeSupported()) {
           return range;
         }
-        try {
-          const state = await minorsProtection.getMinorsProtectionInfo();
-          if (state.minorsProtectionMode && state.ageGroup) {
-            range.lowerBound = state.ageGroup.lowerAge;
-            range.upperBound = state.ageGroup.upperAge;
-          }
-        } catch {
-          return range;
+        const state = await minorsProtection.getMinorsProtectionInfo();
+        if (state.minorsProtectionMode && state.ageGroup) {
+          range.lowerBound = state.ageGroup.lowerAge;
+          range.upperBound = state.ageGroup.upperAge;
         }
         return range;
       });

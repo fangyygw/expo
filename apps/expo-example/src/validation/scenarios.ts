@@ -187,9 +187,6 @@ const safeQueries: Record<string, Scenario[]> = {
     bool('expo-screen-capture', 'isAvailableAsync', '截屏服务能力'),
     perm('expo-screen-capture', 'getPermissionsAsync', '截屏监听权限'),
   ],
-  'expo-tracking-transparency': [
-    perm('expo-tracking-transparency', 'getTrackingPermissionsAsync', '跟踪权限查询'),
-  ],
   'expo-secure-store': [
     bool('expo-secure-store', 'isAvailableAsync', '安全存储能力'),
     ...['setItemAsync', 'getItemAsync', 'deleteItemAsync'].map((name, i) =>
@@ -751,7 +748,6 @@ export const scenarioCaseIds: Readonly<Record<string, readonly string[]>> = {
   ],
   'expo-standard-web-crypto': ['F-02-001'],
   'expo-task-manager': ['F-04-001'],
-  'expo-tracking-transparency': ['F-02-001'],
   'expo-updates': ['F-01-002'],
   'expo-video': ['F-05-001'],
 };

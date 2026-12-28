@@ -5,7 +5,7 @@ import { ActionButton, Panel } from '../../ui';
 import { checks, execute } from '../../validation/checks';
 
 const expected =
-  '默认导出为空对象 {}，与上游 SDK 57 一致（Android 端通过 Gradle 插件接入 Cronet，无运行时 JS API）。';
+  '默认导出为空对象 {}，与上游 SDK 57 一致（Android 端通过 Gradle 插件为 OkHttp 注入 Zstd/Brotli/Gzip 压缩拦截器，无运行时 JS API）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

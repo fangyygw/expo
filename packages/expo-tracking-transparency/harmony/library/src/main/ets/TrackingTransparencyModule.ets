@@ -9,6 +9,8 @@ import {
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
+  OnAppEntersForeground,
+  OnCreate,
   OnDestroy
 } from '@expo-rnoh/expo-modules-core';
 
@@ -24,10 +26,19 @@ export class TrackingTransparencyModule extends Module {
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
       Name('ExpoTrackingTransparency');
+      OnCreate(() => {
+        void this.refreshAdvertisingId();
+      });
+      OnAppEntersForeground(() => {
+        void this.refreshAdvertisingId();
+      });
       AsyncFunction('getPermissionsAsync', () => this.access(false));
       AsyncFunction('requestPermissionsAsync', () => this.access(true));
       Function('getAdvertisingId', (): string | null => {
-        if (!this.permissions.check('ohos.permission.APP_TRACKING_CONSENT').granted) {
+        if (
+          !canIUse('SystemCapability.Advertising.OAID') ||
+          !this.permissions.check('ohos.permission.APP_TRACKING_CONSENT').granted
+        ) {
           this.advertisingId = null;
         }
         return this.advertisingId;
@@ -38,10 +49,25 @@ export class TrackingTransparencyModule extends Module {
     });
   }
 
+  private async refreshAdvertisingId(): Promise<void> {
+    if (
+      !canIUse('SystemCapability.Advertising.OAID') ||
+      !this.permissions.check('ohos.permission.APP_TRACKING_CONSENT').granted
+    ) {
+      this.advertisingId = null;
+      return;
+    }
+    try {
+      this.advertisingId = await identifier.getOAID();
+    } catch {
+      this.advertisingId = null;
+    }
+  }
+
   private async access(request: boolean): Promise<ExpoPermission> {
     const state = request ? await this.permissions.request(['ohos.permission.APP_TRACKING_CONSENT']) :
       this.permissions.check('ohos.permission.APP_TRACKING_CONSENT');
-    if (state.granted) {
+    if (state.granted && canIUse('SystemCapability.Advertising.OAID')) {
       try {
         this.advertisingId = await identifier.getOAID();
       } catch {

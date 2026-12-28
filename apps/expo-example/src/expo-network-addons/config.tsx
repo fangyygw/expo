@@ -8,7 +8,7 @@ export const sections: CaseSection[] = [
       {
         id: 'F-01-001',
         title: '校验默认导出与平台适用性',
-        desc: '上游 expo-network-addons 为 Android Cronet 构建插件，JS 默认导出应为空对象 {}。',
+        desc: '上游 expo-network-addons 为 Android OkHttp Zstd/Brotli/Gzip 压缩构建插件，JS 默认导出应为空对象 {}。',
       },
     ],
   },
