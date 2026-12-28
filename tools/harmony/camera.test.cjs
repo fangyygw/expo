@@ -135,12 +135,16 @@ function harness() {
         Function('require', 'exports', outputText)((name) => deps[name], out);
         return out;
       };
-      const base = loadCoreFile('ExpoModule', { '@kit.AbilityKit': {} });
+      const shared = loadCoreFile('SharedObject', {});
+      const base = loadCoreFile('ExpoModule', {
+        '@kit.AbilityKit': {},
+        './SharedObject': shared,
+      });
       const dsl = loadCoreFile('ModuleDefinition', {
         '@kit.AbilityKit': {},
         './ExpoModule': base,
       });
-      return { ...base, ...dsl, ExpoPermissions: class {} };
+      return { ...shared, ...base, ...dsl, ExpoPermissions: class {} };
     })(),
   };
   function load(file) {
@@ -175,6 +179,9 @@ function harness() {
   fixture.native = new (load('CameraModule').CameraModule)({
     ability: fixture.ability,
     emit: (name, data) => fixture.events.push({ name, data }),
+    sendModuleEvent(mod, evt, data) {
+      this.emit('expo:' + mod + ':' + evt, data);
+    },
   });
   fixture.native.initializeModule();
   fixture.scanner = new fixture.sdk.CameraScanner();

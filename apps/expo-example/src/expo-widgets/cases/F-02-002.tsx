@@ -1,15 +1,15 @@
 import { Directory, File } from 'expo-file-system';
 import * as Widgets from 'expo-widgets';
 import { Platform } from 'react-native';
-import { sampleCounterWidget, type SampleWidgetProps } from '../SampleCounterWidget';
+import { SAMPLE_WIDGET_NAME, sampleCounterWidget, type SampleWidgetProps } from '../SampleCounterWidget';
 import { WidgetsCase } from '../WidgetsCase';
 import { widgetsCases } from '../config';
 import {
   BASE_WIDGET_PROPS,
   SAMPLE_LOGO_PNG_BASE64,
-  asHarmonyTimelineEntry,
   assertCondition,
   assertWidgetsRuntimeReady,
+  readHarmonyTimeline,
 } from '../helpers';
 
 function decodeBase64ToBytes(base64: string): Uint8Array {
@@ -50,7 +50,7 @@ async function execute(): Promise<string> {
     );
 
     if (String(Platform.OS) === 'harmony') {
-      const rendered = asHarmonyTimelineEntry(timeline[0]);
+      const rendered = readHarmonyTimeline(SAMPLE_WIDGET_NAME)[0];
       const variants = rendered?.variants;
       const smallLight = JSON.stringify(variants?.['systemSmall-light']);
       const mediumLight = JSON.stringify(variants?.['systemMedium-light']);

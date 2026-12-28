@@ -2,12 +2,20 @@ import { hidebug } from '@kit.PerformanceAnalysisKit';
 import { util } from '@kit.ArkTS';
 import {
   AsyncFunction,
+  Class,
   Constant,
+  Constructor,
+  ExpoError,
   Function,
   Module,
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
+  OnAppEntersBackground,
+  OnAppEntersForeground,
+  OnCreate,
+  Property,
+  SharedObject,
 } from '@expo-rnoh/expo-modules-core';
 
 class MetricRecord {
@@ -39,6 +47,48 @@ class LogRecordItem {
   }
 }
 
+class DebugSessionRecord {
+  public id: string;
+  public type: string;
+  public startDate: string;
+  public endDate: string | null;
+  public metrics: Object[];
+  public logs: LogRecordItem[];
+  public crashReport: Object | null = null;
+
+  constructor(
+    id: string,
+    type: string,
+    startDate: string,
+    endDate: string | null,
+    metrics: Object[],
+    logs: LogRecordItem[]
+  ) {
+    this.id = id;
+    this.type = type;
+    this.startDate = startDate;
+    this.endDate = endDate;
+    this.metrics = metrics;
+    this.logs = logs;
+  }
+}
+
+export class ExpoAppMetricsSession extends SharedObject {
+  public readonly id: string;
+  public readonly type: string;
+  public readonly startDate: string;
+  public endDate: string | null = null;
+
+  constructor(id: string, type: string, startDate: string) {
+    super();
+    this.__expo_module_name__ = 'ExpoAppMetrics';
+    this.__expo_class_name__ = 'Session';
+    this.id = id;
+    this.type = type;
+    this.startDate = startDate;
+  }
+}
+
 function copyRecord(source: Object | null | undefined): Record<string, Object> {
   const result: Record<string, Object> = {};
   if (source === null || source === undefined || typeof source !== 'object') {
@@ -56,6 +106,21 @@ function copyRecord(source: Object | null | undefined): Record<string, Object> {
   return result;
 }
 
+function readMetricSessionId(row: Object): string | undefined {
+  if (row instanceof MetricRecord) {
+    return row.sessionId;
+  }
+  if (typeof row === 'object' && row !== null) {
+    const entries = Object.entries(row as Record<string, Object>);
+    for (let i = 0; i < entries.length; i++) {
+      if (entries[i][0] === 'sessionId' && typeof entries[i][1] === 'string') {
+        return entries[i][1] as string;
+      }
+    }
+  }
+  return undefined;
+}
+
 export class AppMetricsModule extends Module {
   private metrics: Object[] = [];
   private logs: LogRecordItem[] = [];
@@ -64,6 +129,10 @@ export class AppMetricsModule extends Module {
   private started: number = Date.now();
   private marked: Set<string> = new Set();
   private globalAttributes: Record<string, Object> = {};
+  private mainSession: ExpoAppMetricsSession | null = null;
+  private foregroundSession: ExpoAppMetricsSession | null = null;
+  private inactiveSessions: ExpoAppMetricsSession[] = [];
+  private sessionSequence: number = 0;
 
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
@@ -74,6 +143,103 @@ export class AppMetricsModule extends Module {
       Constant('startDate', (): string => {
         return new Date(this.started).toISOString();
       });
+
+      OnCreate(() => {
+        this.ensureMainSession();
+        if (this.foregroundSession === null) {
+          this.sessionSequence += 1;
+          this.foregroundSession = new ExpoAppMetricsSession(
+            this.id + '-' + String(this.sessionSequence),
+            'foreground',
+            new Date().toISOString()
+          );
+        }
+      });
+
+      OnAppEntersForeground(() => {
+        if (this.foregroundSession === null) {
+          this.sessionSequence += 1;
+          this.foregroundSession = new ExpoAppMetricsSession(
+            this.id + '-' + String(this.sessionSequence),
+            'foreground',
+            new Date().toISOString()
+          );
+        }
+      });
+
+      OnAppEntersBackground(() => {
+        if (this.foregroundSession !== null) {
+          this.foregroundSession.endDate = new Date().toISOString();
+          this.inactiveSessions.push(this.foregroundSession);
+          this.foregroundSession = null;
+          if (this.inactiveSessions.length > 30) {
+            this.inactiveSessions.shift();
+          }
+        }
+      });
+
+      Class('Session', () => {
+        Constructor((): Object => {
+          throw new ExpoError(
+            'ERR_APP_METRICS_SESSION',
+            'Session objects are managed natively. Obtain one from AppMetrics.getMainSession() or AppMetrics.getForegroundSession().'
+          );
+        });
+
+        Property('id', (args: Object[]): string => {
+          return (args[0] as ExpoAppMetricsSession).id;
+        });
+        Property('type', (args: Object[]): string => {
+          return (args[0] as ExpoAppMetricsSession).type;
+        });
+        Property('startDate', (args: Object[]): string => {
+          return (args[0] as ExpoAppMetricsSession).startDate;
+        });
+
+        AsyncFunction('isActive', async (args: Object[]): Promise<boolean> => {
+          return (args[0] as ExpoAppMetricsSession).endDate === null;
+        });
+        AsyncFunction('getEndDate', async (args: Object[]): Promise<string | null> => {
+          return (args[0] as ExpoAppMetricsSession).endDate;
+        });
+        AsyncFunction('getMetrics', async (args: Object[]): Promise<Object[]> => {
+          return this.getMetricsForSession((args[0] as ExpoAppMetricsSession).id);
+        });
+        AsyncFunction('getLogs', async (args: Object[]): Promise<LogRecordItem[]> => {
+          return this.getLogsForSession(args[0] as ExpoAppMetricsSession);
+        });
+        AsyncFunction('addMetric', async (args: Object[]): Promise<null> => {
+          const self = args[0] as ExpoAppMetricsSession;
+          const raw = args.length > 1 ? args[1] : undefined;
+          this.appendMetricForSession(self.id, raw);
+          return null;
+        });
+      });
+
+      Function('getMainSession', (): ExpoAppMetricsSession => {
+        return this.ensureMainSession();
+      });
+      AsyncFunction('getForegroundSession', async (): Promise<ExpoAppMetricsSession | null> => {
+        return this.foregroundSession;
+      });
+      AsyncFunction('getInactiveSessions', async (): Promise<DebugSessionRecord[]> => {
+        const result: DebugSessionRecord[] = [];
+        for (let i = this.inactiveSessions.length - 1; i >= 0; i--) {
+          const session = this.inactiveSessions[i];
+          result.push(
+            new DebugSessionRecord(
+              session.id,
+              session.type,
+              session.startDate,
+              session.endDate,
+              this.getMetricsForSession(session.id),
+              this.getLogsForSession(session)
+            )
+          );
+        }
+        return result;
+      });
+
       Function('markFirstRender', (): null => {
         return this.mark('timeToFirstRender', 'appStartup', undefined);
       });
@@ -142,10 +308,7 @@ export class AppMetricsModule extends Module {
       });
       AsyncFunction('addCustomMetricToSession', async (args: Object[]): Promise<null> => {
         if (args.length > 0 && args[0] !== undefined && args[0] !== null) {
-          this.metrics.push(args[0]);
-          if (this.metrics.length > 500) {
-            this.metrics.shift();
-          }
+          this.pushMetric(args[0]);
         }
         return null;
       });
@@ -168,6 +331,55 @@ export class AppMetricsModule extends Module {
     });
   }
 
+  private ensureMainSession(): ExpoAppMetricsSession {
+    if (this.mainSession === null) {
+      this.mainSession = new ExpoAppMetricsSession(
+        this.id,
+        'main',
+        new Date(this.started).toISOString()
+      );
+    }
+    return this.mainSession;
+  }
+
+  private getMetricsForSession(sessionId: string): Object[] {
+    const filtered: Object[] = [];
+    for (let i = 0; i < this.metrics.length; i++) {
+      const row = this.metrics[i];
+      if (readMetricSessionId(row) === sessionId) {
+        filtered.push(row);
+      }
+    }
+    return filtered;
+  }
+
+  private getLogsForSession(session: ExpoAppMetricsSession): LogRecordItem[] {
+    const filtered: LogRecordItem[] = [];
+    for (let i = 0; i < this.logs.length; i++) {
+      const row = this.logs[i];
+      if (row.timestamp >= session.startDate && (session.endDate === null || row.timestamp <= session.endDate)) {
+        filtered.push(row);
+      }
+    }
+    return filtered;
+  }
+
+  private pushMetric(metric: Object): void {
+    this.metrics.push(metric);
+    if (this.metrics.length > 500) {
+      this.metrics.shift();
+    }
+  }
+
+  private appendMetricForSession(sessionId: string, raw: Object | undefined): void {
+    if (raw === undefined || raw === null || typeof raw !== 'object') {
+      return;
+    }
+    const copy = copyRecord(raw);
+    copy.sessionId = sessionId;
+    this.pushMetric(copy);
+  }
+
   private mark(name: string, category: string, attrs: Object | undefined): null {
     if (!this.marked.has(name)) {
       this.marked.add(name);
@@ -185,10 +397,7 @@ export class AppMetricsModule extends Module {
           }
         }
       }
-      this.metrics.push(record);
-      if (this.metrics.length > 500) {
-        this.metrics.shift();
-      }
+      this.pushMetric(record);
     }
     return null;
   }

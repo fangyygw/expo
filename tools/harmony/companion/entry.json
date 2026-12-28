@@ -5,7 +5,6 @@
   "overlay": [
     "src/dom/base.ts",
     "src/launch/registerRootComponent.tsx",
-    "src/winter/fetch/ExpoFetchModule.harmony.ts",
     "src/winter/fetch/createBlob.ts",
     "src/winter/runtime.native.ts",
     "src/winter/url.ts"

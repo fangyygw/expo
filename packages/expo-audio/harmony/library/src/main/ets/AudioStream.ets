@@ -1,5 +1,5 @@
 import { audio } from '@kit.AudioKit';
-import { AsyncFunction, ExpoModuleContext } from '@expo-rnoh/expo-modules-core';
+import { AsyncFunction, Class, ExpoModuleContext, SharedObject } from '@expo-rnoh/expo-modules-core';
 
 interface StreamOptions {
   sampleRate: number;
@@ -8,10 +8,12 @@ interface StreamOptions {
 }
 
 class BufferEvent {
-  public bytes: number[];
+  public bytes: Uint8Array;
   public timestamp: number;
   constructor(data: ArrayBuffer, startedAt: number) {
-    this.bytes = Array.from(new Uint8Array(data));
+    const copy = new Uint8Array(data.byteLength);
+    copy.set(new Uint8Array(data));
+    this.bytes = copy;
     this.timestamp = Math.max(0, (Date.now() - startedAt) / 1000);
   }
 }
@@ -47,10 +49,39 @@ async function createCapturer(
   return await audio.createAudioCapturer(capturerOptions);
 }
 
-export function bindStream(context: ExpoModuleContext): void {
-  AsyncFunction('startStream', async (args: Object[]): Promise<number> => {
+export class ExpoAudioStream extends SharedObject {
+  private capture: audio.AudioCapturer;
+  private released: boolean = false;
+
+  constructor(capture: audio.AudioCapturer) {
+    super();
+    this.__expo_module_name__ = 'ExpoAudio';
+    this.__expo_class_name__ = 'AudioStream';
+    this.capture = capture;
+  }
+
+  public override deallocate(): void {
+    if (this.released) {
+      return;
+    }
+    this.released = true;
+    const capture = this.capture;
+    capture.off('readData');
+    const finish = (): Promise<void> => capture.release();
+    if (capture.state === audio.AudioState.STATE_RUNNING) {
+      capture.stop().finally(finish).catch((error: Error) => console.warn(error.message));
+    } else {
+      finish().catch((error: Error) => console.warn(error.message));
+    }
+  }
+}
+
+export function bindStream(_context: ExpoModuleContext): void {
+  Class('AudioStream', () => {
+    // Native lifecycle is bound via ExpoAudioStream.deallocate().
+  });
+  AsyncFunction('startStream', async (args: Object[]): Promise<ExpoAudioStream> => {
     const options = args[0] as StreamOptions;
-    const channel = 'expo:audioBuffer:' + String(args[1]);
     const wantsFloat32 = options.encoding !== 'int16';
     let convertFromS16 = false;
     let capture: audio.AudioCapturer;
@@ -78,10 +109,11 @@ export function bindStream(context: ExpoModuleContext): void {
         audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE
       );
     }
+    const stream = new ExpoAudioStream(capture);
     const startedAt = Date.now();
     capture.on('readData', (data: ArrayBuffer) => {
       const payload = convertFromS16 ? convertS16ToF32(data) : data;
-      context.emit(channel, new BufferEvent(payload, startedAt));
+      stream.emit('audioStreamBuffer', new BufferEvent(payload, startedAt));
     });
     try {
       await capture.start();
@@ -94,14 +126,6 @@ export function bindStream(context: ExpoModuleContext): void {
       }
       throw error as Error;
     }
-    return context.resources.retain('audioStream', capture, () => {
-      capture.off('readData');
-      const finish = (): Promise<void> => capture.release();
-      if (capture.state === audio.AudioState.STATE_RUNNING) {
-        capture.stop().finally(finish).catch((error: Error) => console.warn(error.message));
-      } else {
-        finish().catch((error: Error) => console.warn(error.message));
-      }
-    });
+    return stream;
   });
 }

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-file-system",
-  "version": "57.0.7-oh.5",
+  "version": "57.0.7-oh.6",
   "description": "HarmonyOS companion for expo-file-system",
   "keywords": [
     "react-native",
@@ -39,7 +39,7 @@
     "app.plugin.js",
     "overlay/src/ExpoFileSystem.harmony.ts",
     "overlay/src/File.ts",
-    "overlay/src/internal/HarmonyBlob.ts",
+    "overlay/src/internal/harmonyFormData.ts",
     "overlay/src/internal/HarmonyRange.ts",
     "overlay/src/internal/HarmonyTransfers.ts",
     "overlay/src/legacy/ExponentFileSystem.harmony.ts"
@@ -50,11 +50,11 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "expo-file-system": "57.0.7"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",
@@ -77,7 +77,7 @@
     "overlay": [
       "src/ExpoFileSystem.harmony.ts",
       "src/File.ts",
-      "src/internal/HarmonyBlob.ts",
+      "src/internal/harmonyFormData.ts",
       "src/internal/HarmonyRange.ts",
       "src/internal/HarmonyTransfers.ts",
       "src/legacy/ExponentFileSystem.harmony.ts"

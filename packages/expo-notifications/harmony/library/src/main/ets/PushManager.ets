@@ -54,7 +54,7 @@ class PushSession {
     const delivery = new Delivery(new Notice(id, content, new PushTrigger(fields)));
     if (this.received.length >= 32) {
       this.received.shift();
-      this.context?.emit('expo:ExpoNotificationsEmitter:onNotificationsDeleted', true);
+      this.context?.sendModuleEvent('ExpoNotificationsEmitter', 'onNotificationsDeleted', true);
     }
     this.received.push(delivery);
     this.drain();
@@ -64,7 +64,7 @@ class PushSession {
     const ctx = this.context;
     if (!ctx) return;
     if (this.pendingToken && ctx.observing.has('ExpoPushTokenManager:onDevicePushToken')) {
-      ctx.emit('expo:ExpoPushTokenManager:onDevicePushToken', new TokenUpdate(this.pendingToken));
+      ctx.sendModuleEvent('ExpoPushTokenManager', 'onDevicePushToken', new TokenUpdate(this.pendingToken));
       this.pendingToken = undefined;
     }
     const emitter = ctx.observing.has('ExpoNotificationsEmitter:onDidReceiveNotification');
@@ -74,7 +74,7 @@ class PushSession {
     const tasks = store.list().filter((task) => task.taskType === 'remoteNotification');
     if (!emitter && !tasks.length) return;
     for (const delivery of this.received.splice(0)) {
-      if (emitter) ctx.emit('expo:ExpoNotificationsEmitter:onDidReceiveNotification', delivery);
+      if (emitter) ctx.sendModuleEvent('ExpoNotificationsEmitter', 'onDidReceiveNotification', delivery);
       for (const task of tasks) {
         const data: Record<string, Object> = {
           'data': delivery.request.content['data'], 'notification': delivery

@@ -1,13 +1,21 @@
 import { image } from '@kit.ImageKit';
 import {
   AsyncFunction,
+  Class,
   ExpoError,
   Module,
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
+  Property,
 } from '@expo-rnoh/expo-modules-core';
-import { ImageHandle, ImageInput, ImageLoader, SaveOptions } from '@expo-rnoh/expo-image-loader';
+import {
+  ExpoImageRef,
+  ImageInput,
+  ImageLoader,
+  resolvePixelMap,
+  SaveOptions,
+} from '@expo-rnoh/expo-image-loader';
 
 interface Operation {
   kind: string;
@@ -91,14 +99,28 @@ export class ImageManipulatorModule extends Module {
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
       Name('ExpoImageManipulator');
-      AsyncFunction('renderAsync', async (args: Object[]): Promise<ImageHandle> => {
+      Class('Image', true, () => {
+        Property('width', (args: Object[]): number => (args[0] as ExpoImageRef).width);
+        Property('height', (args: Object[]): number => (args[0] as ExpoImageRef).height);
+        AsyncFunction('saveAsync', async (args: Object[]) => {
+          const self = args[0] as ExpoImageRef;
+          const options: SaveOptions = (args[1] as SaveOptions | undefined) ?? {};
+          return ImageLoader.save(this.appContext, self.ref, options);
+        });
+      });
+      AsyncFunction('renderAsync', async (args: Object[]): Promise<ExpoImageRef> => {
         const map = await ImageLoader.load(this.appContext, args[0] as ImageInput);
         try {
           const operations = (args[1] as Operation[] | undefined) ?? [];
           for (const action of operations) {
             await apply(map, action);
           }
-          return new ImageHandle(this.appContext, map, (await map.getImageInfo()).size);
+          return new ExpoImageRef(
+            map,
+            (await map.getImageInfo()).size,
+            'ExpoImageManipulator',
+            'Image'
+          );
         } catch (error) {
           try {
             await map.release();
@@ -109,7 +131,7 @@ export class ImageManipulatorModule extends Module {
         }
       });
       AsyncFunction('saveAsync', async (args: Object[]) => {
-        const map = this.appContext.resources.get(args[0] as number, 'image') as image.PixelMap;
+        const map = resolvePixelMap(this.appContext, args[0]);
         const options: SaveOptions = (args[1] as SaveOptions | undefined) ?? {};
         return ImageLoader.save(this.appContext, map, options);
       });

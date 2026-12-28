@@ -7,6 +7,7 @@ import {
 } from '@kit.ArkUI';
 import { resourceManager } from '@kit.LocalizationKit';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
+import { emitExpoViewEvent } from '@expo-rnoh/expo-modules-core';
 
 class ControlOptions {
   public kind: string = '';
@@ -145,7 +146,9 @@ struct SegmentedControlHost {
 export struct ControlSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('update') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('update') revision: number = 0;
   @State private options: ControlOptions = new ControlOptions();
   @State private character: string = '';
   @State private items: SelectOption[] = [];
@@ -661,11 +664,8 @@ export struct ControlSurface {
   }
 
   private update(): void {
-    try {
-      this.options = JSON.parse(this.payload) as ControlOptions;
-    } catch (_error) {
-      this.options = new ControlOptions();
-    }
+    const parsed = (this.props as Object) as ControlOptions;
+    this.options = parsed !== null && parsed !== undefined ? parsed : new ControlOptions();
     const kind = this.options.kind;
     if (kind === 'picker') {
       this.items = (this.options.choices ?? []).map((label: string): SelectOption => {
@@ -720,7 +720,7 @@ export struct ControlSurface {
   }
 
   private emit(type: string, value: Object): void {
-    this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new ControlEvent(type, value));
+    emitExpoViewEvent(this.ctx, this.tag, this.viewId, type, value);
   }
 
   private handleMenuItemClick(item: MenuNode): void {

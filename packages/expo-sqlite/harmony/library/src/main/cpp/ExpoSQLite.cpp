@@ -1,9 +1,11 @@
 #include "ExpoSQLite.h"
+#include "ExpoCppRegistry.h"
 #include "sqlite3.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -105,6 +107,63 @@ ArrayBuffer bytes(Runtime &rt, const void *data, size_t count) {
   return buffer;
 }
 
+struct ByteSpan {
+  std::optional<ArrayBuffer> retained;
+  uint8_t *data = nullptr;
+  size_t size = 0;
+};
+
+ByteSpan extractBytes(Runtime &rt, const Value &value) {
+  if (!value.isObject()) {
+    throw JSError(rt, "Expected ArrayBuffer or ArrayBufferView");
+  }
+  auto obj = value.asObject(rt);
+  if (obj.isArrayBuffer(rt)) {
+    auto ab = obj.getArrayBuffer(rt);
+    auto *ptr = ab.data(rt);
+    const auto len = ab.size(rt);
+    return ByteSpan{std::move(ab), len == 0 ? nullptr : ptr, len};
+  }
+  if (!obj.hasProperty(rt, "buffer") || !obj.hasProperty(rt, "byteLength")) {
+    throw JSError(rt, "Expected ArrayBuffer or ArrayBufferView");
+  }
+  auto bufferVal = obj.getProperty(rt, "buffer");
+  if (!bufferVal.isObject()) {
+    throw JSError(rt, "ArrayBufferView.buffer must be an ArrayBuffer");
+  }
+  auto bufferObj = bufferVal.asObject(rt);
+  if (!bufferObj.isArrayBuffer(rt)) {
+    throw JSError(rt, "ArrayBufferView.buffer must be an ArrayBuffer");
+  }
+  auto ab = bufferObj.getArrayBuffer(rt);
+  size_t byteOffset = 0;
+  if (obj.hasProperty(rt, "byteOffset")) {
+    auto offVal = obj.getProperty(rt, "byteOffset");
+    if (offVal.isNumber()) {
+      const double off = offVal.getNumber();
+      if (!std::isfinite(off) || off < 0) {
+        throw JSError(rt, "Invalid byteOffset");
+      }
+      byteOffset = static_cast<size_t>(off);
+    }
+  }
+  auto lenVal = obj.getProperty(rt, "byteLength");
+  if (!lenVal.isNumber()) {
+    throw JSError(rt, "Invalid byteLength");
+  }
+  const double lenNum = lenVal.getNumber();
+  if (!std::isfinite(lenNum) || lenNum < 0) {
+    throw JSError(rt, "Invalid byteLength");
+  }
+  const size_t byteLength = static_cast<size_t>(lenNum);
+  const size_t total = ab.size(rt);
+  if (byteOffset > total || byteLength > total - byteOffset) {
+    throw JSError(rt, "ArrayBufferView bounds out of range");
+  }
+  auto *base = ab.data(rt);
+  return ByteSpan{std::move(ab), byteLength == 0 || !base ? nullptr : base + byteOffset, byteLength};
+}
+
 Value next(Runtime &rt, Statement &statement) {
   if (statement.done)
     return Value::null();
@@ -192,18 +251,17 @@ void bind(Runtime &rt, sqlite3 *db, exsqlite3_stmt *stmt, const Value &params,
       rc = exsqlite3_bind_text(stmt, index, text.data(),
                                static_cast<int>(text.size()), SQLITE_TRANSIENT);
     } else {
-      auto data = value.asObject(rt).getArrayBuffer(rt);
-      rc = data.size(rt) == 0
+      auto data = extractBytes(rt, value);
+      rc = data.size == 0
                ? exsqlite3_bind_zeroblob(stmt, index, 0)
-               : exsqlite3_bind_blob64(stmt, index, data.data(rt),
-                                       data.size(rt), SQLITE_TRANSIENT);
+               : exsqlite3_bind_blob64(stmt, index, data.data,
+                                       data.size, SQLITE_TRANSIENT);
     }
     check(rt, rc, db);
   }
 }
 
-Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
-             size_t count) {
+Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
   if (count != 2)
     throw JSError(rt, "Expected SQLite operation and arguments");
   const auto op = argv[0].asString(rt).utf8(rt);
@@ -219,14 +277,14 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
                                 SQLITE_OPEN_FULLMUTEX | SQLITE_OPEN_NOFOLLOW,
                             nullptr));
     if (arg(1).isObject()) {
-      auto input = arg(1).asObject(rt).getArrayBuffer(rt);
-      const auto n = input.size(rt);
+      auto input = extractBytes(rt, arg(1));
+      const auto n = input.size;
       auto ptr = static_cast<unsigned char *>(exsqlite3_malloc64(n));
       if (!ptr || !n) {
         exsqlite3_free(ptr);
         throw JSError(rt, "Invalid SQLite data");
       }
-      std::memcpy(ptr, input.data(rt), n);
+      std::memcpy(ptr, input.data, n);
       check(rt, exsqlite3_deserialize(owner->db, "main", ptr, n, n,
                                       SQLITE_DESERIALIZE_FREEONCLOSE |
                                           SQLITE_DESERIALIZE_RESIZEABLE));
@@ -364,10 +422,10 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
       int n = 0;
       void *data = nullptr;
       if (op == "session.invert" || op == "session.apply") {
-        auto input = arg(2).asObject(rt).getArrayBuffer(rt);
+        auto input = extractBytes(rt, arg(2));
         if (op == "session.apply") {
           check(rt, exsqlite3changeset_apply(
-                        db, input.size(rt), input.data(rt), nullptr,
+                        db, static_cast<int>(input.size), input.data, nullptr,
                         [](void *, int conflict, exsqlite3_changeset_iter *) {
                           if (conflict == SQLITE_CHANGESET_DATA ||
                               conflict == SQLITE_CHANGESET_CONFLICT) {
@@ -378,7 +436,7 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
                         nullptr));
           return Value::undefined();
         }
-        check(rt, exsqlite3changeset_invert(input.size(rt), input.data(rt), &n,
+        check(rt, exsqlite3changeset_invert(static_cast<int>(input.size), input.data, &n,
                                             &data));
       } else
         check(rt, exsqlite3session_changeset(session, &n, &data));
@@ -430,4 +488,25 @@ Value invoke(Runtime &rt, facebook::react::TurboModule &, const Value *argv,
     throw JSError(rt, "Unsupported SQLite operation");
   return Value::undefined();
 }
+
+__attribute__((used)) static const expo_harmony::AutoRegisterCppRuntimeInstaller
+    g_registerExpoSqlite([](Runtime &rt) {
+      auto expoVal = rt.global().getProperty(rt, "expo");
+      if (!expoVal.isObject()) {
+        return;
+      }
+      auto expoObj = expoVal.asObject(rt);
+      expoObj.setProperty(
+          rt,
+          "__sqliteInvoke",
+          Function::createFromHostFunction(
+              rt,
+              PropNameID::forAscii(rt, "__sqliteInvoke"),
+              2,
+              [](Runtime &callRt, const Value &, const Value *argv,
+                 size_t count) -> Value {
+                return invokeJsi(callRt, argv, count);
+              }));
+    });
+
 } // namespace expo_sqlite

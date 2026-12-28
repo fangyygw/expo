@@ -3,7 +3,7 @@ import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
-import { rawAssetPath, ExpoError } from '@expo-rnoh/expo-modules-core';
+import { emitExpoViewEvent, rawAssetPath, ExpoError } from '@expo-rnoh/expo-modules-core';
 
 interface Options {
   uri: string;
@@ -40,7 +40,9 @@ const ASSET_ANIM_REGEX: RegExp = new RegExp('^(asset:|rawfile:|resource:)');
 export struct AnimationSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('refresh') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('refresh') revision: number = 0;
   @State private frames: ImageFrameInfo[] = [];
   @State private playing: AnimationStatus = AnimationStatus.Initial;
   @State private duration: number = 0;
@@ -67,21 +69,11 @@ export struct AnimationSurface {
   }
 
   private emit(type: string, data: Object): void {
-    this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new AnimationEvent(type, data));
+    emitExpoViewEvent(this.ctx, this.tag, this.viewId, type, data);
   }
 
   private refresh(): void {
-    let options: Options | null = null;
-    try {
-      options = JSON.parse(this.payload) as Options | null;
-    } catch (error) {
-      const err = error as Error;
-      console.warn('[ExpoImage] Failed to parse AnimationSurface payload: ' + err.message);
-      return;
-    }
-    if (options === null || options === undefined) {
-      return;
-    }
+    const options: Options = (this.props as Object) as Options;
     this.playing = options.paused ? AnimationStatus.Paused : AnimationStatus.Running;
     const key = JSON.stringify([options.uri, options.headers]);
     if (this.sourceKey === key) {

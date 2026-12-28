@@ -1,6 +1,6 @@
 import { PiPWindow } from '@kit.ArkUI';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
-import { ExpoError, ExpoPlayer, PlaybackObserver, resourcesByAbility } from '@expo-rnoh/expo-modules-core';
+import { emitExpoViewEvent, ExpoError, ExpoPlayer, PlaybackObserver, resourcesByAbility, sharedObjectsByAbility } from '@expo-rnoh/expo-modules-core';
 
 interface VideoButtons {
   showPlayPause?: boolean;
@@ -54,7 +54,9 @@ class VideoEvent {
 export struct VideoSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('connect') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('connect') revision: number = 0;
   private controller: XComponentController = new XComponentController();
   private fullController: XComponentController = new XComponentController();
   private target?: ExpoPlayer;
@@ -129,7 +131,7 @@ export struct VideoSurface {
   };
 
   private emit(type: string): void {
-    this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new VideoEvent(type));
+    emitExpoViewEvent(this.ctx, this.tag, this.viewId, type, true);
   }
 
   aboutToAppear(): void {
@@ -255,22 +257,25 @@ export struct VideoSurface {
   }
 
   private connect(): void {
-    try {
-      this.options = (this.payload ? JSON.parse(this.payload) : {}) as Props;
-    } catch (error) {
-      this.options = {};
-      console.warn('Invalid VideoSurface payload: ' + (error as Error).message);
-    }
+    this.options = (this.props as Object) as Props;
     const id = this.options.player;
+    const sharedObjects = sharedObjectsByAbility.get(this.ctx.uiAbilityContext);
     const resources = resourcesByAbility.get(this.ctx.uiAbilityContext);
     if (this.target?.id !== id) {
       this.disconnect();
       this.isControlsVisible = true;
-      if (id && resources) {
+      if (id && (sharedObjects || resources)) {
         try {
-          this.target = resources.get(id, 'player') as ExpoPlayer;
-          this.target.subscribe(this.observer);
-          this.target.attach(this.largeSurface || this.smallSurface);
+          const shared = sharedObjects?.getOrNull(id);
+          if (shared instanceof ExpoPlayer) {
+            this.target = shared as ExpoPlayer;
+          } else if (resources) {
+            this.target = resources.get(id, 'player') as ExpoPlayer;
+          }
+          if (this.target) {
+            this.target.subscribe(this.observer);
+            this.target.attach(this.largeSurface || this.smallSurface);
+          }
         } catch (error) {
           this.disconnect();
           console.warn((error as Error).message);

@@ -1,5 +1,4 @@
-import { EventEmitter, requireNativeModule } from 'expo';
-import { TurboModuleRegistry, type TurboModule } from 'react-native';
+import { EventEmitter, SharedObject, requireNativeModule } from 'expo';
 import type {
   SQLiteBindBlobParams,
   SQLiteBindPrimitiveParams,
@@ -9,10 +8,8 @@ import type {
 import { HarmonyRemote, RemoteStatement } from './HarmonyRemote';
 import type { DatabaseChangeEvent } from './SQLiteDatabase';
 
-interface Binding extends TurboModule {
-  sqlite<T>(method: string, args: unknown[]): T;
-}
-const native = TurboModuleRegistry.getEnforcing<Binding>('ExpoModulesCore');
+type SqliteJsiInvoker = <T>(method: string, args: unknown[]) => T;
+type ExpoGlobalWithSqlite = { __sqliteInvoke?: SqliteJsiInvoker };
 const paths = requireNativeModule<{
   defaultDatabaseDirectory: string;
   resolvePath(path: string): string;
@@ -21,6 +18,7 @@ const paths = requireNativeModule<{
   deleteDatabaseSync(path: string): void;
   deleteDatabaseAsync(path: string): Promise<void>;
   importAssetDatabaseAsync(path: string, source: string, overwrite: boolean): Promise<void>;
+  __sqliteInvoke?: SqliteJsiInvoker;
 }>('ExpoSQLite');
 const events = new EventEmitter<{ onDatabaseChange: (change: DatabaseChangeEvent) => void }>();
 type Handle = object;
@@ -69,12 +67,20 @@ function deleteDatabaseSync(path: string): void {
   evictClosedPoolEntries(resolved);
   paths.deleteDatabaseSync(path);
 }
-const buffer = (value: Uint8Array | ArrayBuffer) =>
-  value instanceof ArrayBuffer ? value : value.slice().buffer;
-function call<T = void>(operation: string, ...args: unknown[]): T {
-  return native.sqlite<T>(operation, args);
+function getSqliteInvoke(): SqliteJsiInvoker {
+  const expoGlobal = (globalThis as { expo?: ExpoGlobalWithSqlite }).expo;
+  if (typeof expoGlobal?.__sqliteInvoke === 'function') {
+    return expoGlobal.__sqliteInvoke;
+  }
+  if (typeof paths.__sqliteInvoke === 'function') {
+    return paths.__sqliteInvoke;
+  }
+  throw new Error('ExpoSQLite native JSI binding missing');
 }
-class NativeDatabase {
+function call<T = void>(operation: string, ...args: unknown[]): T {
+  return getSqliteInvoke()<T>(operation, args);
+}
+class NativeDatabase extends SharedObject {
   private remote?: HarmonyRemote;
   private entry?: PoolEntry;
   private key?: string;
@@ -83,7 +89,9 @@ class NativeDatabase {
     readonly path: string,
     readonly options: Options = {},
     private data?: Uint8Array
-  ) {}
+  ) {
+    super();
+  }
   get handle() {
     if (this.remote) throw new Error('This operation requires a local SQLite database');
     if (!this.entry) throw new Error('Database is closed');
@@ -101,7 +109,7 @@ class NativeDatabase {
     }
     if (!this.entry) {
       this.entry = {
-        handle: call<Handle>('open', path, this.data ? buffer(this.data) : null, watch),
+        handle: call<Handle>('open', path, this.data ?? null, watch),
         refs: 0,
       };
       this.data = undefined;
@@ -212,7 +220,7 @@ class NativeDatabase {
   }
 }
 
-class NativeStatement {
+class NativeStatement extends SharedObject {
   remote?: RemoteStatement;
   handle?: Handle;
   database?: NativeDatabase;
@@ -222,16 +230,13 @@ class NativeStatement {
     blobs: SQLiteBindBlobParams,
     array: boolean
   ) {
-    const buffers = Object.fromEntries(
-      Object.entries(blobs).map(([key, value]) => [key, buffer(value)])
-    );
     try {
       return call<SQLiteRunResult & { firstRowValues: SQLiteColumnValues }>(
         'run',
         db.handle,
         this.handle,
         values,
-        buffers,
+        blobs,
         array
       );
     } finally {
@@ -292,7 +297,7 @@ class NativeStatement {
   }
 }
 
-class NativeSession {
+class NativeSession extends SharedObject {
   handle?: Handle;
   attachSync(db: NativeDatabase, table: string | null) {
     call('session.attach', db.handle, this.handle, table);
@@ -327,7 +332,7 @@ class NativeSession {
   }
   applyChangesetSync(db: NativeDatabase, changes: Uint8Array | ArrayBuffer) {
     try {
-      call('session.apply', db.handle, this.handle, buffer(changes));
+      call('session.apply', db.handle, this.handle, changes);
     } finally {
       db.changes();
     }
@@ -336,7 +341,7 @@ class NativeSession {
     this.applyChangesetSync(db, changes);
   }
   invertChangesetSync(db: NativeDatabase, changes: Uint8Array | ArrayBuffer) {
-    return call<ArrayBuffer>('session.invert', db.handle, this.handle, buffer(changes));
+    return call<ArrayBuffer>('session.invert', db.handle, this.handle, changes);
   }
   async invertChangesetAsync(db: NativeDatabase, changes: Uint8Array | ArrayBuffer) {
     return this.invertChangesetSync(db, changes);

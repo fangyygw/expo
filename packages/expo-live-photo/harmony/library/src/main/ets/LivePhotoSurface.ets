@@ -1,4 +1,5 @@
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
+import { emitExpoViewEvent } from '@expo-rnoh/expo-modules-core';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 
 interface Source {
@@ -139,7 +140,9 @@ function resolveLocalFileUri(rawInput: string | undefined, label: string): Resol
 export struct LivePhotoSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('update') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('update') revision: number = 0;
   @State private photo: string = '';
   @State private movie: string = '';
   @State private muted: boolean = true;
@@ -186,7 +189,8 @@ export struct LivePhotoSurface {
     if (this.disposed) {
       return;
     }
-    this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new LiveEvent(type, message));
+    const event = new LiveEvent(type, message);
+    emitExpoViewEvent(this.ctx, this.tag, this.viewId, event.type, event.data);
   }
 
   private reportLoadError(message: string): void {
@@ -230,17 +234,7 @@ export struct LivePhotoSurface {
       return;
     }
 
-    let options: LiveProps = {};
-    try {
-      const parsed = JSON.parse(this.payload) as LiveProps | null;
-      if (parsed !== null && parsed !== undefined) {
-        options = parsed;
-      }
-    } catch (error) {
-      const err = error as Error;
-      console.warn('[ExpoLivePhoto] Failed to parse LivePhotoSurface payload: ' + err.message);
-      return;
-    }
+    const options: LiveProps = (this.props as Object) as LiveProps;
 
     const hasSource = options.source !== undefined && options.source !== null;
     const rawPhoto = hasSource ? (options.source?.photoUri ?? '') : '';

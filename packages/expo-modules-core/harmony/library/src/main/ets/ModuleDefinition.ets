@@ -1,12 +1,17 @@
 import { Want } from '@kit.AbilityKit';
 import {
   ExpoCallback,
+  ExpoClassDefinition,
   ExpoError,
   ExpoModule,
   ExpoModuleContext,
+  ExpoPropertyDefinition,
+  ExpoPropertyGetter,
+  ExpoPropertySetter,
   ExpoSyncCallback,
   ExpoViewConfig,
 } from './ExpoModule';
+import { ExpoTypeConverter } from './ExpoTypes';
 
 export type ObservingCallback = (event: string) => void;
 export type SpecificEventObservingCallback = () => void;
@@ -16,6 +21,8 @@ export type URLCallback = (url: string) => void;
 export class ModuleDefinitionData {
   public name: string = '';
   public constants: Record<string, Object> = {};
+  public properties: Map<string, ExpoPropertyDefinition> = new Map();
+  public classes: Map<string, ExpoClassDefinition> = new Map();
   public methods: Map<string, ExpoCallback> = new Map();
   public syncMethods: Map<string, ExpoSyncCallback> = new Map();
   public views: Record<string, ExpoViewConfig> = {};
@@ -40,6 +47,7 @@ class ViewDefinitionState {
 class DefinitionBuilderState {
   public data: ModuleDefinitionData = new ModuleDefinitionData();
   public activeView: ViewDefinitionState | null = null;
+  public activeClass: ExpoClassDefinition | null = null;
 }
 
 let activeBuilder: DefinitionBuilderState | null = null;
@@ -83,47 +91,349 @@ export function Constant(name: string, getter: () => Object | undefined): void {
   const builder = currentBuilder('Constant');
   const value = getter();
   if (value !== undefined) {
-    builder.data.constants[name] = value;
+    if (builder.activeClass !== null) {
+      builder.activeClass.constants[name] = value;
+    } else {
+      builder.data.constants[name] = value;
+    }
   }
 }
 
 export function Constants(values: Record<string, Object>): void {
   const builder = currentBuilder('Constants');
   Object.keys(values).forEach((key: string) => {
-    builder.data.constants[key] = values[key];
+    if (builder.activeClass !== null) {
+      builder.activeClass.constants[key] = values[key];
+    } else {
+      builder.data.constants[key] = values[key];
+    }
   });
 }
 
-export function Function(name: string, body: ExpoSyncCallback): void {
-  const builder = currentBuilder('Function');
-  builder.data.syncMethods.set(name, body);
+export function Constructor(body: ExpoSyncCallback): void {
+  const builder = currentBuilder('Constructor');
+  if (builder.activeClass === null) {
+    throw new ExpoError('ERR_INVALID_MODULE_DEFINITION', 'Constructor must be called inside Class(...)');
+  }
+  builder.activeClass.constructorFn = body;
 }
 
-export function Function1<T1>(name: string, body: (arg1: T1) => Object | null): void {
-  const builder = currentBuilder('Function1');
-  builder.data.syncMethods.set(name, (args: Object[]): Object | null => {
+export function Constructor1<T1>(body: (arg1: T1) => Object | null | undefined): void {
+  const builder = currentBuilder('Constructor1');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'Constructor1 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.constructorFn = (args: Object[]): Object | null | undefined => {
+    return body(args[0] as T1);
+  };
+}
+
+export function Constructor2<T1, T2>(
+  body: (arg1: T1, arg2: T2) => Object | null | undefined
+): void {
+  const builder = currentBuilder('Constructor2');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'Constructor2 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.constructorFn = (args: Object[]): Object | null | undefined => {
+    return body(args[0] as T1, args[1] as T2);
+  };
+}
+
+export function Constructor3<T1, T2, T3>(
+  body: (arg1: T1, arg2: T2, arg3: T3) => Object | null | undefined
+): void {
+  const builder = currentBuilder('Constructor3');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'Constructor3 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.constructorFn = (args: Object[]): Object | null | undefined => {
+    return body(args[0] as T1, args[1] as T2, args[2] as T3);
+  };
+}
+
+export function TypedConstructor1<T1>(
+  c1: ExpoTypeConverter<T1>,
+  body: (arg1: T1) => Object | null | undefined
+): void {
+  const builder = currentBuilder('TypedConstructor1');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'TypedConstructor1 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.constructorFn = (args: Object[]): Object | null | undefined => {
+    return body(c1.convert(args[0], 'arg0'));
+  };
+}
+
+export function TypedConstructor2<T1, T2>(
+  c1: ExpoTypeConverter<T1>,
+  c2: ExpoTypeConverter<T2>,
+  body: (arg1: T1, arg2: T2) => Object | null | undefined
+): void {
+  const builder = currentBuilder('TypedConstructor2');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'TypedConstructor2 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.constructorFn = (args: Object[]): Object | null | undefined => {
+    return body(c1.convert(args[0], 'arg0'), c2.convert(args[1], 'arg1'));
+  };
+}
+
+export function Property(
+  name: string,
+  getter: ExpoPropertyGetter,
+  setter?: ExpoPropertySetter
+): void {
+  const builder = currentBuilder('Property');
+  const prop = new ExpoPropertyDefinition(getter, setter === undefined ? null : setter);
+  if (builder.activeClass !== null) {
+    builder.activeClass.properties.set(name, prop);
+  } else {
+    builder.data.properties.set(name, prop);
+  }
+}
+
+export function StaticFunction(name: string, body: ExpoSyncCallback): void {
+  const builder = currentBuilder('StaticFunction');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'StaticFunction must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.staticSyncMethods.set(name, body);
+}
+
+export function StaticFunction1<T1>(
+  name: string,
+  body: (arg1: T1) => Object | null | undefined
+): void {
+  const builder = currentBuilder('StaticFunction1');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'StaticFunction1 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.staticSyncMethods.set(name, (args: Object[]): Object | null | undefined => {
     return body(args[0] as T1);
   });
 }
 
-export function Function2<T1, T2>(
+export function StaticFunction2<T1, T2>(
   name: string,
-  body: (arg1: T1, arg2: T2) => Object | null
+  body: (arg1: T1, arg2: T2) => Object | null | undefined
 ): void {
-  const builder = currentBuilder('Function2');
-  builder.data.syncMethods.set(name, (args: Object[]): Object | null => {
+  const builder = currentBuilder('StaticFunction2');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'StaticFunction2 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.staticSyncMethods.set(name, (args: Object[]): Object | null | undefined => {
     return body(args[0] as T1, args[1] as T2);
   });
 }
 
+export function StaticAsyncFunction(name: string, body: ExpoCallback): void {
+  const builder = currentBuilder('StaticAsyncFunction');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'StaticAsyncFunction must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.staticMethods.set(name, body);
+}
+
+export function StaticAsyncFunction1<T1>(
+  name: string,
+  body: (arg1: T1) => Promise<Object | null | undefined>
+): void {
+  const builder = currentBuilder('StaticAsyncFunction1');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'StaticAsyncFunction1 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.staticMethods.set(
+    name,
+    async (args: Object[]): Promise<Object | null | undefined> => {
+      return await body(args[0] as T1);
+    }
+  );
+}
+
+export function StaticAsyncFunction2<T1, T2>(
+  name: string,
+  body: (arg1: T1, arg2: T2) => Promise<Object | null | undefined>
+): void {
+  const builder = currentBuilder('StaticAsyncFunction2');
+  if (builder.activeClass === null) {
+    throw new ExpoError(
+      'ERR_INVALID_MODULE_DEFINITION',
+      'StaticAsyncFunction2 must be called inside Class(...)'
+    );
+  }
+  builder.activeClass.staticMethods.set(
+    name,
+    async (args: Object[]): Promise<Object | null | undefined> => {
+      return await body(args[0] as T1, args[1] as T2);
+    }
+  );
+}
+
+export function Function(name: string, body: ExpoSyncCallback): void {
+  const builder = currentBuilder('Function');
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, body);
+  } else {
+    builder.data.syncMethods.set(name, body);
+  }
+}
+
+export function Function1<T1>(name: string, body: (arg1: T1) => Object | null | undefined): void {
+  const builder = currentBuilder('Function1');
+  const wrapper: ExpoSyncCallback = (args: Object[]): Object | null | undefined => {
+    return body(args[0] as T1);
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, wrapper);
+  } else {
+    builder.data.syncMethods.set(name, wrapper);
+  }
+}
+
+export function Function2<T1, T2>(
+  name: string,
+  body: (arg1: T1, arg2: T2) => Object | null | undefined
+): void {
+  const builder = currentBuilder('Function2');
+  const wrapper: ExpoSyncCallback = (args: Object[]): Object | null | undefined => {
+    return body(args[0] as T1, args[1] as T2);
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, wrapper);
+  } else {
+    builder.data.syncMethods.set(name, wrapper);
+  }
+}
+
 export function Function3<T1, T2, T3>(
   name: string,
-  body: (arg1: T1, arg2: T2, arg3: T3) => Object | null
+  body: (arg1: T1, arg2: T2, arg3: T3) => Object | null | undefined
 ): void {
   const builder = currentBuilder('Function3');
-  builder.data.syncMethods.set(name, (args: Object[]): Object | null => {
+  const wrapper: ExpoSyncCallback = (args: Object[]): Object | null | undefined => {
     return body(args[0] as T1, args[1] as T2, args[2] as T3);
-  });
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, wrapper);
+  } else {
+    builder.data.syncMethods.set(name, wrapper);
+  }
+}
+
+export function Function4<T1, T2, T3, T4>(
+  name: string,
+  body: (arg1: T1, arg2: T2, arg3: T3, arg4: T4) => Object | null | undefined
+): void {
+  const builder = currentBuilder('Function4');
+  const wrapper: ExpoSyncCallback = (args: Object[]): Object | null | undefined => {
+    return body(args[0] as T1, args[1] as T2, args[2] as T3, args[3] as T4);
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, wrapper);
+  } else {
+    builder.data.syncMethods.set(name, wrapper);
+  }
+}
+
+export function Function5<T1, T2, T3, T4, T5>(
+  name: string,
+  body: (arg1: T1, arg2: T2, arg3: T3, arg4: T4, arg5: T5) => Object | null | undefined
+): void {
+  const builder = currentBuilder('Function5');
+  const wrapper: ExpoSyncCallback = (args: Object[]): Object | null | undefined => {
+    return body(args[0] as T1, args[1] as T2, args[2] as T3, args[3] as T4, args[4] as T5);
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, wrapper);
+  } else {
+    builder.data.syncMethods.set(name, wrapper);
+  }
+}
+
+export function TypedFunction1<T1>(
+  name: string,
+  c1: ExpoTypeConverter<T1>,
+  body: (arg1: T1) => Object | null | undefined
+): void {
+  const builder = currentBuilder('TypedFunction1');
+  const wrapper: ExpoSyncCallback = (args: Object[]): Object | null | undefined => {
+    return body(c1.convert(args[0], name + '.arg0'));
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, wrapper);
+  } else {
+    builder.data.syncMethods.set(name, wrapper);
+  }
+}
+
+export function TypedFunction2<T1, T2>(
+  name: string,
+  c1: ExpoTypeConverter<T1>,
+  c2: ExpoTypeConverter<T2>,
+  body: (arg1: T1, arg2: T2) => Object | null | undefined
+): void {
+  const builder = currentBuilder('TypedFunction2');
+  const wrapper: ExpoSyncCallback = (args: Object[]): Object | null | undefined => {
+    return body(c1.convert(args[0], name + '.arg0'), c2.convert(args[1], name + '.arg1'));
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, wrapper);
+  } else {
+    builder.data.syncMethods.set(name, wrapper);
+  }
+}
+
+export function TypedFunction3<T1, T2, T3>(
+  name: string,
+  c1: ExpoTypeConverter<T1>,
+  c2: ExpoTypeConverter<T2>,
+  c3: ExpoTypeConverter<T3>,
+  body: (arg1: T1, arg2: T2, arg3: T3) => Object | null | undefined
+): void {
+  const builder = currentBuilder('TypedFunction3');
+  const wrapper: ExpoSyncCallback = (args: Object[]): Object | null | undefined => {
+    return body(
+      c1.convert(args[0], name + '.arg0'),
+      c2.convert(args[1], name + '.arg1'),
+      c3.convert(args[2], name + '.arg2')
+    );
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.syncMethods.set(name, wrapper);
+  } else {
+    builder.data.syncMethods.set(name, wrapper);
+  }
 }
 
 export function AsyncFunction(name: string): void;
@@ -140,7 +450,11 @@ export function AsyncFunction(name: string, body?: ExpoCallback): void {
       'AsyncFunction outside View(...) requires a callback body'
     );
   }
-  builder.data.methods.set(name, body);
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, body);
+  } else {
+    builder.data.methods.set(name, body);
+  }
 }
 
 export function AsyncFunction1<T1>(
@@ -148,9 +462,14 @@ export function AsyncFunction1<T1>(
   body: (arg1: T1) => Promise<Object | null | undefined>
 ): void {
   const builder = currentBuilder('AsyncFunction1');
-  builder.data.methods.set(name, async (args: Object[]): Promise<Object | null | undefined> => {
+  const wrapper: ExpoCallback = async (args: Object[]): Promise<Object | null | undefined> => {
     return await body(args[0] as T1);
-  });
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, wrapper);
+  } else {
+    builder.data.methods.set(name, wrapper);
+  }
 }
 
 export function AsyncFunction2<T1, T2>(
@@ -158,9 +477,14 @@ export function AsyncFunction2<T1, T2>(
   body: (arg1: T1, arg2: T2) => Promise<Object | null | undefined>
 ): void {
   const builder = currentBuilder('AsyncFunction2');
-  builder.data.methods.set(name, async (args: Object[]): Promise<Object | null | undefined> => {
+  const wrapper: ExpoCallback = async (args: Object[]): Promise<Object | null | undefined> => {
     return await body(args[0] as T1, args[1] as T2);
-  });
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, wrapper);
+  } else {
+    builder.data.methods.set(name, wrapper);
+  }
 }
 
 export function AsyncFunction3<T1, T2, T3>(
@@ -168,9 +492,99 @@ export function AsyncFunction3<T1, T2, T3>(
   body: (arg1: T1, arg2: T2, arg3: T3) => Promise<Object | null | undefined>
 ): void {
   const builder = currentBuilder('AsyncFunction3');
-  builder.data.methods.set(name, async (args: Object[]): Promise<Object | null | undefined> => {
+  const wrapper: ExpoCallback = async (args: Object[]): Promise<Object | null | undefined> => {
     return await body(args[0] as T1, args[1] as T2, args[2] as T3);
-  });
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, wrapper);
+  } else {
+    builder.data.methods.set(name, wrapper);
+  }
+}
+
+export function AsyncFunction4<T1, T2, T3, T4>(
+  name: string,
+  body: (arg1: T1, arg2: T2, arg3: T3, arg4: T4) => Promise<Object | null | undefined>
+): void {
+  const builder = currentBuilder('AsyncFunction4');
+  const wrapper: ExpoCallback = async (args: Object[]): Promise<Object | null | undefined> => {
+    return await body(args[0] as T1, args[1] as T2, args[2] as T3, args[3] as T4);
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, wrapper);
+  } else {
+    builder.data.methods.set(name, wrapper);
+  }
+}
+
+export function AsyncFunction5<T1, T2, T3, T4, T5>(
+  name: string,
+  body: (arg1: T1, arg2: T2, arg3: T3, arg4: T4, arg5: T5) => Promise<Object | null | undefined>
+): void {
+  const builder = currentBuilder('AsyncFunction5');
+  const wrapper: ExpoCallback = async (args: Object[]): Promise<Object | null | undefined> => {
+    return await body(args[0] as T1, args[1] as T2, args[2] as T3, args[3] as T4, args[4] as T5);
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, wrapper);
+  } else {
+    builder.data.methods.set(name, wrapper);
+  }
+}
+
+export function TypedAsyncFunction1<T1>(
+  name: string,
+  c1: ExpoTypeConverter<T1>,
+  body: (arg1: T1) => Promise<Object | null | undefined>
+): void {
+  const builder = currentBuilder('TypedAsyncFunction1');
+  const wrapper: ExpoCallback = async (args: Object[]): Promise<Object | null | undefined> => {
+    return await body(c1.convert(args[0], name + '.arg0'));
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, wrapper);
+  } else {
+    builder.data.methods.set(name, wrapper);
+  }
+}
+
+export function TypedAsyncFunction2<T1, T2>(
+  name: string,
+  c1: ExpoTypeConverter<T1>,
+  c2: ExpoTypeConverter<T2>,
+  body: (arg1: T1, arg2: T2) => Promise<Object | null | undefined>
+): void {
+  const builder = currentBuilder('TypedAsyncFunction2');
+  const wrapper: ExpoCallback = async (args: Object[]): Promise<Object | null | undefined> => {
+    return await body(c1.convert(args[0], name + '.arg0'), c2.convert(args[1], name + '.arg1'));
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, wrapper);
+  } else {
+    builder.data.methods.set(name, wrapper);
+  }
+}
+
+export function TypedAsyncFunction3<T1, T2, T3>(
+  name: string,
+  c1: ExpoTypeConverter<T1>,
+  c2: ExpoTypeConverter<T2>,
+  c3: ExpoTypeConverter<T3>,
+  body: (arg1: T1, arg2: T2, arg3: T3) => Promise<Object | null | undefined>
+): void {
+  const builder = currentBuilder('TypedAsyncFunction3');
+  const wrapper: ExpoCallback = async (args: Object[]): Promise<Object | null | undefined> => {
+    return await body(
+      c1.convert(args[0], name + '.arg0'),
+      c2.convert(args[1], name + '.arg1'),
+      c3.convert(args[2], name + '.arg2')
+    );
+  };
+  if (builder.activeClass !== null) {
+    builder.activeClass.methods.set(name, wrapper);
+  } else {
+    builder.data.methods.set(name, wrapper);
+  }
 }
 
 export function Events(names: string[]): void;
@@ -192,6 +606,13 @@ export function Events(first?: string | string[], ...rest: string[]): void {
     const viewState = builder.activeView;
     allNames.forEach((eventName: string) => {
       viewState.events.push(eventName);
+    });
+    return;
+  }
+  if (builder.activeClass !== null) {
+    const classState = builder.activeClass;
+    allNames.forEach((eventName: string) => {
+      classState.events.push(eventName);
     });
     return;
   }
@@ -248,10 +669,29 @@ export function View(componentName: string, block?: () => void): void {
   }
 }
 
-export function Class(className: string, block: () => void): void {
-  currentBuilder('Class');
-  if (className.length >= 0) {
-    block();
+export function Class(className: string, block: () => void): void;
+export function Class(className: string, isSharedRef: boolean, block: () => void): void;
+export function Class(
+  className: string,
+  second: boolean | (() => void),
+  third?: () => void
+): void {
+  const builder = currentBuilder('Class');
+  const isSharedRef = typeof second === 'boolean' ? second : false;
+  const block = typeof second === 'boolean' ? third : second;
+  if (className.length === 0) {
+    throw new ExpoError('ERR_INVALID_MODULE_DEFINITION', 'Class name must be non-empty');
+  }
+  const previousClass = builder.activeClass;
+  const classState = new ExpoClassDefinition(className, isSharedRef);
+  builder.activeClass = classState;
+  try {
+    if (block !== undefined) {
+      block();
+    }
+    builder.data.classes.set(className, classState);
+  } finally {
+    builder.activeClass = previousClass;
   }
 }
 
@@ -307,6 +747,10 @@ export function OnStopObserving(
   }
 }
 
+export function OnAppBecomesActive(callback: () => void): void {
+  currentBuilder('OnAppBecomesActive').data.onForegroundCallbacks.push(callback);
+}
+
 export function OnAppEntersForeground(callback: () => void): void {
   currentBuilder('OnAppEntersForeground').data.onForegroundCallbacks.push(callback);
 }
@@ -350,6 +794,12 @@ export abstract class Module extends ExpoModule {
     }
     Object.keys(data.constants).forEach((key: string) => {
       this.constants[key] = data.constants[key];
+    });
+    data.properties.forEach((prop: ExpoPropertyDefinition, key: string) => {
+      this.properties.set(key, prop);
+    });
+    data.classes.forEach((cls: ExpoClassDefinition, key: string) => {
+      this.classes.set(key, cls);
     });
     data.methods.forEach((fn: ExpoCallback, key: string) => {
       this.methods.set(key, fn);

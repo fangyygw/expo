@@ -277,6 +277,12 @@ class ExpoScreensPackage extends ${localEtsClass} {
         'target_link_libraries(rnoh_app PUBLIC ' + item.cmakeTarget + ')',
         'target_include_directories(rnoh_app PRIVATE "' + src + '")'
       );
+      if (
+        item.cmakeTarget === 'rnoh_worklets' ||
+        item.ohPackageName === '@react-native-ohos/react-native-worklets'
+      ) {
+        cmake.push('target_compile_definitions(rnoh_app PRIVATE EXPO_WITH_WORKLETS=1)');
+      }
     }
   }
 

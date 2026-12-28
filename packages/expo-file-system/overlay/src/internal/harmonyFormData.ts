@@ -1,14 +1,16 @@
-function normalizeMimeType(rawType?: string): string {
-  if (!rawType) {
-    return '';
+import { requireOptionalNativeModule } from 'expo-modules-core';
+
+type NativeBlobCtor = new (
+  parts?: BlobPart[],
+  options?: { type?: string }
+) => Blob;
+
+export function createNativeBlob(bytes: Uint8Array<ArrayBuffer>, type?: string): Blob {
+  const expoBlob = requireOptionalNativeModule<{ Blob?: NativeBlobCtor }>('ExpoBlob');
+  if (expoBlob?.Blob) {
+    return new expoBlob.Blob([bytes], { type });
   }
-  for (let i = 0; i < rawType.length; i++) {
-    const code = rawType.charCodeAt(i);
-    if (code < 0x20 || code > 0x7e) {
-      return '';
-    }
-  }
-  return rawType.toLowerCase();
+  return new Blob([bytes], { type });
 }
 
 function encodeUtf8(value: string): Uint8Array<ArrayBuffer> {
@@ -79,111 +81,6 @@ function decodeUtf8(bytes: Uint8Array): string {
   return result;
 }
 
-function toBytes(part: BlobPart): Uint8Array {
-  if (part instanceof HarmonyBlob) {
-    return part.readInternalBytes();
-  }
-  if (typeof part === 'string') {
-    return encodeUtf8(part);
-  }
-  if (part instanceof ArrayBuffer) {
-    return new Uint8Array(part);
-  }
-  if (ArrayBuffer.isView(part)) {
-    return new Uint8Array(part.buffer, part.byteOffset, part.byteLength);
-  }
-  return encodeUtf8(String(part));
-}
-
-function clampSliceIndex(value: number | undefined, length: number, fallback: number): number {
-  if (value === undefined) {
-    return fallback;
-  }
-  const intVal = Math.trunc(value);
-  if (intVal < 0) {
-    return Math.max(length + intVal, 0);
-  }
-  return Math.min(intVal, length);
-}
-
-/**
- * WinterCG-compatible pure JS Blob for HarmonyOS where React Native's native Blob
- * does not accept raw Uint8Array / ArrayBuffer parts directly.
- */
-export class HarmonyBlob implements Blob {
-  private readonly _bytes: Uint8Array<ArrayBuffer>;
-  readonly type: string;
-
-  constructor(parts: BlobPart[] = [], options: BlobPropertyBag = {}) {
-    const chunks = parts.map(toBytes);
-    let total = 0;
-    for (const chunk of chunks) {
-      total += chunk.byteLength;
-    }
-    const merged = new Uint8Array(new ArrayBuffer(total));
-    let offset = 0;
-    for (const chunk of chunks) {
-      merged.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    this._bytes = merged;
-    this.type = normalizeMimeType(options.type);
-  }
-
-  get size(): number {
-    return this._bytes.byteLength;
-  }
-
-  get [Symbol.toStringTag](): string {
-    return 'Blob';
-  }
-
-  /**
-   * @internal Returns a cloned view for sibling HarmonyBlob construction.
-   */
-  readInternalBytes(): Uint8Array<ArrayBuffer> {
-    const copy = new Uint8Array(new ArrayBuffer(this._bytes.byteLength));
-    copy.set(this._bytes);
-    return copy;
-  }
-
-  slice(start?: number, end?: number, contentType?: string): Blob {
-    const length = this._bytes.byteLength;
-    const relativeStart = clampSliceIndex(start, length, 0);
-    const relativeEnd = clampSliceIndex(end, length, length);
-    const span = Math.max(relativeEnd - relativeStart, 0);
-    const sliced = new Uint8Array(new ArrayBuffer(span));
-    if (span > 0) {
-      sliced.set(this._bytes.subarray(relativeStart, relativeStart + span));
-    }
-    return new HarmonyBlob([sliced], { type: contentType });
-  }
-
-  async text(): Promise<string> {
-    return decodeUtf8(this._bytes);
-  }
-
-  async bytes(): Promise<Uint8Array<ArrayBuffer>> {
-    return this.readInternalBytes();
-  }
-
-  async arrayBuffer(): Promise<ArrayBuffer> {
-    return this.readInternalBytes().buffer;
-  }
-
-  stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
-    const payload = this.readInternalBytes();
-    return new ReadableStream<Uint8Array<ArrayBuffer>>({
-      start(controller) {
-        if (payload.byteLength > 0) {
-          controller.enqueue(payload);
-        }
-        controller.close();
-      },
-    });
-  }
-}
-
 function findSequence(haystack: Uint8Array, needle: Uint8Array, start: number): number {
   if (needle.length === 0 || start > haystack.length - needle.length) {
     return -1;
@@ -206,9 +103,8 @@ function extractHeaderParam(headerValue: string, paramName: string): string | un
 }
 
 /**
- * Fallback parser for `File.formData()` on HarmonyOS if React Native's `Response`
- * rejects an `ArrayBuffer` body. Supports `application/x-www-form-urlencoded` and
- * `multipart/form-data`.
+ * Parser for `File.formData()` on HarmonyOS using native `ExpoBlob` (falling back
+ * to `globalThis.Blob`) for multipart file entries.
  */
 export function parseHarmonyFormData(
   bytes: Uint8Array,
@@ -245,7 +141,7 @@ export function parseHarmonyFormData(
     while (cursor !== -1) {
       let partStart = cursor + delimiter.length;
       if (bytes[partStart] === 45 && bytes[partStart + 1] === 45) {
-        break; // closing boundary --
+        break;
       }
       if (bytes[partStart] === 13 && bytes[partStart + 1] === 10) {
         partStart += 2;
@@ -286,9 +182,7 @@ export function parseHarmonyFormData(
           if (fileName !== undefined) {
             const copy = new Uint8Array(new ArrayBuffer(bodySlice.byteLength));
             copy.set(bodySlice);
-            const blob = new HarmonyBlob([copy], {
-              type: partContentType || 'application/octet-stream',
-            });
+            const blob = createNativeBlob(copy, partContentType || 'application/octet-stream');
             form.append(fieldName, blob, fileName);
           } else {
             form.append(fieldName, decodeUtf8(bodySlice));

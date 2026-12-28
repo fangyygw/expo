@@ -136,7 +136,9 @@ function clipStopsToUnitInterval(colors: number[], positions: number[]): [Resour
 export struct LinearGradientSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('update') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('update') revision: number = 0;
   @State private angle: string = '180deg';
   @State private stops: [ResourceColor, number][] = [['#00000000', 0], ['#00000000', 1]];
   @State private borderRadiusValue: BorderRadiuses = {
@@ -260,17 +262,7 @@ export struct LinearGradientSurface {
   }
 
   private update(): void {
-    let options: GradientPayload | null = null;
-    try {
-      options = JSON.parse(this.payload) as GradientPayload | null;
-    } catch (error) {
-      const err = error as Error;
-      console.warn('[ExpoLinearGradient] Failed to parse payload: ' + err.message);
-      return;
-    }
-    if (options === null || options === undefined) {
-      return;
-    }
+    const options: GradientPayload = this.props as GradientPayload;
 
     if (options.borderRadii !== undefined) {
       this.applyBorderRadii(options.borderRadii);

@@ -1,11 +1,11 @@
-import { encodeBlurhash } from '../utils/blurhash/encode';
 import { ImageMemoryCache } from '../utils/harmonyCache';
 import { imageFrame, selectSource } from '../utils/harmonyLayout';
 
 jest.mock('expo-modules-core', () => {
   const native = {
     setDiskLimit: jest.fn(),
-    hashPixels: jest.fn(),
+    generateBlurhashAsync: jest.fn(async () => 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'),
+    generateThumbhashAsync: jest.fn(async () => '1QcSHQRnh493V4dIh4eXh1h4kJUI'),
     loadAsync: jest.fn(),
     getCachePathAsync: jest.fn(),
     writeToCacheAsync: jest.fn(),
@@ -34,7 +34,8 @@ const mockNative = (
   jest.requireMock('expo-modules-core') as {
     __mockNative: {
       setDiskLimit: jest.Mock;
-      hashPixels: jest.Mock;
+      generateBlurhashAsync: jest.Mock;
+      generateThumbhashAsync: jest.Mock;
       loadAsync: jest.Mock;
       getCachePathAsync: jest.Mock;
       writeToCacheAsync: jest.Mock;
@@ -160,10 +161,14 @@ describe('expo-image Harmony utilities', () => {
     expect(chosen?.uri).toBe('match.png');
   });
 
-  it('validates encodeBlurhash component bounds', () => {
-    const rgba = new Uint8Array(4 * 4 * 4).fill(128);
-    expect(encodeBlurhash(rgba, 4, 4, 4, 3)).toHaveLength(28);
-    expect(() => encodeBlurhash(rgba, 4, 4, 0, 3)).toThrow(RangeError);
-    expect(() => encodeBlurhash(rgba, 4, 4, 4, 10)).toThrow(RangeError);
+  it('delegates blurhash and thumbhash generation directly to native module', async () => {
+    await expect(ImageModule.generateBlurhashAsync('file:///a.png', [4, 3])).resolves.toBe(
+      'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
+    );
+    expect(mockNative.generateBlurhashAsync).toHaveBeenCalledWith({ uri: 'file:///a.png' }, [4, 3]);
+    await expect(ImageModule.generateThumbhashAsync('file:///a.png')).resolves.toBe(
+      '1QcSHQRnh493V4dIh4eXh1h4kJUI'
+    );
+    expect(mockNative.generateThumbhashAsync).toHaveBeenCalledWith({ uri: 'file:///a.png' });
   });
 });

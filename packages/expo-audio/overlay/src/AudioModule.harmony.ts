@@ -1,6 +1,5 @@
-import { DeviceEventEmitter } from 'react-native';
 import { SharedObject, requireNativeModule, uuid } from 'expo-modules-core';
-import { HarmonyPlayer, type PlayerSource } from 'expo-modules-core/src/HarmonyPlayer';
+import { createHarmonyPlayerBase, type PlayerSource } from 'expo-modules-core/src/HarmonyPlayer';
 import type {
   RecordingOptions,
   RecordingInput,
@@ -14,9 +13,20 @@ import type { AudioStreamEvents } from './AudioStream.types';
 import type { RecordingEvents } from './AudioModule.types';
 import { resolveSource } from './utils/resolveSource';
 
-interface Recording {
-  id: number;
+interface NativeRecorder {
   uri: string;
+  getAvailableInputs(): RecordingInput[];
+  getCurrentInput(): Promise<RecordingInput>;
+  setInput(uid: string): Promise<void>;
+  command(cmd: string): Promise<void>;
+  release(): void;
+}
+interface NativeAudioStream {
+  addListener(
+    event: string,
+    listener: (payload: { bytes: Uint8Array | number[]; timestamp: number }) => void
+  ): { remove(): void };
+  release(): void;
 }
 interface StreamOptions {
   sampleRate: number;
@@ -24,21 +34,17 @@ interface StreamOptions {
   encoding: string;
 }
 const native = requireNativeModule<{
-  prepareRecorder(options: Partial<RecordingOptions>): Promise<Recording>;
-  recordingCommand(id: number, command: string): Promise<void>;
-  getAvailableInputs(id: number): RecordingInput[];
-  getCurrentInput(id: number): Promise<RecordingInput>;
-  setInput(id: number, uid: string): Promise<void>;
+  prepareRecorder(options: Partial<RecordingOptions>): Promise<NativeRecorder>;
   requestNotificationPermissionsAsync(): Promise<unknown>;
   getRecordingPermissionsAsync(): Promise<unknown>;
   requestRecordingPermissionsAsync(): Promise<unknown>;
-  startStream(options: StreamOptions, id: string): Promise<number>;
+  startStream(options: StreamOptions, id: string): Promise<NativeAudioStream>;
 }>('ExpoAudio');
-const Token = SharedObject as unknown as new (id: number) => { release(): void };
+const AudioPlayerBase = createHarmonyPlayerBase('ExpoAudio');
 const players = new Set<Player>();
 let active = true;
 let mode: Partial<AudioMode> = {};
-class Player extends HarmonyPlayer {
+class Player extends AudioPlayerBase {
   override isAudioSamplingSupported = true;
   constructor(source: PlayerSource, interval = 500) {
     super('ExpoAudio', source, interval / 1000);
@@ -59,8 +65,7 @@ class Player extends HarmonyPlayer {
 class Recorder extends SharedObject<RecordingEvents> {
   id = uuid.v4();
   uri: string | null = null;
-  private handle?: Recording;
-  private token?: { release(): void };
+  private handle?: NativeRecorder;
   private started = 0;
   private elapsed = 0;
   private paused = false;
@@ -89,32 +94,30 @@ class Recorder extends SharedObject<RecordingEvents> {
     if (this.handle) throw new Error('Recording is already prepared');
     const version = ++this.generation;
     const handle = await native.prepareRecorder({ ...this.options, ...options });
-    const token = new Token(handle.id);
     if (version !== this.generation) {
-      token.release();
+      handle.release();
       return;
     }
     this.handle = handle;
-    this.token = token;
     this.uri = handle.uri;
     this.elapsed = 0;
     this.paused = false;
   }
-  private recorderId() {
+  private ensureRecorder(): NativeRecorder {
     if (!this.handle) throw new Error('Recorder is not prepared');
-    return this.handle.id;
+    return this.handle;
   }
   getAvailableInputs() {
-    return native.getAvailableInputs(this.recorderId());
+    return this.ensureRecorder().getAvailableInputs();
   }
   async getCurrentInput() {
-    return native.getCurrentInput(this.recorderId());
+    return await this.ensureRecorder().getCurrentInput();
   }
   setInput(uid: string) {
-    const id = this.recorderId();
-    if (!native.getAvailableInputs(id).some((input) => input.uid === uid))
+    const rec = this.ensureRecorder();
+    if (!rec.getAvailableInputs().some((input) => input.uid === uid))
       throw new Error('Unknown recording input');
-    const task = this.commands.then(() => native.setInput(id, uid));
+    const task = this.commands.then(() => rec.setInput(uid));
     this.commands = task.catch((e) => this.report(e));
     return task;
   }
@@ -132,7 +135,7 @@ class Recorder extends SharedObject<RecordingEvents> {
     if (!recording) throw new Error('Recorder is not prepared');
     const task = this.commands.then(async () => {
       if (this.handle !== recording) return;
-      await native.recordingCommand(recording.id, command);
+      await recording.command(command);
       if (command === 'start' || command === 'resume') {
         this.started = Date.now();
         this.paused = false;
@@ -146,7 +149,7 @@ class Recorder extends SharedObject<RecordingEvents> {
     return task;
   }
   record(options: RecordingStartOptions = {}) {
-    this.recorderId();
+    this.ensureRecorder();
     if (
       options.forDuration != null &&
       (!Number.isFinite(options.forDuration) || options.forDuration <= 0)
@@ -172,9 +175,8 @@ class Recorder extends SharedObject<RecordingEvents> {
   async stop() {
     clearTimeout(this.timer);
     await this.run('stop');
-    this.token?.release();
+    this.handle?.release();
     this.handle = undefined;
-    this.token = undefined;
     this.report();
   }
   recordForDuration(seconds: number) {
@@ -186,7 +188,7 @@ class Recorder extends SharedObject<RecordingEvents> {
   override release() {
     this.generation++;
     clearTimeout(this.timer);
-    this.token?.release();
+    this.handle?.release();
     this.handle = undefined;
     this.started = 0;
     super.release();
@@ -211,32 +213,24 @@ class Stream extends SharedObject<AudioStreamEvents> {
   async start() {
     if (this.isStreaming) return;
     const version = ++this.version;
-    const sub = DeviceEventEmitter.addListener(
-      'expo:audioBuffer:' + this.id,
-      ({ bytes, timestamp }) => {
-        this.emit('audioStreamBuffer', {
-          data: Uint8Array.from(bytes).buffer,
-          timestamp,
-          channels: this.channels,
-          sampleRate: this.sampleRate,
-        });
-      }
-    );
-    try {
-      const handle = new Token(await native.startStream(this.options, this.id));
-      if (version !== this.version) {
-        sub.remove();
-        handle.release();
-        return;
-      }
-      this.sub = sub;
-      this.handle = handle;
-      this.isStreaming = true;
-      this.emit('audioStreamStatus', { isStreaming: true });
-    } catch (error) {
-      sub.remove();
-      throw error;
+    const emitBuffer = ({ bytes, timestamp }: { bytes: Uint8Array | number[]; timestamp: number }) => {
+      const data = bytes instanceof Uint8Array ? bytes.slice().buffer : Uint8Array.from(bytes).buffer;
+      this.emit('audioStreamBuffer', {
+        data,
+        timestamp,
+        channels: this.channels,
+        sampleRate: this.sampleRate,
+      });
+    };
+    const started = await native.startStream(this.options, this.id);
+    if (version !== this.version) {
+      started.release();
+      return;
     }
+    this.sub = started.addListener('audioStreamBuffer', emitBuffer);
+    this.handle = started;
+    this.isStreaming = true;
+    this.emit('audioStreamStatus', { isStreaming: true });
   }
   stop() {
     this.version++;

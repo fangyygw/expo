@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-blur",
-  "version": "57.0.3-oh.5",
+  "version": "57.0.3-oh.6",
   "description": "HarmonyOS companion for expo-blur",
   "keywords": [
     "react-native",
@@ -43,11 +43,11 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "expo-blur": "57.0.3"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",
     "expo-blur": "57.0.3",

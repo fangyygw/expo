@@ -2,7 +2,8 @@ import { media } from '@kit.MediaKit';
 import { PlaybackSession, PlaybackInfo, Controls } from './PlaybackSession';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { ExpoModuleContext, ExpoModule, ExpoError, rawAssetPath } from './ExpoModule';
-import { AsyncFunction, Function, isInsideModuleDefinition } from './ModuleDefinition';
+import { AsyncFunction, Class, Constructor, Function, isInsideModuleDefinition, Property } from './ModuleDefinition';
+import { SharedObject } from './SharedObject';
 
 export class MediaSource {
   public uri?: string;
@@ -54,6 +55,7 @@ class PlayerEvent {
   public subtitleTracks?: MediaTrack[];
   public samples?: number[];
   public muted?: boolean;
+  public rate?: number;
 
   constructor(state: string, player?: media.AVPlayer, error?: string) {
     this.state = state;
@@ -65,7 +67,7 @@ class PlayerEvent {
   }
 }
 
-export class ExpoPlayer {
+export class ExpoPlayer extends SharedObject {
   public id: number = 0;
   private context: ExpoModuleContext;
   private video: boolean;
@@ -97,12 +99,67 @@ export class ExpoPlayer {
   public session: PlaybackSession;
 
   constructor(context: ExpoModuleContext, video: boolean, cache?: MediaCache) {
+    super();
+    this.appContext = context;
+    this.__expo_module_name__ = video ? 'ExpoVideo' : 'ExpoAudio';
+    this.__expo_class_name__ = 'NativePlayer';
     this.cache = cache;
     this.context = context;
     this.video = video;
     this.session = new PlaybackSession(context, video, (action: string, value: number) => {
       this.command(action, value);
     });
+  }
+
+  public override sharedObjectDidRegister(): void {
+    this.id = this.sharedObjectId;
+    this.cache?.register(this.id);
+  }
+
+  public override deallocate(): void {
+    this.release();
+  }
+
+  public getPlaybackRate(): number {
+    return this.speed;
+  }
+
+  public getVolume(): number {
+    return this.gain;
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
+  }
+
+  public isLooping(): boolean {
+    return this.loop;
+  }
+
+  public isPlaying(): boolean {
+    return this.playing;
+  }
+
+  public getCurrentTime(): number {
+    return this.player ? Math.max(0, this.player.currentTime) / 1000 : this.startTime / 1000;
+  }
+
+  public getDuration(): number {
+    return this.player ? Math.max(0, this.player.duration) / 1000 : 0;
+  }
+
+  public getStatus(): string {
+    if (this.ready) return 'readyToPlay';
+    if (this.preparing) return 'loading';
+    return 'idle';
+  }
+
+  private emitPlayerEvent(event: PlayerEvent): void {
+    if (this.sharedObjectId > 0) {
+      this.emit('__playerUpdate', event);
+    } else {
+      this.context.emit('expo:player:' + this.id, event);
+    }
   }
 
   public subscribe(observer: PlaybackObserver): void {
@@ -152,7 +209,7 @@ export class ExpoPlayer {
         this.caption = text;
         this.observers.forEach((observer: PlaybackObserver) => observer.onSubtitle?.(text));
       }
-      this.context.emit('expo:player:' + this.id, event);
+      this.emitPlayerEvent(event);
       this.observers.forEach((observer: PlaybackObserver) => {
         observer.onPlayback(state, event.width, event.height, event.position, event.duration);
       });
@@ -319,7 +376,7 @@ export class ExpoPlayer {
           normalized.push(Math.max(-1.0, Math.min(1.0, scaled)));
         }
         event.samples = normalized;
-        this.context.emit('expo:player:' + this.id, event);
+        this.emitPlayerEvent(event);
       });
     }
     player.on('startRenderFrame', () => {
@@ -414,7 +471,7 @@ export class ExpoPlayer {
         if (changed) {
           const event = new PlayerEvent('mute', player);
           event.muted = this.muted;
-          this.context.emit('expo:player:' + this.id, event);
+          this.emitPlayerEvent(event);
         }
         break;
       }
@@ -431,6 +488,11 @@ export class ExpoPlayer {
         }
         if (player && this.ready) player.setPlaybackRate(value);
         this.speed = value;
+        if (this.sharedObjectId > 0) {
+          const rateEvent = new PlayerEvent('rate', player);
+          rateEvent.rate = this.speed;
+          this.emit('__playerUpdate', rateEvent);
+        }
         break;
       default: throw new ExpoError('ERR_MEDIA_COMMAND', action);
     }
@@ -506,6 +568,78 @@ export function bindPlayer(module: ExpoModule, context: ExpoModuleContext, video
     return await player.load(args[1] as MediaSource);
   };
   if (isInsideModuleDefinition()) {
+    Class('NativePlayer', () => {
+      Constructor((): ExpoPlayer => new ExpoPlayer(context, video, cache));
+      Property(
+        'playbackRate',
+        (args: Object[]): number => (args[0] as ExpoPlayer).getPlaybackRate(),
+        (args: Object[]): void => {
+          (args[0] as ExpoPlayer).command('rate', args[1] as number);
+        }
+      );
+      Property(
+        'volume',
+        (args: Object[]): number => (args[0] as ExpoPlayer).getVolume(),
+        (args: Object[]): void => {
+          (args[0] as ExpoPlayer).command('volume', args[1] as number);
+        }
+      );
+      Property(
+        'muted',
+        (args: Object[]): boolean => (args[0] as ExpoPlayer).isMuted(),
+        (args: Object[]): void => {
+          (args[0] as ExpoPlayer).command('mute', (args[1] as boolean) ? 1 : 0);
+        }
+      );
+      Property(
+        'loop',
+        (args: Object[]): boolean => (args[0] as ExpoPlayer).isLooping(),
+        (args: Object[]): void => {
+          (args[0] as ExpoPlayer).command('loop', (args[1] as boolean) ? 1 : 0);
+        }
+      );
+      Property('playing', (args: Object[]): boolean => (args[0] as ExpoPlayer).isPlaying());
+      Property(
+        'currentTime',
+        (args: Object[]): number => (args[0] as ExpoPlayer).getCurrentTime(),
+        (args: Object[]): void => {
+          (args[0] as ExpoPlayer).command('seek', args[1] as number);
+        }
+      );
+      Property('duration', (args: Object[]): number => (args[0] as ExpoPlayer).getDuration());
+      Property('status', (args: Object[]): string => (args[0] as ExpoPlayer).getStatus());
+      Function('play', (args: Object[]): null => (args[0] as ExpoPlayer).command('play', 0));
+      Function('pause', (args: Object[]): null => (args[0] as ExpoPlayer).command('pause', 0));
+      Function('replay', (args: Object[]): null => {
+        const self = args[0] as ExpoPlayer;
+        self.command('seek', 0);
+        return self.command('play', 0);
+      });
+      Function('seekBy', (args: Object[]): null => {
+        const self = args[0] as ExpoPlayer;
+        return self.command('seek', self.getCurrentTime() + (args[1] as number));
+      });
+      Function('setPlaybackRate', (args: Object[]): null =>
+        (args[0] as ExpoPlayer).command('rate', args[1] as number)
+      );
+      Function('command', (args: Object[]): null =>
+        (args[0] as ExpoPlayer).command(args[1] as string, args[2] as number)
+      );
+      AsyncFunction('load', async (args: Object[]): Promise<null> =>
+        await (args[0] as ExpoPlayer).load(args[1] as MediaSource)
+      );
+      AsyncFunction('setPlaybackSession', async (args: Object[]): Promise<null> => {
+        const self = args[0] as ExpoPlayer;
+        await self.session.configure(
+          self.id,
+          args[1] as boolean,
+          args[2] as boolean,
+          args[3] as PlaybackInfo,
+          args[4] as Controls
+        );
+        return null;
+      });
+    });
     AsyncFunction('setPlaybackSession', setPlaybackSession);
     Function('createPlayer', createPlayer);
     Function('command', command);

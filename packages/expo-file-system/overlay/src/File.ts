@@ -25,7 +25,7 @@ import {
 } from './NetworkTasks.types';
 import { Paths } from './Paths';
 import { FileSystemWatcher } from './internal/FileSystemWatcher';
-import { HarmonyBlob, parseHarmonyFormData } from './internal/HarmonyBlob';
+import { createNativeBlob, parseHarmonyFormData } from './internal/harmonyFormData';
 import { FileSystemReadableStreamSource, FileSystemWritableSink } from './internal/streams';
 
 /**
@@ -214,7 +214,8 @@ export class File extends ExpoFileSystem.FileSystemFile implements Blob {
 
   slice(start?: number, end?: number, contentType?: string): Blob {
     if (process.env.EXPO_OS === 'harmony') {
-      return new HarmonyBlob([this.bytesSync().slice(start, end)], { type: contentType });
+      const sliced = this.bytesSync().slice(start, end);
+      return createNativeBlob(sliced as Uint8Array<ArrayBuffer>, contentType);
     }
     return new Blob([this.bytesSync().slice(start, end)], { type: contentType });
   }

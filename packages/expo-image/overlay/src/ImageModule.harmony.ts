@@ -1,52 +1,26 @@
-import { SharedRef, requireNativeModule } from 'expo-modules-core';
-import { encodeBlurhash } from './utils/blurhash/encode';
+import { requireNativeModule } from 'expo-modules-core';
 import decodeBlurhash from './utils/blurhash/decode';
 import { ImageMemoryCache } from './utils/harmonyCache';
-import {
-  rgbaToThumbHash,
-  rgbaToDataURL,
-  thumbHashStringToDataURL,
-} from './utils/thumbhash/thumbhash';
+import { rgbaToDataURL, thumbHashStringToDataURL } from './utils/thumbhash/thumbhash';
 import type { ImageSource, ImageLoadOptions, ImageRef, ImageCacheConfig } from './Image.types';
 
-type Handle = {
-  id: number;
-  width: number;
-  height: number;
-  mediaType?: string | null;
-  isAnimated?: boolean;
-};
 type NativeLoadOptions = {
   maxWidth?: number;
   maxHeight?: number;
   tintColor?: number;
 };
-type Source = { id: number } | ImageSource;
+type Source = ImageRef | { id: number } | ImageSource;
 const native = requireNativeModule<{
+  Image: new (...args: never[]) => ImageRef;
   setDiskLimit(bytes: number): void;
-  hashPixels(source: Source): Promise<{ width: number; height: number; rgba: string }>;
-  loadAsync(source: Source, options?: NativeLoadOptions): Promise<Handle>;
+  generateBlurhashAsync(source: Source, components: [number, number]): Promise<string>;
+  generateThumbhashAsync(source: Source): Promise<string>;
+  loadAsync(source: Source, options?: NativeLoadOptions): Promise<ImageRef>;
   getCachePathAsync(key: string): Promise<string | null>;
   writeToCacheAsync(source: Source, key: string): Promise<string>;
   clearDiskCache(): Promise<boolean>;
-  exportImage(id: number): Promise<string>;
+  exportImage(source: ImageRef | number): Promise<string>;
 }>('ExpoImage');
-const Base = SharedRef as unknown as new (id: number) => InstanceType<typeof SharedRef>;
-class ImageHandle extends Base {
-  nativeRefType = 'image';
-  width: number;
-  height: number;
-  scale = 1;
-  mediaType: string | null;
-  isAnimated: boolean;
-  constructor(handle: Handle) {
-    super(handle.id);
-    this.width = handle.width;
-    this.height = handle.height;
-    this.mediaType = handle.mediaType ?? null;
-    this.isAnimated = handle.isAnimated ?? false;
-  }
-}
 
 export function inferMediaType(uri?: string): string | null {
   if (!uri) return null;
@@ -85,7 +59,11 @@ function idOf(ref: object) {
   return id;
 }
 export async function displayUri(ref: object | number) {
-  return native.exportImage(typeof ref === 'number' ? ref : idOf(ref));
+  if (typeof ref === 'number') {
+    return native.exportImage(ref);
+  }
+  idOf(ref);
+  return native.exportImage(ref as ImageRef);
 }
 
 const memory = new ImageMemoryCache();
@@ -116,19 +94,15 @@ async function loadAsync(source: ImageSource, options: ImageLoadOptions = {}) {
   if (typeof options.maxWidth === 'number') nativeOptions.maxWidth = options.maxWidth;
   if (typeof options.maxHeight === 'number') nativeOptions.maxHeight = options.maxHeight;
   if (typeof options.tintColor === 'number') nativeOptions.tintColor = options.tintColor;
-  return new ImageHandle(await native.loadAsync(decoded ? { uri: decoded } : source, nativeOptions));
+  return await native.loadAsync(decoded ? { uri: decoded } : source, nativeOptions);
 }
 
 function toSource(input: string | ImageRef): Source {
-  return typeof input === 'string' ? { uri: input } : { id: idOf(input) };
-}
-
-async function pixels(input: string | ImageRef) {
-  const { width, height, rgba } = await native.hashPixels(toSource(input));
-  const binary = atob(rgba);
-  const data = new Uint8Array(binary.length);
-  for (let i = 0; i < data.length; i++) data[i] = binary.charCodeAt(i);
-  return { width, height, data };
+  if (typeof input === 'string') {
+    return { uri: input };
+  }
+  idOf(input);
+  return input;
 }
 
 export async function resolveCachedImage(source: ImageSource, policy: string) {
@@ -152,11 +126,10 @@ export async function cacheImage(source: ImageSource, policy: string) {
   if (policy !== 'memory') await native.writeToCacheAsync(source, key);
   if (policy === 'memory' || policy === 'memory-disk') {
     const path = policy === 'memory-disk' ? await native.getCachePathAsync(key) : null;
-    const handle = await native.loadAsync(path ? { uri: 'file://' + path } : source, {});
-    const image = new ImageHandle(handle);
+    const image = await native.loadAsync(path ? { uri: 'file://' + path } : source, {});
     try {
-      const uri = await native.exportImage(handle.id);
-      if (current === generation) memory.put(key, uri, handle.width, handle.height);
+      const uri = await native.exportImage(image);
+      if (current === generation) memory.put(key, uri, image.width, image.height);
     } finally {
       image.release();
     }
@@ -164,7 +137,7 @@ export async function cacheImage(source: ImageSource, policy: string) {
 }
 
 export default {
-  Image: ImageHandle,
+  Image: native.Image,
   loadAsync,
   async prefetch(urls: string[], policy: string = 'memory-disk', headers?: Record<string, string>) {
     if (urls.length === 0) return true;
@@ -203,11 +176,9 @@ export default {
     components: [number, number] | { width: number; height: number } = [4, 3]
   ) {
     const [x, y] = Array.isArray(components) ? components : [components.width, components.height];
-    const { data, width, height } = await pixels(input);
-    return encodeBlurhash(data, width, height, x, y);
+    return await native.generateBlurhashAsync(toSource(input), [x, y]);
   },
   async generateThumbhashAsync(input: string | ImageRef) {
-    const { data, width, height } = await pixels(input);
-    return btoa(String.fromCharCode(...rgbaToThumbHash(width, height, data)));
+    return await native.generateThumbhashAsync(toSource(input));
   },
 };

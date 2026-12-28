@@ -1,14 +1,5 @@
-// Exercise the actual Harmony adapters without requiring an attached video surface.
-const channels = new Map();
-const native = {
-  command: jest.fn(),
-  load: jest.fn(async () => null),
-  createPlayer: jest.fn(() => 57),
-  isPictureInPictureSupported: jest.fn(() => true),
-  getCurrentVideoCacheSize: jest.fn(() => 1234),
-  setVideoCacheSizeAsync: jest.fn(async () => undefined),
-  clearVideoCacheAsync: jest.fn(async () => undefined),
-};
+const channels = new Set();
+let lastPlayerUpdate;
 class ObjectBase {
   listeners = new Map();
   release() {}
@@ -20,6 +11,38 @@ class ObjectBase {
     this.listeners.get(name)?.(payload);
   }
 }
+class NativePlayer extends ObjectBase {
+  __expo_shared_object_id__ = 57;
+  addListener(name, fn) {
+    if (name === '__playerUpdate') {
+      channels.add(fn);
+      lastPlayerUpdate = fn;
+      return {
+        remove: () => {
+          channels.delete(fn);
+          if (lastPlayerUpdate === fn) lastPlayerUpdate = undefined;
+        },
+      };
+    }
+    return super.addListener(name, fn);
+  }
+  command(...args) {
+    native.command(...args);
+  }
+  load(...args) {
+    return native.load(...args);
+  }
+  async setPlaybackSession() {}
+}
+const native = {
+  NativePlayer,
+  command: jest.fn(),
+  load: jest.fn(async () => null),
+  isPictureInPictureSupported: jest.fn(() => true),
+  getCurrentVideoCacheSize: jest.fn(() => 1234),
+  setVideoCacheSizeAsync: jest.fn(async () => undefined),
+  clearVideoCacheAsync: jest.fn(async () => undefined),
+};
 
 jest.doMock('react-native', () => ({
   DeviceEventEmitter: {
@@ -69,7 +92,7 @@ it('preserves valid properties on invalid assignment and disposes event subscrip
   }).toThrow(RangeError);
   expect(player.volume).toBe(0.25);
   player.playbackRate = 1.2;
-  expect(native.command).toHaveBeenCalledWith(57, 'rate', 1.2);
+  expect(native.command).toHaveBeenCalledWith('rate', 1.2);
   expect(() => {
     player.currentTime = NaN;
   }).toThrow(RangeError);
@@ -85,7 +108,7 @@ it('reports current track before sourceLoad and drops stale metadata on replacem
   });
   const loaded = jest.fn();
   player.addListener('sourceLoad', loaded);
-  channels.get('expo:player:57')({
+  lastPlayerUpdate({
     state: 'prepared',
     duration: 8,
     position: 1,
@@ -117,7 +140,7 @@ it('exposes default playback options and enforces doNotMix audioMixingMode', () 
   first.playing = true;
   second.audioMixingMode = 'doNotMix';
   second.play();
-  expect(native.command).toHaveBeenCalledWith(57, 'pause', 0);
+  expect(native.command).toHaveBeenCalledWith('pause', 0);
   first.release();
   second.release();
 });

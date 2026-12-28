@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-blob",
-  "version": "57.0.2-oh.3",
+  "version": "57.0.2-oh.4",
   "description": "HarmonyOS companion for expo-blob",
   "keywords": [
     "react-native",
@@ -24,8 +24,18 @@
   "files": [
     "index.js",
     "index.d.ts",
-    "overlay/src/ExpoBlob.harmony.ts",
-    "overlay/build/ExpoBlob.harmony.js"
+    "expo-module.config.json",
+    "harmony/AppScope",
+    "harmony/build-profile.json5",
+    "harmony/hvigor",
+    "harmony/hvigorfile.ts",
+    "harmony/oh-package.json5",
+    "harmony/library.har",
+    "harmony/library/Index.ets",
+    "harmony/library/build-profile.json5",
+    "harmony/library/hvigorfile.ts",
+    "harmony/library/oh-package.json5",
+    "harmony/library/src"
   ],
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
@@ -33,9 +43,12 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "expo-blob": "57.0.2"
   },
   "devDependencies": {
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",
     "expo-blob": "57.0.2",
     "expo-modules-core": "57.0.26",
@@ -53,9 +66,6 @@
     "companion": 1,
     "upstream": "expo-blob",
     "version": "57.0.2",
-    "overlay": [
-      "src/ExpoBlob.harmony.ts"
-    ],
-    "compile": "esm"
+    "native": true
   }
 }

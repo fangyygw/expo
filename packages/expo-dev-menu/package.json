@@ -44,12 +44,12 @@
   },
   "peerDependencies": {
     "@expo-rnoh/expo-dev-menu-interface": "57.0.0-oh.3",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "expo-dev-menu": "57.0.22"
   },
   "devDependencies": {
     "@expo-rnoh/expo-dev-menu-interface": "57.0.0-oh.3",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",
     "expo-dev-menu": "57.0.22",

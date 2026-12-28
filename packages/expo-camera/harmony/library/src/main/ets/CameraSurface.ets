@@ -4,7 +4,7 @@ import { media } from '@kit.MediaKit';
 import { image } from '@kit.ImageKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { ExpoError, resourcesByAbility } from '@expo-rnoh/expo-modules-core';
+import { emitExpoViewEvent, ExpoError, resourcesByAbility } from '@expo-rnoh/expo-modules-core';
 
 import { CameraBarcode, CameraBarcodeSettings, CameraScanner } from './CameraScanner';
 
@@ -214,7 +214,9 @@ function mapStabilizationMode(mode?: string): camera.VideoStabilizationMode {
 export struct CameraSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('refresh') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('refresh') revision: number = 0;
   private controller: XComponentController = new XComponentController();
   private surface: string = '';
   private options: PreviewOptions = {};
@@ -262,12 +264,12 @@ export struct CameraSurface {
   }
 
   private emit(type: string, data: Object): void {
-    this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new CameraEvent(type, data));
+    emitExpoViewEvent(this.ctx, this.tag, this.viewId, type, data);
   }
 
   private refresh(): void {
     if (!this.surface) return;
-    const next = JSON.parse(this.payload) as PreviewOptions;
+    const next = (this.props as Object) as PreviewOptions;
     const reopen = !this.session || next.facing !== this.options.facing ||
       next.pictureSize !== this.options.pictureSize || next.active !== this.options.active;
     this.options = next;

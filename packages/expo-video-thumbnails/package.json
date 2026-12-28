@@ -43,15 +43,15 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-image-loader": "57.0.1-oh.4",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
-    "@expo-rnoh/expo-video": "57.0.5-oh.5",
+    "@expo-rnoh/expo-image-loader": "57.0.1-oh.5",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-video": "57.0.5-oh.6",
     "expo-video-thumbnails": "57.0.2"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-image-loader": "57.0.1-oh.4",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
-    "@expo-rnoh/expo-video": "57.0.5-oh.5",
+    "@expo-rnoh/expo-image-loader": "57.0.1-oh.5",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-video": "57.0.5-oh.6",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",
     "expo-modules-core": "57.0.26",

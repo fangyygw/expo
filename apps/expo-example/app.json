@@ -79,6 +79,8 @@
     ],
     "harmony": {
       "bundleName": "com.hoperun.expo.example",
+      "appId": "6917625691668250552",
+      "clientId": "6917625691668250552",
       "label": "expo-example",
       "widgets": ["example-counter"],
       "icon": "./assets/app-icon.svg",

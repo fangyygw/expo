@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-app-metrics",
-  "version": "57.0.25-oh.4",
+  "version": "57.0.25-oh.5",
   "description": "HarmonyOS companion for expo-app-metrics",
   "keywords": [
     "react-native",
@@ -46,11 +46,11 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "expo-app-metrics": "57.0.25"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",
     "expo-app-metrics": "57.0.25",

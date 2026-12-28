@@ -231,7 +231,9 @@ function resolveGlassPreset(style: string, colorScheme: string): GlassPreset {
 export struct GlassSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('update') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('update') revision: number = 0;
   @State private effectRadius: number = 40;
   @State private effectSaturation: number = 1.5;
   @State private effectBrightness: number = 1.0;
@@ -251,17 +253,7 @@ export struct GlassSurface {
   }
 
   private update(): void {
-    let options: GlassPayload = {};
-    try {
-      const parsed = JSON.parse(this.payload) as GlassPayload | null;
-      if (parsed !== null && parsed !== undefined) {
-        options = parsed;
-      }
-    } catch (error) {
-      const err = error as Error;
-      console.warn('[ExpoGlassEffect] Failed to parse GlassSurface payload: ' + err.message);
-      return;
-    }
+    const options: GlassPayload = this.props as GlassPayload;
 
     let styleName: string = 'regular';
     let animate: boolean = false;

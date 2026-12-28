@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-camera",
-  "version": "57.0.6-oh.6",
+  "version": "57.0.6-oh.7",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

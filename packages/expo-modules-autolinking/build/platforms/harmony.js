@@ -155,12 +155,14 @@ async function generateHarmonyProviderAsync(modules, target) {
         'export struct ExpoContent {',
         '  public ctx!: RNComponentContext;',
         "  @Prop name: string = '';",
-        "  @Prop payload: string = '{}';",
+        '  @Prop props: Record<string, Object> = {};',
+        '  @Prop revision: number = 0;',
         "  @Prop viewId: string = '';",
+        '  @Prop tag: number = 0;',
         '  build() {',
         '    Stack() {',
         ...Array.from(views, ([key, view]) => `      if (this.name === '${key}') {
-        ${view}({ ctx: this.ctx, viewId: this.viewId, payload: this.payload })
+        ${view}({ ctx: this.ctx, viewId: this.viewId, tag: this.tag, props: this.props, revision: this.revision })
       }`),
         '    }',
         "    .width('100%')",

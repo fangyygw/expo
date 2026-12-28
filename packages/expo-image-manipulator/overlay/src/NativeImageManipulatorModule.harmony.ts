@@ -1,31 +1,21 @@
-import { requireNativeModule, SharedObject, SharedRef } from 'expo';
+import { requireNativeModule, SharedObject } from 'expo';
 import type { ActionCrop, ImageResult, SaveOptions } from './ImageManipulator.types';
 
-type Handle = { id: number; width: number; height: number };
+interface NativeImageRef {
+  readonly nativeRefType: string;
+  readonly width: number;
+  readonly height: number;
+  readonly __expo_shared_object_id__?: number;
+  saveAsync(options?: SaveOptions): Promise<ImageResult>;
+  release(): void;
+}
 type Source = string | { nativeRefType: string; __expo_shared_object_id__?: number };
 const native = requireNativeModule<{
-  renderAsync(source: { id: number } | { uri: string }, actions: object[]): Promise<Handle>;
-  saveAsync(id: number, options: SaveOptions): Promise<ImageResult>;
+  Image: new (...args: never[]) => NativeImageRef;
+  renderAsync(source: Source | { uri: string }, actions: object[]): Promise<NativeImageRef>;
+  saveAsync(id: number | NativeImageRef, options: SaveOptions): Promise<ImageResult>;
 }>('ExpoImageManipulator');
 
-const Base = SharedRef as unknown as new (
-  id: number
-) => InstanceType<typeof SharedRef> & { __expo_shared_object_id__?: number };
-class ImageRef extends Base {
-  nativeRefType = 'image';
-  width: number;
-  height: number;
-  constructor(result: Handle) {
-    super(result.id);
-    this.width = result.width;
-    this.height = result.height;
-  }
-  async saveAsync(options: SaveOptions = {}) {
-    const id = this.__expo_shared_object_id__;
-    if (id === undefined) throw new Error('Image has been released');
-    return native.saveAsync(id, options);
-  }
-}
 class Context extends SharedObject {
   private actions: object[] = [];
   private source: Source | null;
@@ -54,17 +44,16 @@ class Context extends SharedObject {
     this.actions = [];
     return this;
   }
-  async renderAsync() {
+  async renderAsync(): Promise<NativeImageRef> {
     const source = this.source;
     if (!source) throw new Error('Context has been released');
     if (
       typeof source !== 'string' &&
-      (source.nativeRefType !== 'image' || source.__expo_shared_object_id__ === undefined)
+      (source.nativeRefType !== 'image' || !source.__expo_shared_object_id__)
     )
       throw new Error('Invalid image reference');
-    const input =
-      typeof source === 'string' ? { uri: source } : { id: source.__expo_shared_object_id__! };
-    return new ImageRef(await native.renderAsync(input, [...this.actions]));
+    const input: Source | { uri: string } = typeof source === 'string' ? { uri: source } : source;
+    return await native.renderAsync(input, [...this.actions]);
   }
   override release() {
     this.source = null;
@@ -72,4 +61,4 @@ class Context extends SharedObject {
     super.release();
   }
 }
-export default { Context, Image: ImageRef, manipulate: (source: Source) => new Context(source) };
+export default { Context, Image: native.Image, manipulate: (source: Source) => new Context(source) };

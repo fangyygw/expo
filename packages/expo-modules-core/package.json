@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-modules-core",
-  "version": "57.0.26-oh.8",
+  "version": "57.0.26-oh.9",
   "description": "HarmonyOS companion for expo-modules-core",
   "keywords": [
     "react-native",
@@ -36,13 +36,10 @@
     "harmony/library/hvigorfile.ts",
     "harmony/library/oh-package.json5",
     "harmony/library/src",
-    "overlay/src/HarmonyObjects.ts",
     "overlay/src/HarmonyPlayer.ts",
-    "overlay/src/HarmonyRegistry.ts",
     "overlay/src/NativeViewManagerAdapter.harmony.tsx",
     "overlay/src/Platform.ts",
-    "overlay/src/ensureNativeModulesAreInstalled.harmony.ts",
-    "overlay/src/worklets/HarmonyRuntime.ts"
+    "overlay/src/ensureNativeModulesAreInstalled.harmony.ts"
   ],
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
@@ -71,13 +68,10 @@
     "version": "57.0.26",
     "native": true,
     "overlay": [
-      "src/HarmonyObjects.ts",
       "src/HarmonyPlayer.ts",
-      "src/HarmonyRegistry.ts",
       "src/NativeViewManagerAdapter.harmony.tsx",
       "src/Platform.ts",
-      "src/ensureNativeModulesAreInstalled.harmony.ts",
-      "src/worklets/HarmonyRuntime.ts"
+      "src/ensureNativeModulesAreInstalled.harmony.ts"
     ]
   }
 }

@@ -1,6 +1,6 @@
 <%
   const coreImports = ['AsyncFunction', 'Module', 'ModuleDefinition', 'ModuleDefinitionData', 'Name'];
-  if (project.features.includes('SharedObject')) coreImports.push('Class');
+  if (project.features.includes('SharedObject')) coreImports.push('Class', 'Constructor', 'Property', 'SharedObject');
   if (project.features.includes('Constant')) coreImports.push('Constant');
   if (project.features.includes('Event') || project.features.includes('ViewEvent')) coreImports.push('Events');
   if (project.features.includes('Function') || project.features.includes('SharedObject')) coreImports.push('Function');
@@ -9,8 +9,20 @@
 -%>
 import { <%- coreImports.join(', ') %> } from '@expo-rnoh/expo-modules-core';
 <% if (project.features.includes('SharedObject')) { %>
-class <%- project.sharedObjectName %> {
+class <%- project.sharedObjectName %> extends SharedObject {
   public count: number = 0;
+
+  public override getSharedObjectModuleName(): string {
+    return '<%- project.name %>';
+  }
+
+  public override getSharedObjectClassName(): string {
+    return '<%- project.sharedObjectName %>';
+  }
+
+  public override sharedObjectDidRelease(): void {
+    this.count = 0;
+  }
 }
 <% } -%>
 
@@ -53,20 +65,29 @@ export class <%- project.moduleName %> extends Module {
 <% } -%>
 <% if (project.features.includes('SharedObject')) { %>
       Class('<%- project.sharedObjectName %>', () => {
-        Function('createCounter', (): number => {
+        Constructor((args: Object[]): <%- project.sharedObjectName %> => {
           const counter = new <%- project.sharedObjectName %>();
-          return this.appContext.resources.retain('<%- project.sharedObjectName %>', counter, () => {
-            counter.count = 0;
-          });
+          if (args.length > 0 && typeof args[0] === 'number') {
+            counter.count = args[0] as number;
+          }
+          return counter;
         });
-        Function('getCount', (args: Object[]): number => {
-          const counter = this.appContext.resources.get(args[0] as number, '<%- project.sharedObjectName %>') as <%- project.sharedObjectName %>;
+        Property(
+          'count',
+          (args: Object[]): number => {
+            const counter = args[0] as <%- project.sharedObjectName %>;
+            return counter.count;
+          },
+          (args: Object[]): void => {
+            const counter = args[0] as <%- project.sharedObjectName %>;
+            counter.count = args[1] as number;
+          }
+        );
+        Function('increment', (args: Object[]): number => {
+          const counter = args[0] as <%- project.sharedObjectName %>;
+          const delta = args.length > 1 && typeof args[1] === 'number' ? args[1] as number : 1;
+          counter.count += delta;
           return counter.count;
-        });
-        Function('setCount', (args: Object[]): null => {
-          const counter = this.appContext.resources.get(args[0] as number, '<%- project.sharedObjectName %>') as <%- project.sharedObjectName %>;
-          counter.count = args[1] as number;
-          return null;
         });
       });
 <% } -%>

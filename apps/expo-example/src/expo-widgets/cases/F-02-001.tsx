@@ -1,12 +1,12 @@
 import { Platform } from 'react-native';
-import { sampleCounterWidget } from '../SampleCounterWidget';
+import { SAMPLE_WIDGET_NAME, sampleCounterWidget } from '../SampleCounterWidget';
 import { WidgetsCase } from '../WidgetsCase';
 import { widgetsCases } from '../config';
 import {
   BASE_WIDGET_PROPS,
-  asHarmonyTimelineEntry,
   assertCondition,
   assertWidgetsRuntimeReady,
+  readHarmonyTimeline,
 } from '../helpers';
 
 export async function execute(): Promise<string> {
@@ -20,7 +20,7 @@ export async function execute(): Promise<string> {
   );
 
   if (String(Platform.OS) === 'harmony') {
-    const rendered = asHarmonyTimelineEntry(timeline[0]);
+    const rendered = readHarmonyTimeline(SAMPLE_WIDGET_NAME)[0];
     const display = rendered?.display;
     assertCondition(Boolean(display), '时间线条目缺少鸿蒙渲染结果 display。');
     const targets = (display?.buttons ?? []).map((button) => button.target);

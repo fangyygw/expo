@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-brownfield",
-  "version": "57.0.26-oh.3",
+  "version": "57.0.26-oh.4",
   "description": "HarmonyOS companion for expo-brownfield",
   "keywords": [
     "react-native",
@@ -35,9 +35,7 @@
     "harmony/library/build-profile.json5",
     "harmony/library/hvigorfile.ts",
     "harmony/library/oh-package.json5",
-    "harmony/library/src",
-    "overlay/src/ExpoBrownfieldStateModule.ts",
-    "overlay/build/ExpoBrownfieldStateModule.js"
+    "harmony/library/src"
   ],
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
@@ -45,11 +43,11 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "expo-brownfield": "57.0.26"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",
     "expo-brownfield": "57.0.26",
@@ -68,10 +66,6 @@
     "companion": 1,
     "upstream": "expo-brownfield",
     "version": "57.0.26",
-    "native": true,
-    "overlay": [
-      "src/ExpoBrownfieldStateModule.ts"
-    ],
-    "compile": "esm"
+    "native": true
   }
 }

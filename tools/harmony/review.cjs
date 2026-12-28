@@ -4,8 +4,8 @@ const decisions = [
   // These checks describe the behavior of the migrated sources. In particular
   // a classified platform gap remains a limitation, not a device test pass.
   [
-    'ExpoCalendar.harmony.ts',
-    /UnavailabilityError\('ExpoCalendarEvent', 'getOccurrenceSync'\)/,
+    'CalendarNextModule.ets',
+    /ERR_UNAVAILABLE|getOccurrenceSync/,
     '功能受限',
     '事件对象不提供同步查询重复日程实例的接口',
   ],
@@ -155,16 +155,16 @@ const decisions = [
     '清理',
     '释放时异步停止，停止失败不会向调用者传播',
   ],
-  ['ExpoCalendar.harmony.ts', /reminders/, '平台专属', '提醒事项为 iOS API，不能用事件读写代替'],
+  ['CalendarNextModule.ets', /Reminders are only available on iOS/, '平台专属', '提醒事项为 iOS API，不能用事件读写代替'],
   [
-    'ExpoMediaLibraryNext.harmony.ts',
-    /UnavailabilityError\('expo-media-library', 'Album\.(create|delete)'\)/,
+    'MediaLibraryNextModule.ets',
+    /Album\.(create|delete) is restricted by HarmonyOS PhotoAccessHelper|ERR_UNAVAILABLE/,
     '功能受限',
     'HarmonyOS 公开 PhotoAccessHelper 不支持非系统应用创建或删除用户相册',
   ],
   [
-    'ExpoMediaLibraryNext.harmony.ts',
-    /UnavailabilityError\('MediaLibrary', '(getMediaSubtypes|getLivePhotoVideoUri|getIsInCloud|getOrientation) is only available on iOS'\)/,
+    'MediaLibraryNextModule.ets',
+    /(getMediaSubtypes|getLivePhotoVideoUri|getIsInCloud|getOrientation) is only available on iOS/,
     '平台专属',
     'iOS 专属媒体元数据接口在 HarmonyOS 上按上游约定抛不可用错误',
   ],
@@ -206,6 +206,12 @@ const decisions = [
     /^public (observe|onWant|onURL|destroy)\(/,
     '基类钩子',
     '由需要处理事件的具体模块重写',
+  ],
+  [
+    'SharedObject.ets',
+    /^public (onStartListeningToEvent|onStopListeningToEvent|sharedObjectDidRegister|deallocate)\(/,
+    '基类钩子',
+    '由需要处理事件或释放资源的共享对象子类重写',
   ],
   [
     'HarmonyPlayer.ts',
@@ -261,8 +267,8 @@ const decisions = [
     '画中画需要已挂载的视频表面及系统支持',
   ],
   [
-    'ExpoWidgets.harmony.ts',
-    /LIVE_ACTIVITY_UNSUPPORTED|getInstances\(\)/,
+    'WidgetsModule.ets',
+    /LIVE_ACTIVITY_UNSUPPORTED|getInstances/,
     '平台专属',
     '未提供 Apple Live Activity，查询返回空列表',
   ],
@@ -305,12 +311,6 @@ const declarations = [
     'isBatteryOptimizationEnabledAsync',
     '行为受限',
     'JS 对缺少原生实现的设备返回 false，不能据此判断应用是否在省电白名单',
-  ],
-  [
-    'expo-blob',
-    'ExpoBlob',
-    '替代实现',
-    'ExpoBlob.harmony.ts 直接管理字节和切片，尚未证明大文件占用与 Android 相同',
   ],
   [
     'expo-blur',
@@ -359,7 +359,7 @@ const declarations = [
     'expo-crypto',
     'combined combinedSize ivSize tagSize',
     '替代实现',
-    '通过共享的 aes/SealedData.ts 读取组合密文和长度',
+    '通过原生 ExpoCryptoAES.SealedData SharedObject 读取组合密文和长度',
   ],
   [
     'expo-device',
@@ -426,7 +426,7 @@ const declarations = [
     'expo-modules-core',
     'callMethod',
     '替代实现',
-    'HarmonyRegistry 使用 invoke 和 invokeSync 调度原生方法',
+    'C++ JSI ExpoModulesRuntime 直接调度原生方法',
   ],
   [
     'expo-modules-core',

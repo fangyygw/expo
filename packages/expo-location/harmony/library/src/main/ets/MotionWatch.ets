@@ -87,7 +87,7 @@ export class MotionWatch {
   private send(type: string, confidence: number): void {
     if (type === this.previous || !this.attached) return;
     this.previous = type;
-    this.context.emit('expo:ExpoLocation:Expo.motionActivityChanged', new MotionEvent(this.id, type, confidence));
+    this.context.sendModuleEvent('ExpoLocation', 'Expo.motionActivityChanged', new MotionEvent(this.id, type, confidence));
   }
 
   private deferUnknown(ms: number): void {
@@ -163,7 +163,7 @@ export class MotionWatch {
     try {
       this.resume();
     } catch (error) {
-      this.context.emit('expo:ExpoLocation:Expo.locationError', new MotionError(this.id, (error as Error).message));
+      this.context.sendModuleEvent('ExpoLocation', 'Expo.locationError', new MotionError(this.id, (error as Error).message));
     }
   }
 

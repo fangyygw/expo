@@ -12,19 +12,19 @@ import {
   Name,
 } from '@expo-rnoh/expo-modules-core';
 
-interface CalendarInput {
+export interface CalendarInput {
   id?: string;
   title?: string;
   name?: string;
   color?: number | string;
 }
 
-interface DialogEventResultRecord {
+export interface DialogEventResultRecord {
   id: string | null;
   action: string;
 }
 
-class CalendarSource {
+export class CalendarSource {
   public name: string;
   public type: string;
   public isLocalAccount: boolean;
@@ -58,7 +58,7 @@ function normalizeColor(raw: number | string): number | string {
   return raw >>> 0;
 }
 
-class CalendarRecord {
+export class CalendarRecord {
   public id: string;
   public title: string;
   public name: string;
@@ -69,7 +69,16 @@ class CalendarRecord {
   public allowedAvailabilities: string[] = [];
   public source: CalendarSource;
 
-  constructor(item: cal.Calendar) {
+  constructor(item?: cal.Calendar, fallbackId?: string) {
+    if (item === undefined) {
+      this.id = fallbackId ?? '';
+      this.title = '';
+      this.name = '';
+      this.type = '';
+      this.color = '';
+      this.source = new CalendarSource('', '');
+      return;
+    }
     this.id = String(item.id);
     const account = item.getAccount();
     this.title = account.displayName ?? account.name;
@@ -83,7 +92,7 @@ class CalendarRecord {
 const eventKeys: (keyof cal.Event)[] = ['id', 'type', 'title', 'startTime', 'endTime', 'isAllDay',
   'description', 'timeZone', 'location', 'service', 'attendee', 'reminderTime', 'recurrenceRule', 'identifier'];
 
-interface EventInput {
+export interface EventInput {
   recurrenceRule?: Rule | null;
   alarms?: Alarm[] | null;
   attendees?: Guest[];
@@ -98,7 +107,7 @@ interface EventInput {
   timeZone?: string | null;
 }
 
-class EventRecord {
+export class EventRecord {
   public id: string;
   public calendarId: string;
   public title: string;
@@ -114,9 +123,22 @@ class EventRecord {
   public alarms: RelativeAlarm[];
   public recurrenceRule: Rule | null = null;
 
-  constructor(item: cal.Event, calendarId: number) {
+  constructor(item?: cal.Event, calendarId?: number, fallbackId?: string) {
+    if (item === undefined) {
+      this.id = fallbackId ?? '';
+      this.calendarId = calendarId !== undefined ? String(calendarId) : '';
+      this.title = '';
+      this.notes = '';
+      this.location = null;
+      this.allDay = false;
+      this.startDate = '';
+      this.endDate = '';
+      this.attendees = [];
+      this.alarms = [];
+      return;
+    }
     this.id = String(item.id);
-    this.calendarId = String(calendarId);
+    this.calendarId = String(calendarId ?? 0);
     this.title = item.title ?? '';
     this.notes = item.description ?? '';
     this.location = item.location?.location ?? null;
@@ -130,6 +152,16 @@ class EventRecord {
       this.recurrenceRule = new Rule(item.recurrenceRule);
     }
   }
+}
+
+export function parseCalendarTimestamp(raw?: Object | null): number {
+  if (raw === undefined || raw === null) {
+    return Number.NaN;
+  }
+  if (typeof raw === 'number') {
+    return raw;
+  }
+  return Date.parse(String(raw));
 }
 
 function build(input: EventInput, old?: cal.Event): cal.Event {
@@ -177,158 +209,229 @@ function build(input: EventInput, old?: cal.Event): cal.Event {
 }
 
 export class CalendarModule extends Module {
+  private permissionsInstance: ExpoPermissions | null = null;
+
   protected moduleName(): string {
     return 'ExpoCalendar';
   }
 
-  private manager(): cal.CalendarManager {
+  protected manager(): cal.CalendarManager {
     return cal.getCalendarManager(this.context.ability);
+  }
+
+  protected getCalendarPermissionsHelper(): ExpoPermissions {
+    if (this.permissionsInstance === null) {
+      this.permissionsInstance = new ExpoPermissions(this.appContext);
+    }
+    return this.permissionsInstance;
+  }
+
+  protected async checkCalendarPermissions(): Promise<ExpoPermission> {
+    const permissions = this.getCalendarPermissionsHelper();
+    const read = permissions.check('ohos.permission.READ_CALENDAR');
+    return read.granted ? permissions.check('ohos.permission.WRITE_CALENDAR') : read;
+  }
+
+  protected async requestCalendarPermissions(): Promise<ExpoPermission> {
+    const permissions = this.getCalendarPermissionsHelper();
+    await permissions.request(['ohos.permission.READ_CALENDAR', 'ohos.permission.WRITE_CALENDAR']);
+    return this.checkCalendarPermissions();
+  }
+
+  protected async listCalendarRecords(): Promise<CalendarRecord[]> {
+    const calendars = await this.manager().getAllCalendars();
+    return calendars.map((item: cal.Calendar) => new CalendarRecord(item));
+  }
+
+  protected async getCalendarRecordById(id: string): Promise<CalendarRecord> {
+    const item = await this.calendar(id);
+    return new CalendarRecord(item);
+  }
+
+  protected async saveCalendarRecord(input: CalendarInput): Promise<string> {
+    if (input.id) {
+      const item = await this.calendar(input.id);
+      const current = new CalendarRecord(item);
+      const requestedTitle = input.title ?? input.name;
+      if (requestedTitle !== undefined && requestedTitle !== current.title) {
+        throw new ExpoError(
+          'ERR_CALENDAR_UNSUPPORTED',
+          'HarmonyOS CalendarKit does not support renaming an existing calendar; only calendar color can be updated.'
+        );
+      }
+      if (input.color !== undefined) {
+        await item.setConfig({ color: normalizeColor(input.color) });
+      }
+      return String(item.id);
+    }
+    const title = input.title ?? input.name ?? 'Expo';
+    const item = await this.manager().createCalendar({
+      name: title,
+      displayName: title,
+      type: cal.CalendarType.LOCAL,
+    });
+    if (input.color !== undefined) {
+      await item.setConfig({ color: normalizeColor(input.color) });
+    }
+    return String(item.id);
+  }
+
+  protected async deleteCalendarById(id: string): Promise<void> {
+    await this.manager().deleteCalendar(await this.calendar(id));
+  }
+
+  protected async listEventRecords(
+    startRaw: Object | undefined,
+    endRaw: Object | undefined,
+    ids?: string[]
+  ): Promise<EventRecord[]> {
+    const start = parseCalendarTimestamp(startRaw);
+    const end = parseCalendarTimestamp(endRaw);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
+      throw new ExpoError('ERR_CALENDAR_DATE', 'Invalid calendar date range');
+    }
+    if (ids !== undefined && ids.length === 0) {
+      return [] as EventRecord[];
+    }
+    const calendars = await this.manager().getAllCalendars();
+    const filter = cal.EventFilter.filterByTime(start, end);
+    const output: EventRecord[] = [];
+    for (const item of calendars) {
+      if (ids && !ids.includes(String(item.id))) {
+        continue;
+      }
+      const events = await item.getEvents(filter, eventKeys);
+      events.forEach((event: cal.Event) => output.push(new EventRecord(event, item.id)));
+    }
+    return output;
+  }
+
+  protected async getEventRecordById(id: string): Promise<EventRecord> {
+    return this.find(id);
+  }
+
+  protected async saveEventRecord(input: EventInput): Promise<string> {
+    if (input.id) {
+      const old = await this.find(input.id);
+      const item = await this.calendar(old.calendarId);
+      const existing = await item.getEvents(cal.EventFilter.filterById([Number(old.id)]), eventKeys);
+      if (!existing.length) {
+        throw new ExpoError('ERR_EVENT_NOT_FOUND', 'Event no longer exists');
+      }
+      await item.updateEvent(build(input, existing[0]));
+      return input.id;
+    }
+    const item = input.calendarId ? await this.calendar(input.calendarId) : await this.manager().getCalendar();
+    return String(await item.addEvent(build(input)));
+  }
+
+  protected async deleteEventById(id: string): Promise<void> {
+    const old = await this.find(id);
+    const calendar = await this.calendar(old.calendarId);
+    await calendar.deleteEvent(Number(old.id));
+  }
+
+  protected async listAttendeesForEvent(eventId: string): Promise<Guest[]> {
+    return (await this.find(eventId)).attendees;
+  }
+
+  protected async saveAttendeeRecord(input: Guest, eventId?: string): Promise<string> {
+    return this.changeAttendee(input.id, eventId, input);
+  }
+
+  protected async deleteAttendeeById(id: string): Promise<void> {
+    await this.changeAttendee(id);
+  }
+
+  protected async openOrEditEvent(input: EventInput): Promise<DialogEventResultRecord> {
+    if (deviceInfo.sdkApiVersion < 26) {
+      throw new ExpoError('ERR_CALENDAR_EDIT_API', 'Editing in Calendar requires API 26');
+    }
+    const record = await this.find(input.id ?? '');
+    const owner = await this.calendar(record.calendarId);
+    await owner.openEventEditPage(Number(record.id));
+    const output: DialogEventResultRecord = { id: record.id, action: 'done' };
+    return output;
+  }
+
+  protected async createEventDialog(input: EventInput): Promise<DialogEventResultRecord> {
+    const event = build(input);
+    // HarmonyOS CalendarManager.editEvent rejects these fields when creating via system sheet.
+    event.id = undefined;
+    event.timeZone = undefined;
+    event.attendee = undefined;
+    event.identifier = undefined;
+    event.service = undefined;
+    event.isLunar = undefined;
+    event.instanceStartTime = undefined;
+    event.instanceEndTime = undefined;
+    const id = await this.manager().editEvent(event);
+    const saved = typeof id === 'number' && id > 0;
+    const result: DialogEventResultRecord = {
+      id: saved ? String(id) : null,
+      action: saved ? 'saved' : 'canceled',
+    };
+    return result;
   }
 
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
       Name(this.moduleName());
-      const permissions = new ExpoPermissions(this.appContext);
-      const check = async (): Promise<ExpoPermission> => {
-        const read = permissions.check('ohos.permission.READ_CALENDAR');
-        return read.granted ? permissions.check('ohos.permission.WRITE_CALENDAR') : read;
-      };
-      const request = async (): Promise<ExpoPermission> => {
-        await permissions.request(['ohos.permission.READ_CALENDAR', 'ohos.permission.WRITE_CALENDAR']);
-        return check();
-      };
+      const check = async (): Promise<ExpoPermission> => this.checkCalendarPermissions();
+      const request = async (): Promise<ExpoPermission> => this.requestCalendarPermissions();
       AsyncFunction('getCalendarPermissionsAsync', check);
       AsyncFunction('requestCalendarPermissionsAsync', request);
       AsyncFunction('getCalendarPermissions', check);
       AsyncFunction('requestCalendarPermissions', request);
       AsyncFunction('getDefaultCalendarAsync', async () => new CalendarRecord(await this.manager().getCalendar()));
-      AsyncFunction('getCalendarsAsync', async () => {
-        const calendars = await this.manager().getAllCalendars();
-        return calendars.map((item: cal.Calendar) => new CalendarRecord(item));
-      });
+      AsyncFunction('getCalendarsAsync', async () => this.listCalendarRecords());
       AsyncFunction('saveCalendarAsync', async (args: Object[]) => {
         const input = (args[0] ?? {}) as CalendarInput;
-        if (input.id) {
-          const item = await this.calendar(input.id);
-          const current = new CalendarRecord(item);
-          const requestedTitle = input.title ?? input.name;
-          if (requestedTitle !== undefined && requestedTitle !== current.title) {
-            throw new ExpoError(
-              'ERR_CALENDAR_UNSUPPORTED',
-              'HarmonyOS CalendarKit does not support renaming an existing calendar; only calendar color can be updated.'
-            );
-          }
-          if (input.color !== undefined) {
-            await item.setConfig({ color: normalizeColor(input.color) });
-          }
-          return String(item.id);
-        }
-        const title = input.title ?? input.name ?? 'Expo';
-        const item = await this.manager().createCalendar({
-          name: title,
-          displayName: title,
-          type: cal.CalendarType.LOCAL,
-        });
-        if (input.color !== undefined) {
-          await item.setConfig({ color: normalizeColor(input.color) });
-        }
-        return String(item.id);
+        return this.saveCalendarRecord(input);
       });
       AsyncFunction('deleteCalendarAsync', async (args: Object[]): Promise<null> => {
-        await this.manager().deleteCalendar(await this.calendar(args[0] as string));
+        await this.deleteCalendarById(args[0] as string);
         return null;
       });
       AsyncFunction('getEventsAsync', async (args: Object[]) => {
         const ids = args[2] as string[] | undefined;
-        const start = Date.parse(args[0] as string);
-        const end = Date.parse(args[1] as string);
-        if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
-          throw new ExpoError('ERR_CALENDAR_DATE', 'Invalid calendar date range');
-        }
-        if (ids !== undefined && ids.length === 0) {
-          return [] as EventRecord[];
-        }
-        const calendars = await this.manager().getAllCalendars();
-        const filter = cal.EventFilter.filterByTime(start, end);
-        const output: EventRecord[] = [];
-        for (const item of calendars) {
-          if (ids && !ids.includes(String(item.id))) {
-            continue;
-          }
-          const events = await item.getEvents(filter, eventKeys);
-          events.forEach((event: cal.Event) => output.push(new EventRecord(event, item.id)));
-        }
-        return output;
+        return this.listEventRecords(args[0], args[1], ids);
       });
-      AsyncFunction('getEventByIdAsync', async (args: Object[]) => this.find(args[0] as string));
+      AsyncFunction('getEventByIdAsync', async (args: Object[]) => this.getEventRecordById(args[0] as string));
       AsyncFunction('saveEventAsync', async (args: Object[]) => {
         const input = (args[0] ?? {}) as EventInput;
-        if (input.id) {
-          const old = await this.find(input.id);
-          const item = await this.calendar(old.calendarId);
-          const existing = await item.getEvents(cal.EventFilter.filterById([Number(old.id)]), eventKeys);
-          if (!existing.length) {
-            throw new ExpoError('ERR_EVENT_NOT_FOUND', 'Event no longer exists');
-          }
-          await item.updateEvent(build(input, existing[0]));
-          return input.id;
-        }
-        const item = input.calendarId ? await this.calendar(input.calendarId) : await this.manager().getCalendar();
-        return String(await item.addEvent(build(input)));
+        return this.saveEventRecord(input);
       });
       AsyncFunction('deleteEventAsync', async (args: Object[]): Promise<null> => {
         const input = (args[0] ?? {}) as EventInput;
-        const old = await this.find(input.id ?? '');
-        const calendar = await this.calendar(old.calendarId);
-        await calendar.deleteEvent(Number(old.id));
+        await this.deleteEventById(input.id ?? '');
         return null;
       });
-      AsyncFunction('getAttendeesForEventAsync', async (args: Object[]) => (await this.find(args[0] as string)).attendees);
+      AsyncFunction('getAttendeesForEventAsync', async (args: Object[]) => {
+        return this.listAttendeesForEvent(args[0] as string);
+      });
       AsyncFunction('saveAttendeeForEventAsync', (args: Object[]) => {
         const input = args[0] as Guest;
-        return this.changeAttendee(input.id, args[1] as string, input);
+        return this.saveAttendeeRecord(input, args[1] as string);
       });
       AsyncFunction('deleteAttendeeAsync', async (args: Object[]): Promise<null> => {
-        await this.changeAttendee(args[0] as string);
+        await this.deleteAttendeeById(args[0] as string);
         return null;
       });
       const edit = async (args: Object[]): Promise<DialogEventResultRecord> => {
-        if (deviceInfo.sdkApiVersion < 26) {
-          throw new ExpoError('ERR_CALENDAR_EDIT_API', 'Editing in Calendar requires API 26');
-        }
         const input = (args[0] ?? {}) as EventInput;
-        const record = await this.find(input.id ?? '');
-        const owner = await this.calendar(record.calendarId);
-        await owner.openEventEditPage(Number(record.id));
-        const output: DialogEventResultRecord = { id: record.id, action: 'done' };
-        return output;
+        return this.openOrEditEvent(input);
       };
       AsyncFunction('editEventInCalendarAsync', edit);
       AsyncFunction('openEventInCalendarAsync', edit);
       AsyncFunction('createEventInCalendarAsync', async (args: Object[]) => {
         const input = (args[0] ?? {}) as EventInput;
-        const event = build(input);
-        // HarmonyOS CalendarManager.editEvent rejects these fields when creating via system sheet.
-        event.id = undefined;
-        event.timeZone = undefined;
-        event.attendee = undefined;
-        event.identifier = undefined;
-        event.service = undefined;
-        event.isLunar = undefined;
-        event.instanceStartTime = undefined;
-        event.instanceEndTime = undefined;
-        const id = await this.manager().editEvent(event);
-        const saved = typeof id === 'number' && id > 0;
-        const result: DialogEventResultRecord = {
-          id: saved ? String(id) : null,
-          action: saved ? 'saved' : 'canceled',
-        };
-        return result;
+        return this.createEventDialog(input);
       });
     });
   }
 
-  private async changeAttendee(id?: string, eventId?: string, input?: Guest): Promise<string> {
+  protected async changeAttendee(id?: string, eventId?: string, input?: Guest): Promise<string> {
     const target = eventId ?? id?.split(':')[0] ?? '';
     const record = await this.find(target);
     const owner = await this.calendar(record.calendarId);
@@ -355,7 +458,7 @@ export class CalendarModule extends Module {
     return result;
   }
 
-  private async calendar(id: string): Promise<cal.Calendar> {
+  protected async calendar(id: string): Promise<cal.Calendar> {
     const calendars = await this.manager().getAllCalendars();
     const selected = calendars.find((item: cal.Calendar) => String(item.id) === id);
     if (!selected) {
@@ -364,7 +467,7 @@ export class CalendarModule extends Module {
     return selected;
   }
 
-  private async find(id: string): Promise<EventRecord> {
+  protected async find(id: string): Promise<EventRecord> {
     const numericId = Number(id);
     if (!id || !Number.isSafeInteger(numericId) || numericId <= 0) {
       throw new ExpoError('ERR_EVENT_NOT_FOUND', 'Unknown event');

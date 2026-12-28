@@ -15,7 +15,7 @@ type PackedGenericSharedObject = { objectId: number };
 let genericSerializerRegistered = false;
 
 function ensureGenericSharedObjectSerializer() {
-  if (genericSerializerRegistered || String(Platform.OS) === 'harmony') {
+  if (genericSerializerRegistered) {
     return;
   }
   if (typeof Worklets.registerCustomSerializable !== 'function') {
@@ -72,22 +72,17 @@ export async function verifyUIRefs() {
     (ref: ImageRef, id: number, harmony: boolean, w: number, h: number) => {
       'worklet';
       const native = (globalThis as unknown as Registry).expo.SharedObject.__resolveInWorklet(id);
-      if (harmony) {
-        return (
-          native === ref &&
-          native.nativeRefType === 'image' &&
-          ref.width === w &&
-          ref.height === h
-        );
-      }
-      return (
+      const matches =
         (native as any)?.__expo_shared_object_id__ === id &&
         (ref as any)?.__expo_shared_object_id__ === id &&
         native.width === w &&
         native.height === h &&
         ref.width === w &&
-        ref.height === h
-      );
+        ref.height === h;
+      if (harmony) {
+        return matches && native === ref && native.nativeRefType === 'image';
+      }
+      return matches;
     }
   );
   try {

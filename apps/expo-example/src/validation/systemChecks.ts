@@ -3,8 +3,8 @@ import { Contact, getPermissionsAsync } from 'expo-contacts';
 import { listEvents } from 'expo-calendar';
 import { Query, Asset } from 'expo-media-library';
 import { createAudioPlayer } from 'expo-audio';
-import { Asset as BundledAsset } from 'expo-asset';
-import { Image, Platform } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
+import { Platform } from 'react-native';
 import { CaseConditionError } from '../registry';
 
 function assert(value: unknown, reason: string): asserts value {
@@ -160,41 +160,18 @@ export async function mediaBounds() {
       id: 'sample', width: 160, height: 96, filename: 'sample.png', mediaType: 'photo',
     }).getShape();
   } else {
-    const file = await BundledAsset.fromModule(require('../../assets/image/sample.png')).downloadAsync();
-    shape = await Image.getSize(file.localUri ?? file.uri);
+    const loaded = await ExpoImage.loadAsync(require('../../assets/image/sample.png'));
+    try {
+      shape = { width: loaded.width, height: loaded.height };
+    } finally {
+      loaded.release();
+    }
   }
   assert(shape?.width === 160 && shape.height === 96, '样本尺寸不正确');
   return `已核对${Factory.from ? '合成资产' : '内置 PNG'}尺寸、空分页和非法页码。`;
 }
 export async function sessionLifecycle() {
   const player = createAudioPlayer(null);
-  if (String(Platform.OS) !== 'harmony') {
-    try {
-      player.setActiveForLockScreen(true, { title: 'Expo 验收 A' }, { showSeekForward: true });
-      player.updateLockScreenMetadata({ title: 'Expo 验收 B' });
-      player.clearLockScreenControls();
-    } finally {
-      player.release();
-    }
-    let failed = false;
-    try {
-      player.play();
-    } catch (error) {
-      failed = /releas|disposed|invalid|shared object/i.test(String(error));
-    }
-    assert(failed, '释放后的播放器仍可使用');
-    return '已用公开方法设置、更新并清理系统媒体信息，已释放引用不可用。卡片外观另验。';
-  }
-  const api = requireNativeModule<{
-    setPlaybackSession(
-      id: number,
-      enabled: boolean,
-      bg: boolean,
-      info: object,
-      options: object
-    ): Promise<void>;
-  }>('ExpoAudio');
-  const id = (player as unknown as { __expo_shared_object_id__: number }).__expo_shared_object_id__;
   try {
     assert(
       typeof player.setActiveForLockScreen === 'function' &&
@@ -202,24 +179,18 @@ export async function sessionLifecycle() {
         typeof player.clearLockScreenControls === 'function',
       '媒体控制缺失'
     );
-    await api.setPlaybackSession(
-      id,
-      true,
-      false,
-      { title: 'Expo 验收 A' },
-      { showSeekForward: true }
-    );
-    await api.setPlaybackSession(
-      id,
-      true,
-      false,
-      { title: 'Expo 验收 B' },
-      { showSeekBackward: true }
-    );
-    await api.setPlaybackSession(id, false, false, {}, {});
+    player.setActiveForLockScreen(true, { title: 'Expo 验收 A' }, { showSeekForward: true });
+    player.updateLockScreenMetadata({ title: 'Expo 验收 B' });
+    player.clearLockScreenControls();
   } finally {
     player.release();
   }
-  await rejected(() => api.setPlaybackSession(id, true, false, {}, {}), 'released');
-  return '系统 AVSession 已激活、更新和销毁，已释放播放器的操作被拒绝，卡片外观另验。';
+  let failed = false;
+  try {
+    player.play();
+  } catch (error) {
+    failed = /releas|disposed|invalid|shared object/i.test(String(error));
+  }
+  assert(failed, '释放后的播放器仍可使用');
+  return '已用公开方法设置、更新并清理系统媒体信息，已释放引用不可用。卡片外观另验。';
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Platform, uuid } from 'expo-modules-core';
+import { Platform, requireOptionalNativeModule, uuid } from 'expo-modules-core';
 import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
@@ -34,6 +34,44 @@ export default function TestCase() {
       `6. uuidv4 互异=${String(id1 !== id2)}, uuidv5=${id5}`,
       `7. router（由 expo-router 挂载）=${String(hasRouter)}`,
     ];
+
+    const probe = requireOptionalNativeModule<{
+      echoBinarySync?: (input: Uint8Array) => Uint8Array;
+      echoBinaryAsync?: (input: ArrayBuffer) => Promise<ArrayBuffer>;
+    }>('ExpoExampleContracts');
+    if (
+      typeof probe?.echoBinarySync === 'function' &&
+      typeof probe?.echoBinaryAsync === 'function'
+    ) {
+      const subOut = probe.echoBinarySync(Uint8Array.of(0x10, 0x20, 0x30, 0x40).subarray(1, 3));
+      assertResult(
+        subOut instanceof Uint8Array &&
+          subOut.byteLength === 2 &&
+          subOut[0] === 0x7a &&
+          subOut[1] === 0x6a,
+        `echoBinarySync(subarray) 异常: ${subOut instanceof Uint8Array ? `[${Array.from(subOut).join(',')}]` : typeof subOut}`
+      );
+      const emptyOut = probe.echoBinarySync(new Uint8Array(0));
+      assertResult(
+        emptyOut instanceof Uint8Array && emptyOut.byteLength === 0,
+        `echoBinarySync(empty) 异常: byteLength=${emptyOut instanceof Uint8Array ? emptyOut.byteLength : typeof emptyOut}`
+      );
+      const bufOut = await probe.echoBinaryAsync(Uint8Array.of(1, 2, 3, 4).buffer);
+      const bufBytes = bufOut instanceof ArrayBuffer ? Array.from(new Uint8Array(bufOut)) : null;
+      assertResult(
+        bufBytes !== null &&
+          bufBytes.length === 4 &&
+          bufBytes[0] === 4 &&
+          bufBytes[1] === 3 &&
+          bufBytes[2] === 2 &&
+          bufBytes[3] === 1,
+        `echoBinaryAsync(ArrayBuffer) 异常: ${bufBytes ? `[${bufBytes.join(',')}]` : typeof bufOut}`
+      );
+      entries.push('8. JSI↔NAPI 二进制直传: Uint8Array subarray + empty + ArrayBuffer PASS');
+    } else {
+      entries.push('8. JSI↔NAPI 二进制直传: 宿主未注册 ExpoExampleContracts 二进制探针，跳过');
+    }
+
     setLog(entries);
 
     assertResult(Boolean(expoGlobal), 'globalThis.expo 未安装');

@@ -1,5 +1,5 @@
 const sdk = require('../../../tools/harmony/companion/test-paths.cjs');
-// Node-only integration tests for the ExpoAbility -> HarmonyRegistry -> Router
+// Node-only integration tests for the ExpoAbility -> Registry -> Router
 // pipeline. Mount the real hooks and model RNOH's separate "url" device event.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -72,12 +72,17 @@ function load(relative, mocks = {}) {
 }
 
 const nativeCore = 'expo-modules-core/harmony/library/src/main/ets/';
-const moduleBase = load(nativeCore + 'ExpoModule.ets', { '@kit.AbilityKit': {} });
+const sharedObjectBase = load(nativeCore + 'SharedObject.ets');
+const moduleBase = load(nativeCore + 'ExpoModule.ets', {
+  '@kit.AbilityKit': {},
+  './SharedObject': sharedObjectBase,
+});
 const moduleDsl = load(nativeCore + 'ModuleDefinition.ets', {
   '@kit.AbilityKit': {},
   './ExpoModule': moduleBase,
+  './SharedObject': sharedObjectBase,
 });
-const coreExports = { ...moduleBase, ...moduleDsl };
+const coreExports = { ...sharedObjectBase, ...moduleBase, ...moduleDsl };
 const rnoh = {
   LifecycleState: { PAUSED: 'paused', READY: 'ready' },
   RNOHPackage: class {},
@@ -98,6 +103,7 @@ const rnoh = {
 };
 const nativePackage = load(nativeCore + 'ExpoPackage.ets', {
   './ExpoModule': moduleBase,
+  './SharedObject': sharedObjectBase,
   '@kit.ArkTS': {},
   '@rnoh/react-native-openharmony': rnoh,
 });
@@ -112,9 +118,30 @@ const { LinkingModule } = load('expo-linking/harmony/library/src/main/ets/Linkin
   },
   '@kit.ArkTS': { uri: { URI: URL } },
 });
-const { createHarmonyRegistry } = load('expo-modules-core/src/HarmonyRegistry.ts', {
-  './polyfill/CoreModule': load('expo-modules-core/src/polyfill/CoreModule.ts'),
-});
+const { NativeModule } = load('expo-modules-core/src/polyfill/CoreModule.ts');
+function createDirectRegistryAdapter(bridge) {
+  const modules = Object.create(null);
+  bridge.setEventEmitter((moduleName, eventName, payload) => {
+    modules[moduleName]?.emit(eventName, payload);
+  });
+  for (const descriptor of bridge.describeDirect()) {
+    const mod = new NativeModule();
+    mod.__expo_module_name__ = descriptor.name;
+    for (const [key, value] of Object.entries(descriptor.constants ?? {})) {
+      mod[key] = value;
+    }
+    for (const method of descriptor.methods ?? []) {
+      mod[method] = (...args) => bridge.callAsyncDirect(descriptor.name, method, args);
+    }
+    for (const method of descriptor.syncMethods ?? []) {
+      mod[method] = (...args) => bridge.callSyncDirect(descriptor.name, method, args);
+    }
+    mod.startObserving = (eventName) => bridge.observe(descriptor.name, eventName, true);
+    mod.stopObserving = (eventName) => bridge.observe(descriptor.name, eventName, false);
+    modules[descriptor.name] = mod;
+  }
+  return modules;
+}
 const navigation = {
   ...require(sdk.file('expo-router/build/react-navigation/core/validatePathConfig.js')),
   ...require(sdk.file('expo-router/build/react-navigation/core/getActionFromState.js')),
@@ -154,7 +181,7 @@ function setup(cold, pending) {
     events.on(name, callback);
     return { remove: () => events.off(name, callback) };
   };
-  const modules = createHarmonyRegistry(bridge, register);
+  const modules = createDirectRegistryAdapter(bridge);
   const Platform = { OS: 'harmony', select: (values) => values.harmony };
   const rn = {
     Platform,

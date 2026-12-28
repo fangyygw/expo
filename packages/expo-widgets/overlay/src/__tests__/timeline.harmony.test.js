@@ -4,6 +4,29 @@ const mockNative = {
   readTimeline: () => '[]',
   takePendingInteractions: jest.fn(() => []),
   storeTimeline: jest.fn(),
+  reloadWidget: jest.fn(),
+  Widget: class {
+    constructor(name) {
+      this._widgetName = name;
+    }
+    readTimeline() {
+      return mockNative.readTimeline(this._widgetName);
+    }
+    storeTimeline(payload) {
+      return mockNative.storeTimeline(this._widgetName, payload);
+    }
+    reload() {
+      return mockNative.reloadWidget(this._widgetName);
+    }
+  },
+  LiveActivityFactory: class {
+    start() {
+      throw new Error('unsupported');
+    }
+    getInstances() {
+      return [];
+    }
+  },
 };
 jest.mock('expo-modules-core', () => ({ requireNativeModule: () => mockNative }));
 jest.mock('react-native', () => ({ AppState: { addEventListener: jest.fn() } }));

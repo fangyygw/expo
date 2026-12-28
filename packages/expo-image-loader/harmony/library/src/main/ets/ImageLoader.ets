@@ -2,7 +2,56 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
 import { http } from '@kit.NetworkKit';
-import { ExpoError, ExpoModuleContext, rawAssetPath } from '@expo-rnoh/expo-modules-core';
+import { ExpoError, ExpoModuleContext, rawAssetPath, SharedRef } from '@expo-rnoh/expo-modules-core';
+
+export class ExpoImageRef extends SharedRef<image.PixelMap> {
+  public readonly width: number;
+  public readonly height: number;
+  public readonly scale: number = 1;
+  public readonly mediaType: string | null;
+  public readonly isAnimated: boolean;
+
+  constructor(
+    map: image.PixelMap,
+    size: image.Size,
+    moduleName: string,
+    className: string,
+    mediaType: string | null = null,
+    isAnimated: boolean = false
+  ) {
+    super(map);
+    this.nativeRefType = 'image';
+    this.__expo_module_name__ = moduleName;
+    this.__expo_class_name__ = className;
+    this.width = size.width;
+    this.height = size.height;
+    this.mediaType = mediaType;
+    this.isAnimated = isAnimated;
+  }
+
+  public override getAdditionalMemoryPressure(): number {
+    return this.width * this.height * 4;
+  }
+
+  public override deallocate(): void {
+    this.ref.release().catch((err: Error) => console.warn(err.message));
+  }
+}
+
+export function resolvePixelMap(context: ExpoModuleContext, source: Object): image.PixelMap {
+  if (source instanceof ExpoImageRef) {
+    return source.ref;
+  }
+  if (typeof source === 'number') {
+    const id = source as number;
+    const shared = context.sharedObjects.getOrNull(id);
+    if (shared instanceof ExpoImageRef) {
+      return shared.ref;
+    }
+    return context.resources.get(id, 'image') as image.PixelMap;
+  }
+  throw new ExpoError('ERR_INVALID_SHARED_OBJECT', 'Expected ExpoImageRef or numeric image id');
+}
 
 export class ImageHandle {
   public id: number;
@@ -80,8 +129,11 @@ async function writeAll(fd: number, bytes: ArrayBuffer): Promise<void> {
 
 export class ImageLoader {
   public static async load(context: ExpoModuleContext, input: ImageInput): Promise<image.PixelMap> {
+    if (input instanceof ExpoImageRef) {
+      return input.ref.clone();
+    }
     if (input.id !== undefined) {
-      return (context.resources.get(input.id, 'image') as image.PixelMap).clone();
+      return resolvePixelMap(context, input.id).clone();
     }
     const uri = input.uri ?? '';
     if (!uri) {

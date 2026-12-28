@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-task-manager",
-  "version": "57.0.24-oh.4",
+  "version": "57.0.24-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

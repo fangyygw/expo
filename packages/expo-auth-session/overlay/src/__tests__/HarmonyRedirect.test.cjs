@@ -109,22 +109,24 @@ function setup({
     return exports;
   }
   const core = path.join(sdk.modules['expo-modules-core'].source,'src');
-  const { createHarmonyRegistry } = load(path.join(core, 'HarmonyRegistry.ts'));
-  const linking = expoLinking
-    ? createHarmonyRegistry(
-        {
-          describe: () =>
-            JSON.stringify([{ name: 'ExpoLinking', constants: {}, methods: [], syncMethods: [] }]),
-          observe(name, event, active) {
-            assert.equal(name, 'ExpoLinking');
-            assert.equal(event, 'onURLReceived');
-            if (active) observed.add(event);
-            else observed.delete(event);
-          },
-        },
-        subscribe
-      ).ExpoLinking
-    : null;
+  const { NativeModule } = load(path.join(core, 'polyfill/CoreModule.ts'));
+  class MockLinkingModule extends NativeModule {
+    #sub = null;
+    startObserving(event) {
+      if (event !== 'onURLReceived') return;
+      observed.add(event);
+      this.#sub = subscribe('expo:ExpoLinking:onURLReceived', (payload) =>
+        this.emit('onURLReceived', payload)
+      );
+    }
+    stopObserving(event) {
+      if (event !== 'onURLReceived') return;
+      observed.delete(event);
+      this.#sub?.remove();
+      this.#sub = null;
+    }
+  }
+  const linking = expoLinking ? new MockLinkingModule() : null;
   const browser = { openBrowserAsync: (url, options) => open(bus, url, options) };
   modules['expo-modules-core'] = {
     Platform: modules['react-native'].Platform,

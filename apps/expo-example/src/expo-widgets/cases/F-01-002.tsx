@@ -4,10 +4,10 @@ import { WidgetsCase } from '../WidgetsCase';
 import { widgetsCases } from '../config';
 import {
   JSON_TREE_LAYOUT,
-  asHarmonyTimelineEntry,
   assertCondition,
   assertWidgetsRuntimeReady,
   deepEqual,
+  readHarmonyTimeline,
 } from '../helpers';
 
 function expectTypeError(label: string, invoke: () => void): void {
@@ -46,7 +46,7 @@ export async function execute(): Promise<string> {
     `JSON 树卡片 props 不一致：${JSON.stringify(timeline[0]?.props)}`
   );
   if (String(Platform.OS) === 'harmony') {
-    const rendered = asHarmonyTimelineEntry(timeline[0]);
+    const rendered = readHarmonyTimeline('example-json-tree')[0];
     assertCondition(
       Boolean(rendered?.display?.title?.includes('v1-json-ok')),
       `JSON 树模板渲染结果缺少插值内容：${JSON.stringify(rendered?.display)}`

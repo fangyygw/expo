@@ -3,14 +3,18 @@ import { util } from '@kit.ArkTS';
 import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import {
   AsyncFunction,
-  Events,
+  Class,
+  Constructor,
   ExpoError,
   Function,
   Module,
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
-  OnDestroy
+  OnDestroy,
+  Property,
+  requireBytes,
+  SharedObject,
 } from '@expo-rnoh/expo-modules-core';
 
 const STATUS_LINE_REGEX = new RegExp('^HTTP/\\d+(?:\\.\\d+)?\\s+(\\d{3})(?:\\s+(.*))?$');
@@ -18,114 +22,6 @@ const HTTP_SCHEME_REGEX = new RegExp('^https?://', 'i');
 const SCHEME_PREFIX_REGEX = new RegExp('^(https?:)//([^/]+)', 'i');
 const DATA_END_FALLBACK_MS = 250;
 const ERROR_MAX_REDIRECTS = 2300047;
-
-class FetchStartResult {
-  public status: number;
-  public statusText: string;
-  public url: string;
-  public redirected: boolean;
-  public rawHeaders: string[][];
-
-  constructor(
-    status: number,
-    statusText: string,
-    url: string,
-    redirected: boolean,
-    rawHeaders: string[][]
-  ) {
-    this.status = status;
-    this.statusText = statusText;
-    this.url = url;
-    this.redirected = redirected;
-    this.rawHeaders = rawHeaders;
-  }
-}
-
-class FetchChunkEvent {
-  public id: number;
-  public data: string;
-
-  constructor(id: number, data: string) {
-    this.id = id;
-    this.data = data;
-  }
-}
-
-class FetchCompleteEvent {
-  public id: number;
-  public status: number;
-  public statusText: string;
-  public url: string;
-  public redirected: boolean;
-  public rawHeaders: string[][];
-
-  constructor(
-    id: number,
-    status: number,
-    statusText: string,
-    url: string,
-    redirected: boolean,
-    rawHeaders: string[][]
-  ) {
-    this.id = id;
-    this.status = status;
-    this.statusText = statusText;
-    this.url = url;
-    this.redirected = redirected;
-    this.rawHeaders = rawHeaders;
-  }
-}
-
-class FetchErrorEvent {
-  public id: number;
-  public error: string;
-
-  constructor(id: number, error: string) {
-    this.id = id;
-    this.error = error;
-  }
-}
-
-class ActiveFetchRequest {
-  public id: number;
-  public client: http.HttpRequest;
-  public method: string;
-  public redirect: string;
-  public currentUrl: string;
-  public redirected: boolean = false;
-  public statusCode: number = 0;
-  public statusText: string = '';
-  public rawHeaders: string[][] = [];
-  public contentLength: number = -1;
-  public bytesReceived: number = 0;
-  public headersSettled: boolean = false;
-  public dataEnded: boolean = false;
-  public requestDone: boolean = false;
-  public manualRedirectDone: boolean = false;
-  public finished: boolean = false;
-  public silent: boolean = false;
-  public endTimer: number = -1;
-  public resolveHeaders: (result: FetchStartResult) => void;
-  public rejectHeaders: (error: Object) => void;
-
-  constructor(
-    id: number,
-    client: http.HttpRequest,
-    method: string,
-    redirect: string,
-    url: string,
-    resolveHeaders: (result: FetchStartResult) => void,
-    rejectHeaders: (error: Object) => void
-  ) {
-    this.id = id;
-    this.client = client;
-    this.method = method;
-    this.redirect = redirect;
-    this.currentUrl = url;
-    this.resolveHeaders = resolveHeaders;
-    this.rejectHeaders = rejectHeaders;
-  }
-}
 
 function defaultStatusText(code: number): string {
   switch (code) {
@@ -188,18 +84,21 @@ function resolveRedirectUrl(baseUrl: string, location: string): string {
   const queryIndex = baseUrl.indexOf('?');
   const cleanBase = queryIndex >= 0 ? baseUrl.substring(0, queryIndex) : baseUrl;
   const slashIndex = cleanBase.lastIndexOf('/');
-  const prefix = slashIndex > scheme.length + 1 ? cleanBase.substring(0, slashIndex + 1) : scheme + '//' + host + '/';
+  const prefix = slashIndex > scheme.length + 1
+    ? cleanBase.substring(0, slashIndex + 1)
+    : scheme + '//' + host + '/';
   return prefix + location;
 }
 
-function buildRequestHeaders(rawHeaders: Object | undefined): Record<string, string> {
+function buildRequestHeaders(rawHeaders: Object | null | undefined): Record<string, string> {
   const result: Record<string, string> = {};
-  if (!Array.isArray(rawHeaders)) {
+  if (rawHeaders === null || rawHeaders === undefined || !Array.isArray(rawHeaders)) {
     return result;
   }
   const keyByLower: Map<string, string> = new Map();
   const entries = rawHeaders as Object[];
-  for (const entry of entries) {
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
     if (!Array.isArray(entry)) {
       continue;
     }
@@ -235,73 +134,333 @@ function mapStandardMethod(method: string): http.RequestMethod | null {
   }
 }
 
-export class FetchModule extends Module {
-  private requests: Map<number, ActiveFetchRequest> = new Map();
-  private cancelledIds: Set<number> = new Set();
-  private base64Helper: util.Base64Helper = new util.Base64Helper();
+function mergeChunks(chunks: Uint8Array[]): Uint8Array {
+  let total = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    total += chunks[i].byteLength;
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    const chunk = chunks[i];
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
 
-  public override definition(): ModuleDefinitionData {
-    return ModuleDefinition(() => {
-      Name('ExpoFetchModule');
-      Events('didReceiveResponseData', 'didComplete', 'didFailWithError');
-      AsyncFunction('start', async (args: Object[]): Promise<FetchStartResult> => {
-        return this.startRequest(args);
-      });
-      Function('cancel', (args: Object[]): null => {
-        const rawId: Object | null = args.length > 0 ? args[0] : null;
-        if (rawId !== null && typeof rawId === 'number') {
-          this.cancelRequest(rawId as number);
-        }
-        return null;
-      });
-      OnDestroy(() => {
-        const pending: ActiveFetchRequest[] = [];
-        this.requests.forEach((req: ActiveFetchRequest) => {
-          pending.push(req);
-        });
-        this.requests.clear();
-        this.cancelledIds.clear();
-        for (const req of pending) {
-          req.silent = true;
-          this.abortRequest(req, 'The operation was aborted.');
-        }
-      });
-    });
+export class ExpoFetchResponse extends SharedObject {
+  public status: number = 0;
+  public statusText: string = '';
+  public url: string = '';
+  public redirected: boolean = false;
+  public rawHeaders: string[][] = [];
+  public bodyUsed: boolean = false;
+
+  private streaming: boolean = false;
+  private completed: boolean = false;
+  private canceled: boolean = false;
+  private finalized: boolean = false;
+  private errorMessage: string | null = null;
+  private pendingChunks: Uint8Array[] = [];
+  private bufferPromise: Promise<ArrayBuffer> | null = null;
+  private resolveBuffer: ((buf: ArrayBuffer) => void) | null = null;
+  private rejectBuffer: ((err: Error) => void) | null = null;
+  private cancelHandler: (() => void) | null = null;
+
+  constructor() {
+    super();
+    this.__expo_module_name__ = 'ExpoFetchModule';
+    this.__expo_class_name__ = 'NativeResponse';
   }
 
-  private cancelRequest(id: number): void {
-    const req = this.requests.get(id);
-    if (!req) {
-      if (this.cancelledIds.size > 128) {
-        this.cancelledIds.clear();
-      }
-      this.cancelledIds.add(id);
+  public bindRequest(url: string, cancelFn: () => void): void {
+    this.url = url;
+    this.cancelHandler = cancelFn;
+  }
+
+  public setMetadata(
+    status: number,
+    statusText: string,
+    url: string,
+    redirected: boolean,
+    rawHeaders: string[][]
+  ): void {
+    if (this.completed) {
       return;
     }
-    // No further events are delivered for a cancelled request; only a pending start() is rejected.
-    req.silent = true;
-    this.abortRequest(req, 'The operation was aborted.');
+    this.status = status;
+    this.statusText = statusText;
+    this.url = url;
+    this.redirected = redirected;
+    this.rawHeaders = rawHeaders;
   }
 
-  private startRequest(args: Object[]): Promise<FetchStartResult> {
-    if (args.length < 2 || typeof args[0] !== 'number' || typeof args[1] !== 'string') {
-      return Promise.reject(new ExpoError('ERR_FETCH_ARGS', 'Invalid fetch arguments'));
+  public handleChunk(chunk: ArrayBuffer): void {
+    if (this.completed || this.canceled || chunk.byteLength === 0) {
+      return;
     }
-    const id = args[0] as number;
-    const url = args[1] as string;
-    const rawMethod: string = args.length > 2 && typeof args[2] === 'string' ? (args[2] as string) : 'GET';
-    const method = rawMethod.toUpperCase();
-    const rawHeaders: Object | undefined = args.length > 3 ? args[3] : undefined;
-    const bodyBase64: string | null = args.length > 4 && typeof args[4] === 'string' ? (args[4] as string) : null;
-    const redirect: string = args.length > 5 && typeof args[5] === 'string' ? (args[5] as string) : 'follow';
+    const copy = new Uint8Array(chunk.byteLength);
+    copy.set(new Uint8Array(chunk));
+    if (this.streaming) {
+      this.emit('didReceiveResponseData', copy);
+    } else {
+      this.pendingChunks.push(copy);
+    }
+  }
 
-    if (this.cancelledIds.has(id)) {
-      this.cancelledIds.delete(id);
+  public handleComplete(
+    status: number,
+    statusText: string,
+    url: string,
+    redirected: boolean,
+    rawHeaders: string[][]
+  ): void {
+    if (this.completed || this.canceled) {
+      return;
+    }
+    this.completed = true;
+    if (status > 0) {
+      this.status = status;
+    }
+    if (statusText.length > 0) {
+      this.statusText = statusText;
+    }
+    if (url.length > 0) {
+      this.url = url;
+    }
+    this.redirected = redirected;
+    if (rawHeaders.length > 0) {
+      this.rawHeaders = rawHeaders;
+    }
+    if (this.resolveBuffer !== null) {
+      const merged = mergeChunks(this.pendingChunks);
+      this.pendingChunks = [];
+      const resolve = this.resolveBuffer;
+      this.resolveBuffer = null;
+      this.rejectBuffer = null;
+      resolve(merged.buffer as ArrayBuffer);
+      this.scheduleFinalization();
+      return;
+    }
+    if (this.streaming) {
+      this.emit('didComplete');
+      this.scheduleFinalization();
+    }
+  }
+
+  public handleError(message: string): void {
+    if (this.completed || this.canceled) {
+      return;
+    }
+    this.completed = true;
+    this.errorMessage = message;
+    this.pendingChunks = [];
+    if (this.rejectBuffer !== null) {
+      const reject = this.rejectBuffer;
+      this.resolveBuffer = null;
+      this.rejectBuffer = null;
+      reject(new Error(message));
+      this.scheduleFinalization();
+      return;
+    }
+    if (this.streaming) {
+      this.emit('didFailWithError', message);
+      this.scheduleFinalization();
+    }
+  }
+
+  public abortPending(reason: string): void {
+    if (this.canceled) {
+      return;
+    }
+    this.canceled = true;
+    this.pendingChunks = [];
+    if (this.rejectBuffer !== null) {
+      const reject = this.rejectBuffer;
+      this.resolveBuffer = null;
+      this.rejectBuffer = null;
+      reject(new Error(reason));
+    }
+    this.scheduleFinalization();
+  }
+
+  public markFinished(): void {
+    this.completed = true;
+    this.pendingChunks = [];
+    this.scheduleFinalization();
+  }
+
+  public async startStreaming(): Promise<Uint8Array | null> {
+    if (this.canceled) {
+      return null;
+    }
+    this.bodyUsed = true;
+    if (this.completed) {
+      if (this.errorMessage !== null) {
+        const errMsg = this.errorMessage;
+        setTimeout(() => {
+          this.emit('didFailWithError', errMsg);
+          this.scheduleFinalization();
+        }, 0);
+        return null;
+      }
+      if (this.pendingChunks.length === 0) {
+        setTimeout(() => {
+          this.emit('didComplete');
+          this.scheduleFinalization();
+        }, 0);
+        return null;
+      }
+      const merged = mergeChunks(this.pendingChunks);
+      this.pendingChunks = [];
+      this.scheduleFinalization();
+      return merged;
+    }
+
+    this.streaming = true;
+    if (this.pendingChunks.length > 0) {
+      const buffered = this.pendingChunks;
+      this.pendingChunks = [];
+      for (let i = 0; i < buffered.length; i++) {
+        this.emit('didReceiveResponseData', buffered[i]);
+      }
+    }
+    return null;
+  }
+
+  public cancelStreaming(reason: string): void {
+    if (this.canceled) {
+      return;
+    }
+    this.canceled = true;
+    this.pendingChunks = [];
+    if (this.rejectBuffer !== null) {
+      const reject = this.rejectBuffer;
+      this.resolveBuffer = null;
+      this.rejectBuffer = null;
+      reject(new Error(reason.length > 0 ? reason : 'Stream canceled'));
+    }
+    const handler = this.cancelHandler;
+    this.cancelHandler = null;
+    if (handler !== null && !this.completed) {
+      handler();
+    }
+    this.scheduleFinalization();
+  }
+
+  public arrayBuffer(): Promise<ArrayBuffer> {
+    this.bodyUsed = true;
+    if (this.bufferPromise !== null) {
+      return this.bufferPromise;
+    }
+    if (this.canceled) {
+      return Promise.reject(new Error('The operation was aborted.'));
+    }
+    if (this.completed) {
+      if (this.errorMessage !== null) {
+        this.scheduleFinalization();
+        return Promise.reject(new Error(this.errorMessage));
+      }
+      const merged = mergeChunks(this.pendingChunks);
+      this.pendingChunks = [];
+      this.scheduleFinalization();
+      return Promise.resolve(merged.buffer as ArrayBuffer);
+    }
+    this.bufferPromise = new Promise<ArrayBuffer>((resolve, reject) => {
+      this.resolveBuffer = resolve;
+      this.rejectBuffer = reject;
+    });
+    return this.bufferPromise;
+  }
+
+  public async text(): Promise<string> {
+    const buffer = await this.arrayBuffer();
+    if (buffer.byteLength === 0) {
+      return '';
+    }
+    return util.TextDecoder.create('utf-8').decodeToString(new Uint8Array(buffer));
+  }
+
+  public scheduleFinalization(): void {
+    if (this.finalized) {
+      return;
+    }
+    this.finalized = true;
+    this.cancelHandler = null;
+    setTimeout(() => {
+      this.emit('readyForJSFinalization');
+    }, 0);
+  }
+
+  public override deallocate(): void {
+    const handler = this.cancelHandler;
+    this.cancelHandler = null;
+    this.pendingChunks = [];
+    if (handler !== null && !this.completed) {
+      handler();
+    }
+  }
+}
+
+export class ExpoFetchRequest extends SharedObject {
+  private readonly response: ExpoFetchResponse;
+  private readonly activeSet: Set<ExpoFetchRequest>;
+  private client: http.HttpRequest | null = null;
+  private method: string = 'GET';
+  private redirect: string = 'follow';
+  private currentUrl: string = '';
+  private redirected: boolean = false;
+  private statusCode: number = 0;
+  private statusText: string = '';
+  private rawHeaders: string[][] = [];
+  private contentLength: number = -1;
+  private bytesReceived: number = 0;
+  private headersSettled: boolean = false;
+  private dataEnded: boolean = false;
+  private requestDone: boolean = false;
+  private manualRedirectDone: boolean = false;
+  private finished: boolean = false;
+  private canceled: boolean = false;
+  private silent: boolean = false;
+  private endTimer: number = -1;
+  private resolveHeaders: ((res: ExpoFetchResponse) => void) | null = null;
+  private rejectHeaders: ((err: Object) => void) | null = null;
+
+  constructor(response: ExpoFetchResponse, activeSet: Set<ExpoFetchRequest>) {
+    super();
+    this.__expo_module_name__ = 'ExpoFetchModule';
+    this.__expo_class_name__ = 'NativeRequest';
+    this.response = response;
+    this.activeSet = activeSet;
+  }
+
+  public start(
+    url: string,
+    requestInit: Object | null | undefined,
+    requestBody: Object | null | undefined
+  ): Promise<ExpoFetchResponse> {
+    if (this.canceled) {
       return Promise.reject(new ExpoError('ERR_FETCH_ABORTED', 'The operation was aborted.'));
     }
-    if (!url || !HTTP_SCHEME_REGEX.test(url)) {
+    if (url.length === 0 || !HTTP_SCHEME_REGEX.test(url)) {
       return Promise.reject(new ExpoError('ERR_FETCH_URL', 'Only http and https URLs are supported'));
     }
+
+    let rawMethod = 'GET';
+    let redirect = 'follow';
+    let rawHeaders: Object | null | undefined = undefined;
+    if (requestInit !== null && requestInit !== undefined && typeof requestInit === 'object') {
+      const initRec = requestInit as Record<string, Object>;
+      if (typeof initRec['method'] === 'string') {
+        rawMethod = initRec['method'] as string;
+      }
+      if (typeof initRec['redirect'] === 'string') {
+        redirect = initRec['redirect'] as string;
+      }
+      rawHeaders = initRec['headers'];
+    }
+    const method = rawMethod.toUpperCase();
     if (redirect !== 'follow' && redirect !== 'error' && redirect !== 'manual') {
       return Promise.reject(new ExpoError('ERR_FETCH_REDIRECT', 'Invalid redirect mode: ' + redirect));
     }
@@ -329,57 +488,85 @@ export class FetchModule extends Module {
       options.maxRedirects = 0;
     }
 
-    if (bodyBase64 !== null && bodyBase64.length > 0 && method !== 'GET' && method !== 'HEAD') {
-      try {
-        const decoded = this.base64Helper.decodeSync(bodyBase64);
-        const bodyBuffer = decoded.buffer.slice(
-          decoded.byteOffset,
-          decoded.byteOffset + decoded.byteLength
-        ) as ArrayBuffer;
-        options.extraData = bodyBuffer;
-      } catch (error) {
-        const err = error as Error;
-        return Promise.reject(new ExpoError('ERR_FETCH_BODY', 'Failed to decode request body: ' + err.message));
+    if (requestBody !== null && requestBody !== undefined && method !== 'GET' && method !== 'HEAD') {
+      const bodyBytes = requireBytes([requestBody], 0, 'requestBody');
+      if (bodyBytes.byteLength > 0) {
+        const bodyCopy = new Uint8Array(bodyBytes.byteLength);
+        bodyCopy.set(bodyBytes);
+        options.extraData = bodyCopy.buffer as ArrayBuffer;
       }
     }
 
-    return new Promise<FetchStartResult>((resolve, reject) => {
+    this.method = method;
+    this.redirect = redirect;
+    this.currentUrl = url;
+    this.response.bindRequest(url, () => {
+      this.cancel();
+    });
+
+    return new Promise<ExpoFetchResponse>((resolve, reject) => {
+      this.resolveHeaders = resolve;
+      this.rejectHeaders = reject;
       const client = http.createHttp();
-      const req = new ActiveFetchRequest(id, client, method, redirect, url, resolve, reject);
-      this.requests.set(id, req);
+      this.client = client;
+      this.activeSet.add(this);
 
       try {
         client.on('headersReceive', (header: Object) => {
-          this.handleHeaders(req, header);
+          this.handleHeaders(header);
         });
         client.on('dataReceive', (chunk: ArrayBuffer) => {
-          this.handleDataChunk(req, chunk);
+          this.handleDataChunk(chunk);
         });
         client.on('dataEnd', () => {
-          this.handleDataEnd(req);
+          this.handleDataEnd();
         });
         client.requestInStream(url, options).then((code: number) => {
-          this.handleRequestResolved(req, code);
+          this.handleRequestResolved(code);
         }).catch((error: Object) => {
-          this.handleRequestRejected(req, error);
+          this.handleRequestRejected(error);
         });
       } catch (error) {
         const err = error as BusinessError;
         const message = err.message ? err.message : 'Failed to start HTTP request';
-        this.abortRequest(req, message);
+        this.abortRequest(message);
       }
     });
   }
 
-  private handleHeaders(req: ActiveFetchRequest, header: Object): void {
-    if (req.finished || req.manualRedirectDone) {
+  public cancel(): void {
+    if (this.canceled) {
+      return;
+    }
+    this.canceled = true;
+    this.silent = true;
+    this.response.abortPending('The operation was aborted.');
+    if (this.client !== null) {
+      this.abortRequest('The operation was aborted.');
+    }
+  }
+
+  public abortSilent(): void {
+    this.silent = true;
+    this.abortRequest('The operation was aborted.');
+  }
+
+  public override deallocate(): void {
+    if (!this.finished) {
+      this.silent = true;
+      this.abortRequest('The operation was aborted.');
+    }
+  }
+
+  private handleHeaders(header: Object): void {
+    if (this.finished || this.manualRedirectDone) {
       return;
     }
     let headerSource: Object = header;
     if (typeof header === 'string') {
       try {
         headerSource = JSON.parse(header as string) as Object;
-      } catch (error) {
+      } catch {
         return;
       }
     }
@@ -392,7 +579,9 @@ export class FetchModule extends Module {
     let location = '';
     let contentLength = -1;
 
-    for (const key of Object.keys(headerRecord)) {
+    const keys = Object.keys(headerRecord);
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
       const value = headerRecord[key];
       if (value === null || value === undefined) {
         continue;
@@ -407,18 +596,16 @@ export class FetchModule extends Module {
       }
       if (Array.isArray(value)) {
         const items = value as Object[];
-        for (const item of items) {
-          const itemStr = String(item);
-          const pair: string[] = [key, itemStr];
-          parsedHeaders.push(pair);
+        for (let j = 0; j < items.length; j++) {
+          const itemStr = String(items[j]);
+          parsedHeaders.push([key, itemStr]);
           if (lower === 'location') {
             location = itemStr;
           }
         }
       } else {
         const strValue = String(value);
-        const pair: string[] = [key, strValue];
-        parsedHeaders.push(pair);
+        parsedHeaders.push([key, strValue]);
         if (lower === 'location') {
           location = strValue;
         }
@@ -431,16 +618,16 @@ export class FetchModule extends Module {
       }
     }
 
-    req.rawHeaders = parsedHeaders;
-    req.contentLength = contentLength;
+    this.rawHeaders = parsedHeaders;
+    this.contentLength = contentLength;
 
     if (statusLine.length === 0) {
-      if (req.redirect === 'manual' && location.length > 0 && deviceInfo.sdkApiVersion < 23) {
-        req.statusCode = 302;
-        req.statusText = defaultStatusText(302);
-        this.settleHeaders(req);
-        req.manualRedirectDone = true;
-        this.finishRequest(req, true, '');
+      if (this.redirect === 'manual' && location.length > 0 && deviceInfo.sdkApiVersion < 23) {
+        this.statusCode = 302;
+        this.statusText = defaultStatusText(302);
+        this.settleHeaders();
+        this.manualRedirectDone = true;
+        this.finishRequest(true, '');
       }
       return;
     }
@@ -459,201 +646,275 @@ export class FetchModule extends Module {
     const reason = match.length > 2 && match[2] ? match[2].trim() : defaultStatusText(code);
 
     if (isRedirectStatus(code)) {
-      if (req.redirect === 'error') {
-        this.abortRequest(req, 'Redirect mode is set to error');
+      if (this.redirect === 'error') {
+        this.abortRequest('Redirect mode is set to error');
         return;
       }
-      if (req.redirect === 'manual') {
-        req.statusCode = code;
-        req.statusText = reason;
-        this.settleHeaders(req);
-        req.manualRedirectDone = true;
-        this.finishRequest(req, true, '');
+      if (this.redirect === 'manual') {
+        this.statusCode = code;
+        this.statusText = reason;
+        this.settleHeaders();
+        this.manualRedirectDone = true;
+        this.finishRequest(true, '');
         return;
       }
       if (location.length > 0) {
-        req.redirected = true;
-        req.currentUrl = resolveRedirectUrl(req.currentUrl, location);
-        req.statusCode = 0;
-        req.statusText = '';
-        req.rawHeaders = [];
-        req.contentLength = -1;
+        this.redirected = true;
+        this.currentUrl = resolveRedirectUrl(this.currentUrl, location);
+        this.statusCode = 0;
+        this.statusText = '';
+        this.rawHeaders = [];
+        this.contentLength = -1;
         return;
       }
     }
 
-    req.statusCode = code;
-    req.statusText = reason;
-    this.settleHeaders(req);
+    this.statusCode = code;
+    this.statusText = reason;
+    this.settleHeaders();
   }
 
-  private handleDataChunk(req: ActiveFetchRequest, chunk: ArrayBuffer): void {
-    if (req.finished || req.manualRedirectDone || chunk.byteLength === 0) {
+  private handleDataChunk(chunk: ArrayBuffer): void {
+    if (this.finished || this.manualRedirectDone || chunk.byteLength === 0) {
       return;
     }
-    req.bytesReceived += chunk.byteLength;
-    if (req.requestDone && !req.dataEnded && req.endTimer !== -1) {
-      this.clearEndTimer(req);
-      req.endTimer = setTimeout(() => {
-        req.endTimer = -1;
-        if (!req.finished) {
-          this.finishRequest(req, true, '');
+    this.bytesReceived += chunk.byteLength;
+    if (this.requestDone && !this.dataEnded && this.endTimer !== -1) {
+      this.clearEndTimer();
+      this.endTimer = setTimeout(() => {
+        this.endTimer = -1;
+        if (!this.finished) {
+          this.finishRequest(true, '');
         }
       }, DATA_END_FALLBACK_MS);
     }
-    try {
-      const encoded = this.base64Helper.encodeToStringSync(new Uint8Array(chunk));
-      this.sendEvent('didReceiveResponseData', new FetchChunkEvent(req.id, encoded));
-    } catch (error) {
-      const err = error as Error;
-      this.abortRequest(req, 'Failed to encode response chunk: ' + err.message);
+    this.response.handleChunk(chunk);
+  }
+
+  private handleDataEnd(): void {
+    if (this.finished || this.manualRedirectDone) {
+      return;
+    }
+    this.dataEnded = true;
+    this.clearEndTimer();
+    if (this.requestDone) {
+      this.finishRequest(true, '');
     }
   }
 
-  private handleDataEnd(req: ActiveFetchRequest): void {
-    if (req.finished || req.manualRedirectDone) {
+  private handleRequestResolved(code: number): void {
+    if (this.finished || this.manualRedirectDone) {
       return;
     }
-    req.dataEnded = true;
-    this.clearEndTimer(req);
-    if (req.requestDone) {
-      this.finishRequest(req, true, '');
-    }
-  }
-
-  private handleRequestResolved(req: ActiveFetchRequest, code: number): void {
-    if (req.finished || req.manualRedirectDone) {
-      return;
-    }
-    req.requestDone = true;
+    this.requestDone = true;
     if (code > 0) {
-      req.statusCode = code;
-      if (req.statusText.length === 0) {
-        req.statusText = defaultStatusText(code);
+      this.statusCode = code;
+      if (this.statusText.length === 0) {
+        this.statusText = defaultStatusText(code);
       }
     }
-    if (req.redirect === 'error' && (req.redirected || isRedirectStatus(code))) {
-      this.abortRequest(req, 'Redirect mode is set to error');
+    if (this.redirect === 'error' && (this.redirected || isRedirectStatus(code))) {
+      this.abortRequest('Redirect mode is set to error');
       return;
     }
-    if (!req.headersSettled) {
-      this.settleHeaders(req);
+    if (!this.headersSettled) {
+      this.settleHeaders();
     }
     if (
-      req.dataEnded ||
-      req.method === 'HEAD' ||
+      this.dataEnded ||
+      this.method === 'HEAD' ||
       code === 204 ||
       code === 304 ||
-      (req.contentLength === 0 && req.bytesReceived === 0)
+      (this.contentLength === 0 && this.bytesReceived === 0)
     ) {
-      this.finishRequest(req, true, '');
+      this.finishRequest(true, '');
       return;
     }
-    this.clearEndTimer(req);
-    req.endTimer = setTimeout(() => {
-      req.endTimer = -1;
-      if (!req.finished) {
-        this.finishRequest(req, true, '');
+    this.clearEndTimer();
+    this.endTimer = setTimeout(() => {
+      this.endTimer = -1;
+      if (!this.finished) {
+        this.finishRequest(true, '');
       }
     }, DATA_END_FALLBACK_MS);
   }
 
-  private handleRequestRejected(req: ActiveFetchRequest, error: Object): void {
-    if (req.finished || req.manualRedirectDone) {
+  private handleRequestRejected(error: Object): void {
+    if (this.finished || this.manualRedirectDone) {
       return;
     }
     const err = error as BusinessError;
     if (err.code === ERROR_MAX_REDIRECTS) {
-      if (req.redirect === 'manual') {
-        if (!req.headersSettled) {
-          req.statusCode = req.statusCode > 0 ? req.statusCode : 302;
-          req.statusText = req.statusText.length > 0 ? req.statusText : defaultStatusText(req.statusCode);
-          this.settleHeaders(req);
+      if (this.redirect === 'manual') {
+        if (!this.headersSettled) {
+          this.statusCode = this.statusCode > 0 ? this.statusCode : 302;
+          this.statusText = this.statusText.length > 0 ? this.statusText : defaultStatusText(this.statusCode);
+          this.settleHeaders();
         }
-        this.finishRequest(req, true, '');
+        this.finishRequest(true, '');
         return;
       }
-      if (req.redirect === 'error') {
-        this.abortRequest(req, 'Redirect mode is set to error');
+      if (this.redirect === 'error') {
+        this.abortRequest('Redirect mode is set to error');
         return;
       }
     }
     const message = err.message ? err.message : 'HTTP request failed (' + String(err.code) + ')';
-    this.abortRequest(req, message);
+    this.abortRequest(message);
   }
 
-  private settleHeaders(req: ActiveFetchRequest): void {
-    if (req.headersSettled) {
+  private settleHeaders(): void {
+    if (this.headersSettled) {
       return;
     }
-    req.headersSettled = true;
-    req.resolveHeaders(
-      new FetchStartResult(req.statusCode, req.statusText, req.currentUrl, req.redirected, req.rawHeaders)
+    this.headersSettled = true;
+    this.response.setMetadata(
+      this.statusCode,
+      this.statusText,
+      this.currentUrl,
+      this.redirected,
+      this.rawHeaders
     );
-  }
-
-  private clearEndTimer(req: ActiveFetchRequest): void {
-    if (req.endTimer !== -1) {
-      clearTimeout(req.endTimer);
-      req.endTimer = -1;
+    const resolve = this.resolveHeaders;
+    this.resolveHeaders = null;
+    this.rejectHeaders = null;
+    if (resolve !== null) {
+      resolve(this.response);
     }
   }
 
-  private cleanupClient(req: ActiveFetchRequest): void {
-    this.clearEndTimer(req);
+  private clearEndTimer(): void {
+    if (this.endTimer !== -1) {
+      clearTimeout(this.endTimer);
+      this.endTimer = -1;
+    }
+  }
+
+  private cleanupClient(): void {
+    this.clearEndTimer();
+    const client = this.client;
+    this.client = null;
+    if (client === null) {
+      return;
+    }
     try {
-      req.client.off('headersReceive');
-    } catch (error) {
+      client.off('headersReceive');
+    } catch {
       // Ignore listener teardown errors on aborted clients.
     }
     try {
-      req.client.off('dataReceive');
-    } catch (error) {
+      client.off('dataReceive');
+    } catch {
       // Ignore listener teardown errors on aborted clients.
     }
     try {
-      req.client.off('dataEnd');
-    } catch (error) {
+      client.off('dataEnd');
+    } catch {
       // Ignore listener teardown errors on aborted clients.
     }
     try {
-      req.client.destroy();
-    } catch (error) {
+      client.destroy();
+    } catch {
       // Ignore destroy errors if already torn down.
     }
   }
 
-  private finishRequest(req: ActiveFetchRequest, success: boolean, errorMessage: string): void {
-    if (req.finished) {
+  private finishRequest(success: boolean, errorMessage: string): void {
+    if (this.finished) {
       return;
     }
-    req.finished = true;
-    this.requests.delete(req.id);
-    this.cleanupClient(req);
+    this.finished = true;
+    this.activeSet.delete(this);
+    this.cleanupClient();
     if (success) {
-      this.sendEvent(
-        'didComplete',
-        new FetchCompleteEvent(
-          req.id,
-          req.statusCode,
-          req.statusText,
-          req.currentUrl,
-          req.redirected,
-          req.rawHeaders
-        )
+      this.response.handleComplete(
+        this.statusCode,
+        this.statusText,
+        this.currentUrl,
+        this.redirected,
+        this.rawHeaders
       );
       return;
     }
-    if (!req.headersSettled) {
-      req.headersSettled = true;
-      const code = req.silent ? 'ERR_FETCH_ABORTED' : 'ERR_FETCH_NETWORK';
-      req.rejectHeaders(new ExpoError(code, errorMessage));
-    } else if (!req.silent) {
-      this.sendEvent('didFailWithError', new FetchErrorEvent(req.id, errorMessage));
+    if (!this.headersSettled) {
+      this.headersSettled = true;
+      this.response.markFinished();
+      const reject = this.rejectHeaders;
+      this.resolveHeaders = null;
+      this.rejectHeaders = null;
+      if (reject !== null) {
+        const code = this.silent ? 'ERR_FETCH_ABORTED' : 'ERR_FETCH_NETWORK';
+        reject(new ExpoError(code, errorMessage));
+      }
+    } else if (!this.silent) {
+      this.response.handleError(errorMessage);
     }
   }
 
-  private abortRequest(req: ActiveFetchRequest, reason: string): void {
-    this.finishRequest(req, false, reason);
+  private abortRequest(reason: string): void {
+    this.finishRequest(false, reason);
+  }
+}
+
+export class FetchModule extends Module {
+  private activeRequests: Set<ExpoFetchRequest> = new Set();
+
+  public override definition(): ModuleDefinitionData {
+    return ModuleDefinition(() => {
+      Name('ExpoFetchModule');
+      Class('NativeResponse', () => {
+        Constructor((): ExpoFetchResponse => new ExpoFetchResponse());
+        Property('bodyUsed', (args: Object[]): boolean => (args[0] as ExpoFetchResponse).bodyUsed);
+        Property('_rawHeaders', (args: Object[]): string[][] => (args[0] as ExpoFetchResponse).rawHeaders);
+        Property('status', (args: Object[]): number => (args[0] as ExpoFetchResponse).status);
+        Property('statusText', (args: Object[]): string => (args[0] as ExpoFetchResponse).statusText);
+        Property('url', (args: Object[]): string => (args[0] as ExpoFetchResponse).url);
+        Property('redirected', (args: Object[]): boolean => (args[0] as ExpoFetchResponse).redirected);
+        AsyncFunction('startStreaming', async (args: Object[]): Promise<Uint8Array | null> => {
+          return await (args[0] as ExpoFetchResponse).startStreaming();
+        });
+        Function('cancelStreaming', (args: Object[]): null => {
+          const reason = args.length > 1 && typeof args[1] === 'string' ? (args[1] as string) : '';
+          (args[0] as ExpoFetchResponse).cancelStreaming(reason);
+          return null;
+        });
+        AsyncFunction('arrayBuffer', async (args: Object[]): Promise<ArrayBuffer> => {
+          return await (args[0] as ExpoFetchResponse).arrayBuffer();
+        });
+        AsyncFunction('text', async (args: Object[]): Promise<string> => {
+          return await (args[0] as ExpoFetchResponse).text();
+        });
+      });
+      Class('NativeRequest', () => {
+        Constructor((args: Object[]): ExpoFetchRequest => {
+          const response = args.length > 0 ? args[0] : null;
+          if (!(response instanceof ExpoFetchResponse)) {
+            throw new ExpoError('ERR_FETCH_ARGS', 'NativeRequest expects a NativeResponse instance');
+          }
+          return new ExpoFetchRequest(response as ExpoFetchResponse, this.activeRequests);
+        });
+        AsyncFunction('start', async (args: Object[]): Promise<ExpoFetchResponse> => {
+          const self = args[0] as ExpoFetchRequest;
+          const url = args.length > 1 && typeof args[1] === 'string' ? (args[1] as string) : '';
+          const init = args.length > 2 ? args[2] : undefined;
+          const body = args.length > 3 ? args[3] : undefined;
+          return await self.start(url, init, body);
+        });
+        Function('cancel', (args: Object[]): null => {
+          (args[0] as ExpoFetchRequest).cancel();
+          return null;
+        });
+      });
+      OnDestroy(() => {
+        const pending: ExpoFetchRequest[] = [];
+        this.activeRequests.forEach((req: ExpoFetchRequest) => {
+          pending.push(req);
+        });
+        this.activeRequests.clear();
+        for (let i = 0; i < pending.length; i++) {
+          pending[i].abortSilent();
+        }
+      });
+    });
   }
 }

@@ -1,4 +1,13 @@
 import { common, Want } from '@kit.AbilityKit';
+import {
+  ExpoError,
+  IdAllocator,
+  SharedObjectEventEmitter,
+  SharedObjectHostContext,
+  SharedObjectRegistry,
+} from './SharedObject';
+
+export { ExpoError };
 
 class Resource {
   public value: Object;
@@ -12,18 +21,27 @@ class Resource {
   }
 }
 
-export class ExpoResources {
+export class ExpoResources implements IdAllocator {
   public views: Map<string, ExpoCallback> = new Map();
   private objects: Map<number, Resource> = new Map();
   private next: number = 1;
   private destroyed: boolean = false;
 
-  public retain(type: string, value: Object, dispose: () => void): number {
+  public allocateId(): number {
     if (this.destroyed) {
-      dispose();
       throw new ExpoError('ERR_MODULE_DESTROYED', 'The native runtime was destroyed');
     }
-    const id = this.next++;
+    return this.next++;
+  }
+
+  public retain(type: string, value: Object, dispose: () => void): number {
+    let id: number;
+    try {
+      id = this.allocateId();
+    } catch (error) {
+      dispose();
+      throw error as Error;
+    }
     this.objects.set(id, new Resource(type, value, dispose));
     return id;
   }
@@ -78,18 +96,31 @@ export class ExpoViewConfig {
 }
 
 export const resourcesByAbility: WeakMap<common.UIAbilityContext, ExpoResources> = new WeakMap();
+export const sharedObjectsByAbility: WeakMap<common.UIAbilityContext, SharedObjectRegistry> =
+  new WeakMap();
 
-export class ExpoModuleContext {
+export class ExpoModuleContext implements SharedObjectHostContext {
   public appState: string = 'inactive';
   public observing: Set<string> = new Set();
   public resources: ExpoResources = new ExpoResources();
+  public sharedObjects: SharedObjectRegistry = new SharedObjectRegistry(this.resources);
   public menu: (items: string[] | null) => void = () => {};
   public splash: (visible: boolean, duration: number) => void = () => {};
   public launchUri: string | undefined = undefined;
   public ability: common.UIAbilityContext;
   public emit: (name: string, payload: Object) => void;
+  public emitModuleEvent: ((moduleName: string, eventName: string, payload: Object) => void) | null = null;
+  public emitSharedObjectEvent: SharedObjectEventEmitter | null = null;
 
   public registerFont: (name: string, path: string) => void;
+
+  public sendModuleEvent(moduleName: string, eventName: string, payload: Object): void {
+    if (this.emitModuleEvent !== null && this.emitModuleEvent !== undefined) {
+      this.emitModuleEvent(moduleName, eventName, payload);
+    } else {
+      this.emit('expo:' + moduleName + ':' + eventName, payload);
+    }
+  }
 
   constructor(
     ability: common.UIAbilityContext,
@@ -99,27 +130,51 @@ export class ExpoModuleContext {
     this.registerFont = registerFont;
     this.ability = ability;
     resourcesByAbility.set(ability, this.resources);
+    sharedObjectsByAbility.set(ability, this.sharedObjects);
     this.emit = emit;
   }
 }
 
-export class ExpoError extends Error {
-  public code: string;
+export type ExpoCallback = (args: Object[]) => Promise<Object | null | undefined>;
+export type ExpoSyncCallback = (args: Object[]) => Object | null | undefined;
+export type ExpoPropertyGetter = (args: Object[]) => Object | null | undefined;
+export type ExpoPropertySetter = (args: Object[]) => void;
 
-  constructor(code: string, message: string) {
-    super(message);
-    this.code = code;
+export class ExpoPropertyDefinition {
+  public getter: ExpoPropertyGetter;
+  public setter: ExpoPropertySetter | null;
+
+  constructor(getter: ExpoPropertyGetter, setter: ExpoPropertySetter | null = null) {
+    this.getter = getter;
+    this.setter = setter;
   }
 }
 
-export type ExpoCallback = (args: Object[]) => Promise<Object | null | undefined>;
-export type ExpoSyncCallback = (args: Object[]) => Object | null;
+export class ExpoClassDefinition {
+  public name: string;
+  public isSharedRef: boolean;
+  public constructorFn: ExpoSyncCallback | null = null;
+  public constants: Record<string, Object> = {};
+  public properties: Map<string, ExpoPropertyDefinition> = new Map();
+  public methods: Map<string, ExpoCallback> = new Map();
+  public syncMethods: Map<string, ExpoSyncCallback> = new Map();
+  public staticMethods: Map<string, ExpoCallback> = new Map();
+  public staticSyncMethods: Map<string, ExpoSyncCallback> = new Map();
+  public events: string[] = [];
+
+  constructor(name: string, isSharedRef: boolean = false) {
+    this.name = name;
+    this.isSharedRef = isSharedRef;
+  }
+}
 
 export abstract class ExpoModule {
   public onAppStateChange?(state: string): void;
   public abstract name: string;
   public views: Record<string, ExpoViewConfig> = {};
   public constants: Record<string, Object> = {};
+  public properties: Map<string, ExpoPropertyDefinition> = new Map();
+  public classes: Map<string, ExpoClassDefinition> = new Map();
   public methods: Map<string, ExpoCallback> = new Map();
   public syncMethods: Map<string, ExpoSyncCallback> = new Map();
   protected context: ExpoModuleContext;
@@ -135,7 +190,7 @@ export abstract class ExpoModule {
   public destroy(): void {}
 
   protected sendEvent(event: string, payload: Object): void {
-    this.context.emit('expo:' + this.name + ':' + event, payload);
+    this.context.sendModuleEvent(this.name, event, payload);
   }
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SharedObject } from 'expo-modules-core';
+import { requireOptionalNativeModule, SharedObject } from 'expo-modules-core';
 import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
@@ -50,6 +50,100 @@ export default function TestCase() {
       `4. start/stopObserving: [${started.join(', ')}] / [${stopped.join(', ')}]`,
       `5. 连续两次 release() 调用计数 -> ${releasedCount}`,
     ];
+
+    type ProbeCounterInstance = InstanceType<
+      typeof SharedObject<{ ping: (payload: number) => void }>
+    > & {
+      count: number;
+      readonly tag: string;
+      increment(delta?: number): number;
+      incrementAsync(delta?: number): Promise<number>;
+      clone(): ProbeCounterInstance;
+      emitPing(payload: number): void;
+      toJSON(): Record<string, unknown>;
+      release(): void;
+      addListener(
+        eventName: 'ping',
+        listener: (payload: number) => void
+      ): { remove(): void };
+    };
+    type ProbeContracts = {
+      probeDynamicProp?: string;
+      resetProbeStats?: () => void;
+      getProbeStats?: () => { started: number; stopped: number; released: number };
+      ProbeCounter?: {
+        new (initialCount?: number): ProbeCounterInstance;
+        fromDouble(value: number): ProbeCounterInstance;
+      };
+    };
+    const probe = requireOptionalNativeModule<ProbeContracts>('ExpoExampleContracts');
+    if (
+      probe?.ProbeCounter &&
+      typeof probe.resetProbeStats === 'function' &&
+      typeof probe.getProbeStats === 'function'
+    ) {
+      probe.resetProbeStats();
+      assertResult(probe.probeDynamicProp === 'initial', `模块 Property 初值异常：${String(probe.probeDynamicProp)}`);
+      probe.probeDynamicProp = 'updated';
+      assertResult(probe.probeDynamicProp === 'updated', `模块 Property 赋值异常：${String(probe.probeDynamicProp)}`);
+
+      const counter = new probe.ProbeCounter(5);
+      const cloned = counter.clone();
+      const doubled = probe.ProbeCounter.fromDouble(7);
+      try {
+        assertResult(counter instanceof SharedObject, 'ProbeCounter 未继承 SharedObject');
+        assertResult(cloned instanceof SharedObject && cloned instanceof probe.ProbeCounter, 'clone 返回值未继承 ProbeCounter');
+        assertResult(doubled instanceof SharedObject && doubled instanceof probe.ProbeCounter && doubled.count === 14, 'StaticFunction fromDouble 异常');
+        assertResult(counter.count === 5 && counter.tag === 'probe-counter', 'ProbeCounter Property 读值异常');
+        counter.count = 8;
+        assertResult(counter.count === 8, 'ProbeCounter Property 写值异常');
+        assertResult(counter.increment(2) === 10, 'ProbeCounter Function increment 异常');
+        assertResult((await counter.incrementAsync(3)) === 13, 'ProbeCounter AsyncFunction incrementAsync 异常');
+        const json = counter.toJSON();
+        assertResult(json.count === 13 && json.tag === 'probe-counter', `ProbeCounter toJSON 异常：${JSON.stringify(json)}`);
+
+        const received = await new Promise<number>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('ProbeCounter emitPing 超时')), 2000);
+          const sub = counter.addListener('ping', (payload: number) => {
+            clearTimeout(timer);
+            sub.remove();
+            resolve(payload);
+          });
+          counter.emitPing(99);
+        });
+        assertResult(received === 99, `ProbeCounter emitPing 载荷异常：${String(received)}`);
+      } finally {
+        cloned.release();
+        doubled.release();
+        counter.release();
+      }
+      let releasedErrCode = '';
+      try {
+        void counter.count;
+      } catch (err) {
+        releasedErrCode = String((err as { code?: unknown }).code ?? '');
+      }
+      assertResult(
+        releasedErrCode === 'ERR_SHARED_OBJECT_RELEASED',
+        `释放后访问应抛 ERR_SHARED_OBJECT_RELEASED，实际：${releasedErrCode}`
+      );
+      let stats = probe.getProbeStats();
+      const deadline = Date.now() + 1500;
+      while (stats.released < 3 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        stats = probe.getProbeStats();
+      }
+      assertResult(
+        stats.started === 1 && stats.stopped === 1 && stats.released === 3,
+        `ProbeStats 异常：${JSON.stringify(stats)}`
+      );
+      entries.push(
+        `6. 原生 Class(ProbeCounter) + Module Property + emitPing(99) + release(3) PASS`
+      );
+    } else {
+      entries.push('6. 原生 Class(ProbeCounter): 宿主未注册探针，跳过');
+    }
+
     setLog(entries);
     assertResult(SharedObject === globalThis.expo.SharedObject, 'SharedObject 导出与全局引用不一致');
     assertResult(

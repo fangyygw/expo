@@ -106,7 +106,7 @@ class Runtime implements BackgroundRuntime {
       }
       this.inflight.set(event.eventId, event);
       try {
-        this.context.emit('expo:ExpoTaskManager:Expo.taskManagerTaskRegistered',
+        this.context.sendModuleEvent('ExpoTaskManager', 'Expo.taskManagerTaskRegistered',
           new TaskEvent(task.taskName, null, event.eventId, this.context.appState));
       } catch (error) {
         this.inflight.delete(event.eventId);
@@ -118,7 +118,7 @@ class Runtime implements BackgroundRuntime {
   public expire(workId: number): void {
     const task = this.stored().find((item: Task) => item.workId === workId);
     if (task?.taskType === 'expo-background-task') {
-      this.context.emit('expo:ExpoBackgroundTask:onTasksExpired', true);
+      this.context.sendModuleEvent('ExpoBackgroundTask', 'onTasksExpired', true);
     }
     this.inflight.forEach((event: PendingWork, key: string) => {
       if (event.workId === workId) this.inflight.delete(key);
@@ -325,7 +325,7 @@ export class TaskStore {
   }
 
   public dispatch(name: string, data: Object | null): void {
-    this.state.context.emit('expo:ExpoTaskManager:Expo.taskManagerTaskRegistered',
+    this.state.context.sendModuleEvent('ExpoTaskManager', 'Expo.taskManagerTaskRegistered',
       new TaskEvent(name, data, util.generateRandomUUID(true), this.state.context.appState));
   }
 

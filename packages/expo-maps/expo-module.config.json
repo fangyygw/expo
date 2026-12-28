@@ -14,6 +14,7 @@
     ],
     "permissions": [
       "ohos.permission.INTERNET",
+      "ohos.permission.GET_NETWORK_INFO",
       "ohos.permission.APPROXIMATELY_LOCATION",
       "ohos.permission.LOCATION"
     ]

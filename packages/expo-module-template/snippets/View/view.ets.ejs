@@ -1,15 +1,14 @@
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
 <% if (project.features.includes('ViewEvent')) { %>
-class TapEvent {
-  public type: string = 'onTap';
-  public data: Record<string, Object> = {};
-}
+import { emitExpoViewEvent } from '@expo-rnoh/expo-modules-core';
 <% } %>
 @Component
 export struct <%- project.viewName %> {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
+  @Prop tag: number = 0;
   @Prop payload: string = '{}';
+  @Prop revision: number = 0;
 
   build() {
     Column() {
@@ -24,7 +23,8 @@ export struct <%- project.viewName %> {
       .justifyContent(FlexAlign.Center)
 <% if (project.features.includes('ViewEvent')) { -%>
       .onClick(() => {
-        this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new TapEvent());
+        const data: Record<string, Object> = {};
+        emitExpoViewEvent(this.ctx, this.tag, this.viewId, 'onTap', data);
       })
 <% } -%>
   }

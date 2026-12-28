@@ -44,13 +44,13 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
-    "@expo-rnoh/expo-task-manager": "57.0.24-oh.4",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-task-manager": "57.0.24-oh.5",
     "expo-background-fetch": "57.0.24"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.8",
-    "@expo-rnoh/expo-task-manager": "57.0.24-oh.4",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-task-manager": "57.0.24-oh.5",
     "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",

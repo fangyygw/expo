@@ -107,7 +107,9 @@ function formatOverlayColor(rgbHex: string, alpha: number): string {
 export struct BlurSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('update') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('update') revision: number = 0;
   @State private blurRadius: number = 0.5 * BASE_MAX_BLUR_RADIUS;
   @State private blurSaturation: number = 1.4;
   @State private overlayColor: string = '#2effffff';
@@ -131,17 +133,7 @@ export struct BlurSurface {
   }
 
   private update(): void {
-    let options: BlurPropsPayload = {};
-    try {
-      const parsed = JSON.parse(this.payload) as BlurPropsPayload | null;
-      if (parsed !== null && parsed !== undefined) {
-        options = parsed;
-      }
-    } catch (error) {
-      const err = error as Error;
-      console.warn('[ExpoBlur] Failed to parse BlurSurface payload: ' + err.message);
-      return;
-    }
+    const options: BlurPropsPayload = this.props as BlurPropsPayload;
 
     if (options.intensity !== undefined) {
       if (

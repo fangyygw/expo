@@ -95,7 +95,10 @@ function needsCopy(src, dest) {
   return !fs.readFileSync(src).equals(fs.readFileSync(dest));
 }
 function copyChanged(src, dest) {
-  if (needsCopy(src, dest)) fs.copyFileSync(src, dest);
+  if (needsCopy(src, dest)) {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+  }
 }
 
 // OHPM and Hvigor write into each module root. Keep their outputs in the app's
@@ -338,14 +341,73 @@ function compileHost(
     write('entry/build-profile.json5', entry);
   }
   fs.mkdirSync(raw, { recursive: true });
+  const cppDir = path.join(destination, 'entry/src/main/cpp');
   for (const [pkg, file] of [
     ['expo', 'PackageProvider.cpp'],
     ['expo-modules-core', 'ExpoPackage.h'],
+    ['expo-modules-core', 'ExpoCppRegistry.h'],
     ['expo-modules-core', 'ExpoSurface.h'],
+    ['expo-modules-core', 'ExpoJSIValue.h'],
+    ['expo-modules-core', 'ExpoJSIValue.cpp'],
+    ['expo-modules-core', 'ExpoModulesRuntime.h'],
+    ['expo-modules-core', 'ExpoModulesRuntime.cpp'],
   ]) {
-    copyChanged(cpp(pkg, file), path.join(destination, 'entry/src/main/cpp', file));
+    copyChanged(cpp(pkg, file), path.join(cppDir, file));
   }
-  const cppDir = path.join(destination, 'entry/src/main/cpp');
+  const coreCommonFiles = [
+    'EventEmitter.h',
+    'EventEmitter.cpp',
+    'NativeModule.h',
+    'NativeModule.cpp',
+    'SharedObject.h',
+    'SharedObject.cpp',
+    'SharedRef.h',
+    'SharedRef.cpp',
+    'LazyObject.h',
+    'LazyObject.cpp',
+    'JSI/JSIUtils.h',
+    'JSI/JSIUtils.cpp',
+    'JSI/TypedArray.h',
+    'JSI/TypedArray.cpp',
+    'JSI/MemoryBuffer.h',
+    'JSI/MemoryBuffer.cpp',
+    'JSI/ObjectDeallocator.h',
+    'JSI/ObjectDeallocator.cpp',
+    'fabric/ContentOriginRegistry.h',
+    'fabric/ExpoViewProps.h',
+    'fabric/ExpoViewProps.cpp',
+    'fabric/ExpoViewState.h',
+    'fabric/ExpoViewState.cpp',
+    'fabric/ExpoViewEventEmitter.h',
+    'fabric/ExpoViewEventEmitter.cpp',
+    'fabric/ExpoViewShadowNode.h',
+    'fabric/ExpoViewShadowNode.cpp',
+    'fabric/ExpoViewComponentDescriptor.h',
+  ];
+  const coreCommonCandidates = [
+    pair('expo-modules-core')?.source,
+    packages.get('expo-modules-core'),
+  ].filter(Boolean);
+  let coreCommonRoot = coreCommonCandidates.find((dir) =>
+    fs.existsSync(path.join(dir, 'common/cpp/EventEmitter.cpp'))
+  );
+  if (!coreCommonRoot) {
+    try {
+      const resolved = packageDir(app, 'expo-modules-core');
+      if (resolved && fs.existsSync(path.join(resolved, 'common/cpp/EventEmitter.cpp'))) {
+        coreCommonRoot = resolved;
+      }
+    } catch {}
+  }
+  if (!coreCommonRoot) {
+    throw new Error('Missing upstream expo-modules-core common/cpp sources');
+  }
+  for (const rel of coreCommonFiles) {
+    copyChanged(
+      path.join(coreCommonRoot, 'common/cpp', rel),
+      path.join(cppDir, 'expo_common', rel)
+    );
+  }
   if (packages.has('expo-sqlite')) {
     for (const file of ['ExpoSQLite.cpp', 'ExpoSQLite.h']) {
       copyChanged(cpp('expo-sqlite', file), path.join(cppDir, file));
@@ -577,15 +639,21 @@ function compileHost(
       codeSigningMetadata: privateUpdates.codeSigningMetadata,
     };
   }
-  if (exp.harmony?.pushKitEnabled) {
-    const abilityMetadata = (manifest.module.metadata ??= []);
+  if (exp.harmony?.appId || exp.harmony?.clientId) {
+    const moduleMetadata = (manifest.module.metadata ??= []);
     for (const [name, value] of [
       ['app_id', exp.harmony.appId],
       ['client_id', exp.harmony.clientId],
     ]) {
-      if (value) abilityMetadata.push({ name, value: String(value) });
+      if (!value) continue;
+      const existing = moduleMetadata.find((entry) => entry.name === name);
+      if (existing) {
+        existing.value = String(value);
+      } else {
+        moduleMetadata.push({ name, value: String(value) });
+      }
     }
-    manifest.module.metadata = abilityMetadata;
+    manifest.module.metadata = moduleMetadata;
     write('entry/src/main/module.json5', manifest);
   }
   if (process.env.EXPO_HARMONY_RUN_ID) {

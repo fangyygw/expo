@@ -269,7 +269,7 @@ export class NotificationScheduler extends Module {
         if (active.some((v: notificationManager.NotificationRequest) => v.id === item.systemId)) {
           const record = new Delivery(item);
           this.store.save('posted:' + item.identifier, record);
-          this.context.emit('expo:ExpoNotificationsEmitter:onDidReceiveNotification', record);
+          this.context.sendModuleEvent('ExpoNotificationsEmitter', 'onDidReceiveNotification', record);
         }
       } catch (error) {
         console.warn('Could not query scheduled notification state');

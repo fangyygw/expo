@@ -9,11 +9,20 @@ export function isAsset(uri: Object): boolean {
   return typeof uri === 'string' && uri.startsWith('asset://');
 }
 
-class AssetInfo {
+export interface FileRecordLike {
+  uri: string;
+  exists: boolean;
+  isDirectory: boolean | null;
+  size: number | null;
+  modificationTime: number | null;
+  creationTime: number | null;
+}
+
+export class AssetInfo implements FileRecordLike {
   public uri: string;
   public exists: boolean = false;
   public isDirectory: boolean | null = null;
-  public size: number = 0;
+  public size: number | null = 0;
   public modificationTime: number | null = null;
   public creationTime: number | null = null;
   constructor(uri: string) {

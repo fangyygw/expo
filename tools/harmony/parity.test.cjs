@@ -83,14 +83,24 @@ test('audit tracks named Android functions, constant stubs and explicit platform
 });
 
 function loadCore() {
+  const shared = load('expo-modules-core/harmony/library/src/main/ets/SharedObject.ets', {});
+  const args = load('expo-modules-core/harmony/library/src/main/ets/ExpoArgs.ets', {
+    './SharedObject': { ExpoError: shared.ExpoError },
+  });
+  const types = load('expo-modules-core/harmony/library/src/main/ets/ExpoTypes.ets', {
+    './ExpoArgs': args,
+    './SharedObject': shared,
+  });
   const base = load('expo-modules-core/harmony/library/src/main/ets/ExpoModule.ets', {
     '@kit.AbilityKit': {},
+    './SharedObject': shared,
   });
   const dsl = load('expo-modules-core/harmony/library/src/main/ets/ModuleDefinition.ets', {
     '@kit.AbilityKit': {},
     './ExpoModule': base,
+    './ExpoTypes': types,
   });
-  return { ...base, ...dsl };
+  return { ...shared, ...args, ...types, ...base, ...dsl };
 }
 
 test('ModuleDefinition event-name overloads, array/variadic Events/Props, named View, OnWant and OnURL', () => {
@@ -152,6 +162,211 @@ test('ModuleDefinition event-name overloads, array/variadic Events/Props, named 
   mod.onURL('demo://url');
   assert.deepEqual(wants, ['demo://want']);
   assert.deepEqual(urls, ['demo://url']);
+});
+
+test('SharedObject, Class, Property DSL and shared ID allocation behave consistently', async () => {
+  const core = loadCore();
+  const events = [];
+  let released = 0;
+  let moduleProp = 'init';
+  class Counter extends core.SharedObject {
+    constructor(n) {
+      super();
+      this.value = n;
+    }
+    sharedObjectDidRelease() {
+      released += 1;
+    }
+  }
+  const ctx = new core.ExpoModuleContext({}, () => {}, () => {});
+  ctx.emitSharedObjectEvent = (id, name, payload, hasPayload) => {
+    events.push({ id, name, payload, hasPayload });
+  };
+  class DemoClassModule extends core.Module {
+    definition() {
+      return core.ModuleDefinition(() => {
+        core.Name('DemoClass');
+        core.Property(
+          'dynamic',
+          () => moduleProp,
+          (args) => {
+            moduleProp = args[0];
+          }
+        );
+        core.Class('Counter', () => {
+          core.Constructor((args) => new Counter(args[0]));
+          core.Property(
+            'value',
+            (args) => args[0].value,
+            (args) => {
+              args[0].value = args[1];
+            }
+          );
+          core.Function('inc', (args) => {
+            args[0].value += args[1];
+            return args[0].value;
+          });
+          core.AsyncFunction('incAsync', async (args) => {
+            args[0].value += args[1];
+            return args[0].value;
+          });
+          core.StaticFunction('make', (args) => new Counter(args[0] * 2));
+        });
+      });
+    }
+  }
+  const mod = new DemoClassModule(ctx);
+  mod.initializeModule();
+  assert.equal(mod.properties.get('dynamic').getter([]), 'init');
+  mod.properties.get('dynamic').setter(['next']);
+  assert.equal(mod.properties.get('dynamic').getter([]), 'next');
+  const cls = mod.classes.get('Counter');
+  assert.ok(cls);
+  const legacyId = ctx.resources.retain('legacy', {}, () => {});
+  const instance = cls.constructorFn([5]);
+  const meta = ctx.sharedObjects.register(instance, ctx, 'DemoClass', 'Counter');
+  assert.notEqual(meta.objectId, legacyId);
+  assert.equal(meta.moduleName, 'DemoClass');
+  assert.equal(meta.className, 'Counter');
+  assert.equal(cls.properties.get('value').getter([instance]), 5);
+  cls.properties.get('value').setter([instance, 8]);
+  assert.equal(cls.syncMethods.get('inc')([instance, 2]), 10);
+  assert.equal(await cls.methods.get('incAsync')([instance, 3]), 13);
+  const made = cls.staticSyncMethods.get('make')([4]);
+  assert.equal(made.value, 8);
+  instance.emit('ping', 99);
+  instance.emit('bare');
+  assert.deepEqual(events, [
+    { id: meta.objectId, name: 'ping', payload: 99, hasPayload: true },
+    { id: meta.objectId, name: 'bare', payload: null, hasPayload: false },
+  ]);
+  ctx.sharedObjects.delete(meta.objectId);
+  assert.equal(released, 1);
+  assert.equal(instance.sharedObjectId, 0);
+  assert.throws(() => ctx.sharedObjects.get(meta.objectId), /ERR_SHARED_OBJECT_RELEASED|Unable to find/);
+  ctx.resources.release(legacyId);
+});
+
+test('ExpoArgs helpers, sendModuleEvent routing and SharedObject view prop serialization', () => {
+  const core = loadCore();
+  const args = load('expo-modules-core/harmony/library/src/main/ets/ExpoArgs.ets', {
+    './SharedObject': { ExpoError: core.ExpoError },
+  });
+  assert.equal(args.requireString(['hi'], 0, 'greeting'), 'hi');
+  assert.equal(args.optionalString([null], 0, 'fallback'), 'fallback');
+  assert.equal(args.requireNumber([42], 0, 'count'), 42);
+  assert.equal(args.optionalNumber([], 0, 7), 7);
+  assert.equal(args.requireBoolean([true], 0, 'flag'), true);
+  assert.equal(args.optionalBoolean([undefined], 0, false), false);
+  const full = Uint8Array.of(9, 10, 20, 30);
+  const sub = args.requireBytes([full.subarray(1, 3)], 0, 'sub');
+  assert.deepEqual([...sub], [10, 20]);
+  const ab = Uint8Array.of(1, 2, 3).buffer;
+  assert.deepEqual([...args.requireBytes([ab], 0, 'ab')], [1, 2, 3]);
+  const i16 = Int16Array.of(258);
+  assert.equal(args.requireBytes([i16], 0, 'i16').byteLength, 2);
+  assert.deepEqual(args.optionalRecord([{ ok: true }], 0), { ok: true });
+  assert.equal(args.optionalRecord([null], 0), null);
+  assert.throws(() => args.requireString([123], 0, 's'), { code: 'ERR_INVALID_ARGUMENT' });
+  assert.throws(() => args.requireNumber([Number.NaN], 0, 'n'), { code: 'ERR_INVALID_ARGUMENT' });
+  assert.throws(() => args.requireBytes(['nope'], 0, 'b'), { code: 'ERR_INVALID_ARGUMENT' });
+  assert.throws(() => args.optionalRecord([[1, 2]], 0), { code: 'ERR_INVALID_ARGUMENT' });
+
+  // Declarative ExpoTypes converters + TypedFunction / RecordSchema / Either / Enumerable
+  const modeEnum = core.EnumerableType('Mode', new Map([['fast', 1], ['slow', 2]]));
+  assert.equal(modeEnum.convert('fast', 'mode'), 1);
+  assert.throws(() => modeEnum.convert('warp', 'mode'), { code: 'ERR_INVALID_ARGUMENT', message: /mode/ });
+  const codeEnum = core.NumericEnumerableType('Code', new Map([[10, 'ten']]));
+  assert.equal(codeEnum.convert(10, 'code'), 'ten');
+  const either = core.EitherType(core.StringType, core.IntType);
+  assert.equal(either.convert('abc', 'e').isFirst(), true);
+  assert.equal(either.convert(5, 'e').second(), 5);
+  assert.throws(() => either.convert(1.5, 'e'), { code: 'ERR_INVALID_ARGUMENT' });
+  const either3 = core.EitherOfThreeType(core.BooleanType, core.StringType, core.NumberType);
+  assert.equal(either3.convert(42, 'e3').isThird(), true);
+  assert.equal(either3.convert(42, 'e3').third(), 42);
+  const schema = new core.RecordSchema(() => ({ name: '', retries: 3, tag: null }))
+    .field('name', core.StringType, (t, v) => { t.name = v; }, true)
+    .field('retries', core.OptionalType(core.IntType, 3), (t, v) => { t.retries = v; })
+    .field('tag', core.NullableType(core.StringType), (t, v) => { t.tag = v; });
+  assert.deepEqual(schema.convert({ name: 'job', tag: null }, 'opts'), { name: 'job', retries: 3, tag: null });
+  assert.throws(() => schema.convert({ retries: 2 }, 'opts'), { message: /opts\.name/ });
+  assert.throws(() => schema.convert({ name: 'job', retries: 1.2 }, 'opts'), { message: /opts\.retries/ });
+
+  const legacyEvents = [];
+  const directEvents = [];
+  const ctx = new core.ExpoModuleContext(
+    {},
+    (topic, payload) => legacyEvents.push({ topic, payload }),
+    () => {}
+  );
+  class TypedDemo extends core.Module {
+    definition() {
+      return core.ModuleDefinition(() => {
+        core.Name('TypedDemo');
+        core.TypedFunction2('scale', core.StringType, core.IntType, (label, n) => `${label}:${n}`);
+        core.OnAppBecomesActive(() => {});
+      });
+    }
+  }
+  const td = new TypedDemo(ctx);
+  td.initializeModule();
+  assert.equal(td.syncMethods.get('scale')(['x', 4]), 'x:4');
+  assert.throws(() => td.syncMethods.get('scale')(['x', 1.5]), { code: 'ERR_INVALID_ARGUMENT' });
+  ctx.sendModuleEvent('FileSystem', 'changed', { p: 1 });
+  assert.deepEqual(legacyEvents, [{ topic: 'expo:FileSystem:changed', payload: { p: 1 } }]);
+  ctx.emitModuleEvent = (mod, evt, payload) => directEvents.push({ mod, evt, payload });
+  ctx.sendModuleEvent('FileSystem', 'changed', { p: 2 });
+  assert.equal(legacyEvents.length, 1);
+  assert.deepEqual(directEvents, [{ mod: 'FileSystem', evt: 'changed', payload: { p: 2 } }]);
+
+  const adapterSource = fs.readFileSync(
+    path.resolve(
+      __dirname,
+      '../../packages/expo-modules-core/overlay/src/NativeViewManagerAdapter.harmony.tsx'
+    ),
+    'utf8'
+  );
+  const { outputText } = ts.transpileModule(adapterSource, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  });
+  const adapterExports = {};
+  const reactStub = {
+    forwardRef: (fn) => fn,
+    useRef: (v) => ({ current: v }),
+    useImperativeHandle: () => {},
+  };
+  const rnStub = {
+    requireNativeComponent: () => () => null,
+    View: () => null,
+    StyleSheet: { absoluteFill: {} },
+  };
+  new Function('exports', 'require', outputText)(adapterExports, (name) => {
+    if (name === 'react' || name === 'react/jsx-runtime') return reactStub;
+    if (name === 'react-native') return rnStub;
+    if (name === './ensureNativeModulesAreInstalled')
+      return { ensureNativeModulesAreInstalled: () => {} };
+    throw new Error('Unexpected import ' + name);
+  });
+  const shared = {
+    __expo_shared_object_id__: 7,
+    toJSON() {
+      return { leaked: true };
+    },
+  };
+  assert.equal(
+    JSON.stringify(
+      adapterExports.serializePropValue({
+        player: shared,
+        nested: [shared, { x: 1, fn: () => {} }],
+      })
+    ),
+    '{"player":7,"nested":[7,{"x":1}]}'
+  );
 });
 
 test('font unload releases only owned families and keeps failed releases queryable', async () => {
@@ -224,7 +439,20 @@ test('image cache promotes hits, evicts by count and cost, and does not retain o
 test('BlurHash DC and basis quantization match opaque primary colors and validate component limits', () => {
   const base = 'expo-image/overlay/src/utils/blurhash/';
   const deps = { './base83': load(base + 'base83.ts'), './utils': load(base + 'utils.ts') };
-  const { encodeBlurhash } = load(base + 'encode.ts', deps);
+  const { encodeBlurhash, encodeThumbhash } = load(
+    'expo-image/harmony/library/src/main/ets/ImageHashEncoder.ets',
+    {
+      '@kit.ArkTS': {
+        util: {
+          Base64Helper: class {
+            encodeToStringSync(bytes) {
+              return Buffer.from(bytes).toString('base64');
+            }
+          },
+        },
+      },
+    }
+  );
   const { default: decode } = load(base + 'decode.ts', {
     ...deps,
     './error': load(base + 'error.ts'),
@@ -235,6 +463,8 @@ test('BlurHash DC and basis quantization match opaque primary colors and validat
   assert.equal(encodeBlurhash(pixel, 1, 1, 4, 3).length, 28);
   assert.throws(() => encodeBlurhash(pixel, 1, 1, 0, 3), RangeError);
   assert.throws(() => encodeBlurhash(pixel, 1, 1, 3, 10), RangeError);
+  assert.ok(encodeThumbhash(1, 1, pixel).length >= 8);
+  assert.throws(() => encodeThumbhash(101, 1, new Uint8Array(101 * 4)), RangeError);
 });
 
 test('remote-only libSQL stream serializes requests, round-trips mixed values, resets without replaying and closes', async (t) => {
@@ -308,15 +538,14 @@ test('remote-only libSQL stream serializes requests, round-trips mixed values, r
   const remote = load('expo-sqlite/overlay/src/HarmonyRemote.ts', {}, { fetch: wire });
   const { default: module } = load('expo-sqlite/overlay/src/ExpoSQLite.harmony.ts', {
     './HarmonyRemote': remote,
-    expo: { EventEmitter: class {}, requireNativeModule: () => ({}) },
-    'react-native': {
-      TurboModuleRegistry: {
-        getEnforcing: () => ({
-          sqlite() {
-            throw new Error('Unexpected native operation');
-          },
-        }),
-      },
+    expo: {
+      EventEmitter: class {},
+      SharedObject: class {},
+      requireNativeModule: () => ({
+        __sqliteInvoke() {
+          throw new Error('Unexpected native operation');
+        },
+      }),
     },
   });
   const conn = new module.NativeDatabase(':memory:', {
@@ -495,34 +724,34 @@ test('track selection is confirmed by native updates, never carried over to a ne
   const commands = [];
   const events = [];
   let update;
-  class SharedObject {
+  class NativePlayer {
+    __expo_shared_object_id__ = 1;
+    addListener(name, fn) {
+      if (name === '__playerUpdate') update = fn;
+      return {
+        remove() {
+          if (name === '__playerUpdate') update = undefined;
+        },
+      };
+    }
     emit(name, payload) {
       events.push([name, payload]);
     }
+    command(...args) {
+      commands.push(args);
+    }
+    async load() {}
+    async setPlaybackSession() {}
     release() {}
   }
-  const { HarmonyPlayer } = load('expo-modules-core/overlay/src/HarmonyPlayer.ts', {
-    'react-native': {
-      DeviceEventEmitter: {
-        addListener: (_key, fn) => {
-          update = fn;
-          return {
-            remove() {
-              update = undefined;
-            },
-          };
-        },
-      },
-    },
-    './SharedObject': { SharedObject },
+  const { createHarmonyPlayerBase } = load('expo-modules-core/overlay/src/HarmonyPlayer.ts', {
     './requireNativeModule': {
       requireNativeModule: () => ({
-        createPlayer: () => 1,
-        command: (...args) => commands.push(args),
-        load: async () => {},
+        NativePlayer,
       }),
     },
   });
+  const HarmonyPlayer = createHarmonyPlayerBase('ExpoVideo');
   const player = new HarmonyPlayer('ExpoVideo', null);
   const track = (id, language, selected) => ({ id, language, label: language, selected });
   const original = {
@@ -541,8 +770,8 @@ test('track selection is confirmed by native updates, never carried over to a ne
   player.audioTrack = player.availableAudioTracks[1];
   player.subtitleTrack = player.availableSubtitleTracks[0];
   assert.deepEqual(commands, [
-    [1, 'audioTrack', 2],
-    [1, 'subtitleTrack', 3],
+    ['audioTrack', 2],
+    ['subtitleTrack', 3],
   ]);
   assert.equal(player.audioTrack.language, 'en');
   update({
@@ -554,7 +783,7 @@ test('track selection is confirmed by native updates, never carried over to a ne
   assert.equal(player.audioTrack.language, 'zh');
   assert.equal(player.subtitleTrack.id, '3');
   player.subtitleTrack = null;
-  assert.deepEqual(commands.at(-1), [1, 'subtitleTrack', -1]);
+  assert.deepEqual(commands.at(-1), ['subtitleTrack', -1]);
   assert.throws(() => {
     player.audioTrack = { id: '9' };
   }, /does not belong/);

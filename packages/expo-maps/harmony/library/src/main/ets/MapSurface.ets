@@ -1,5 +1,5 @@
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
-import { resourcesByAbility } from '@expo-rnoh/expo-modules-core';
+import { emitExpoViewEvent, resourcesByAbility, sharedObjectsByAbility, SharedRef } from '@expo-rnoh/expo-modules-core';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { geoLocationManager } from '@kit.LocationKit';
@@ -197,7 +197,9 @@ function parseProps(raw: string): MapProps {
 export struct MapSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('update') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('update') revision: number = 0;
   private options: mapCommon.MapOptions = { position: position() };
   private controller?: map.MapComponentController;
   private markers: Map<string, map.Marker> = new Map();
@@ -211,7 +213,7 @@ export struct MapSurface {
   private queue: Promise<void> = Promise.resolve();
 
   aboutToAppear(): void {
-    const input = parseProps(this.payload);
+    const input = (this.props as Object) as MapProps;
     this.options.position = position(input.camera ?? input.initialCamera);
   }
 
@@ -227,7 +229,7 @@ export struct MapSurface {
   }
 
   private emit(type: string, data: Object = true): void {
-    this.ctx.rnInstance.emitDeviceEvent('expo:view:' + this.viewId, new MapEvent(type, data));
+    emitExpoViewEvent(this.ctx, this.tag, this.viewId, type, data);
   }
 
   private error(message: string): void {
@@ -248,9 +250,14 @@ export struct MapSurface {
     }
     if (typeof icon === 'number') {
       try {
+        const iconId = icon as number;
+        const shared = sharedObjectsByAbility.get(this.ctx.uiAbilityContext)?.getOrNull(iconId);
+        if (shared instanceof SharedRef) {
+          return (shared as SharedRef<image.PixelMap>).ref;
+        }
         const resources = resourcesByAbility.get(this.ctx.uiAbilityContext);
         if (resources) {
-          return resources.get(icon as number, 'image') as image.PixelMap;
+          return resources.get(iconId, 'image') as image.PixelMap;
         }
       } catch (_error) {
         return undefined;
@@ -298,7 +305,7 @@ export struct MapSurface {
   };
 
   private update(): void {
-    const input = parseProps(this.payload);
+    const input = (this.props as Object) as MapProps;
     this.queue = this.queue
       .then(() => this.apply(input))
       .catch((error: Error) => this.error(error.message));

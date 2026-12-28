@@ -50,7 +50,7 @@ export function toArgbHex(color?: ColorValue): string | undefined {
 
 type ExpoSurfaceProps = ViewProps & {
   expoName: string;
-  expoProps: string;
+  expoProps: Record<string, unknown>;
   expoViewId: string;
 };
 
@@ -210,7 +210,7 @@ export function Button(props: ButtonProps) {
           nativeID={slotIdRef.current}
           expoName="ExpoUI_Control"
           expoViewId=""
-          expoProps='{"kind":"slot"}'
+          expoProps={{ kind: 'slot' }}
           pointerEvents="none"
           style={StyleSheet.absoluteFill}>
           <ButtonContentColorContext.Provider value={contentColor}>

@@ -86,17 +86,17 @@ export class NotificationStore {
   }
   public async deliver(item: Notice): Promise<void> {
     const delivery = new Delivery(item);
-    this.context.emit('expo:ExpoNotificationsEmitter:onDidReceiveNotification',delivery);
+    this.context.sendModuleEvent('ExpoNotificationsEmitter', 'onDidReceiveNotification', delivery);
     if (this.context.observing.has('ExpoNotificationsHandlerModule:onHandleNotification')) {
       this.save('handling:' + item.identifier,item);
       const handling = new Handling(delivery);
-      this.context.emit('expo:ExpoNotificationsHandlerModule:onHandleNotification', handling);
+      this.context.sendModuleEvent('ExpoNotificationsHandlerModule', 'onHandleNotification', handling);
       setTimeout(() => {
         const key = 'handling:' + item.identifier;
         const current = this.read(key) as Notice | null;
         if (current && current.systemId === item.systemId) {
           this.save(key, null);
-          this.context.emit('expo:ExpoNotificationsHandlerModule:onHandleNotificationTimeout', handling);
+          this.context.sendModuleEvent('ExpoNotificationsHandlerModule', 'onHandleNotificationTimeout', handling);
         }
       }, 3000);
     } else {

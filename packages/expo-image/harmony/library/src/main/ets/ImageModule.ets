@@ -5,6 +5,7 @@ import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import {
   AsyncFunction,
+  Class,
   Events,
   ExpoError,
   ExpoModuleContext,
@@ -13,31 +14,18 @@ import {
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
+  Property,
   Props,
   rawAssetPath,
   View,
 } from '@expo-rnoh/expo-modules-core';
-import { ImageLoader, ImageInput, ImageHandle } from '@expo-rnoh/expo-image-loader';
+import { ExpoImageRef, ImageLoader, ImageInput, resolvePixelMap } from '@expo-rnoh/expo-image-loader';
+import { encodeBlurhash, encodeThumbhash } from './ImageHashEncoder';
 
 interface Limits {
   maxWidth?: number;
   maxHeight?: number;
   tintColor?: number;
-}
-
-class LoadedImage {
-  public id: number;
-  public width: number;
-  public height: number;
-  public mediaType: string | null;
-  public isAnimated: boolean;
-  constructor(handle: ImageHandle, mediaType: string | null, isAnimated: boolean) {
-    this.id = handle.id;
-    this.width = handle.width;
-    this.height = handle.height;
-    this.mediaType = mediaType;
-    this.isAnimated = isAnimated;
-  }
 }
 
 interface DecodedSource {
@@ -46,14 +34,14 @@ interface DecodedSource {
   isAnimated: boolean;
 }
 
-class HashPixels {
+class RgbaBuffer {
   public width: number;
   public height: number;
-  public rgba: string;
-  constructor(size: image.Size, bytes: Uint8Array) {
+  public data: Uint8Array;
+  constructor(size: image.Size, data: Uint8Array) {
     this.width = size.width;
     this.height = size.height;
-    this.rgba = new util.Base64Helper().encodeToStringSync(bytes);
+    this.data = data;
   }
 }
 
@@ -83,6 +71,13 @@ export class ImageModule extends Module {
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
       Name('ExpoImage');
+      Class('Image', true, () => {
+        Property('width', (args: Object[]): number => (args[0] as ExpoImageRef).width);
+        Property('height', (args: Object[]): number => (args[0] as ExpoImageRef).height);
+        Property('scale', (args: Object[]): number => (args[0] as ExpoImageRef).scale);
+        Property('mediaType', (args: Object[]): string | null => (args[0] as ExpoImageRef).mediaType);
+        Property('isAnimated', (args: Object[]): boolean => (args[0] as ExpoImageRef).isAnimated);
+      });
       View('Animation', () => {
         Props('uri', 'headers', 'paused');
         Events('onAnimationLoad', 'onAnimationError');
@@ -96,42 +91,32 @@ export class ImageModule extends Module {
         this.trimDisk();
         return null;
       });
-      AsyncFunction('hashPixels', async (args: Object[]): Promise<HashPixels> => {
-        const map = await ImageLoader.load(this.appContext, args[0] as ImageInput);
-        try {
-          const original = (await map.getImageInfo()).size;
-          if (original.width < 1 || original.height < 1) {
-            throw new ExpoError('ERR_IMAGE_PIXELS', 'Invalid image dimensions');
-          }
-          const scale = Math.min(1, 100 / Math.max(original.width, original.height));
-          if (scale < 1) {
-            await map.scale(
-              Math.max(1, Math.round(original.width * scale)) / original.width,
-              Math.max(1, Math.round(original.height * scale)) / original.height
-            );
-          }
-          const info = await map.getImageInfo();
-          const bgra = info.pixelFormat === image.PixelMapFormat.BGRA_8888;
-          if (!bgra && info.pixelFormat !== image.PixelMapFormat.RGBA_8888) {
-            await map.convertPixelFormat(image.PixelMapFormat.RGBA_8888);
-          }
-          const buffer = new ArrayBuffer(map.getPixelBytesNumber());
-          await map.readPixelsToBuffer(buffer);
-          const data = new Uint8Array(buffer);
-          if (data.length !== info.size.width * info.size.height * 4) {
-            throw new ExpoError('ERR_IMAGE_PIXELS', 'Unexpected pixel layout');
-          }
-          if (bgra) {
-            for (let i = 0; i < data.length; i += 4) {
-              const b = data[i];
-              data[i] = data[i + 2];
-              data[i + 2] = b;
+      AsyncFunction('generateBlurhashAsync', async (args: Object[]): Promise<string> => {
+        const buf = await this.extractHashPixels(args[0]);
+        let nx = 4;
+        let ny = 3;
+        if (args.length > 1 && args[1] !== null && args[1] !== undefined) {
+          if (Array.isArray(args[1])) {
+            const pair = args[1] as Object[];
+            if (pair.length >= 2) {
+              nx = pair[0] as number;
+              ny = pair[1] as number;
+            }
+          } else if (typeof args[1] === 'object') {
+            const obj = args[1] as Record<string, Object>;
+            if (typeof obj['width'] === 'number') {
+              nx = obj['width'] as number;
+            }
+            if (typeof obj['height'] === 'number') {
+              ny = obj['height'] as number;
             }
           }
-          return new HashPixels(info.size, data);
-        } finally {
-          await map.release();
         }
+        return encodeBlurhash(buf.data, buf.width, buf.height, nx, ny);
+      });
+      AsyncFunction('generateThumbhashAsync', async (args: Object[]): Promise<string> => {
+        const buf = await this.extractHashPixels(args[0]);
+        return encodeThumbhash(buf.width, buf.height, buf.data);
       });
       AsyncFunction('loadAsync', (args: Object[]) =>
         this.load(args[0] as ImageInput, args.length > 1 ? (args[1] as Limits) : undefined)
@@ -167,7 +152,7 @@ export class ImageModule extends Module {
         return true;
       });
       AsyncFunction('exportImage', async (args: Object[]): Promise<string> => {
-        const map = this.appContext.resources.get(args[0] as number, 'image') as image.PixelMap;
+        const map = resolvePixelMap(this.appContext, args[0]);
         const packer = image.createImagePacker();
         try {
           const bytes = await packer.packToData(map, { format: 'image/png', quality: 100 });
@@ -177,6 +162,52 @@ export class ImageModule extends Module {
         }
       });
     });
+  }
+
+  private async extractHashPixels(rawSource: Object): Promise<RgbaBuffer> {
+    let input: ImageInput;
+    if (typeof rawSource === 'string') {
+      input = { uri: rawSource as string };
+    } else if (rawSource instanceof ExpoImageRef) {
+      input = { id: (rawSource as ExpoImageRef).sharedObjectId };
+    } else {
+      input = rawSource as ImageInput;
+    }
+    const map = await ImageLoader.load(this.appContext, input);
+    try {
+      const original = (await map.getImageInfo()).size;
+      if (original.width < 1 || original.height < 1) {
+        throw new ExpoError('ERR_IMAGE_PIXELS', 'Invalid image dimensions');
+      }
+      const scale = Math.min(1, 100 / Math.max(original.width, original.height));
+      if (scale < 1) {
+        await map.scale(
+          Math.max(1, Math.round(original.width * scale)) / original.width,
+          Math.max(1, Math.round(original.height * scale)) / original.height
+        );
+      }
+      const info = await map.getImageInfo();
+      const bgra = info.pixelFormat === image.PixelMapFormat.BGRA_8888;
+      if (!bgra && info.pixelFormat !== image.PixelMapFormat.RGBA_8888) {
+        await map.convertPixelFormat(image.PixelMapFormat.RGBA_8888);
+      }
+      const buffer = new ArrayBuffer(map.getPixelBytesNumber());
+      await map.readPixelsToBuffer(buffer);
+      const data = new Uint8Array(buffer);
+      if (data.length !== info.size.width * info.size.height * 4) {
+        throw new ExpoError('ERR_IMAGE_PIXELS', 'Unexpected pixel layout');
+      }
+      if (bgra) {
+        for (let i = 0; i < data.length; i += 4) {
+          const b = data[i];
+          data[i] = data[i + 2];
+          data[i + 2] = b;
+        }
+      }
+      return new RgbaBuffer(info.size, data);
+    } finally {
+      await map.release();
+    }
   }
 
   private ensureCacheDir(): void {
@@ -394,7 +425,7 @@ export class ImageModule extends Module {
     await map.writeBufferToPixels(buffer);
   }
 
-  private async load(source: ImageInput, limits?: Limits): Promise<LoadedImage> {
+  private async load(source: ImageInput, limits?: Limits): Promise<ExpoImageRef> {
     const decoded = await this.decodeSource(source);
     const map = decoded.pixelMap;
     try {
@@ -415,8 +446,14 @@ export class ImageModule extends Module {
         await this.applyTintColor(map, limits.tintColor);
       }
       const finalSize = (await map.getImageInfo()).size;
-      const handle = new ImageHandle(this.context, map, finalSize);
-      return new LoadedImage(handle, decoded.mediaType, decoded.isAnimated);
+      return new ExpoImageRef(
+        map,
+        finalSize,
+        'ExpoImage',
+        'Image',
+        decoded.mediaType,
+        decoded.isAnimated
+      );
     } catch (error) {
       await map.release();
       throw error as Error;

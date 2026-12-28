@@ -1,7 +1,9 @@
 import { PiPWindow } from '@kit.ArkUI';
+import { image } from '@kit.ImageKit';
 import {
   AsyncFunction,
   bindPlayer,
+  Class,
   Events,
   ExpoError,
   Function,
@@ -9,12 +11,24 @@ import {
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
+  Property,
   Props,
   View
 } from '@expo-rnoh/expo-modules-core';
-import { ImageHandle } from '@expo-rnoh/expo-image-loader';
+import { ExpoImageRef } from '@expo-rnoh/expo-image-loader';
 import { frameAt } from './VideoFrames';
 import { VideoCache } from './VideoCache';
+
+class ExpoVideoThumbnail extends ExpoImageRef {
+  public readonly requestedTime: number;
+  public readonly actualTime: number;
+
+  constructor(map: image.PixelMap, size: image.Size, time: number) {
+    super(map, size, 'ExpoVideo', 'VideoThumbnail');
+    this.requestedTime = time;
+    this.actualTime = time;
+  }
+}
 
 interface ThumbnailOptions {
   maxWidth?: number;
@@ -28,6 +42,18 @@ export class VideoModule extends Module {
       const cache = new VideoCache(context);
       Name('ExpoVideo');
       bindPlayer(this, context, true, cache);
+      Class('VideoThumbnail', true, () => {
+        Property('width', (args: Object[]): number => (args[0] as ExpoVideoThumbnail).width);
+        Property('height', (args: Object[]): number => (args[0] as ExpoVideoThumbnail).height);
+        Property(
+          'requestedTime',
+          (args: Object[]): number => (args[0] as ExpoVideoThumbnail).requestedTime
+        );
+        Property(
+          'actualTime',
+          (args: Object[]): number => (args[0] as ExpoVideoThumbnail).actualTime
+        );
+      });
       Function('isPictureInPictureSupported', (): boolean => {
         return canIUse('SystemCapability.Window.SessionManager') && PiPWindow.isPiPEnabled();
       });
@@ -77,7 +103,7 @@ export class VideoModule extends Module {
             await map.scale(Math.max(1, Math.floor(size.width * scale)) / size.width,
               Math.max(1, Math.floor(size.height * scale)) / size.height);
           }
-          return new ImageHandle(context, map, (await map.getImageInfo()).size);
+          return new ExpoVideoThumbnail(map, (await map.getImageInfo()).size, time);
         } catch (error) {
           await map.release();
           throw error as Error;

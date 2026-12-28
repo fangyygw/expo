@@ -1,25 +1,34 @@
 import { requireNativeModule } from 'expo-modules-core';
-import { TurboModuleRegistry, type TurboModule } from 'react-native';
 import type { ExpoWebGLRenderingContext, GLSnapshot, SnapshotOptions } from './GLView.types';
 
-interface Bridge extends TurboModule {
-  gl(action: 'create', surfaceId: string): { id: number; context: object; installOnUI: () => void };
-  gl(action: 'destroy', context: object): boolean;
-  gl(
+type GlJsiInvoker = {
+  (action: 'create', surfaceId: string): { id: number; context: object; installOnUI: () => void };
+  (action: 'destroy', context: object): boolean;
+  (
     action: 'readFrame',
     request: NonNullable<SnapshotOptions['rect']> & { context: object; flip: boolean }
-  ): () => string;
-}
-const bridge = TurboModuleRegistry.getEnforcing<Bridge>('ExpoModulesCore');
+  ): ArrayBuffer;
+};
+type ExpoGlobalWithGl = { __glInvoke?: GlJsiInvoker };
 const nativeGL = requireNativeModule<{
-  beginFrame(width: number, height: number): Promise<number>;
-  appendFrame(frame: number, chunk: string): Promise<void>;
-  discardFrame(frame: number): Promise<void>;
   saveFrame(
-    frame: number,
+    width: number,
+    height: number,
+    pixels: ArrayBuffer,
     options: Pick<SnapshotOptions, 'format' | 'compress'>
   ): Promise<{ uri: string; width: number; height: number }>;
+  __glInvoke?: GlJsiInvoker;
 }>('ExpoGL');
+function getGlInvoke(): GlJsiInvoker {
+  const expoGlobal = (globalThis as { expo?: ExpoGlobalWithGl }).expo;
+  if (typeof expoGlobal?.__glInvoke === 'function') {
+    return expoGlobal.__glInvoke;
+  }
+  if (typeof nativeGL.__glInvoke === 'function') {
+    return nativeGL.__glInvoke;
+  }
+  throw new Error('ExpoGL native JSI binding missing');
+}
 const contexts = new Map<number, { handle: object; onscreen: boolean }>();
 
 type PreviewFrame = { width: number; height: number; rgba: string };
@@ -97,7 +106,8 @@ async function createCameraTextureAsync(id: number, tag: number) {
 }
 
 function createSurface(surfaceId: string, worklets = false) {
-  const { id, context, installOnUI } = bridge.gl('create', surfaceId);
+  const glInvoke = getGlInvoke();
+  const { id, context, installOnUI } = glInvoke('create', surfaceId);
   if (
     !(
       globalThis as typeof globalThis & {
@@ -105,7 +115,7 @@ function createSurface(surfaceId: string, worklets = false) {
       }
     ).__EXGLContexts?.[String(id)]
   ) {
-    bridge.gl('destroy', context);
+    glInvoke('destroy', context);
     throw new Error('Expo GL did not initialize WebGL bindings');
   }
   if (worklets) {
@@ -118,7 +128,7 @@ function createSurface(surfaceId: string, worklets = false) {
     } catch (error) {
       delete (globalThis as typeof globalThis & { __EXGLContexts?: Record<string, unknown> })
         .__EXGLContexts?.[String(id)];
-      bridge.gl('destroy', context);
+      glInvoke('destroy', context);
       throw error;
     }
   }
@@ -146,7 +156,7 @@ const bindings = {
     if (!context) return false;
     for (const [key, stop] of streams) if (key.startsWith(id + ':')) stop();
     contexts.delete(id);
-    return bridge.gl('destroy', context.handle);
+    return getGlInvoke()('destroy', context.handle);
   },
   async takeSnapshotAsync(id: number, options: SnapshotOptions = {}): Promise<GLSnapshot> {
     const gl = (
@@ -180,10 +190,10 @@ const bindings = {
       throw new TypeError('Invalid snapshot format');
     const original = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
     const bind = options.framebuffer !== undefined || context.onscreen;
-    let nextChunk: () => string;
+    let pixels: ArrayBuffer;
     try {
       if (bind) gl.bindFramebuffer(gl.READ_FRAMEBUFFER, options.framebuffer ?? null);
-      nextChunk = bridge.gl('readFrame', {
+      pixels = getGlInvoke()('readFrame', {
         x,
         y,
         width,
@@ -194,19 +204,11 @@ const bindings = {
     } finally {
       if (bind) gl.bindFramebuffer(gl.READ_FRAMEBUFFER, original);
     }
-    const frame = await nativeGL.beginFrame(width, height);
-    try {
-      for (let chunk = nextChunk(); chunk; chunk = nextChunk()) {
-        await nativeGL.appendFrame(frame, chunk);
-      }
-      const result = await nativeGL.saveFrame(frame, {
-        format: options.format,
-        compress: options.compress,
-      });
-      return { ...result, localUri: result.uri };
-    } finally {
-      await nativeGL.discardFrame(frame);
-    }
+    const result = await nativeGL.saveFrame(width, height, pixels, {
+      format: options.format,
+      compress: options.compress,
+    });
+    return { ...result, localUri: result.uri };
   },
 };
 

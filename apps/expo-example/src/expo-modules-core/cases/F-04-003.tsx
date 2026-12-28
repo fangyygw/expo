@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { SharedObject, SharedRef } from 'expo-modules-core';
+import { requireOptionalNativeModule, SharedObject, SharedRef } from 'expo-modules-core';
 import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel, palette } from '../../ui';
@@ -64,6 +64,33 @@ export default function TestCase() {
       `5. emit('update', 42) -> [${values.join(', ')}], listenerCount: ${countOne} -> ${countZero} -> ${ref.listenerCount('update')}`,
       `6. start/stopObserving: [${started.join(', ')}] / [${stopped.join(', ')}], release 次数=${releasedCount}`,
     ];
+
+    type ProbeRefInstance = {
+      readonly nativeRefType: string;
+      readonly value: string;
+      release(): void;
+    };
+    const probe = requireOptionalNativeModule<{
+      createProbeRef?: (value: string) => ProbeRefInstance;
+    }>('ExpoExampleContracts');
+    if (typeof probe?.createProbeRef === 'function') {
+      const probeRef = probe.createProbeRef('hello-ref');
+      try {
+        assertResult(
+          probeRef instanceof SharedRef &&
+            probeRef instanceof SharedObject &&
+            probeRef.nativeRefType === 'probe' &&
+            probeRef.value === 'hello-ref',
+          `ProbeRef 异常：type=${String(probeRef.nativeRefType)}, value=${String(probeRef.value)}`
+        );
+      } finally {
+        probeRef.release();
+      }
+      entries.push('7. 原生 SharedRef(ProbeRef): instanceof SharedRef + nativeRefType=probe PASS');
+    } else {
+      entries.push('7. 原生 SharedRef(ProbeRef): 宿主未注册探针，跳过');
+    }
+
     setLog(entries);
     assertResult(SharedRef === globalThis.expo.SharedRef, 'SharedRef 导出与全局引用不一致');
     assertResult(

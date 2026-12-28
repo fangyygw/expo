@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-modules-autolinking",
-  "version": "57.0.18-oh.6",
+  "version": "57.0.18-oh.7",
   "description": "HarmonyOS port of expo-modules-autolinking",
   "main": "build/index.js",
   "types": "build/index.d.ts",

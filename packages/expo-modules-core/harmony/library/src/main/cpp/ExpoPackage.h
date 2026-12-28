@@ -1,17 +1,12 @@
 #pragma once
 
 #include "RNOH/Package.h"
+#include "ExpoCppRegistry.h"
+#include "ExpoModulesRuntime.h"
 #include "ExpoSurface.h"
 #include "RNOH/ArkTSTurboModule.h"
 #include "RNOH/arkui/NativeNodeApi.h"
 #include "RNOHCorePackage/ComponentInstances/ViewComponentInstance.h"
-
-#ifdef EXPO_SQLITE
-#include "ExpoSQLite.h"
-#endif
-#ifdef EXPO_GL
-#include "ExpoGL.h"
-#endif
 
 namespace rnoh {
 // Keep the mask and content in the same offscreen canvas. Otherwise DST_IN
@@ -25,24 +20,36 @@ using MaskLayerDescriptor = facebook::react::ConcreteComponentDescriptor<
 
 class ExpoModulesCore final : public ArkTSTurboModule {
  public:
-  explicit ExpoModulesCore(Context ctx) : ArkTSTurboModule(ctx, "ExpoModulesCore") {
+  explicit ExpoModulesCore(Context ctx)
+      : ArkTSTurboModule(ctx, "ExpoModulesCore"),
+        m_runtimeState(std::make_shared<expo_harmony::ExpoRuntimeState>(
+            m_ctx, m_promiseGuardRegistry)) {
     methodMap_ = {
-#ifdef EXPO_GL
-        {"gl", {2, expo_gl::invoke}},
-#endif
-#ifdef EXPO_SQLITE
-        {"sqlite", {2, expo_sqlite::invoke}},
-#endif
-        ARK_METHOD_METADATA(describe, 0),
+        {"installModules",
+         {0,
+          [](facebook::jsi::Runtime& rt,
+             facebook::react::TurboModule& turboModule,
+             const facebook::jsi::Value* args,
+             size_t count) {
+            return expo_harmony::installModules(
+                rt, static_cast<ExpoModulesCore&>(turboModule).runtimeState(), args, count);
+          }}},
         ARK_METHOD_METADATA(uuid, 0),
         ARK_METHOD_METADATA(releaseObject, 1),
-        ARK_METHOD_METADATA(viewConfigs, 0),
-        ARK_METHOD_METADATA(directories, 0),
         ARK_METHOD_METADATA(observe, 3),
-        ARK_METHOD_METADATA(invokeSync, 3),
-        ARK_ASYNC_METHOD_METADATA(invoke, 3),
     };
   }
+
+  std::shared_ptr<expo_harmony::ExpoRuntimeState> runtimeState() const {
+    return m_runtimeState;
+  }
+
+  ~ExpoModulesCore() noexcept override {
+    expo_harmony::destroyRuntimeState(m_runtimeState);
+  }
+
+ private:
+  std::shared_ptr<expo_harmony::ExpoRuntimeState> m_runtimeState;
 };
 
 class ExpoModuleFactory final : public TurboModuleFactoryDelegate {
@@ -69,9 +76,12 @@ class ExpoPackage final : public Package {
             {maskLayer, std::make_shared<BaseComponentJSIBinder>()}};
   }
   ComponentNapiBinderByString createComponentNapiBinderByName() override {
-    return {{expoSurfaceName, std::make_shared<BaseComponentNapiBinder>()},
+    return {{expoSurfaceName, std::make_shared<ExpoSurfaceNapiBinder>()},
             {maskGroup, std::make_shared<BaseComponentNapiBinder>()},
             {maskLayer, std::make_shared<BaseComponentNapiBinder>()}};
+  }
+  EventEmitRequestHandlers createEventEmitRequestHandlers() override {
+    return {std::make_shared<ExpoSurfaceEventEmitRequestHandler>()};
   }
   ComponentInstance::Shared createComponentInstance(const ComponentInstance::Context& ctx) override {
     if (ctx.componentName != maskGroup && ctx.componentName != maskLayer) return nullptr;

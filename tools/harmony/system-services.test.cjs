@@ -21,22 +21,38 @@ function loadRaw(file, imports = {}, globals = {}) {
   );
   return exports;
 }
+const sharedObjectBase = loadRaw(
+  'expo-modules-core/harmony/library/src/main/ets/SharedObject.ets',
+  {}
+);
+const expoArgsBase = loadRaw('expo-modules-core/harmony/library/src/main/ets/ExpoArgs.ets', {
+  './SharedObject': { ExpoError: sharedObjectBase.ExpoError },
+});
+const expoTypesBase = loadRaw('expo-modules-core/harmony/library/src/main/ets/ExpoTypes.ets', {
+  './ExpoArgs': expoArgsBase,
+  './SharedObject': sharedObjectBase,
+});
 const expoModuleBase = loadRaw('expo-modules-core/harmony/library/src/main/ets/ExpoModule.ets', {
   '@kit.AbilityKit': {},
+  './SharedObject': sharedObjectBase,
 });
 const moduleDsl = loadRaw('expo-modules-core/harmony/library/src/main/ets/ModuleDefinition.ets', {
   '@kit.AbilityKit': {},
   './ExpoModule': expoModuleBase,
+  './ExpoTypes': expoTypesBase,
 });
 const context = {
   ability: { applicationInfo: { name: 'sample' }, abilityInfo: { name: 'Main' } },
   emit() {},
+  sendModuleEvent(mod, evt, data) {
+    this.emit('expo:' + mod + ':' + evt, data);
+  },
 };
 const core = {
+  ...sharedObjectBase,
   ...expoModuleBase,
   ...moduleDsl,
   ExpoPermissions: class {},
-  SharedObject: class {},
 };
 function compile(file, imports = {}, globals = {}) {
   return loadRaw(
@@ -57,6 +73,67 @@ function bridge(module) {
     ])
   );
   return { 'expo-modules-core': { ...core, requireNativeModule: () => native } };
+}
+function attachClassInstance(cls, self, wrapValue, unwrapValue) {
+  const proxy = { __raw: self };
+  for (const [name, prop] of cls.properties) {
+    Object.defineProperty(proxy, name, {
+      enumerable: true,
+      get: () => prop.getter([self]),
+      set: prop.setter ? (v) => prop.setter([self, unwrapValue(v)]) : undefined,
+    });
+  }
+  for (const [name, fn] of cls.syncMethods) {
+    proxy[name] = (...args) => {
+      const res = fn([self, ...args.map(unwrapValue)]);
+      return res === self ? proxy : wrapValue(res);
+    };
+  }
+  for (const [name, fn] of cls.methods) {
+    proxy[name] = async (...args) => wrapValue(await fn([self, ...args.map(unwrapValue)]));
+  }
+  return proxy;
+}
+function bridgeModule(module) {
+  module.initializeModule?.();
+  const wrapValue = (value) => {
+    if (Array.isArray(value)) return value.map(wrapValue);
+    if (value && value.__expo_native_shared_object__ && value.__expo_class_name__) {
+      const targetCls = module.classes.get(value.__expo_class_name__);
+      return targetCls ? attachClassInstance(targetCls, value, wrapValue, unwrapValue) : value;
+    }
+    return value;
+  };
+  const unwrapValue = (value) => {
+    if (Array.isArray(value)) return value.map(unwrapValue);
+    if (value && value.__raw) return value.__raw;
+    return value;
+  };
+  const api = {};
+  for (const [name, fn] of module.syncMethods) {
+    api[name] = (...args) => wrapValue(fn(args.map(unwrapValue)));
+  }
+  for (const [name, fn] of module.methods) {
+    api[name] = async (...args) => wrapValue(await fn(args.map(unwrapValue)));
+  }
+  for (const [className, cls] of module.classes) {
+    const ctor = function (...args) {
+      return attachClassInstance(
+        cls,
+        cls.constructorFn(args.map(unwrapValue)),
+        wrapValue,
+        unwrapValue
+      );
+    };
+    for (const [name, fn] of cls.staticSyncMethods) {
+      ctor[name] = (...args) => wrapValue(fn(args.map(unwrapValue)));
+    }
+    for (const [name, fn] of cls.staticMethods) {
+      ctor[name] = async (...args) => wrapValue(await fn(args.map(unwrapValue)));
+    }
+    api[className] = ctor;
+  }
+  return api;
 }
 test('contact numeric create IDs match key-based reads, field patches preserve siblings and reject stale details', async () => {
   const all = [];
@@ -96,16 +173,15 @@ test('contact numeric create IDs match key-based reads, field patches preserve s
     'PostalAddress',
   ])
     contact[name] = class {};
-  const { ContactsModule } = compile(
+  const contactsBase = compile(
     'expo-contacts/harmony/library/src/main/ets/ContactsModule.ets',
     { '@kit.ContactsKit': { contact } }
   );
-  const {
-    default: { Contact },
-  } = compile(
-    'expo-contacts/overlay/src/ExpoContactsNext.harmony.ts',
-    bridge(new ContactsModule(context))
+  const { ContactsNextModule } = compile(
+    'expo-contacts/harmony/library/src/main/ets/ContactsNextModule.ets',
+    { './ContactsModule': contactsBase }
   );
+  const { Contact } = bridgeModule(new ContactsNextModule(context));
   const entry = await Contact.create({
     givenName: 'Test',
     familyName: 'User',
@@ -149,6 +225,7 @@ test('Calendar stores relative alarms, translates Sunday and edits only the sele
     },
   };
   const cal = {
+    CalendarType: { LOCAL: 'local' },
     EventType: { NORMAL: 1 },
     EventFilter: { filterById: (ids) => ids },
     AttendeeRole: { ORGANIZER: 'organizer', PARTICIPANT: 'participant' },
@@ -163,11 +240,9 @@ test('Calendar stores relative alarms, translates Sunday and edits only the sele
   };
   const base = 'expo-calendar/harmony/library/src/main/ets/';
   imports['./EventFields'] = compile(base + 'EventFields.ets', imports);
-  const { CalendarModule } = compile(base + 'CalendarModule.ets', imports);
-  const { default: api } = compile(
-    'expo-calendar/overlay/src/ExpoCalendar.harmony.ts',
-    bridge(new CalendarModule(context))
-  );
+  imports['./CalendarModule'] = compile(base + 'CalendarModule.ets', imports);
+  const { CalendarNextModule } = compile(base + 'CalendarNextModule.ets', imports);
+  const api = bridgeModule(new CalendarNextModule(context));
   const calendar = new api.ExpoCalendar({ id: '11' });
   const eventRef = await calendar.createEvent({
     title: 'test',
@@ -191,35 +266,59 @@ test('Calendar stores relative alarms, translates Sunday and edits only the sele
   assert.equal(event.recurrenceRule, undefined);
 });
 test('media GPS rationals, album membership, favorite readback and empty query', async () => {
-  const row = { id: 'a', mediaType: 'photo', width: 120, height: 180, isFavorite: false };
-  const members = new Set();
-  const native = {
-    getExif: async () => ({
-      GPSLatitude: '10/1, 30/1, 0/1',
-      GPSLatitudeRef: 'S',
-      GPSLongitude: '120.125',
-      GPSLongitudeRef: 'E',
-    }),
-    getAssetInfoAsync: async () => ({ ...row }),
-    setFavorite: async (id, state) => {
-      assert.equal(id, row.id);
-      row.isFavorite = state;
-    },
-    getAlbumAsync: async () => ({ id: 'album' }),
-    addAssetsToAlbumAsync: async (ids, album) => {
-      assert.equal(album, 'album');
-      ids.forEach((id) => members.add(id));
-    },
-    removeAssetsFromAlbumAsync: async (ids) => ids.forEach((id) => members.delete(id)),
+  const row = {
+    id: 'a',
+    uri: 'file://media/a',
+    filename: 'a.jpg',
+    mediaType: 'photo',
+    width: 120,
+    height: 180,
+    duration: null,
+    creationTime: null,
+    modificationTime: null,
+    isFavorite: false,
   };
-  const {
-    default: { Album, Asset, Query },
-  } = compile('expo-media-library/overlay/src/ExpoMediaLibraryNext.harmony.ts', {
-    'expo-modules-core': { ...core, requireNativeModule: () => native },
-    './types/MediaType': { MediaType: { IMAGE: 'image' } },
+  const members = new Set();
+  const baseModule = compile(
+    'expo-media-library/harmony/library/src/main/ets/MediaLibraryModule.ets',
+    {
+      '@kit.AbilityKit': {},
+      '@kit.MediaLibraryKit': {},
+      '@kit.BasicServicesKit': { deviceInfo: { sdkApiVersion: 26 } },
+      '@kit.ImageKit': {},
+      '@kit.CoreFileKit': {},
+      '@kit.ArkData': {},
+    }
+  );
+  const { MediaLibraryNextModule, ExpoAssetObject } = compile(
+    'expo-media-library/harmony/library/src/main/ets/MediaLibraryNextModule.ets',
+    { './MediaLibraryModule': baseModule }
+  );
+  const mod = new MediaLibraryNextModule(context);
+  mod.photo = async () => ({ uri: row.id });
+  mod.readExif = async () => ({
+    GPSLatitude: '10/1, 30/1, 0/1',
+    GPSLatitudeRef: 'S',
+    GPSLongitude: '120.125',
+    GPSLongitudeRef: 'E',
   });
-  const item = Asset.from({ ...row });
-  assert.deepEqual(await item.getLocation(), { latitude: -10.5, longitude: 120.125 });
+  mod.query = async () => ({ assets: [{ ...row }], hasNextPage: false, endCursor: '1', totalCount: 1 });
+  mod.setAssetFavorite = async (id, state) => {
+    assert.equal(id, row.id);
+    row.isFavorite = state;
+  };
+  mod.findAlbum = async () => ({ albumUri: 'album', albumName: 'sample', count: 0 });
+  mod.membership = async (ids, album, add) => {
+    assert.equal(album, 'album');
+    if (add) ids.forEach((id) => members.add(id));
+    else ids.forEach((id) => members.delete(id));
+    return true;
+  };
+  const { Album, Query } = bridgeModule(mod);
+  const api = bridgeModule(mod);
+  const item = new api.Asset('a');
+  item.__raw.record = { ...row };
+  assert.deepEqual({ ...(await item.getLocation()) }, { latitude: -10.5, longitude: 120.125 });
   assert.deepEqual(await item.getShape(), { width: 120, height: 180 });
   await item.setFavorite(true);
   assert.equal(await item.getFavorite(), true);
@@ -230,6 +329,7 @@ test('media GPS rationals, album membership, favorite readback and empty query',
   assert.equal(members.size, 0);
   assert.deepEqual(await new Query().limit(0).exe(), []);
   assert.throws(() => new Query().offset(-1), RangeError);
+  assert.ok(ExpoAssetObject.fromData(row).id === 'a');
 });
 test('one media session owns controls and its background task is stopped on player takeover', async () => {
   const commands = [],
@@ -320,6 +420,9 @@ test('motion estimate requires sustained steps and resets after suspension', () 
     {
       ability: { getApplicationContext: () => lifecycle },
       emit: (_type, value) => events.push(value.activity.activities),
+      sendModuleEvent(mod, evt, value) {
+        this.emit('expo:' + mod + ':' + evt, value);
+      },
     },
     17
   );

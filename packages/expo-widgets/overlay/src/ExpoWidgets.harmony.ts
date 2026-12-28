@@ -1,4 +1,4 @@
-import { requireNativeModule, CodedError } from 'expo-modules-core';
+import { requireNativeModule } from 'expo-modules-core';
 import { AppState } from 'react-native';
 import {
   classifyLayout,
@@ -9,22 +9,42 @@ import {
 } from './widgetRuntime';
 import type { ExpoTimelineEntry, UserInteractionEvent } from './Widgets.types';
 
-const native = requireNativeModule('ExpoWidgets');
+type NativeWidgetBase = {
+  new (name: string): {
+    reload(): void;
+    storeTimeline(payload: string): void;
+    readTimeline(): string;
+  };
+};
+
+type NativeWidgetsModule = {
+  Widget: NativeWidgetBase;
+  LiveActivityFactory: new (name: string, layout: string) => object;
+  reloadAllWidgets(): void;
+  takePendingInteractions(names: string[]): UserInteractionEvent[];
+  addListener(event: string, listener: (...args: any[]) => void): { remove(): void };
+  emit(event: string, payload: unknown): void;
+};
+
+const native = requireNativeModule<NativeWidgetsModule>('ExpoWidgets');
 const active = new Map<string, Widget>();
-class Widget {
+
+class Widget extends native.Widget {
   private layout: ReturnType<typeof classifyLayout>;
   private callbacks = new Map<string, () => object | void>();
   private entries: ExpoTimelineEntry[] = [];
-  constructor(
-    private name: string,
-    source: unknown
-  ) {
+  private name: string;
+
+  constructor(name: string, source: unknown) {
     if (!name || !/^[\w.-]+$/.test(name) || name.includes('..')) {
       throw new TypeError('Invalid widget name');
     }
-    this.layout = classifyLayout(source);
+    const layout = classifyLayout(source);
+    super(name);
+    this.name = name;
+    this.layout = layout;
     try {
-      const parsed = JSON.parse(native.readTimeline(this.name));
+      const parsed = JSON.parse(super.readTimeline());
       this.entries = Array.isArray(parsed) ? parsed : [];
     } catch {
       this.entries = [];
@@ -34,6 +54,7 @@ class Widget {
     // Widget definitions can load lazily, after the first AppState notification.
     setTimeout(receive, 0);
   }
+
   private render(
     entry: ExpoTimelineEntry,
     events: boolean,
@@ -75,11 +96,13 @@ class Widget {
     display.subtitle = texts.join(' ');
     return display;
   }
+
   private refresh() {
     this.callbacks.clear();
     const current = this.entries.filter((entry) => entry.timestamp <= Date.now()).pop();
     if (current) this.render(current, true);
   }
+
   press(target: string) {
     this.refresh();
     const next = this.callbacks.get(target)?.();
@@ -90,9 +113,11 @@ class Widget {
       this.updateTimeline([{ timestamp: now, props: { ...current?.props, ...next } }, ...future]);
     }
   }
-  reload() {
-    native.reloadAllWidgets();
+
+  override reload() {
+    super.reload();
   }
+
   updateTimeline(entries: ExpoTimelineEntry[]) {
     if (entries.some((entry) => !Number.isFinite(entry.timestamp)))
       throw new TypeError('Expected a valid widget timeline date');
@@ -108,34 +133,26 @@ class Widget {
       }
       return { ...entry, display: variants['systemMedium-light'], variants };
     });
-    native.storeTimeline(this.name, JSON.stringify(rendered));
+    super.storeTimeline(JSON.stringify(rendered));
     this.entries = ordered;
     this.refresh();
   }
+
   async getTimeline() {
     try {
-      const parsed = JSON.parse(native.readTimeline(this.name));
+      const parsed = JSON.parse(super.readTimeline());
       return Array.isArray(parsed) ? (parsed as ExpoTimelineEntry[]) : [];
     } catch {
       return [];
     }
   }
 }
-class LiveActivityFactory {
-  start() {
-    throw new CodedError(
-      'ERR_WIDGETS_LIVE_ACTIVITY_UNSUPPORTED',
-      'HarmonyOS does not support LiveActivity.start'
-    );
-  }
-  getInstances() {
-    return [];
-  }
-}
+
 function interaction(event: UserInteractionEvent) {
   active.get(event.source)?.press(event.target);
   native.emit('onExpoWidgetsUserInteraction', event);
 }
+
 function receive() {
   if (!active.size) return;
   for (const event of native.takePendingInteractions([...active.keys()])) {
@@ -146,12 +163,13 @@ function receive() {
     }
   }
 }
+
 native.addListener('onExpoWidgetQueueChanged', receive);
 AppState.addEventListener('change', (state) => {
   if (state === 'active') receive();
 });
 setTimeout(receive, 0);
-Object.assign(native, { Widget, LiveActivityFactory });
+Object.assign(native, { Widget });
 if (__DEV__ || process.env.EXPO_PUBLIC_WIDGET_TEST_HOOKS === '1')
   Object.assign(native, {
     simulateUserInteraction: (source: string, target: string) =>
@@ -159,4 +177,5 @@ if (__DEV__ || process.env.EXPO_PUBLIC_WIDGET_TEST_HOOKS === '1')
     simulatePushToStartToken: (activityPushToStartToken: string) =>
       native.emit('onExpoWidgetsPushToStartTokenReceived', { activityPushToStartToken }),
   });
+
 export default native;

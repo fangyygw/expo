@@ -1,6 +1,6 @@
 import { webview } from '@kit.ArkWeb';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
-import { resourcesByAbility } from '@expo-rnoh/expo-modules-core';
+import { emitExpoViewEvent, resourcesByAbility } from '@expo-rnoh/expo-modules-core';
 
 interface Source {
   uri?: string;
@@ -60,7 +60,9 @@ class ProxyObject {
 export struct DomSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('update') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('update') revision: number = 0;
   @State private url: string = '';
   @State private allowFileAccess: boolean = true;
   @State private mediaPlaybackRequiresUserAction: boolean = true;
@@ -71,15 +73,13 @@ export struct DomSurface {
   private injectedJavaScriptObject: string = '{}';
   private isControllerAttached: boolean = false;
   private web: webview.WebviewController = new webview.WebviewController();
-  private tag: number = 0;
+  private webTag: number = 0;
   private bridge: ProxyObject = new ProxyObject(
     (value: string) => {
       const currentUrl = this.readCurrentUrl();
       const currentTitle = this.readCurrentTitle();
-      this.ctx.rnInstance.emitDeviceEvent(
-        'expo:view:' + this.viewId,
-        new MessageEventPayload(value, currentUrl, currentTitle, this.tag)
-      );
+      const event = new MessageEventPayload(value, currentUrl, currentTitle, this.webTag);
+      emitExpoViewEvent(this.ctx, this.tag, this.viewId, event.type, event.data);
     },
     (): string => this.injectedJavaScriptObject
   );
@@ -109,16 +109,8 @@ export struct DomSurface {
     return '';
   }
 
-  private parseProps(): Props {
-    try {
-      return JSON.parse(this.payload) as Props;
-    } catch (_error) {
-      return {};
-    }
-  }
-
   private update(): void {
-    const props = this.parseProps();
+    const props: Props = (this.props as Object) as Props;
     const nextUrl = props.source?.uri ?? '';
     const previousUrl = this.url;
     this.url = nextUrl;
@@ -162,8 +154,8 @@ export struct DomSurface {
   aboutToDisappear(): void {
     const resources = resourcesByAbility.get(this.ctx.uiAbilityContext);
     resources?.views.delete(this.viewId);
-    if (this.tag > 0) {
-      resources?.views.delete('web:' + this.tag);
+    if (this.webTag > 0) {
+      resources?.views.delete('web:' + this.webTag);
     }
     if (this.isControllerAttached) {
       try {
@@ -239,9 +231,9 @@ export struct DomSurface {
       .onControllerAttached(() => {
         this.isControllerAttached = true;
         try {
-          this.tag = this.web.getWebId();
+          this.webTag = this.web.getWebId();
           resourcesByAbility.get(this.ctx.uiAbilityContext)?.views.set(
-            'web:' + this.tag,
+            'web:' + this.webTag,
             (args: Object[]) => this.command(args)
           );
         } catch (error) {
@@ -265,10 +257,12 @@ export struct DomSurface {
       })
       .onRenderExited((event) => {
         const didCrash = event !== undefined && event.renderExitReason === RenderExitReason.ProcessCrashed;
-        this.ctx.rnInstance.emitDeviceEvent(
-          'expo:view:' + this.viewId,
-          new RenderProcessGonePayload(this.readCurrentUrl(), this.readCurrentTitle(), didCrash)
+        const payload = new RenderProcessGonePayload(
+          this.readCurrentUrl(),
+          this.readCurrentTitle(),
+          didCrash
         );
+        emitExpoViewEvent(this.ctx, this.tag, this.viewId, payload.type, payload.data);
       })
   }
 }

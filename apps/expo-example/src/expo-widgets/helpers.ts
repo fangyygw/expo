@@ -9,6 +9,7 @@ export type HarmonyWidgetsNativeModule = {
   Widget?: unknown;
   LiveActivityFactory?: unknown;
   reloadAllWidgets?: () => void;
+  readTimeline?: (name: string) => string;
   takePendingInteractions?: () => unknown[];
   simulateUserInteraction?: (source: string, target: string) => void;
   simulatePushToStartToken?: (token: string) => void;
@@ -89,6 +90,19 @@ export function asHarmonyTimelineEntry(entry: unknown): HarmonyRenderedTimelineE
     return null;
   }
   return entry as HarmonyRenderedTimelineEntry;
+}
+
+export function readHarmonyTimeline(name: string): HarmonyRenderedTimelineEntry[] {
+  const raw = getWidgetsNativeModule()?.readTimeline?.(name);
+  if (typeof raw !== 'string' || raw.length === 0) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as HarmonyRenderedTimelineEntry[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 export function deepEqual(a: unknown, b: unknown): boolean {

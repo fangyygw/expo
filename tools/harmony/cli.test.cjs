@@ -426,8 +426,47 @@ function hostFixture(t, { managed = true, dev = false } = {}) {
     path.join(pkg('expo'), 'harmony/library/src/main/cpp/PackageProvider.cpp'),
     'return {std::make_shared<ExpoPackage>(ctx)};'
   );
-  for (const name of ['ExpoPackage.h', 'ExpoSurface.h'])
+  for (const name of [
+    'ExpoPackage.h',
+    'ExpoCppRegistry.h',
+    'ExpoSurface.h',
+    'ExpoJSIValue.h',
+    'ExpoJSIValue.cpp',
+    'ExpoModulesRuntime.h',
+    'ExpoModulesRuntime.cpp',
+  ])
     write(path.join(pkg('expo-modules-core'), 'harmony/library/src/main/cpp', name));
+  for (const rel of [
+    'EventEmitter.h',
+    'EventEmitter.cpp',
+    'NativeModule.h',
+    'NativeModule.cpp',
+    'SharedObject.h',
+    'SharedObject.cpp',
+    'SharedRef.h',
+    'SharedRef.cpp',
+    'LazyObject.h',
+    'LazyObject.cpp',
+    'JSI/JSIUtils.h',
+    'JSI/JSIUtils.cpp',
+    'JSI/TypedArray.h',
+    'JSI/TypedArray.cpp',
+    'JSI/MemoryBuffer.h',
+    'JSI/MemoryBuffer.cpp',
+    'JSI/ObjectDeallocator.h',
+    'JSI/ObjectDeallocator.cpp',
+    'fabric/ContentOriginRegistry.h',
+    'fabric/ExpoViewProps.h',
+    'fabric/ExpoViewProps.cpp',
+    'fabric/ExpoViewState.h',
+    'fabric/ExpoViewState.cpp',
+    'fabric/ExpoViewEventEmitter.h',
+    'fabric/ExpoViewEventEmitter.cpp',
+    'fabric/ExpoViewShadowNode.h',
+    'fabric/ExpoViewShadowNode.cpp',
+    'fabric/ExpoViewComponentDescriptor.h',
+  ])
+    write(path.join(pkg('expo-modules-core'), 'common/cpp', rel));
   const links = [];
   const tooling = {
     packageDir: (_, name) =>
@@ -1109,6 +1148,7 @@ test('rnoh-packages links legacy @react-native-ohos packages and custom harmony.
     // Deduplication: SafeAreaViewPackage appears only once
     assert.equal(ets.match(/SafeAreaViewPackage/g).length, 2); // 1 import + 1 new
     const cmake = fs.readFileSync(path.join(dest, 'entry/src/main/cpp/Extras.cmake'), 'utf8');
+    assert.match(cmake, /target_compile_definitions\(rnoh_app PRIVATE EXPO_WITH_WORKLETS=1\)/);
     assert.match(cmake, /target_link_libraries\(rnoh_app PUBLIC rnoh_screens\)/);
     assert.match(cmake, /target_link_libraries\(rnoh_app PUBLIC rnoh_safe_area\)/);
   }

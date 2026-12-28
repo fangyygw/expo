@@ -216,11 +216,12 @@ test('P1-2 & P1-3: MediaLibrary, FileSystem, Router, @expo/ui universal, and Pla
   assert.match(mediaEts, /AsyncFunction\('presentPermissionsPickerAsync'/);
 
   const mediaNext = readText(
-    'packages/expo-media-library/overlay/src/ExpoMediaLibraryNext.harmony.ts'
+    'packages/expo-media-library/harmony/library/src/main/ets/MediaLibraryNextModule.ets'
   );
-  assert.match(mediaNext, /static async create\(/);
-  assert.match(mediaNext, /static async delete\(/);
-  assert.match(mediaNext, /async delete\(\)/);
+  assert.match(mediaNext, /Class\('Asset'/);
+  assert.match(mediaNext, /StaticAsyncFunction\('create'/);
+  assert.match(mediaNext, /StaticAsyncFunction\('delete'/);
+  assert.match(mediaNext, /AsyncFunction\('delete'/);
 
   const fsEts = readText(
     'packages/expo-file-system/harmony/library/src/main/ets/FileSystemModule.ets'

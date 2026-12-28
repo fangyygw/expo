@@ -54,7 +54,7 @@ export class TaskManagerModule extends Module {
         if (typeof eventId === 'string') {
           this.tasks.finish(args[0] as string, eventId);
         }
-        context.emit('expo:ExpoTaskManager:taskFinished', result);
+        context.sendModuleEvent('ExpoTaskManager', 'taskFinished', result);
         return null;
       });
       OnStartObserving(TASK_EVENT_NAME, () => {

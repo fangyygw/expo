@@ -2,7 +2,9 @@ import { ConfigurationConstant } from '@kit.AbilityKit';
 import { fileIo as fs, fileUri, WatchEvent } from '@kit.CoreFileKit';
 import { formBindingData, formProvider } from '@kit.FormKit';
 import {
+  Class,
   Constant,
+  Constructor,
   Events,
   ExpoError,
   ExpoModuleContext,
@@ -13,7 +15,8 @@ import {
   Name,
   OnDestroy,
   OnStartObserving,
-  OnStopObserving
+  OnStopObserving,
+  SharedObject,
 } from '@expo-rnoh/expo-modules-core';
 
 interface EmptyWidget {
@@ -42,6 +45,28 @@ interface RecordInfo {
 const VALID_WIDGET_NAME = new RegExp('^[a-zA-Z0-9_.-]+$');
 const EVENT_FILE_PATTERN = new RegExp('event-[^/]+\\.json$');
 
+export class ExpoWidgetObject extends SharedObject {
+  public readonly name: string;
+
+  constructor(name: string) {
+    super();
+    this.__expo_module_name__ = 'ExpoWidgets';
+    this.__expo_class_name__ = 'Widget';
+    this.name = name;
+  }
+}
+
+export class ExpoLiveActivityFactoryObject extends SharedObject {
+  public readonly name: string;
+
+  constructor(name: string) {
+    super();
+    this.__expo_module_name__ = 'ExpoWidgets';
+    this.__expo_class_name__ = 'LiveActivityFactory';
+    this.name = name;
+  }
+}
+
 export class WidgetsModule extends Module {
   private dir: string;
   private watcher?: fs.Watcher;
@@ -57,38 +82,63 @@ export class WidgetsModule extends Module {
     return ModuleDefinition(() => {
       Name('ExpoWidgets');
       Constant('widgetsDirectory', (): string => fileUri.getUriFromPath(this.dir));
-      Events('onExpoWidgetQueueChanged');
+      Events(
+        'onExpoWidgetQueueChanged',
+        'onExpoWidgetsUserInteraction',
+        'onExpoWidgetsPushToStartTokenReceived',
+        'onExpoWidgetsTokenReceived'
+      );
+
+      Class('Widget', () => {
+        Constructor((args: Object[]): Object => {
+          const validName = this.validateName(args[0] as string);
+          return new ExpoWidgetObject(validName);
+        });
+
+        Function('reload', (args: Object[]): null => {
+          const self = args[0] as ExpoWidgetObject;
+          this.reload(self.name);
+          return null;
+        });
+
+        Function('storeTimeline', (args: Object[]): null => {
+          const self = args[0] as ExpoWidgetObject;
+          this.writeTimelineFile(self.name, args[1]);
+          return null;
+        });
+
+        Function('readTimeline', (args: Object[]): string => {
+          const self = args[0] as ExpoWidgetObject;
+          return this.readTimelineFile(self.name);
+        });
+      });
+
+      Class('LiveActivityFactory', () => {
+        Constructor((args: Object[]): Object => {
+          const name = args.length > 0 && typeof args[0] === 'string' ? (args[0] as string) : '';
+          return new ExpoLiveActivityFactoryObject(name);
+        });
+
+        Function('start', (): Object => {
+          throw new ExpoError(
+            'ERR_WIDGETS_LIVE_ACTIVITY_UNSUPPORTED',
+            'HarmonyOS does not support LiveActivity.start'
+          );
+        });
+
+        Function('getInstances', (): Object[] => {
+          const empty: Object[] = [];
+          return empty;
+        });
+      });
 
       Function('storeTimeline', (args: Object[]): null => {
-        const name = args[0] as string;
-        const payload = args[1];
-        if (typeof payload !== 'string') {
-          throw new ExpoError('ERR_WIDGET_TIMELINE', 'Expected serialized widget timeline string');
-        }
-        this.ensureDir();
-        const targetPath = this.path(name);
-        const tmpPath = targetPath + '.' + String(++this.writeSeq) + '.tmp';
-        const file = fs.openSync(tmpPath, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
-        try {
-          fs.writeSync(file.fd, payload);
-        } finally {
-          fs.closeSync(file);
-        }
-        fs.renameSync(tmpPath, targetPath);
-        this.reload(name);
+        this.writeTimelineFile(args[0] as string, args[1]);
         return null;
       });
 
       Function('readTimeline', (args: Object[]): string => {
-        const targetPath = this.path(args[0] as string);
-        if (!fs.accessSync(targetPath)) {
-          return '[]';
-        }
-        try {
-          return fs.readTextSync(targetPath);
-        } catch (_error) {
-          return '[]';
-        }
+        return this.readTimelineFile(args[0] as string);
       });
 
       Function('reloadAllWidgets', (): null => {
@@ -140,6 +190,42 @@ export class WidgetsModule extends Module {
     });
   }
 
+  private validateName(name: string): string {
+    if (typeof name !== 'string' || !VALID_WIDGET_NAME.test(name) || name.includes('..')) {
+      throw new ExpoError('ERR_WIDGET_NAME', 'Invalid widget name');
+    }
+    return name;
+  }
+
+  private writeTimelineFile(name: string, payload: Object): void {
+    if (typeof payload !== 'string') {
+      throw new ExpoError('ERR_WIDGET_TIMELINE', 'Expected serialized widget timeline string');
+    }
+    this.ensureDir();
+    const targetPath = this.path(name);
+    const tmpPath = targetPath + '.' + String(++this.writeSeq) + '.tmp';
+    const file = fs.openSync(tmpPath, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
+    try {
+      fs.writeSync(file.fd, payload);
+    } finally {
+      fs.closeSync(file);
+    }
+    fs.renameSync(tmpPath, targetPath);
+    this.reload(name);
+  }
+
+  private readTimelineFile(name: string): string {
+    const targetPath = this.path(name);
+    if (!fs.accessSync(targetPath)) {
+      return '[]';
+    }
+    try {
+      return fs.readTextSync(targetPath);
+    } catch (_error) {
+      return '[]';
+    }
+  }
+
   private startQueueObserver(): void {
     if (this.watcher) {
       return;
@@ -172,10 +258,7 @@ export class WidgetsModule extends Module {
   }
 
   private path(name: string): string {
-    if (typeof name !== 'string' || !VALID_WIDGET_NAME.test(name) || name.includes('..')) {
-      throw new ExpoError('ERR_WIDGET_NAME', 'Invalid widget name');
-    }
-    return this.dir + '/timeline-' + name + '.json';
+    return this.dir + '/timeline-' + this.validateName(name) + '.json';
   }
 
   private records(): RecordInfo[] {

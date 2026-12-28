@@ -31,12 +31,16 @@ function loadRaw(name, file, overrides = {}, globals = {}) {
   ]);
   return exported;
 }
-const expoModuleBase = loadRaw('expo-modules-core', 'ExpoModule', { '@kit.AbilityKit': {} });
+const sharedObjectBase = loadRaw('expo-modules-core', 'SharedObject', {});
+const expoModuleBase = loadRaw('expo-modules-core', 'ExpoModule', {
+  '@kit.AbilityKit': {},
+  './SharedObject': sharedObjectBase,
+});
 const moduleDsl = loadRaw('expo-modules-core', 'ModuleDefinition', {
   '@kit.AbilityKit': {},
   './ExpoModule': expoModuleBase,
 });
-const core = { ...expoModuleBase, ...moduleDsl };
+const core = { ...sharedObjectBase, ...expoModuleBase, ...moduleDsl };
 
 function load(name, file, overrides, globals = {}) {
   return loadRaw(
@@ -62,6 +66,9 @@ function host() {
       applicationInfo: { name: 'dev.expo.example' },
     },
     emit: (topic, data) => events.push({ topic, data }),
+    sendModuleEvent(mod, evt, data) {
+      this.emit('expo:' + mod + ':' + evt, data);
+    },
   };
 }
 

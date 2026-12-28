@@ -57,9 +57,6 @@ function setup(t) {
     assert.equal(forbiddenReads, 0);
   });
   const core = load('../../../expo-modules-core/src/polyfill/CoreModule.ts');
-  const { createHarmonyObjects } = load('../../../expo-modules-core/src/HarmonyObjects.ts', {
-    './polyfill/CoreModule': core,
-  });
   const lifecycle = load(
     '../../../expo-modules-core/src/hooks/useReleasingSharedObjectWithLifecycle.ts',
     { react: React }
@@ -68,7 +65,9 @@ function setup(t) {
     './useReleasingSharedObjectWithLifecycle': lifecycle,
   });
   const expo = {
-    ...createHarmonyObjects(() => {}),
+    EventEmitter: core.EventEmitter,
+    SharedObject: core.SharedObject,
+    SharedRef: core.SharedRef,
     ...load('../../../expo/src/hooks/useEvent.ts', { react: React }),
     requireNativeModule: () => ({ sessionId: 'test', startDate: new Date().toISOString() }),
   };

@@ -1,4 +1,4 @@
-import { CodedError, requireNativeModule, SharedRef } from 'expo-modules-core';
+import { CodedError, requireNativeModule } from 'expo-modules-core';
 
 import type {
   CameraPictureOptions,
@@ -8,11 +8,17 @@ import type {
 } from './Camera.types';
 import { attachMetadata } from './utils/pictureMetadata';
 
-type ImageHandle = { id: number; width: number; height: number };
+type NativeImageRef = {
+  readonly width: number;
+  readonly height: number;
+  readonly nativeRefType: string;
+  readonly __expo_shared_object_id__?: number;
+  release(): void;
+};
 type Images = {
-  renderAsync(source: { uri: string }, actions: object[]): Promise<ImageHandle>;
+  renderAsync(source: { uri: string }, actions: object[]): Promise<NativeImageRef>;
   saveAsync(
-    id: number,
+    id: number | NativeImageRef,
     options: { format: 'jpeg'; compress: number; base64: boolean }
   ): Promise<PhotoResult>;
 };
@@ -23,9 +29,7 @@ type Storage = {
   write(uri: string, data: string, format: 'base64', append: boolean): void;
 };
 
-const ImageReference = SharedRef as unknown as new (
-  id: number
-) => InstanceType<typeof SharedRef<'image'>> & { __expo_shared_object_id__?: number };
+let prototypeLinked = false;
 
 function removeCapture(storage: Storage, uri: string) {
   // CameraSurface and ImageLoader both generate a fresh JPEG directly in cache.
@@ -38,17 +42,30 @@ function removeCapture(storage: Storage, uri: string) {
   }
 }
 
-export class PictureRef extends ImageReference {
-  override nativeRefType = 'image';
-  readonly width: number;
-  readonly height: number;
+export class PictureRef {
+  declare readonly nativeRefType: 'image';
+  declare readonly width: number;
+  declare readonly height: number;
+  declare readonly __expo_shared_object_id__?: number;
   private closed = false;
   private pending = 0;
 
-  private constructor(handle: ImageHandle) {
-    super(handle.id);
-    this.width = handle.width;
-    this.height = handle.height;
+  private constructor() {
+    throw new CodedError('ERR_CAMERA_CAPTURE', 'Use PictureRef.capture() to create a PictureRef');
+  }
+
+  private static wrapNativeRef(ref: NativeImageRef): PictureRef {
+    if (!prototypeLinked) {
+      const nativeProto = Object.getPrototypeOf(ref);
+      if (nativeProto && nativeProto !== Object.prototype) {
+        Object.setPrototypeOf(PictureRef.prototype, nativeProto);
+      }
+      prototypeLinked = true;
+    }
+    const wrapped = Object.setPrototypeOf(ref, PictureRef.prototype) as PictureRef;
+    wrapped.closed = false;
+    wrapped.pending = 0;
+    return wrapped;
   }
 
   /** @internal Only create a reference from a fresh native capture. */
@@ -69,8 +86,8 @@ export class PictureRef extends ImageReference {
     });
     if (!photo?.uri) throw new CodedError('ERR_CAMERA_CAPTURE', 'The camera returned no image');
     try {
-      const handle = await images.renderAsync({ uri: photo.uri }, []);
-      return new PictureRef(handle);
+      const nativeRef = await images.renderAsync({ uri: photo.uri }, []);
+      return PictureRef.wrapNativeRef(nativeRef);
     } finally {
       removeCapture(storage, photo.uri);
     }
@@ -108,14 +125,24 @@ export class PictureRef extends ImageReference {
       return saved;
     } finally {
       this.pending--;
-      if (this.closed && !this.pending) super.release();
+      if (this.closed && !this.pending) {
+        const baseRelease = Object.getPrototypeOf(PictureRef.prototype)?.release as
+          | (() => void)
+          | undefined;
+        baseRelease?.call(this);
+      }
     }
   }
 
-  override release() {
+  release() {
     if (this.closed) return;
     this.closed = true;
-    if (!this.pending) super.release();
+    if (!this.pending) {
+      const baseRelease = Object.getPrototypeOf(PictureRef.prototype)?.release as
+        | (() => void)
+        | undefined;
+      baseRelease?.call(this);
+    }
   }
 }
 

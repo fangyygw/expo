@@ -1,20 +1,3 @@
-const channels = new Map();
-const native = {
-  command: jest.fn(),
-  load: jest.fn(async () => null),
-  createPlayer: jest.fn(() => 42),
-  setPlaybackSession: jest.fn(async () => undefined),
-  prepareRecorder: jest.fn(async () => ({ id: 9, uri: 'file:///cache/rec.m4a' })),
-  recordingCommand: jest.fn(async () => undefined),
-  getAvailableInputs: jest.fn(() => [{ uid: '1', name: 'Mic', type: '15' }]),
-  getCurrentInput: jest.fn(async () => ({ uid: '1', name: 'Mic', type: '15' })),
-  setInput: jest.fn(async () => undefined),
-  getRecordingPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
-  requestRecordingPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
-  requestNotificationPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
-  startStream: jest.fn(async () => 11),
-};
-
 class ObjectBase {
   listeners = new Map();
   release() {}
@@ -26,15 +9,51 @@ class ObjectBase {
     this.listeners.get(name)?.(payload);
   }
 }
+let playerUpdate;
+class NativePlayer extends ObjectBase {
+  __expo_shared_object_id__ = 42;
+  addListener(name, fn) {
+    if (name === '__playerUpdate') {
+      playerUpdate = fn;
+      return {
+        remove: () => {
+          if (playerUpdate === fn) playerUpdate = undefined;
+        },
+      };
+    }
+    return super.addListener(name, fn);
+  }
+  command(...args) {
+    native.command(...args);
+  }
+  load(...args) {
+    return native.load(...args);
+  }
+  setPlaybackSession(...args) {
+    return native.setPlaybackSession(...args);
+  }
+}
+const mockRecorder = {
+  uri: 'file:///cache/rec.m4a',
+  getAvailableInputs: jest.fn(() => [{ uid: '1', name: 'Mic', type: '15' }]),
+  getCurrentInput: jest.fn(async () => ({ uid: '1', name: 'Mic', type: '15' })),
+  setInput: jest.fn(async () => undefined),
+  command: jest.fn(async () => undefined),
+  release: jest.fn(),
+};
+const mockStream = new ObjectBase();
+const native = {
+  NativePlayer,
+  command: jest.fn(),
+  load: jest.fn(async () => null),
+  setPlaybackSession: jest.fn(async () => undefined),
+  prepareRecorder: jest.fn(async () => mockRecorder),
+  getRecordingPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
+  requestRecordingPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
+  requestNotificationPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
+  startStream: jest.fn(async () => mockStream),
+};
 
-jest.doMock('react-native', () => ({
-  DeviceEventEmitter: {
-    addListener(name, fn) {
-      channels.set(name, fn);
-      return { remove: () => channels.delete(name) };
-    },
-  },
-}));
 jest.doMock('../../../../../apps/expo-example/node_modules/expo-modules-core/src/SharedObject', () => ({ SharedObject: ObjectBase }));
 jest.doMock('../../../../../apps/expo-example/node_modules/expo-modules-core/src/requireNativeModule', () => ({
   requireNativeModule: () => native,
@@ -111,9 +130,9 @@ describe('AudioModule.harmony', () => {
     const received = [];
     const sub = player.addListener('audioSampleUpdate', (sample) => received.push(sample));
     expect(() => player.setAudioSamplingEnabled(true)).not.toThrow();
-    expect(native.command).toHaveBeenCalledWith(42, 'sample', 1);
+    expect(native.command).toHaveBeenCalledWith('sample', 1);
 
-    channels.get('expo:player:42')?.({
+    playerUpdate?.({
       state: 'sample',
       position: 0.25,
       duration: 1,

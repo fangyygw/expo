@@ -1,5 +1,5 @@
-import { SharedRef, requireNativeModule, requireOptionalNativeModule } from 'expo-modules-core';
-import { HarmonyPlayer, type PlayerSource } from 'expo-modules-core/src/HarmonyPlayer';
+import { requireNativeModule, requireOptionalNativeModule } from 'expo-modules-core';
+import { createHarmonyPlayerBase, type PlayerSource } from 'expo-modules-core/src/HarmonyPlayer';
 import type {
   AudioMixingMode,
   BufferOptions,
@@ -8,33 +8,23 @@ import type {
   VideoThumbnailOptions,
 } from './VideoPlayer.types';
 
-interface Frame {
-  id: number;
-  width: number;
-  height: number;
+interface NativeVideoThumbnail {
+  readonly nativeRefType: string;
+  readonly width: number;
+  readonly height: number;
+  readonly requestedTime: number;
+  readonly actualTime: number;
+  release(): void;
 }
 const api = requireNativeModule<{
-  thumbnail(uri: string, ms: number, options: VideoThumbnailOptions): Promise<Frame>;
+  VideoThumbnail?: new (...args: never[]) => NativeVideoThumbnail;
+  thumbnail(uri: string, ms: number, options: VideoThumbnailOptions): Promise<NativeVideoThumbnail>;
   isPictureInPictureSupported(): boolean;
   getCurrentVideoCacheSize(): number;
   clearVideoCacheAsync(): Promise<void>;
   setVideoCacheSizeAsync(bytes: number): Promise<void>;
 }>('ExpoVideo');
-const Ref = SharedRef as unknown as new (id: number) => InstanceType<typeof SharedRef>;
-class VideoThumbnail extends Ref {
-  nativeRefType = 'image';
-  width: number;
-  height: number;
-  requestedTime: number;
-  actualTime: number;
-  constructor(frame: Frame, time: number) {
-    super(frame.id);
-    this.width = frame.width;
-    this.height = frame.height;
-    this.requestedTime = time;
-    this.actualTime = time;
-  }
-}
+const VideoPlayerBase = createHarmonyPlayerBase('ExpoVideo');
 const awake = requireOptionalNativeModule<{
   activate(tag: string): Promise<void>;
   deactivate(tag: string): Promise<void>;
@@ -46,7 +36,7 @@ const VALID_MIXING_MODES: ReadonlySet<AudioMixingMode> = new Set([
   'doNotMix',
 ]);
 const videoPlayers = new Set<VideoPlayer>();
-class VideoPlayer extends HarmonyPlayer {
+class VideoPlayer extends VideoPlayerBase {
   private keepAwake = true;
   private active = false;
   private _audioMixingMode: AudioMixingMode = 'auto';
@@ -105,14 +95,12 @@ class VideoPlayer extends HarmonyPlayer {
     }
     const uri = this.source?.uri;
     if (!uri) throw new Error('Missing source');
-    const frames: VideoThumbnail[] = [];
+    const frames: NativeVideoThumbnail[] = [];
     try {
       for (const time of Array.isArray(times) ? times : [times]) {
         if (!Number.isFinite(time) || time < 0)
           throw new RangeError('Thumbnail time must be a non-negative number');
-        frames.push(
-          new VideoThumbnail(await api.thumbnail(uri, Math.round(time * 1000), options ?? {}), time)
-        );
+        frames.push(await api.thumbnail(uri, Math.round(time * 1000), options ?? {}));
       }
     } catch (error) {
       for (const frame of frames) frame.release();
@@ -123,7 +111,7 @@ class VideoPlayer extends HarmonyPlayer {
 }
 export default {
   VideoPlayer,
-  VideoThumbnail,
+  VideoThumbnail: api.VideoThumbnail,
   isPictureInPictureSupported: () => api.isPictureInPictureSupported(),
   getCurrentVideoCacheSize: () => api.getCurrentVideoCacheSize(),
   clearVideoCacheAsync: () => api.clearVideoCacheAsync(),

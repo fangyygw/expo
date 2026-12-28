@@ -142,7 +142,9 @@ function rasterizeTriangle(
 export struct MeshSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('draw') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('draw') revision: number = 0;
   private canvas: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private ready: boolean = false;
 
@@ -157,12 +159,7 @@ export struct MeshSurface {
     }
     this.canvas.clearRect(0, 0, canvasWidth, canvasHeight);
 
-    let mesh: MeshPayload;
-    try {
-      mesh = JSON.parse(this.payload) as MeshPayload;
-    } catch (error) {
-      return;
-    }
+    const mesh: MeshPayload = this.props as MeshPayload;
 
     const cols: number = typeof mesh.columns === 'number' && Number.isSafeInteger(mesh.columns) ? mesh.columns : 0;
     const rows: number = typeof mesh.rows === 'number' && Number.isSafeInteger(mesh.rows) ? mesh.rows : 0;

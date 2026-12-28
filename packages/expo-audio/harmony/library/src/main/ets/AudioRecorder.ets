@@ -3,7 +3,15 @@ import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { media } from '@kit.MediaKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { AsyncFunction, ExpoError, ExpoModuleContext, Function } from '@expo-rnoh/expo-modules-core';
+import {
+  AsyncFunction,
+  Class,
+  ExpoError,
+  ExpoModuleContext,
+  Function,
+  Property,
+  SharedObject,
+} from '@expo-rnoh/expo-modules-core';
 
 class RecorderInput {
   public uid: string;
@@ -63,38 +71,46 @@ interface Options {
   sampleRate?: number;
 }
 
-class Capture {
-  public id: number;
-  public uri: string;
-  constructor(id: number, path: string) {
-    this.id = id;
+export class ExpoAudioRecorder extends SharedObject {
+  public readonly recorder: media.AVRecorder;
+  public readonly file: fs.File;
+  public readonly uri: string;
+  private released: boolean = false;
+
+  constructor(recorder: media.AVRecorder, file: fs.File, path: string) {
+    super();
+    this.__expo_module_name__ = 'ExpoAudio';
+    this.__expo_class_name__ = 'AudioRecorder';
+    this.recorder = recorder;
+    this.file = file;
     this.uri = fileUri.getUriFromPath(path);
   }
-}
 
-export function bindRecorder(context: ExpoModuleContext): void {
-  Function('getAvailableInputs', (args: Object[]): RecorderInput[] => {
-    context.resources.get(args[0] as number, 'recorder');
+  public getAvailableInputs(): RecorderInput[] {
     return inputs().map((input: audio.AudioDeviceDescriptor) => new RecorderInput(input));
-  });
-  AsyncFunction('getCurrentInput', async (args: Object[]): Promise<RecorderInput> => {
-    const recorder = context.resources.get(args[0] as number, 'recorder') as media.AVRecorder;
+  }
+
+  public async getCurrentInput(): Promise<RecorderInput> {
     const available = inputs();
     let input: audio.AudioDeviceDescriptor | undefined = undefined;
     try {
       const selected = audio.getAudioManager().getSessionManager().getSelectedMediaInputDevice();
       if (isValidDevice(selected)) {
-        input = available.find((device: audio.AudioDeviceDescriptor) => device.id === selected.id) ?? selected;
+        input =
+          available.find((device: audio.AudioDeviceDescriptor) => device.id === selected.id) ??
+          selected;
       }
     } catch (error) {
       console.warn('getSelectedMediaInputDevice fallback: ' + (error as Error).message);
     }
-    if (!input && (recorder.state === 'started' || recorder.state === 'paused')) {
+    if (!input && (this.recorder.state === 'started' || this.recorder.state === 'paused')) {
       try {
-        const info = await recorder.getCurrentAudioCapturerInfo();
+        const info = await this.recorder.getCurrentAudioCapturerInfo();
         const candidate = info.deviceDescriptors[0];
         if (isValidDevice(candidate)) {
-          input = available.find((device: audio.AudioDeviceDescriptor) => device.id === candidate.id);
+          input = available.find(
+            (device: audio.AudioDeviceDescriptor) => device.id === candidate.id
+          );
         }
       } catch (error) {
         console.warn('getCurrentAudioCapturerInfo fallback: ' + (error as Error).message);
@@ -105,13 +121,15 @@ export function bindRecorder(context: ExpoModuleContext): void {
     }
     if (!input) throw new ExpoError('ERR_AUDIO_INPUT', 'No active audio input');
     return new RecorderInput(input);
-  });
-  AsyncFunction('setInput', async (args: Object[]): Promise<undefined> => {
-    context.resources.get(args[0] as number, 'recorder');
+  }
+
+  public async setInput(targetUid: string): Promise<undefined> {
     if (deviceInfo.sdkApiVersion < 21 || !canIUse('SystemCapability.Multimedia.Audio.Device')) {
-      throw new ExpoError('ERR_UNAVAILABLE', 'Audio input selection requires AudioSessionManager on API 21+');
+      throw new ExpoError(
+        'ERR_UNAVAILABLE',
+        'Audio input selection requires AudioSessionManager on API 21+'
+      );
     }
-    const targetUid = String(args[1]);
     const available = inputs();
     const matched = available.find(
       (device: audio.AudioDeviceDescriptor) => String(device.id) === targetUid
@@ -144,8 +162,70 @@ export function bindRecorder(context: ExpoModuleContext): void {
       }
     }
     return undefined;
+  }
+
+  public async command(cmd: string): Promise<null> {
+    switch (cmd) {
+      case 'start':
+        await this.recorder.start();
+        break;
+      case 'pause':
+        if (this.recorder.state === 'started') {
+          await this.recorder.pause();
+        }
+        break;
+      case 'resume':
+        if (this.recorder.state === 'paused') {
+          await this.recorder.resume();
+        }
+        break;
+      case 'stop':
+        if (this.recorder.state === 'started' || this.recorder.state === 'paused') {
+          await this.recorder.stop();
+        }
+        break;
+      default:
+        throw new ExpoError('ERR_AUDIO_OPERATION', 'Unknown recorder command');
+    }
+    return null;
+  }
+
+  public override deallocate(): void {
+    if (this.released) {
+      return;
+    }
+    this.released = true;
+    const fileRef = this.file;
+    this.recorder
+      .release()
+      .finally(() => {
+        try {
+          fs.closeSync(fileRef);
+        } catch (closeError) {
+          console.warn((closeError as Error).message);
+        }
+      })
+      .catch((err: Error) => console.warn(err.message));
+  }
+}
+
+export function bindRecorder(context: ExpoModuleContext): void {
+  Class('AudioRecorder', () => {
+    Property('uri', (args: Object[]): string => (args[0] as ExpoAudioRecorder).uri);
+    Function('getAvailableInputs', (args: Object[]): RecorderInput[] =>
+      (args[0] as ExpoAudioRecorder).getAvailableInputs()
+    );
+    AsyncFunction('getCurrentInput', (args: Object[]): Promise<RecorderInput> =>
+      (args[0] as ExpoAudioRecorder).getCurrentInput()
+    );
+    AsyncFunction('setInput', (args: Object[]): Promise<undefined> =>
+      (args[0] as ExpoAudioRecorder).setInput(String(args[1]))
+    );
+    AsyncFunction('command', (args: Object[]): Promise<null> =>
+      (args[0] as ExpoAudioRecorder).command(args[1] as string)
+    );
   });
-  AsyncFunction('prepareRecorder', async (args: Object[]): Promise<Capture> => {
+  AsyncFunction('prepareRecorder', async (args: Object[]): Promise<ExpoAudioRecorder> => {
     const opts: Options = (args[0] as Options | undefined) ?? {};
     const baseDir = opts.directory === 'document' ? context.ability.filesDir : context.ability.cacheDir;
     const path = baseDir + '/' + util.generateRandomUUID(true) + '.m4a';
@@ -182,43 +262,6 @@ export function bindRecorder(context: ExpoModuleContext): void {
       }
       throw error as Error;
     }
-    const id = context.resources.retain('recorder', recorder, () => {
-      recorder.release().finally(() => {
-        try {
-          fs.closeSync(file);
-        } catch (closeError) {
-          console.warn((closeError as Error).message);
-        }
-      }).catch((err: Error) => console.warn(err.message));
-    });
-    return new Capture(id, path);
-  });
-  AsyncFunction('recordingCommand', async (args: Object[]): Promise<null> => {
-    const id = args[0] as number;
-    const recorder = context.resources.get(id, 'recorder') as media.AVRecorder;
-    const cmd = args[1] as string;
-    switch (cmd) {
-      case 'start':
-        await recorder.start();
-        break;
-      case 'pause':
-        if (recorder.state === 'started') {
-          await recorder.pause();
-        }
-        break;
-      case 'resume':
-        if (recorder.state === 'paused') {
-          await recorder.resume();
-        }
-        break;
-      case 'stop':
-        if (recorder.state === 'started' || recorder.state === 'paused') {
-          await recorder.stop();
-        }
-        break;
-      default:
-        throw new ExpoError('ERR_AUDIO_OPERATION', 'Unknown recorder command');
-    }
-    return null;
+    return new ExpoAudioRecorder(recorder, file, path);
   });
 }

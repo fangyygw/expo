@@ -1,9 +1,11 @@
 #include "ExpoGL.h"
+#include "ExpoCppRegistry.h"
 #include "EXGLNativeApi.h"
 #include "EXGLContextManager.h"
 #include "EXGLNativeContext.h"
 #include <EGL/egl.h>
 #include <native_window/external_window.h>
+#include <algorithm>
 #include <cmath>
 #include <condition_variable>
 #include <future>
@@ -13,37 +15,7 @@ namespace expo_gl {
 using namespace facebook::jsi;
 
 namespace {
-// Keep each ArkTS call under 256 KiB. The pixel vector never becomes a JS array.
-constexpr size_t kChunkSize = 192 * 1024;
 constexpr size_t kMaxFrame = 64 * 1024 * 1024;
-
-struct Frame {
-  explicit Frame(size_t size) : pixels(size) {}
-  std::vector<uint8_t> pixels;
-  size_t offset = 0;
-
-  std::string next() {
-    constexpr char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    const size_t end = std::min(offset + kChunkSize, pixels.size());
-    std::string output;
-    output.reserve(((end - offset + 2) / 3) * 4);
-    while (offset < end) {
-      const auto available = end - offset;
-      uint32_t bits = static_cast<uint32_t>(pixels[offset++]) << 16;
-      if (available > 1) bits |= static_cast<uint32_t>(pixels[offset++]) << 8;
-      if (available > 2) bits |= pixels[offset++];
-      output += alphabet[bits >> 18];
-      output += alphabet[(bits >> 12) & 63];
-      output += available > 1 ? alphabet[(bits >> 6) & 63] : '=';
-      output += available > 2 ? alphabet[bits & 63] : '=';
-    }
-    if (offset == pixels.size()) {
-      std::vector<uint8_t>().swap(pixels);
-      offset = 0;
-    }
-    return output;
-  }
-};
 
 GLint dimension(Runtime& rt, const Object& params, const char* key, int min) {
   double value = params.getProperty(rt, key).asNumber();
@@ -151,7 +123,7 @@ class Context final : public HostObject {
   bool pending=false;
 };
 
-Value invoke(Runtime& rt,facebook::react::TurboModule&,const Value* args,size_t count){
+Value invokeJsi(Runtime& rt, const Value* args, size_t count){
   if(count!=2) throw JSError(rt,"Invalid ExpoGL operation");
   auto op=args[0].asString(rt).utf8(rt);
   if(op=="create"){
@@ -185,32 +157,56 @@ Value invoke(Runtime& rt,facebook::react::TurboModule&,const Value* args,size_t 
     if (static_cast<uint64_t>(width) * height * 4 > kMaxFrame) {
       throw JSError(rt, "Snapshot exceeds 64 MiB RGBA limit");
     }
-    auto frame = std::make_shared<Frame>(static_cast<size_t>(width) * height * 4);
+    const size_t byteCount = static_cast<size_t>(width) * static_cast<size_t>(height) * 4;
+    auto ab = rt.global()
+                  .getPropertyAsFunction(rt, "ArrayBuffer")
+                  .callAsConstructor(rt, static_cast<double>(byteCount))
+                  .asObject(rt)
+                  .getArrayBuffer(rt);
+    uint8_t* dst = ab.data(rt);
     auto [gl, lock] = expo::gl_cpp::ContextGet(host->id);
     if (!gl) throw JSError(rt, "Missing GL context");
     bool complete = false;
     gl->addBlockingToNextBatch([&] {
       if (glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) return;
       PixelStoreGuard guard;
-      glReadPixels(x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, frame->pixels.data());
+      glReadPixels(x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, dst);
       if (!flip) {
         const size_t stride = static_cast<size_t>(width) * 4;
         for (GLint row = 0; row < height / 2; ++row) {
-          auto top = frame->pixels.begin() + stride * row;
-          std::swap_ranges(top, top + stride, frame->pixels.begin() + stride * (height - row - 1));
+          std::swap_ranges(
+              dst + stride * row,
+              dst + stride * (row + 1),
+              dst + stride * (height - row - 1));
         }
       }
       complete = true;
     });
     if (!complete) throw JSError(rt, "Incomplete snapshot framebuffer");
-    return Function::createFromHostFunction(
-      rt, PropNameID::forAscii(rt, "readFrameChunk"), 0,
-      [frame](Runtime& runtime, const Value&, const Value*, size_t) -> Value {
-        return String::createFromAscii(runtime, frame->next());
-      });
+    return ab;
   }
   if(op!="destroy"||!handle.isHostObject<Context>(rt))throw JSError(rt,"Invalid GL context");
   handle.getHostObject<Context>(rt)->close();
   return Value(true);
 }
+
+__attribute__((used)) static const expo_harmony::AutoRegisterCppRuntimeInstaller
+    g_registerExpoGL([](Runtime& rt) {
+      auto expoVal = rt.global().getProperty(rt, "expo");
+      if (!expoVal.isObject()) {
+        return;
+      }
+      auto expoObj = expoVal.asObject(rt);
+      expoObj.setProperty(
+          rt,
+          "__glInvoke",
+          Function::createFromHostFunction(
+              rt,
+              PropNameID::forAscii(rt, "__glInvoke"),
+              2,
+              [](Runtime& callRt, const Value&, const Value* argv, size_t count) -> Value {
+                return invokeJsi(callRt, argv, count);
+              }));
+    });
+
 }

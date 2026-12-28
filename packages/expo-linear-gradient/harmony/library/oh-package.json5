@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-linear-gradient",
-  "version": "57.0.2-oh.4",
+  "version": "57.0.2-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

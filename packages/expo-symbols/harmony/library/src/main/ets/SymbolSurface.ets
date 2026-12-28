@@ -34,7 +34,9 @@ function createSystemSymbolResource(name: string): Resource {
 export struct SymbolSurface {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
-  @Prop @Watch('refresh') payload: string = '{}';
+  @Prop tag: number = 0;
+  @Prop props: Record<string, Object> = {};
+  @Prop @Watch('refresh') revision: number = 0;
   @State private symbolResource: Resource | undefined = undefined;
   @State private glyphSize: number = 24;
   @State private thickness: number = 400;
@@ -47,16 +49,7 @@ export struct SymbolSurface {
   }
 
   private refresh(): void {
-    let options: SymbolSettings = {};
-    try {
-      const parsed = JSON.parse(this.payload) as SymbolSettings;
-      if (parsed !== null && parsed !== undefined) {
-        options = parsed;
-      }
-    } catch (_error) {
-      this.symbolResource = undefined;
-      return;
-    }
+    const options: SymbolSettings = this.props as SymbolSettings;
 
     const weightName = typeof options.weight === 'string' ? options.weight : 'regular';
     const weightIndex = SYMBOL_WEIGHTS.indexOf(weightName);

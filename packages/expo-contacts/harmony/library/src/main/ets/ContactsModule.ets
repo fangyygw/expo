@@ -3,6 +3,7 @@ import {
   AsyncFunction,
   Events,
   ExpoError,
+  ExpoPermission,
   ExpoPermissions,
   Module,
   ModuleDefinition,
@@ -35,11 +36,95 @@ function errorMessage(error: Object, fallback: string): string {
   return err.message ? err.message : fallback;
 }
 
-function optionalText(value?: string): string | undefined {
+export function optionalText(value?: string | null): string | undefined {
   return value && value.length > 0 ? value : undefined;
 }
 
-class Phone {
+export interface PhoneInput {
+  id?: string;
+  number: string;
+  label?: string;
+}
+
+export interface EmailInput {
+  id?: string;
+  address?: string;
+  email?: string;
+  label?: string;
+}
+
+export interface AddressInput {
+  id?: string;
+  street?: string;
+  city?: string;
+  state?: string;
+  postcode?: string;
+  postalCode?: string;
+  region?: string;
+  country?: string;
+  label?: string;
+  formatted?: string;
+}
+
+export interface LinkInput {
+  id?: string;
+  url: string;
+}
+
+export interface RelationInput {
+  id?: string;
+  name: string;
+  label?: string;
+}
+
+export interface ContactDateInput {
+  year?: number;
+  month: number;
+  day: number;
+}
+
+export interface DateRowInput {
+  id?: string;
+  date: ContactDateInput;
+  label?: string;
+}
+
+export interface PersonInput {
+  id?: string;
+  givenName?: string | null;
+  familyName?: string | null;
+  fullName?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  name?: string | null;
+  middleName?: string | null;
+  nickname?: string | null;
+  prefix?: string | null;
+  namePrefix?: string | null;
+  suffix?: string | null;
+  nameSuffix?: string | null;
+  phoneticGivenName?: string | null;
+  phoneticFirstName?: string | null;
+  phoneticFamilyName?: string | null;
+  phoneticLastName?: string | null;
+  phoneticMiddleName?: string | null;
+  company?: string | null;
+  jobTitle?: string | null;
+  note?: string | null;
+  image?: string | null;
+  thumbnail?: string | null;
+  birthday?: ContactDateInput | null;
+  dates?: DateRowInput[];
+  addresses?: AddressInput[];
+  relations?: RelationInput[];
+  relationships?: RelationInput[];
+  urlAddresses?: LinkInput[];
+  emails?: EmailInput[];
+  phones?: PhoneInput[];
+  phoneNumbers?: PhoneInput[];
+}
+
+export class Phone {
   public number: string;
   public label: string;
   constructor(item: contact.PhoneNumber) {
@@ -47,7 +132,7 @@ class Phone {
     this.label = item.labelName ?? 'mobile';
   }
 }
-class Email {
+export class Email {
   public address: string;
   public email: string;
   public label: string;
@@ -57,7 +142,7 @@ class Email {
     this.label = item.labelName ?? 'other';
   }
 }
-class Address {
+export class Address {
   public street?: string;
   public city?: string;
   public state?: string;
@@ -79,13 +164,13 @@ class Address {
     this.formatted = item.postalAddress;
   }
 }
-class Link {
+export class Link {
   public url: string;
   constructor(url: string) {
     this.url = url;
   }
 }
-class Relation {
+export class Relation {
   public name: string;
   public label?: string;
   constructor(row: contact.Relation) {
@@ -93,7 +178,7 @@ class Relation {
     this.label = row.labelName;
   }
 }
-class ContactDate {
+export class ContactDate implements ContactDateInput {
   public year?: number;
   public month: number;
   public day: number;
@@ -104,7 +189,7 @@ class ContactDate {
     this.day = parts ? Number(parts[3]) : 0;
   }
 }
-class DateRow {
+export class DateRow {
   public date: ContactDate;
   public label?: string;
   constructor(event: contact.Event) {
@@ -112,7 +197,8 @@ class DateRow {
     this.label = event.labelName;
   }
 }
-function eventDate(value: ContactDate, birthday: boolean, label?: string): contact.Event {
+
+function eventDate(value: ContactDateInput, birthday: boolean, label?: string): contact.Event {
   if (
     !value ||
     !Number.isInteger(value.day) ||
@@ -137,7 +223,8 @@ function eventDate(value: ContactDate, birthday: boolean, label?: string): conta
   }
   return event;
 }
-class Person {
+
+export class Person {
   public id: string;
   public givenName: string;
   public familyName: string;
@@ -172,6 +259,7 @@ class Person {
   public phones: Phone[];
   public phoneNumbers: Phone[];
   public contactType: string = 'person';
+
   constructor(value: contact.Contact) {
     this.id = value.key || String(value.id);
     this.givenName = value.name?.givenName ?? '';
@@ -214,15 +302,18 @@ class Person {
     this.phoneNumbers = this.phones;
   }
 }
-class Page {
+
+export class Page {
   public data: Person[] = [];
   public hasNextPage: boolean = false;
   public hasPreviousPage: boolean = false;
   public total: number = 0;
 }
-class Query {
+
+export class Query {
   public pageOffset?: number;
   public pageSize?: number;
+  public offset?: number;
   public limit?: number;
   public name?: string;
   public id?: Object;
@@ -243,12 +334,12 @@ function matchesId(entry: contact.Contact, idFilter?: Object): boolean {
   return entry.key === target || entryId === target;
 }
 
-function assign(person: Person, record: contact.Contact): contact.ContactAttributes {
+function assign(person: PersonInput, record: contact.Contact): contact.ContactAttributes {
   const fields: contact.ContactAttributes = { attributes: [] };
   if (person.dates !== undefined || person.birthday !== undefined) {
     const old = record.events ?? [];
     const dates = person.dates !== undefined
-      ? person.dates.map((row: DateRow) => eventDate(row.date, false, row.label))
+      ? person.dates.map((row: DateRowInput) => eventDate(row.date, false, row.label))
       : old.filter((event: contact.Event) => event.labelId !== EVENT_BIRTHDAY);
     const birthdays = person.birthday === undefined
       ? old.filter((event: contact.Event) => event.labelId === EVENT_BIRTHDAY)
@@ -336,7 +427,7 @@ function assign(person: Person, record: contact.Contact): contact.ContactAttribu
     }
   }
   if (person.addresses) {
-    record.postalAddresses = person.addresses.map((a: Address) => {
+    record.postalAddresses = person.addresses.map((a: AddressInput) => {
       const region = a.state ?? a.region;
       const postcode = a.postcode ?? a.postalCode;
       const formatted = a.formatted ??
@@ -357,7 +448,7 @@ function assign(person: Person, record: contact.Contact): contact.ContactAttribu
     fields.attributes.push(contact.Attribute.ATTR_POSTAL_ADDRESS);
   }
   if (person.urlAddresses) {
-    record.websites = person.urlAddresses.map((item: Link) => {
+    record.websites = person.urlAddresses.map((item: LinkInput) => {
       const row: contact.Website = { website: item.url };
       return row;
     });
@@ -365,7 +456,7 @@ function assign(person: Person, record: contact.Contact): contact.ContactAttribu
   }
   const relations = person.relations ?? person.relationships;
   if (relations) {
-    record.relations = relations.map((item: Relation) => {
+    record.relations = relations.map((item: RelationInput) => {
       const row: contact.Relation = { relationName: item.name, labelName: item.label };
       return row;
     });
@@ -374,15 +465,15 @@ function assign(person: Person, record: contact.Contact): contact.ContactAttribu
   const phones = person.phones ?? person.phoneNumbers;
   if (phones) {
     fields.attributes.push(contact.Attribute.ATTR_PHONE);
-    record.phoneNumbers = phones.map((phone: Phone) => {
+    record.phoneNumbers = phones.map((phone: PhoneInput) => {
       const number: contact.PhoneNumber = { phoneNumber: phone.number, labelName: phone.label };
       return number;
     });
   }
   if (person.emails) {
     fields.attributes.push(contact.Attribute.ATTR_EMAIL);
-    record.emails = person.emails.map((item: Email) => {
-      const email: contact.Email = { email: item.address ?? item.email, labelName: item.label };
+    record.emails = person.emails.map((item: EmailInput) => {
+      const email: contact.Email = { email: item.address ?? item.email ?? '', labelName: item.label };
       return email;
     });
   }
@@ -390,8 +481,153 @@ function assign(person: Person, record: contact.Contact): contact.ContactAttribu
 }
 
 export class ContactsModule extends Module {
+  private permissionsInstance: ExpoPermissions | null = null;
+
   protected moduleName(): string {
     return 'ExpoContacts';
+  }
+
+  protected getPermissionsHelper(): ExpoPermissions {
+    if (this.permissionsInstance === null) {
+      this.permissionsInstance = new ExpoPermissions(this.appContext);
+    }
+    return this.permissionsInstance;
+  }
+
+  protected async getContactsPermissions(): Promise<ExpoPermission> {
+    const result = this.getPermissionsHelper().check('ohos.permission.READ_CONTACTS');
+    result.accessPrivileges = result.granted ? 'all' : 'none';
+    return result;
+  }
+
+  protected async requestContactsPermissions(): Promise<ExpoPermission> {
+    const result = await this.getPermissionsHelper().request([
+      'ohos.permission.READ_CONTACTS',
+      'ohos.permission.WRITE_CONTACTS',
+    ]);
+    result.accessPrivileges = result.granted ? 'all' : 'none';
+    return result;
+  }
+
+  protected async presentSinglePicker(): Promise<Person | null> {
+    const options: contact.ContactSelectionOptions = { isMultiSelect: false };
+    try {
+      const chosen = await contact.selectContacts(options);
+      return chosen.length ? new Person(chosen[0]) : null;
+    } catch (error) {
+      if (isUserCanceled(error as Object)) {
+        return null;
+      }
+      throw new ExpoError('ERR_CONTACT_PICKER', errorMessage(error as Object, 'Failed to present contact picker'));
+    }
+  }
+
+  protected async presentMultiPicker(): Promise<Person[]> {
+    const options: contact.ContactSelectionOptions = { isMultiSelect: true };
+    try {
+      const rows = await contact.selectContacts(options);
+      return rows.map((item: contact.Contact) => new Person(item));
+    } catch (error) {
+      if (isUserCanceled(error as Object)) {
+        return [];
+      }
+      throw new ExpoError('ERR_CONTACT_PICKER', errorMessage(error as Object, 'Failed to select contacts'));
+    }
+  }
+
+  protected async presentCreateFormWithInput(input?: PersonInput): Promise<boolean> {
+    const entry = createEmptyContact();
+    if (input !== undefined) {
+      assign(input, entry);
+    }
+    return await this.openCreateForm(entry);
+  }
+
+  protected async presentEditFormById(id: string): Promise<boolean> {
+    const entry = await this.lookup(id);
+    return await this.openEditForm(entry);
+  }
+
+  protected async queryContactsPage(opts: Query): Promise<Page> {
+    const all = await contact.queryContacts(this.appContext.ability);
+    const needle = opts.name ? opts.name.toLowerCase() : '';
+    const rows = all
+      .filter((entry: contact.Contact) => matchesId(entry, opts.id))
+      .map((entry: contact.Contact) => new Person(entry))
+      .filter((person: Person) => {
+        if (!needle) {
+          return true;
+        }
+        return (
+          person.fullName.toLowerCase().includes(needle) ||
+          person.givenName.toLowerCase().includes(needle) ||
+          person.familyName.toLowerCase().includes(needle)
+        );
+      });
+    const sort = opts.sortOrder ?? opts.sort;
+    if (sort === 'givenName' || sort === 'firstName') {
+      rows.sort((a: Person, b: Person) => a.givenName.localeCompare(b.givenName));
+    } else if (sort === 'familyName' || sort === 'lastName') {
+      rows.sort((a: Person, b: Person) => a.familyName.localeCompare(b.familyName));
+    }
+    const rawOffset = opts.pageOffset !== undefined ? opts.pageOffset : opts.offset;
+    const rawSize = opts.pageSize !== undefined ? opts.pageSize : opts.limit;
+    const start = Math.max(0, rawOffset ?? 0);
+    const result = new Page();
+    result.total = rows.length;
+    result.hasPreviousPage = start > 0;
+    if (opts.limit === 0 || opts.pageSize === 0) {
+      result.hasNextPage = start < rows.length;
+      result.data = [];
+      return result;
+    }
+    const end = start + (rawSize || rows.length);
+    result.hasNextPage = end < rows.length;
+    result.data = rows.slice(start, end);
+    return result;
+  }
+
+  protected async addContactRecord(input: PersonInput): Promise<string> {
+    const entry = createEmptyContact();
+    assign(input, entry);
+    const id = await contact.addContact(this.appContext.ability, entry);
+    this.emitChange();
+    let resultId = String(id);
+    try {
+      const rows = await contact.queryContacts(this.appContext.ability);
+      const created = rows.find((value: contact.Contact) => String(value.id) === resultId);
+      if (created?.key) {
+        resultId = created.key;
+      }
+    } catch {
+      // Fall back to numeric id if READ_CONTACTS is unavailable
+    }
+    return resultId;
+  }
+
+  protected async updateContactRecord(updates: PersonInput): Promise<string> {
+    const targetId = updates.id ?? '';
+    const entry = await this.lookup(targetId);
+    const fields = assign(updates, entry);
+    if (!fields.attributes.length) {
+      if (updates.image !== undefined && optionalText(updates.image) === undefined) {
+        return targetId;
+      }
+      throw new ExpoError('ERR_CONTACT_FIELDS', 'No writable fields supplied');
+    }
+    await contact.updateContact(this.appContext.ability, entry, fields);
+    this.emitChange();
+    return targetId;
+  }
+
+  protected async removeContactById(id: string): Promise<boolean> {
+    const entry = await this.lookup(id);
+    if (!entry.key) {
+      throw new ExpoError('ERR_CONTACT_KEY', 'Missing contact key');
+    }
+    await contact.deleteContact(this.appContext.ability, entry.key);
+    this.emitChange();
+    return true;
   }
 
   public override definition(): ModuleDefinitionData {
@@ -402,59 +638,20 @@ export class ContactsModule extends Module {
       } else {
         Events('contactsDidChange');
       }
-      const access = new ExpoPermissions(this.appContext);
-      AsyncFunction('getPermissionsAsync', async () => {
-        const result = access.check('ohos.permission.READ_CONTACTS');
-        result.accessPrivileges = result.granted ? 'all' : 'none';
-        return result;
-      });
-      AsyncFunction('requestPermissionsAsync', async () => {
-        const result = await access.request([
-          'ohos.permission.READ_CONTACTS',
-          'ohos.permission.WRITE_CONTACTS',
-        ]);
-        result.accessPrivileges = result.granted ? 'all' : 'none';
-        return result;
-      });
-      AsyncFunction('presentContactPickerAsync', async () => {
-        const options: contact.ContactSelectionOptions = { isMultiSelect: false };
-        try {
-          const chosen = await contact.selectContacts(options);
-          return chosen.length ? new Person(chosen[0]) : null;
-        } catch (error) {
-          if (isUserCanceled(error as Object)) {
-            return null;
-          }
-          throw new ExpoError('ERR_CONTACT_PICKER', errorMessage(error as Object, 'Failed to present contact picker'));
-        }
-      });
-      AsyncFunction('selectContacts', async () => {
-        const options: contact.ContactSelectionOptions = { isMultiSelect: true };
-        try {
-          const rows = await contact.selectContacts(options);
-          return rows.map((item: contact.Contact) => new Person(item));
-        } catch (error) {
-          if (isUserCanceled(error as Object)) {
-            return [];
-          }
-          throw new ExpoError('ERR_CONTACT_PICKER', errorMessage(error as Object, 'Failed to select contacts'));
-        }
-      });
+      AsyncFunction('getPermissionsAsync', async () => this.getContactsPermissions());
+      AsyncFunction('requestPermissionsAsync', async () => this.requestContactsPermissions());
+      AsyncFunction('presentContactPickerAsync', async () => this.presentSinglePicker());
+      AsyncFunction('selectContacts', async () => this.presentMultiPicker());
       AsyncFunction('presentCreateFormAsync', async (args: Object[]) => {
-        const entry = createEmptyContact();
-        if (args.length > 0 && args[0]) {
-          assign(args[0] as Person, entry);
-        }
-        return await this.openCreateForm(entry);
+        const input = args.length > 0 && args[0] ? (args[0] as PersonInput) : undefined;
+        return await this.presentCreateFormWithInput(input);
       });
       AsyncFunction('editWithFormAsync', async (args: Object[]) => {
-        const targetId = args[0] as string;
-        const entry = await this.lookup(targetId);
-        return await this.openEditForm(entry);
+        return await this.presentEditFormById(args[0] as string);
       });
       AsyncFunction('presentFormAsync', async (args: Object[]) => {
         const contactId = args.length > 0 ? (args[0] as string | null | undefined) : undefined;
-        const patchData = args.length > 1 ? (args[1] as Person | null | undefined) : undefined;
+        const patchData = args.length > 1 ? (args[1] as PersonInput | null | undefined) : undefined;
         if (contactId) {
           const entry = await this.lookup(contactId);
           if (patchData) {
@@ -471,92 +668,28 @@ export class ContactsModule extends Module {
       AsyncFunction('hasContactsAsync', async () => (await contact.queryContacts(this.appContext.ability)).length > 0);
       AsyncFunction('getContactsAsync', async (args: Object[]) => {
         const opts = args.length > 0 && args[0] ? (args[0] as Query) : new Query();
-        const all = await contact.queryContacts(this.appContext.ability);
-        const needle = opts.name ? opts.name.toLowerCase() : '';
-        const rows = all
-          .filter((entry: contact.Contact) => matchesId(entry, opts.id))
-          .map((entry: contact.Contact) => new Person(entry))
-          .filter((person: Person) => {
-            if (!needle) {
-              return true;
-            }
-            return (
-              person.fullName.toLowerCase().includes(needle) ||
-              person.givenName.toLowerCase().includes(needle) ||
-              person.familyName.toLowerCase().includes(needle)
-            );
-          });
-        const sort = opts.sortOrder ?? opts.sort;
-        if (sort === 'givenName' || sort === 'firstName') {
-          rows.sort((a: Person, b: Person) => a.givenName.localeCompare(b.givenName));
-        } else if (sort === 'familyName' || sort === 'lastName') {
-          rows.sort((a: Person, b: Person) => a.familyName.localeCompare(b.familyName));
-        }
-        const start = Math.max(0, opts.pageOffset ?? 0);
-        const result = new Page();
-        result.total = rows.length;
-        result.hasPreviousPage = start > 0;
-        if (opts.limit === 0) {
-          result.hasNextPage = start < rows.length;
-          result.data = [];
-          return result;
-        }
-        const end = start + (opts.pageSize || rows.length);
-        result.hasNextPage = end < rows.length;
-        result.data = rows.slice(start, end);
-        return result;
+        return await this.queryContactsPage(opts);
       });
       AsyncFunction('addContactAsync', async (args: Object[]) => {
-        const entry = createEmptyContact();
-        assign(args[0] as Person, entry);
-        const id = await contact.addContact(this.appContext.ability, entry);
-        this.emitChange();
-        let resultId = String(id);
-        try {
-          const rows = await contact.queryContacts(this.appContext.ability);
-          const created = rows.find((value: contact.Contact) => String(value.id) === resultId);
-          if (created?.key) {
-            resultId = created.key;
-          }
-        } catch {
-          // Fall back to numeric id if READ_CONTACTS is unavailable
-        }
-        return resultId;
+        return await this.addContactRecord(args[0] as PersonInput);
       });
       AsyncFunction('updateContactAsync', async (args: Object[]) => {
-        const updates = args[0] as Person;
-        const entry = await this.lookup(updates.id);
-        const fields = assign(updates, entry);
-        if (!fields.attributes.length) {
-          if (updates.image !== undefined && optionalText(updates.image) === undefined) {
-            return updates.id;
-          }
-          throw new ExpoError('ERR_CONTACT_FIELDS', 'No writable fields supplied');
-        }
-        await contact.updateContact(this.appContext.ability, entry, fields);
-        this.emitChange();
-        return updates.id;
+        return await this.updateContactRecord(args[0] as PersonInput);
       });
       AsyncFunction('removeContactAsync', async (args: Object[]) => {
-        const entry = await this.lookup(args[0] as string);
-        if (!entry.key) {
-          throw new ExpoError('ERR_CONTACT_KEY', 'Missing contact key');
-        }
-        await contact.deleteContact(this.appContext.ability, entry.key);
-        this.emitChange();
-        return true;
+        return await this.removeContactById(args[0] as string);
       });
     });
   }
 
-  private emitChange(): void {
+  protected emitChange(): void {
     this.sendEvent('contactsDidChange', true);
     if (this.name === 'ExpoContacts') {
       this.sendEvent('onContactsChange', true);
     }
   }
 
-  private async openCreateForm(entry: contact.Contact): Promise<boolean> {
+  protected async openCreateForm(entry: contact.Contact): Promise<boolean> {
     try {
       const id = await contact.addContactViaUI(this.appContext.ability, entry);
       if (id >= 0) {
@@ -572,7 +705,7 @@ export class ContactsModule extends Module {
     }
   }
 
-  private async openEditForm(entry: contact.Contact): Promise<boolean> {
+  protected async openEditForm(entry: contact.Contact): Promise<boolean> {
     try {
       const id = await contact.saveToExistingContactViaUI(this.appContext.ability, entry);
       if (id >= 0) {
@@ -588,7 +721,7 @@ export class ContactsModule extends Module {
     }
   }
 
-  private async lookup(id: string): Promise<contact.Contact> {
+  protected async lookup(id: string): Promise<contact.Contact> {
     const rows = await contact.queryContacts(this.appContext.ability);
     const item = rows.find((value: contact.Contact) => value.key === id || String(value.id) === id);
     if (!item) {

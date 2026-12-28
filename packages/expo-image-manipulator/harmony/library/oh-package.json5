@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-image-manipulator",
-  "version": "57.0.23-oh.4",
+  "version": "57.0.23-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

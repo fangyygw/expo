@@ -118,13 +118,14 @@ for (const [key, item] of packages) {
       'harmony/library/src/main/ets/BundleAssets.ets',
     ],
     'expo-image': [
-      'src/utils/blurhash/encode.ts',
+      'harmony/library/src/main/ets/ImageHashEncoder.ets',
       'src/utils/harmonyCache.ts',
       'src/utils/harmonyLayout.ts',
       'harmony/library/src/main/ets/AnimationSurface.ets',
     ],
     'expo-modules-core': [
-      'src/worklets/HarmonyRuntime.ts',
+      'src/ensureNativeModulesAreInstalled.harmony.ts',
+      'harmony/library/src/main/ets/ExpoTypes.ets',
       'src/HarmonyPlayer.ts',
       'build/HarmonyPlayer.d.ts',
       'harmony/library/src/main/ets/PlaybackSession.ets',
@@ -135,15 +136,15 @@ for (const [key, item] of packages) {
     ],
     'expo-audio': ['build/AudioModule.harmony.js'],
     'expo-contacts': [
-      'src/ExpoContactsNext.harmony.ts',
+      'harmony/library/src/main/ets/ContactsNextModule.ets',
       'harmony/library/src/main/ets/ContactsModule.ets',
     ],
     'expo-calendar': [
-      'src/ExpoCalendar.harmony.ts',
+      'harmony/library/src/main/ets/CalendarNextModule.ets',
       'harmony/library/src/main/ets/EventFields.ets',
     ],
     'expo-media-library': [
-      'src/ExpoMediaLibraryNext.harmony.ts',
+      'harmony/library/src/main/ets/MediaLibraryNextModule.ets',
       'harmony/library/src/main/ets/MediaLibraryModule.ets',
     ],
     'expo-modules-test-core': ['harmony.cjs'],
