@@ -25,6 +25,7 @@ export default function CommunityControlsSuiteCase() {
   const [menuAction, setMenuAction] = useState('未选择');
   const [pageIndex, setPageIndex] = useState(0);
   const [pagerLocked, setPagerLocked] = useState(false);
+  const pageSelectedCountRef = useRef(0);
 
   async function verify() {
     const components = [
@@ -38,11 +39,17 @@ export default function CommunityControlsSuiteCase() {
       components.every((item) => typeof item === 'function'),
       '部分 @expo/ui/community/* 控件未正确导出'
     );
+    const beforePageEvents = pageSelectedCountRef.current;
     pagerRef.current?.setPage(1);
     await new Promise((r) => setTimeout(r, 250));
     pagerRef.current?.setPageWithoutAnimation(0);
+    await new Promise((r) => setTimeout(r, 120));
+    assertResult(
+      pageSelectedCountRef.current > beforePageEvents,
+      'PagerView Ref 切换页面后未收到 onPageSelected 回调'
+    );
     return (
-      `前置断言通过（5 个社区组件导出完整，已完成 PagerView Ref 切换）\n` +
+      `前置断言通过（5 个社区组件导出完整，已完成 PagerView Ref 切换，onPageSelected+${pageSelectedCountRef.current - beforePageEvents}）\n` +
       `Slider=${sliderVal}（限制 20..80）· Picker=${city}\n` +
       `Segmented=${segmentIndex}(${segmentVal}) · Menu=${menuAction} · Pager=${pageIndex}`
     );
@@ -58,7 +65,7 @@ export default function CommunityControlsSuiteCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>
-            {'1. 拖动 Slider 验证 20–80 限位与步进 5；点击「打开 Picker」或直接点选下拉列表切换城市。'}
+            {'1. 拖动 Slider 验证 20–80 限位与步进 5；点击「聚焦 Picker」或直接点选下拉列表切换城市。'}
           </Text>
           <Text style={styles.text}>
             {'2. 切换分段控件，打开 MenuView 并测试二级子菜单（更多操作 → 缩放）、勾选项与危险项；使用按钮切换 PagerView 页面并测试锁定滑动。'}
@@ -143,7 +150,10 @@ export default function CommunityControlsSuiteCase() {
           initialPage={0}
           pageMargin={8}
           scrollEnabled={!pagerLocked}
-          onPageSelected={(e) => setPageIndex(e.nativeEvent.position)}>
+          onPageSelected={(e) => {
+            pageSelectedCountRef.current += 1;
+            setPageIndex(e.nativeEvent.position);
+          }}>
           <View key="p0" style={[styles.pageCard, { backgroundColor: '#EFF6FF' }]}>
             <Text style={styles.pageText}>Pager 第 1 页（向左滑动）</Text>
           </View>

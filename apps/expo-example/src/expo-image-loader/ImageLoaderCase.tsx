@@ -35,7 +35,7 @@ export function ImageLoaderCase({ spec }: { spec: ImageLoaderCaseSpec }) {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>前置条件</Text>
           <Text style={styles.specText}>
-            {spec.precondition ?? '已安装包含 ImageLoader 原生探针的 HarmonyOS HAP。'}
+            {spec.precondition ?? 'HarmonyOS 宿主已注册 ImageLoader 原生探针；iOS / Android 运行时将提示条件不满足（无公开 JS API，原生解码由 expo-image / expo-image-manipulator 用例验证）。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

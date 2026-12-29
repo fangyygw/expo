@@ -10,7 +10,7 @@ project(expo_harmony)
 
 if(EXPO_WITH_SQLITE)
 add_library(expo_sqlite_engine STATIC sqlite3.c)
-target_compile_definitions(expo_sqlite_engine PUBLIC SQLITE_ENABLE_SESSION SQLITE_ENABLE_PREUPDATE_HOOK SQLITE_ENABLE_FTS4 SQLITE_ENABLE_FTS3_PARENTHESIS SQLITE_ENABLE_FTS5 SQLITE_ENABLE_RTREE SQLITE_ENABLE_BYTECODE_VTAB=1 SQLITE_ENABLE_MATH_FUNCTIONS=1 SQLITE_TEMP_STORE=2 SQLITE_OMIT_LOAD_EXTENSION)
+target_compile_definitions(expo_sqlite_engine PUBLIC SQLITE_ENABLE_SESSION SQLITE_ENABLE_PREUPDATE_HOOK SQLITE_ENABLE_FTS4 SQLITE_ENABLE_FTS3_PARENTHESIS SQLITE_ENABLE_FTS5 SQLITE_ENABLE_RTREE SQLITE_ENABLE_BYTECODE_VTAB=1 SQLITE_ENABLE_MATH_FUNCTIONS=1 SQLITE_TEMP_STORE=2)
 target_sources(rnoh_app PRIVATE ExpoSQLite.cpp)
 target_compile_definitions(rnoh_app PRIVATE EXPO_SQLITE)
 target_link_libraries(rnoh_app PRIVATE expo_sqlite_engine)
@@ -114,6 +114,31 @@ describe('withSQLite (HarmonyOS)', () => {
         customBuildFlags: '-DSQLITE_OK=1;rm -rf /',
       })
     ).toThrow(/Invalid expo-sqlite customBuildFlags token/);
+  });
+
+  it('removes stale customBuildFlags block when omitted in a subsequent run', async () => {
+    const { harmonyRoot, cmakePath } = await setupHarmonyProject();
+
+    const withFlags = withSQLite(
+      { name: 'test', slug: 'test' },
+      { customBuildFlags: '-DSQLITE_ENABLE_DBSTAT_VTAB=1' }
+    );
+    await compileModsAsync(withFlags, {
+      projectRoot: tempRoot,
+      harmonyProjectRoot: harmonyRoot,
+      platforms: ['harmony'],
+    });
+    expect(await fs.readFile(cmakePath, 'utf8')).toContain('expo-sqlite-plugin-start');
+
+    const withoutFlags = withSQLite({ name: 'test', slug: 'test' }, {});
+    await compileModsAsync(withoutFlags, {
+      projectRoot: tempRoot,
+      harmonyProjectRoot: harmonyRoot,
+      platforms: ['harmony'],
+    });
+    const cleaned = await fs.readFile(cmakePath, 'utf8');
+    expect(cleaned).not.toContain('expo-sqlite-plugin-start');
+    expect(cleaned).not.toContain('SQLITE_ENABLE_DBSTAT_VTAB=1');
   });
 
   it('warns on unsupported Harmony options without breaking prebuild', async () => {

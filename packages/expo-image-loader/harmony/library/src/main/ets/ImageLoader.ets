@@ -10,6 +10,8 @@ export class ExpoImageRef extends SharedRef<image.PixelMap> {
   public readonly scale: number = 1;
   public readonly mediaType: string | null;
   public readonly isAnimated: boolean;
+  private released: boolean = false;
+  private activeOps: number = 0;
 
   constructor(
     map: image.PixelMap,
@@ -29,12 +31,35 @@ export class ExpoImageRef extends SharedRef<image.PixelMap> {
     this.isAnimated = isAnimated;
   }
 
+  public acquire(): image.PixelMap {
+    if (this.released) {
+      throw new ExpoError('ERR_SHARED_OBJECT_RELEASED', 'Image reference has been released');
+    }
+    this.activeOps++;
+    return this.ref;
+  }
+
+  public finishOp(): void {
+    if (this.activeOps > 0) {
+      this.activeOps--;
+    }
+    if (this.released && this.activeOps === 0) {
+      this.ref.release().catch((err: Error) => console.warn(err.message));
+    }
+  }
+
   public override getAdditionalMemoryPressure(): number {
     return this.width * this.height * 4;
   }
 
   public override deallocate(): void {
-    this.ref.release().catch((err: Error) => console.warn(err.message));
+    if (this.released) {
+      return;
+    }
+    this.released = true;
+    if (this.activeOps === 0) {
+      this.ref.release().catch((err: Error) => console.warn(err.message));
+    }
   }
 }
 
@@ -95,20 +120,79 @@ function isHttpUri(uri: string): boolean {
   return lower.startsWith('http://') || lower.startsWith('https://');
 }
 
+function stripUriQueryAndHash(uri: string): string {
+  const hashIdx = uri.indexOf('#');
+  const noHash = hashIdx >= 0 ? uri.substring(0, hashIdx) : uri;
+  const queryIdx = noHash.indexOf('?');
+  return queryIdx >= 0 ? noHash.substring(0, queryIdx) : noHash;
+}
+
 function normalizeFileTarget(uri: string): string {
-  if (uri.startsWith('file:///')) {
+  const lower = uri.toLowerCase();
+  if (lower.startsWith('file://localhost/')) {
+    const stripped = stripUriQueryAndHash(uri.substring('file://localhost'.length));
     try {
-      return decodeURIComponent(uri.substring(7));
-    } catch (error) {
-      return uri.substring(7);
+      return decodeURIComponent(stripped);
+    } catch (_error) {
+      return stripped;
     }
   }
-  return uri;
+  if (lower.startsWith('file:///')) {
+    const stripped = stripUriQueryAndHash(uri.substring(7));
+    try {
+      return decodeURIComponent(stripped);
+    } catch (_error) {
+      return stripped;
+    }
+  }
+  if (lower.startsWith('file://')) {
+    const cleaned = stripUriQueryAndHash(uri);
+    const lowerClean = cleaned.toLowerCase();
+    if (lowerClean.startsWith('file://media/') || lowerClean.startsWith('file://docs/')) {
+      return cleaned;
+    }
+    try {
+      return new fileUri.FileUri(cleaned).path;
+    } catch (_error) {
+      return cleaned;
+    }
+  }
+  return stripUriQueryAndHash(uri);
 }
 
 function hasParentTraversal(uri: string): boolean {
-  const normalized = uri.replaceAll('\\', '/');
+  let candidate = uri;
+  try {
+    candidate = decodeURIComponent(uri);
+  } catch (_error) {
+    candidate = uri;
+  }
+  const normalized = candidate.replaceAll('\\', '/');
   return normalized.split('/').includes('..');
+}
+
+async function applyExifOrientation(map: image.PixelMap, orientation: string | undefined): Promise<void> {
+  if (!orientation) {
+    return;
+  }
+  const key = orientation.trim();
+  if (key === '2' || key === 'Top-right') {
+    await map.flip(true, false);
+  } else if (key === '3' || key === 'Bottom-right') {
+    await map.rotate(180);
+  } else if (key === '4' || key === 'Bottom-left') {
+    await map.flip(false, true);
+  } else if (key === '5' || key === 'Left-top') {
+    await map.flip(true, false);
+    await map.rotate(270);
+  } else if (key === '6' || key === 'Right-top') {
+    await map.rotate(90);
+  } else if (key === '7' || key === 'Right-bottom') {
+    await map.flip(true, false);
+    await map.rotate(90);
+  } else if (key === '8' || key === 'Left-bottom') {
+    await map.rotate(270);
+  }
 }
 
 async function writeAll(fd: number, bytes: ArrayBuffer): Promise<void> {
@@ -130,22 +214,38 @@ async function writeAll(fd: number, bytes: ArrayBuffer): Promise<void> {
 export class ImageLoader {
   public static async load(context: ExpoModuleContext, input: ImageInput): Promise<image.PixelMap> {
     if (input instanceof ExpoImageRef) {
-      return input.ref.clone();
+      const refMap = input.acquire();
+      try {
+        return await refMap.clone();
+      } finally {
+        input.finishOp();
+      }
     }
     if (input.id !== undefined) {
-      return resolvePixelMap(context, input.id).clone();
+      const shared = context.sharedObjects.getOrNull(input.id);
+      if (shared instanceof ExpoImageRef) {
+        const refMap = shared.acquire();
+        try {
+          return await refMap.clone();
+        } finally {
+          shared.finishOp();
+        }
+      }
+      return await resolvePixelMap(context, input.id).clone();
     }
     const uri = input.uri ?? '';
     if (!uri) {
       throw new ExpoError('ERR_IMAGE_SOURCE', 'Image URI is required');
     }
+    const lowerUri = uri.toLowerCase();
     let source: image.ImageSource | undefined;
     if (isHttpUri(uri)) {
       const request = http.createHttp();
       try {
         const result = await request.request(uri, {
           header: input.headers,
-          expectDataType: http.HttpDataType.ARRAY_BUFFER
+          expectDataType: http.HttpDataType.ARRAY_BUFFER,
+          maxLimit: 50 * 1024 * 1024,
         });
         if (result.responseCode < 200 || result.responseCode >= 300) {
           throw new ExpoError('ERR_IMAGE_LOAD', 'HTTP status ' + String(result.responseCode));
@@ -155,28 +255,43 @@ export class ImageLoader {
           throw new ExpoError('ERR_IMAGE_LOAD', 'Empty HTTP image response');
         }
         source = image.createImageSource(payload);
+      } catch (error) {
+        if (error instanceof ExpoError) {
+          throw error;
+        }
+        throw new ExpoError('ERR_IMAGE_LOAD', (error as Error).message || 'Failed to load remote image');
       } finally {
         request.destroy();
       }
-    } else if (uri.startsWith('data:')) {
-      const marker = uri.indexOf(';base64,');
+    } else if (lowerUri.startsWith('data:')) {
+      const marker = lowerUri.indexOf(';base64,');
       if (marker < 0) {
         throw new ExpoError('ERR_IMAGE_SOURCE', 'Expected base64 image data');
       }
-      const encoded = uri.substring(marker + 8);
-      if (!encoded) {
+      const rawEncoded = uri.substring(marker + 8).replace(new RegExp('\\s+', 'g'), '');
+      if (!rawEncoded) {
         throw new ExpoError('ERR_IMAGE_SOURCE', 'Empty base64 image data');
       }
-      const bytes = await new util.Base64Helper().decode(encoded);
+      const bytes = await new util.Base64Helper().decode(rawEncoded);
       source = image.createImageSource(bytes.slice().buffer as ArrayBuffer);
-    } else if (uri.startsWith('resource://RAWFILE/') || uri.startsWith('asset://') || uri.startsWith('rawfile://')) {
+    } else if (
+      lowerUri.startsWith('resource://rawfile/') ||
+      lowerUri.startsWith('asset://') ||
+      lowerUri.startsWith('rawfile://')
+    ) {
       const path = rawAssetPath(uri);
       const bytes = await context.ability.resourceManager.getRawFileContent(path);
       source = image.createImageSource(bytes.slice().buffer as ArrayBuffer);
+    } else if (lowerUri.includes('://') && !lowerUri.startsWith('file://')) {
+      throw new ExpoError('ERR_IMAGE_SOURCE', 'Unsupported image URI scheme');
     } else {
       const target = normalizeFileTarget(uri);
       const file = await fs.open(target, fs.OpenMode.READ_ONLY);
       try {
+        const stat = await fs.stat(file.fd);
+        if (!stat.isFile()) {
+          throw new ExpoError('ERR_IMAGE_SOURCE', 'Image URI is not a regular file');
+        }
         source = image.createImageSource(file.fd);
         return await ImageLoader.decode(source);
       } finally {
@@ -194,8 +309,15 @@ export class ImageLoader {
     if (!source) {
       throw new ExpoError('ERR_IMAGE_DECODE', 'Failed to create image source');
     }
+    let orientation: string | undefined = undefined;
     try {
-      return await source.createPixelMap({ editable: true });
+      orientation = await source.getImageProperty(image.PropertyKey.ORIENTATION);
+    } catch (_exifErr) {
+      // Ignore missing or unreadable EXIF orientation.
+    }
+    let map: image.PixelMap;
+    try {
+      map = await source.createPixelMap({ editable: true });
     } finally {
       try {
         await source.release();
@@ -203,19 +325,38 @@ export class ImageLoader {
         console.warn((releaseError as Error).message);
       }
     }
+    try {
+      await applyExifOrientation(map, orientation);
+      return map;
+    } catch (orientErr) {
+      try {
+        await map.release();
+      } catch (_releaseErr) {
+        // Ignore cleanup failure.
+      }
+      throw orientErr as Error;
+    }
   }
 
   public static async save(context: ExpoModuleContext, map: image.PixelMap, options: SaveOptions): Promise<SavedImage> {
-    const format = options?.format ?? 'jpeg';
+    const rawFormat = (options?.format ?? 'jpeg').trim().toLowerCase();
+    const format = rawFormat === 'jpg' ? 'jpeg' : rawFormat;
     const quality = options?.compress ?? 1;
     if (!['jpeg', 'png', 'webp'].includes(format) || !Number.isFinite(quality) || quality < 0 || quality > 1) {
       throw new ExpoError('ERR_IMAGE_OPTIONS', 'Invalid output format or compression');
     }
+    const size = (await map.getImageInfo()).size;
+    const bufferSize = Math.max(25 * 1024 * 1024, size.width * size.height * 4 + 1024 * 1024);
     const packer = image.createImagePacker();
     try {
-      const bytes = await packer.packToData(map, { format: 'image/' + format, quality: Math.round(quality * 100) });
+      const packOptions: image.PackingOption = {
+        format: 'image/' + format,
+        quality: Math.round(quality * 100),
+        bufferSize: bufferSize,
+      };
+      const bytes = await packer.packToData(map, packOptions);
       const path = context.ability.cacheDir + '/' + util.generateRandomUUID(true) + '.' + format;
-      const output = new SavedImage(path, (await map.getImageInfo()).size);
+      const output = new SavedImage(path, size);
       const mode = fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC;
       const file = await fs.open(path, mode);
       let wrote = false;
@@ -263,7 +404,7 @@ export class ImageLoaderService {
 
   private async decode(uri: string): Promise<image.PixelMap> {
     try {
-      if (!uri || hasParentTraversal(uri) || uri.startsWith('content://')) {
+      if (!uri || hasParentTraversal(uri) || uri.toLowerCase().startsWith('content://')) {
         throw new Error('Invalid image URI');
       }
       const relative = !uri.includes(':') && !uri.startsWith('/');
@@ -276,7 +417,22 @@ export class ImageLoaderService {
   public loadImageForDisplayFromURL(uri: string, listener?: ImageLoaderResultListener): Promise<image.PixelMap> {
     const result = this.decode(uri);
     if (listener) {
-      result.then((pixel: image.PixelMap) => listener.onSuccess(pixel), (error: Error) => listener.onFailure(error));
+      result.then(
+        (pixel: image.PixelMap) => {
+          try {
+            listener.onSuccess(pixel);
+          } catch (cbErr) {
+            console.warn((cbErr as Error).message);
+          }
+        },
+        (error: Error) => {
+          try {
+            listener.onFailure(error);
+          } catch (cbErr) {
+            console.warn((cbErr as Error).message);
+          }
+        }
+      );
     }
     return result;
   }

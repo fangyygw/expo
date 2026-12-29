@@ -1,40 +1,53 @@
-import { Text } from 'react-native';
 import * as API from 'expo-notifications';
+import { Text } from 'react-native';
 
 import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
+import { ActionButton, ActionRow, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
-import { requireOwnResponse } from '../notificationFixtures';
+import { requireOwnResponse, sendLocalSampleNotification } from '../notificationFixtures';
 
-const expected = "回应由通知 ID 与 actionIdentifier 识别，清除只针对测试通知。";
+const expected = '仅当最近回应来自本 Demo 测试通知时执行清除，清除后 getLastNotificationResponse 返回 null。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
+  async function sendSample() {
+    const id = await sendLocalSampleNotification('clear-sync');
+    return `已发送本页测试通知（ID：${id}）。请点击该通知返回本页后，再点击「清除本地样例回应」。`;
+  }
+
   async function verify() {
-    requireOwnResponse();
+    const id = requireOwnResponse();
     API.clearLastNotificationResponse();
-    assertResult(API.getLastNotificationResponse() === null, '清除后仍保留响应。');
-    return '清除前为测试通知，清除后 null';
+    assertResult(API.getLastNotificationResponse() === null, '清除后仍读到通知回应。');
+    return `已清除本 Demo 回应（ID：${id}），同步回读为 null。`;
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用独立 Demo 设备，允许通知权限。涉及清理只操作本页样例通知。"}</Text>
+        <Text>{'可在 iOS / Android / HarmonyOS 真机运行；为避免误清其他回应，仅在最近回应来自本 Demo 测试通知时清除。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「清除本地样例回应」。如果用例预约本地测试通知，等待其显示。"}</Text>
-        <Text>{"2. 点击测试通知以产生回应，用例结果应显示本轮事件或读取状态。"}</Text>
+        <Text>{'1. 若尚无本 Demo 回应，先点击「发送本页测试通知」并在通知栏点击该通知返回本页。'}</Text>
+        <Text>{'2. 点击「清除本地样例回应」，在「执行结果」确认已置空为 null。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"清除本地样例回应"}>
-        <ActionButton
-          label={"清除本地样例回应"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
+      <Panel eyebrow="交互测试" title="清除本地样例回应">
+        <ActionRow>
+          <ActionButton
+            label="发送本页测试通知"
+            tone="secondary"
+            disabled={state.phase === 'running'}
+            onPress={() => void run(sendSample)}
+          />
+          <ActionButton
+            label="清除本地样例回应"
+            disabled={state.phase === 'running'}
+            onPress={() => void run(verify)}
+          />
+        </ActionRow>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
         <CaseResult state={state} expected={expected} />

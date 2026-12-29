@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/ui",
-  "version": "57.0.26-oh.7",
+  "version": "57.0.26-oh.8",
   "description": "HarmonyOS companion for @expo/ui",
   "keywords": [
     "react-native",
@@ -72,14 +72,16 @@
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
     "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
-    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack",
+    "test:plugin": "jest --config ../../tools/harmony/companion/jest.config.cjs plugin/src/__tests__/babel-plugin-test.ts --runInBand --no-cache",
+    "test:harmony": "jest --config ../../tools/harmony/companion/jest.config.cjs overlay/src/universal/__tests__/controls.harmony.test.js --runInBand --no-cache"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "@expo/ui": "57.0.26"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "@expo/ui": "57.0.26",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",

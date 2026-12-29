@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { getCalendars } from 'expo-localization';
+import { CalendarIdentifier, Weekday, getCalendars } from 'expo-localization';
 import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '至少返回一条偏好，时区非空，小时制与设备相符，每周首日为 1–7 或 null。';
+const expected =
+  '至少返回一条偏好，日历标识合法或为 null，时区非空，小时制与设备相符，每周首日符合 Weekday（1–7）或为 null。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -13,15 +14,17 @@ export default function TestCase() {
     const rows = getCalendars();
     const item = rows[0];
     assertResult(item, '设备返回空列表');
+    const validCalendars = Object.values(CalendarIdentifier) as string[];
+    const validWeekdays = Object.values(Weekday).filter(
+      (v): v is Weekday => typeof v === 'number'
+    );
     assertResult(
-      typeof item.timeZone === 'string' &&
+      (item.calendar === null || validCalendars.includes(item.calendar)) &&
+        typeof item.timeZone === 'string' &&
         item.timeZone.length > 0 &&
         typeof item.uses24hourClock === 'boolean' &&
-        (item.firstWeekday === null ||
-          (Number.isInteger(item.firstWeekday) &&
-            item.firstWeekday >= 1 &&
-            item.firstWeekday <= 7)),
-      '时区、小时制或首日无效'
+        (item.firstWeekday === null || validWeekdays.includes(item.firstWeekday)),
+      '日历标识、时区、小时制或首日无效'
     );
     return (
       '日历：' +

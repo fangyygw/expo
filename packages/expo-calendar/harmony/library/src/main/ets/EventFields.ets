@@ -7,7 +7,9 @@ export class RelativeAlarm {
   constructor(minutes: number) { this.relativeOffset = minutes === 0 ? 0 : -minutes; }
 }
 export function minutesBefore(alarm: Alarm, start: number): number {
-  const minutes = alarm.absoluteDate ? (start - Date.parse(alarm.absoluteDate)) / 60000 : -(alarm.relativeOffset ?? NaN);
+  const minutes = alarm.absoluteDate
+    ? Math.round((start - Date.parse(alarm.absoluteDate)) / 60000)
+    : -(alarm.relativeOffset ?? NaN);
   if (!Number.isSafeInteger(minutes)) throw new ExpoError('ERR_CALENDAR_ALARM', 'Expected an alarm in whole minutes');
   return minutes === 0 ? 0 : minutes;
 }
@@ -70,25 +72,32 @@ export class Rule {
 }
 export function recurrence(rule: Rule): cal.RecurrenceRule {
   const frequency = frequencies.indexOf(rule.frequency);
-  const end = rule.endDate ? Date.parse(rule.endDate) : undefined;
+  const rawEnd = rule.endDate as Object | undefined;
+  const end = rawEnd === undefined || rawEnd === null
+    ? undefined
+    : (typeof rawEnd === 'number' ? rawEnd : Date.parse(String(rawEnd)));
   if (frequency < 0 || (end !== undefined && !Number.isFinite(end)) ||
     (rule.interval !== undefined && (!Number.isSafeInteger(rule.interval) || rule.interval < 1)) ||
     (rule.occurrence !== undefined && (!Number.isSafeInteger(rule.occurrence) || rule.occurrence < 1)) ||
-    (rule.occurrence !== undefined && end !== undefined) || rule.setPositions?.length) {
+    rule.setPositions?.length) {
     throw new ExpoError('ERR_CALENDAR_RECURRENCE', 'Invalid or unrepresentable recurrence rule');
   }
   const weekdays = rule.daysOfTheWeek;
   const numbered = weekdays?.some((d: Weekday) => d.weekNumber !== undefined);
   if (weekdays?.some((d: Weekday) => !Number.isInteger(d.dayOfTheWeek) || d.dayOfTheWeek < 1 || d.dayOfTheWeek > 7 ||
-    (numbered && (!d.weekNumber || !Number.isInteger(d.weekNumber) || Math.abs(d.weekNumber) > 5)))) {
+    (numbered && (d.weekNumber === undefined || !Number.isInteger(d.weekNumber) || d.weekNumber < 1 || d.weekNumber > 5)))) {
     throw new ExpoError('ERR_CALENDAR_RECURRENCE', 'Invalid weekday');
   }
   const result: cal.RecurrenceRule = {
     recurrenceFrequency: frequency as cal.RecurrenceFrequency
   };
   if (rule.interval !== undefined) result.interval = rule.interval;
-  if (rule.occurrence !== undefined) result.count = rule.occurrence;
-  if (end !== undefined) result.expire = end;
+  // Honor endDate over occurrence when both are supplied (matching CalendarKit precedence).
+  if (end !== undefined) {
+    result.expire = end;
+  } else if (rule.occurrence !== undefined) {
+    result.count = rule.occurrence;
+  }
   if (weekdays && weekdays.length > 0) {
     result.daysOfWeek = weekdays.map((d: Weekday) => d.dayOfTheWeek === 1 ? 7 : d.dayOfTheWeek - 1);
     if (numbered) {

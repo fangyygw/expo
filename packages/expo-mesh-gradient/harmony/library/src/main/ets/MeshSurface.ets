@@ -1,3 +1,4 @@
+import { LengthMetricsUnit } from '@kit.ArkUI';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
 
 interface Resolution {
@@ -148,11 +149,16 @@ export struct MeshSurface {
   private canvas: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private ready: boolean = false;
 
+  aboutToDisappear(): void {
+    this.ready = false;
+  }
+
   private draw(): void {
     if (!this.ready) {
       return;
     }
-    const canvasWidth: number = this.canvas.width;
+    try {
+      const canvasWidth: number = this.canvas.width;
     const canvasHeight: number = this.canvas.height;
     if (canvasWidth <= 0 || canvasHeight <= 0) {
       return;
@@ -265,7 +271,12 @@ export struct MeshSurface {
     const scale: number = Math.min(1, MAX_OFFSCREEN_SIDE / Math.max(canvasWidth, canvasHeight));
     const width: number = Math.max(2, Math.round(canvasWidth * scale));
     const height: number = Math.max(2, Math.round(canvasHeight * scale));
-    const surface: OffscreenCanvasRenderingContext2D = new OffscreenCanvasRenderingContext2D(width, height);
+    const surface: OffscreenCanvasRenderingContext2D = new OffscreenCanvasRenderingContext2D(
+      width,
+      height,
+      new RenderingContextSettings(true),
+      LengthMetricsUnit.PX
+    );
     const data: ImageData = surface.createImageData(width, height);
     const smoothBarycentric: boolean = smoothsColors && stepsX === 1 && stepsY === 1;
 
@@ -288,12 +299,16 @@ export struct MeshSurface {
     } finally {
       bitmap.close();
     }
+    } catch (error) {
+      console.warn('[ExpoMeshGradient] draw failed: ' + (error as Error).message);
+    }
   }
 
   build() {
     Canvas(this.canvas)
       .width('100%')
       .height('100%')
+      .hitTestBehavior(HitTestMode.None)
       .onReady(() => {
         this.ready = true;
         this.draw();

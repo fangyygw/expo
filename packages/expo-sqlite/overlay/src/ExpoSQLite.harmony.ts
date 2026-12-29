@@ -47,13 +47,23 @@ function evictClosedPoolEntries(resolved: string): void {
   for (const [key, entry] of pool.entries()) {
     if (entry.refs === 0) {
       try {
-        const [entryPath] = JSON.parse(key) as [string, boolean];
+        const [entryPath] = JSON.parse(key) as [string, boolean, boolean];
         if (entryPath === resolved) pool.delete(key);
       } catch {
         // ignore malformed keys
       }
     }
   }
+}
+async function importAssetDatabaseAsync(
+  path: string,
+  source: string,
+  forceOverwrite: boolean
+): Promise<void> {
+  if (forceOverwrite === true) {
+    assertPathNotOpen(resolveDeletePath(path));
+  }
+  await paths.importAssetDatabaseAsync(path, source, forceOverwrite);
 }
 async function deleteDatabaseAsync(path: string): Promise<void> {
   const resolved = resolveDeletePath(path);
@@ -103,8 +113,9 @@ class NativeDatabase extends SharedObject {
       throw new Error('Use openDatabaseAsync with remoteOnly for remote libSQL');
     const path = paths.resolvePath(this.path);
     const watch = !!this.options.enableChangeListener;
+    const finalizeUnused = this.options.finalizeUnusedStatementsBeforeClosing !== false;
     if (!this.options.useNewConnection && !this.data && path !== ':memory:') {
-      this.key = JSON.stringify([path, watch]);
+      this.key = JSON.stringify([path, watch, finalizeUnused]);
       this.entry = pool.get(this.key);
     }
     if (!this.entry) {
@@ -212,11 +223,11 @@ class NativeDatabase extends SharedObject {
   async createSessionAsync(session: NativeSession, name: string) {
     return this.createSessionSync(session, name);
   }
-  loadExtensionSync() {
-    throw new Error('Native SQLite extensions are disabled');
+  loadExtensionSync(libPath: string, entryPoint?: string) {
+    call('loadExtension', this.handle, libPath, entryPoint ?? null);
   }
-  async loadExtensionAsync() {
-    this.loadExtensionSync();
+  async loadExtensionAsync(libPath: string, entryPoint?: string) {
+    this.loadExtensionSync(libPath, entryPoint);
   }
 }
 
@@ -259,10 +270,11 @@ class NativeStatement extends SharedObject {
     return this.stepSync(db);
   }
   getAllSync(db: NativeDatabase) {
-    const rows: SQLiteColumnValues[] = [];
-    let row;
-    while ((row = this.stepSync(db)) !== null) rows.push(row);
-    return rows;
+    try {
+      return call<SQLiteColumnValues[]>('all', db.handle, this.handle);
+    } finally {
+      db.changes();
+    }
   }
   async getAllAsync(db: NativeDatabase) {
     if (this.remote) {
@@ -274,7 +286,10 @@ class NativeStatement extends SharedObject {
     return this.getAllSync(db);
   }
   getColumnNamesSync() {
-    return call<string[]>('columns', this.database!.handle, this.handle);
+    if (!this.database) {
+      throw new Error('Statement has no associated database');
+    }
+    return call<string[]>('columns', this.database.handle, this.handle);
   }
   async getColumnNamesAsync() {
     if (this.remote) return this.remote.names();
@@ -358,7 +373,7 @@ export default {
   bundledExtensions: {},
   ensureDatabasePathExistsAsync: paths.ensureDatabasePathExistsAsync,
   ensureDatabasePathExistsSync: paths.ensureDatabasePathExistsSync,
-  importAssetDatabaseAsync: paths.importAssetDatabaseAsync,
+  importAssetDatabaseAsync,
   deleteDatabaseAsync,
   deleteDatabaseSync,
   addListener: (

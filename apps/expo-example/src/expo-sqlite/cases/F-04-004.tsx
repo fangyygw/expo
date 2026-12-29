@@ -13,7 +13,19 @@ export default function TestCase() {
   async function verify() {
     return withDatabase(async (db) => {
       const statement = await db.prepareAsync('SELECT label AS value FROM sample WHERE id = ?');
-      await statement.finalizeAsync();
+      let finalized = false;
+      try {
+        await statement.finalizeAsync();
+        finalized = true;
+      } finally {
+        if (!finalized) {
+          try {
+            await statement.finalizeAsync();
+          } catch {
+            // preserve primary error
+          }
+        }
+      }
       await expectRejection(async () => { await statement.executeAsync(1); });
       return '释放之后拒绝执行旧语句。';
     });

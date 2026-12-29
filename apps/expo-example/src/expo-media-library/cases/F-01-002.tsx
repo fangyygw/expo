@@ -14,13 +14,13 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'用例使用合成媒体记录，不访问个人相册项目。'}</Text>
+          <Text style={styles.text}>{'用例仅验证分页参数边界与内置样例图片尺寸，不读取个人相册内容。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>{'1. 点击「核对分页和合成尺寸」。'}</Text>
+          <Text style={styles.text}>{'1. 点击「核对分页和样例尺寸」。'}</Text>
           <Text style={styles.text}>
-            {'2. 代码先验证零上限，再拒绝 -1 上限和 0.5 偏移，最后读取合成图片宽高。'}
+            {'2. 代码先验证零上限，再拒绝 -1 上限和 0.5 偏移，最后读取内置样例图片宽高。'}
           </Text>
         </View>
         <View style={styles.block}>
@@ -28,9 +28,9 @@ export default function TestCase() {
           <Text style={styles.text}>• {expected}</Text>
         </View>
       </Panel>
-      <Panel eyebrow="交互测试" title={'合成媒体尺寸与分页边界'}>
+      <Panel eyebrow="交互测试" title={'查询边界与样例尺寸'}>
         <ActionButton
-          label={'核对分页和合成尺寸'}
+          label={'核对分页和样例尺寸'}
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

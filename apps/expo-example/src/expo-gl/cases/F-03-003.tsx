@@ -181,7 +181,7 @@ export default function GLLifecycleCleanupCase() {
       </ActionRow>
 
       <Note>
-        视图卸载时 ExpoGLView 会自动调用 detachSurface 释放底层 EGL/EXGL 上下文，同时 JS 侧注销 worklet 上下文表，确保反复进出页面不发生上下文泄漏。
+        视图卸载时 GLView 会自动释放底层 EGL/EXGL 上下文（HarmonyOS 通过 onSurfaceDestroy/detach 触发），同时 JS 侧注销 worklet 上下文表，确保反复进出页面不发生上下文泄漏。
       </Note>
     </GLCaseLayout>
   );

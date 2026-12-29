@@ -37,14 +37,18 @@ export function execute(): string {
       `widgetsDirectory=${Widgets.widgetsDirectory}，预期为 file:// 开头的 expo-widgets 沙箱子目录。`
     );
 
-    const nativeChecks = [
+    const nativeChecks: [string, unknown][] = [
       ['Widget', nativeModule.Widget],
       ['LiveActivityFactory', nativeModule.LiveActivityFactory],
       ['reloadAllWidgets', nativeModule.reloadAllWidgets],
       ['takePendingInteractions', nativeModule.takePendingInteractions],
-      ['simulateUserInteraction', nativeModule.simulateUserInteraction],
-      ['simulatePushToStartToken', nativeModule.simulatePushToStartToken],
-    ] as const;
+    ];
+    if (__DEV__ || process.env.EXPO_PUBLIC_WIDGET_TEST_HOOKS === '1') {
+      nativeChecks.push(
+        ['simulateUserInteraction', nativeModule.simulateUserInteraction],
+        ['simulatePushToStartToken', nativeModule.simulatePushToStartToken]
+      );
+    }
 
     for (const [name, value] of nativeChecks) {
       assertCondition(value !== undefined && value !== null, `原生模块 ExpoWidgets.${name} 缺失。`);

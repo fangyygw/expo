@@ -14,7 +14,11 @@ export class ServerRegistration extends Module {
       Name('NotificationsServerRegistrationModule');
       const store = new NotificationStore(this.appContext);
       AsyncFunction('getInstallationIdAsync', async (): Promise<Object> => {
-        const id = store.read('installation') ?? util.generateRandomUUID(true);
+        const existing = store.read('installation');
+        if (existing !== null) {
+          return existing;
+        }
+        const id = util.generateRandomUUID(true);
         store.save('installation', id);
         return id;
       });
@@ -22,7 +26,8 @@ export class ServerRegistration extends Module {
         return store.read('registration');
       });
       AsyncFunction('setRegistrationInfoAsync', async (args: Object[]): Promise<null> => {
-        store.save('registration', args[0]);
+        const value: Object | null = args.length > 0 && args[0] !== undefined ? args[0] : null;
+        store.save('registration', value);
         return null;
       });
     });

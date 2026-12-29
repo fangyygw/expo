@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-image",
-  "version": "57.0.5-oh.6",
+  "version": "57.0.5-oh.7",
   "description": "HarmonyOS companion for expo-image",
   "keywords": [
     "react-native",
@@ -47,13 +47,13 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-image-loader": "57.0.1-oh.5",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-image-loader": "57.0.1-oh.6",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "expo-image": "57.0.5"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-image-loader": "57.0.1-oh.5",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-image-loader": "57.0.1-oh.6",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",
     "expo-image": "57.0.5",

@@ -3,9 +3,11 @@ import { util } from '@kit.ArkTS';
 import {
   AsyncFunction,
   Class,
-  Constant,
   Constructor,
+  Events,
   ExpoError,
+  ExpoNetworkRequestCompleted,
+  ExpoNetworkRequestStarted,
   Function,
   Module,
   ModuleDefinition,
@@ -14,36 +16,43 @@ import {
   OnAppEntersBackground,
   OnAppEntersForeground,
   OnCreate,
+  OnDestroy,
   Property,
   SharedObject,
 } from '@expo-rnoh/expo-modules-core';
+import {
+  ExpoNetworkRequestMonitor,
+  ExpoNetworkRequestObserver,
+} from './AppMetricsNetwork';
+import {
+  AppMetricsStore,
+  CrashReportRecord,
+  MetricRecord,
+  PendingErrorRecord,
+  PersistedSessionRecord,
+} from './AppMetricsStore';
+import {
+  buildExceptionLogRecord,
+  LogRecordItem,
+  mergeAttributes,
+  sanitizeAttributeValue,
+  sanitizeLogEventAttributes,
+  validateDisplayName,
+  validateEventBody,
+  validateEventName,
+  validateSeverity,
+  withDisplayNameAttribute,
+} from './AppMetricsValidation';
 
-class MetricRecord {
-  public timestamp: string = new Date().toISOString();
-  public category: string;
-  public name: string;
-  public sessionId: string;
-  public value: number;
-  public routeName: string | null = null;
-  public params: Record<string, Object> | undefined = undefined;
+class MemoryUsageSnapshotRecord {
+  public physical: number;
+  public available: number;
+  public allocated: number;
 
-  constructor(id: string, category: string, name: string, value: number) {
-    this.sessionId = id;
-    this.category = category;
-    this.name = name;
-    this.value = value;
-  }
-}
-
-class LogRecordItem {
-  public timestamp: string = new Date().toISOString();
-  public name: string;
-  public body: string | null = null;
-  public severity: string = 'info';
-  public attributes: Record<string, Object> = {};
-
-  constructor(name: string) {
-    this.name = name;
+  constructor(physical: number, available: number, allocated: number) {
+    this.physical = physical;
+    this.available = available;
+    this.allocated = allocated;
   }
 }
 
@@ -52,17 +61,18 @@ class DebugSessionRecord {
   public type: string;
   public startDate: string;
   public endDate: string | null;
-  public metrics: Object[];
+  public metrics: MetricRecord[];
   public logs: LogRecordItem[];
-  public crashReport: Object | null = null;
+  public crashReport: CrashReportRecord | null;
 
   constructor(
     id: string,
     type: string,
     startDate: string,
     endDate: string | null,
-    metrics: Object[],
-    logs: LogRecordItem[]
+    metrics: MetricRecord[],
+    logs: LogRecordItem[],
+    crashReport: CrashReportRecord | null
   ) {
     this.id = id;
     this.type = type;
@@ -70,6 +80,7 @@ class DebugSessionRecord {
     this.endDate = endDate;
     this.metrics = metrics;
     this.logs = logs;
+    this.crashReport = crashReport;
   }
 }
 
@@ -89,93 +100,127 @@ export class ExpoAppMetricsSession extends SharedObject {
   }
 }
 
-function copyRecord(source: Object | null | undefined): Record<string, Object> {
-  const result: Record<string, Object> = {};
-  if (source === null || source === undefined || typeof source !== 'object') {
-    return result;
-  }
-  const entries = Object.entries(source as Record<string, Object>);
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i];
-    const key = entry[0];
-    const val = entry[1];
-    if (val !== undefined) {
-      result[key] = val;
-    }
-  }
-  return result;
+function readOptionalString(record: Record<string, Object>, key: string): string | null {
+  const val = record[key];
+  return typeof val === 'string' ? (val as string) : null;
 }
 
-function readMetricSessionId(row: Object): string | undefined {
-  if (row instanceof MetricRecord) {
-    return row.sessionId;
+function readOptionalNumber(record: Record<string, Object>, key: string): number | null {
+  const val = record[key];
+  if (typeof val === 'number' && Number.isFinite(val as number)) {
+    return val as number;
   }
-  if (typeof row === 'object' && row !== null) {
-    const entries = Object.entries(row as Record<string, Object>);
-    for (let i = 0; i < entries.length; i++) {
-      if (entries[i][0] === 'sessionId' && typeof entries[i][1] === 'string') {
-        return entries[i][1] as string;
-      }
+  return null;
+}
+
+function readObjectRecord(raw: Object | null | undefined): Record<string, Object> | null {
+  if (raw === null || raw === undefined || typeof raw !== 'object' || Array.isArray(raw)) {
+    return null;
+  }
+  return raw as Record<string, Object>;
+}
+
+function toSanitizedParams(raw: Object | null | undefined): Record<string, Object> | null {
+  const rec = readObjectRecord(raw);
+  if (rec === null) {
+    return null;
+  }
+  const cleaned: Record<string, Object> = {};
+  const entries = Object.entries(rec);
+  let hasAny = false;
+  for (let i = 0; i < entries.length; i++) {
+    const val = sanitizeAttributeValue(entries[i][1]);
+    if (val !== undefined && val !== null) {
+      cleaned[entries[i][0]] = val;
+      hasAny = true;
     }
   }
-  return undefined;
+  return hasAny ? cleaned : null;
+}
+
+function captureMemorySnapshot(): MemoryUsageSnapshotRecord {
+  let physical = 0;
+  let available = 0;
+  let allocated = 0;
+  try {
+    const nativeInfo = hidebug.getAppNativeMemInfo();
+    physical = Number(nativeInfo.pss) * 1024;
+  } catch {
+    try {
+      physical = Number(hidebug.getPss()) * 1024;
+    } catch {
+      physical = 0;
+    }
+  }
+  try {
+    const sysInfo = hidebug.getSystemMemInfo();
+    available = Number(sysInfo.availableMem) * 1024;
+  } catch {
+    available = 0;
+  }
+  try {
+    allocated = Number(hidebug.getNativeHeapAllocatedSize());
+  } catch {
+    allocated = physical;
+  }
+  return new MemoryUsageSnapshotRecord(physical, available, allocated);
 }
 
 export class AppMetricsModule extends Module {
-  private metrics: Object[] = [];
-  private logs: LogRecordItem[] = [];
-  private errors: Object[] = [];
-  private id: string = util.generateRandomUUID(true);
-  private started: number = Date.now();
+  private readonly processSessionId: string = util.generateRandomUUID(true);
+  private readonly startedMs: number = Date.now();
+  private readonly startedIso: string = new Date(this.startedMs).toISOString();
   private marked: Set<string> = new Set();
-  private globalAttributes: Record<string, Object> = {};
+  private startupRecordingStopped: boolean = false;
+  private globalAttributes: Record<string, Object> | null = null;
+  private store: AppMetricsStore | null = null;
   private mainSession: ExpoAppMetricsSession | null = null;
+  private mainSessionRecord: PersistedSessionRecord | null = null;
   private foregroundSession: ExpoAppMetricsSession | null = null;
-  private inactiveSessions: ExpoAppMetricsSession[] = [];
+  private foregroundSessionRecord: PersistedSessionRecord | null = null;
   private sessionSequence: number = 0;
+  private faultIngestPromise: Promise<void> = Promise.resolve();
 
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
       Name('ExpoAppMetrics');
-      Constant('sessionId', (): string => {
-        return this.id;
-      });
-      Constant('startDate', (): string => {
-        return new Date(this.started).toISOString();
-      });
+      Events('__networkObserversChanged');
 
       OnCreate(() => {
+        const store = this.ensureStore();
+        store.load();
+        store.deactivateOrphanSessionsBefore(this.startedIso);
         this.ensureMainSession();
-        if (this.foregroundSession === null) {
-          this.sessionSequence += 1;
-          this.foregroundSession = new ExpoAppMetricsSession(
-            this.id + '-' + String(this.sessionSequence),
-            'foreground',
-            new Date().toISOString()
-          );
-        }
+        this.openForegroundSession();
+        store.drainPendingErrors();
+        this.faultIngestPromise = store.ingestFaultLoggerCrashesAsync();
+        ExpoNetworkRequestMonitor.shared.setActiveChangeHandler((active: boolean) => {
+          const payload: Record<string, Object> = {};
+          payload['active'] = active;
+          this.sendEvent('__networkObserversChanged', payload);
+        });
       });
 
       OnAppEntersForeground(() => {
-        if (this.foregroundSession === null) {
-          this.sessionSequence += 1;
-          this.foregroundSession = new ExpoAppMetricsSession(
-            this.id + '-' + String(this.sessionSequence),
-            'foreground',
-            new Date().toISOString()
-          );
-        }
+        this.openForegroundSession();
       });
 
       OnAppEntersBackground(() => {
-        if (this.foregroundSession !== null) {
-          this.foregroundSession.endDate = new Date().toISOString();
-          this.inactiveSessions.push(this.foregroundSession);
-          this.foregroundSession = null;
-          if (this.inactiveSessions.length > 30) {
-            this.inactiveSessions.shift();
-          }
+        this.startupRecordingStopped = true;
+        this.closeForegroundSession();
+      });
+
+      OnDestroy(() => {
+        ExpoNetworkRequestMonitor.shared.setActiveChangeHandler(null);
+        this.closeForegroundSession();
+        const nowIso = new Date().toISOString();
+        if (this.mainSession !== null) {
+          this.mainSession.endDate = nowIso;
         }
+        if (this.mainSessionRecord !== null) {
+          this.mainSessionRecord.endDate = nowIso;
+        }
+        this.store?.save();
       });
 
       Class('Session', () => {
@@ -197,21 +242,45 @@ export class AppMetricsModule extends Module {
         });
 
         AsyncFunction('isActive', async (args: Object[]): Promise<boolean> => {
-          return (args[0] as ExpoAppMetricsSession).endDate === null;
+          const session = args[0] as ExpoAppMetricsSession;
+          const record = this.store?.findSession(session.id) ?? null;
+          if (record !== null) {
+            return record.endDate === null;
+          }
+          return session.endDate === null;
         });
         AsyncFunction('getEndDate', async (args: Object[]): Promise<string | null> => {
-          return (args[0] as ExpoAppMetricsSession).endDate;
+          const session = args[0] as ExpoAppMetricsSession;
+          const record = this.store?.findSession(session.id) ?? null;
+          if (record !== null) {
+            return record.endDate;
+          }
+          return session.endDate;
         });
-        AsyncFunction('getMetrics', async (args: Object[]): Promise<Object[]> => {
-          return this.getMetricsForSession((args[0] as ExpoAppMetricsSession).id);
+        AsyncFunction('getMetrics', async (args: Object[]): Promise<MetricRecord[]> => {
+          const session = args[0] as ExpoAppMetricsSession;
+          return this.ensureStore().getMetricsForSession(session.id);
         });
         AsyncFunction('getLogs', async (args: Object[]): Promise<LogRecordItem[]> => {
-          return this.getLogsForSession(args[0] as ExpoAppMetricsSession);
+          const session = args[0] as ExpoAppMetricsSession;
+          return this.ensureStore().getLogsForSession(session.id);
         });
         AsyncFunction('addMetric', async (args: Object[]): Promise<null> => {
-          const self = args[0] as ExpoAppMetricsSession;
+          const session = args[0] as ExpoAppMetricsSession;
           const raw = args.length > 1 ? args[1] : undefined;
-          this.appendMetricForSession(self.id, raw);
+          this.appendMetricRecord(session.id, raw);
+          return null;
+        });
+      });
+
+      Class('NetworkRequestObserver', () => {
+        Constructor((args: Object[]): ExpoNetworkRequestObserver => {
+          return new ExpoNetworkRequestObserver(args.length > 0 ? args[0] : null);
+        });
+        Events('requestStarted', 'requestCompleted');
+        Function('setFilter', (args: Object[]): null => {
+          const observer = args[0] as ExpoNetworkRequestObserver;
+          observer.setFilter(args.length > 1 ? args[1] : null);
           return null;
         });
       });
@@ -219,185 +288,290 @@ export class AppMetricsModule extends Module {
       Function('getMainSession', (): ExpoAppMetricsSession => {
         return this.ensureMainSession();
       });
+
       AsyncFunction('getForegroundSession', async (): Promise<ExpoAppMetricsSession | null> => {
         return this.foregroundSession;
       });
+
       AsyncFunction('getInactiveSessions', async (): Promise<DebugSessionRecord[]> => {
+        await this.faultIngestPromise;
+        const inactive = this.ensureStore().getInactiveSessions();
         const result: DebugSessionRecord[] = [];
-        for (let i = this.inactiveSessions.length - 1; i >= 0; i--) {
-          const session = this.inactiveSessions[i];
+        for (let i = 0; i < inactive.length; i++) {
+          const s = inactive[i];
           result.push(
             new DebugSessionRecord(
-              session.id,
-              session.type,
-              session.startDate,
-              session.endDate,
-              this.getMetricsForSession(session.id),
-              this.getLogsForSession(session)
+              s.id,
+              s.type,
+              s.startDate,
+              s.endDate,
+              s.metrics.slice(),
+              s.logs.slice(),
+              s.crashReport
             )
           );
         }
         return result;
       });
 
+      AsyncFunction('getAllCrashReports', async (): Promise<CrashReportRecord[]> => {
+        await this.faultIngestPromise;
+        return this.ensureStore().getAllCrashReports();
+      });
+
       Function('markFirstRender', (): null => {
-        return this.mark('timeToFirstRender', 'appStartup', undefined);
+        return this.markStartup('timeToFirstRender', undefined, false);
       });
+
       Function('markInteractive', (args: Object[]): null => {
-        return this.mark('timeToInteractive', 'appStartup', args.length > 0 ? args[0] : undefined);
+        return this.markStartup(
+          'timeToInteractive',
+          args.length > 0 ? args[0] : undefined,
+          true
+        );
       });
+
       Function('setGlobalAttributes', (args: Object[]): null => {
-        const next = args.length > 0 ? args[0] : undefined;
-        this.globalAttributes = copyRecord(next);
+        const sanitized = sanitizeLogEventAttributes(args.length > 0 ? args[0] : undefined);
+        this.globalAttributes = sanitized.attributes;
         return null;
       });
+
       Function('logEvent', (args: Object[]): null => {
-        const name = args.length > 0 ? String(args[0]) : '';
-        const record = new LogRecordItem(name);
-        const merged = copyRecord(this.globalAttributes);
-        const options = args.length > 1 ? args[1] : undefined;
-        if (options !== null && options !== undefined && typeof options === 'object') {
-          const entries = Object.entries(options as Record<string, Object>);
-          for (let i = 0; i < entries.length; i++) {
-            const entry = entries[i];
-            const key = entry[0];
-            const val = entry[1];
-            if (key === 'body' && typeof val === 'string') {
-              record.body = val;
-            } else if (key === 'severity' && typeof val === 'string') {
-              record.severity = val;
-            } else if (key === 'attributes' && val !== null && val !== undefined && typeof val === 'object') {
-              const attrEntries = Object.entries(val as Record<string, Object>);
-              for (let j = 0; j < attrEntries.length; j++) {
-                const attrEntry = attrEntries[j];
-                if (attrEntry[1] !== undefined) {
-                  merged[attrEntry[0]] = attrEntry[1];
-                }
-              }
-            }
-          }
+        const rawName = args.length > 0 && typeof args[0] === 'string' ? (args[0] as string) : '';
+        const validatedName = validateEventName(rawName);
+        if (validatedName === null) {
+          return null;
         }
-        record.attributes = merged;
-        this.logs.push(record);
-        if (this.logs.length > 500) {
-          this.logs.shift();
-        }
+        const options = args.length > 1 ? readObjectRecord(args[1]) : null;
+        const body = validateEventBody(options !== null ? readOptionalString(options, 'body') : null);
+        const displayName = validateDisplayName(
+          options !== null ? readOptionalString(options, 'displayName') : null
+        );
+        const severity = validateSeverity(
+          options !== null ? readOptionalString(options, 'severity') : null
+        );
+        const sanitized = sanitizeLogEventAttributes(options !== null ? options['attributes'] : null);
+        const withDisplay = withDisplayNameAttribute(sanitized.attributes, displayName);
+        const merged = mergeAttributes(this.globalAttributes, withDisplay);
+
+        const record = new LogRecordItem(validatedName, body, severity, merged);
+        this.appendLogToActiveSessions(record);
         return null;
       });
+
       Function('reportError', (args: Object[]): null => {
-        if (args.length > 0 && args[0] !== undefined && args[0] !== null) {
-          this.errors.push(args[0]);
-          if (this.errors.length > 50) {
-            this.errors.shift();
-          }
+        const raw = args.length > 0 ? readObjectRecord(args[0]) : null;
+        if (raw === null) {
+          return null;
         }
+        const source = readOptionalString(raw, 'source') ?? 'global';
+        const errorType = readOptionalString(raw, 'type');
+        const message = readOptionalString(raw, 'message') ?? '';
+        const stacktrace = readOptionalString(raw, 'stacktrace');
+        const componentStack = readOptionalString(raw, 'componentStack');
+        const isFatal = raw['isFatal'] === true;
+        const nowIso = new Date().toISOString();
+        const mainSession = this.ensureMainSession();
+
+        if (isFatal) {
+          this.ensureStore().writePendingErrorSync(
+            new PendingErrorRecord(
+              mainSession.id,
+              source,
+              errorType,
+              message,
+              stacktrace,
+              componentStack,
+              nowIso
+            )
+          );
+          return null;
+        }
+        const logRecord = buildExceptionLogRecord(
+          source,
+          errorType,
+          message,
+          stacktrace,
+          componentStack,
+          false,
+          nowIso
+        );
+        this.appendLogToActiveSessions(logRecord);
         return null;
       });
-      AsyncFunction('takeMemoryUsageSnapshotAsync', async (): Promise<number> => {
-        let value = 0;
-        try {
-          value = Number(hidebug.getPss()) * 1024;
-        } catch {
-          value = 0;
+
+      AsyncFunction('takeMemoryUsageSnapshotAsync', async (args: Object[]): Promise<MemoryUsageSnapshotRecord> => {
+        const snapshot = captureMemorySnapshot();
+        const sessionId = args.length > 0 && typeof args[0] === 'string' ? (args[0] as string) : '';
+        if (sessionId.length > 0) {
+          const store = this.ensureStore();
+          const nowIso = new Date().toISOString();
+          store.addMetric(sessionId, new MetricRecord(sessionId, 'memory', 'physical', snapshot.physical, nowIso));
+          store.addMetric(sessionId, new MetricRecord(sessionId, 'memory', 'available', snapshot.available, nowIso));
         }
-        this.metrics.push(new MetricRecord(this.id, 'memory', 'memoryUsage', value));
-        if (this.metrics.length > 500) {
-          this.metrics.shift();
-        }
-        return value;
+        return snapshot;
       });
+
       AsyncFunction('addCustomMetricToSession', async (args: Object[]): Promise<null> => {
-        if (args.length > 0 && args[0] !== undefined && args[0] !== null) {
-          this.pushMetric(args[0]);
+        const raw = args.length > 0 ? readObjectRecord(args[0]) : null;
+        if (raw === null) {
+          return null;
         }
+        const targetId = readOptionalString(raw, 'sessionId') ?? this.ensureMainSession().id;
+        this.appendMetricRecord(targetId, raw);
         return null;
       });
-      AsyncFunction('getMetrics', async (): Promise<Object[]> => {
-        return this.metrics;
-      });
-      AsyncFunction('getLogs', async (): Promise<LogRecordItem[]> => {
-        return this.logs;
-      });
-      AsyncFunction('getAllCrashReports', async (): Promise<Object[]> => {
-        return this.errors;
-      });
+
       AsyncFunction('clearStoredEntries', async (): Promise<null> => {
-        this.errors = [];
-        this.logs = [];
-        this.metrics = [];
+        this.ensureMainSession();
+        if (this.mainSessionRecord !== null) {
+          this.ensureStore().clearAll(this.mainSessionRecord, this.foregroundSessionRecord);
+        }
         this.marked.clear();
+        this.startupRecordingStopped = false;
+        return null;
+      });
+
+      Function('__hasActiveNetworkObservers', (): boolean => {
+        return ExpoNetworkRequestMonitor.shared.hasObservers();
+      });
+
+      Function('__reportXhrRequestStarted', (args: Object[]): null => {
+        if (args.length < 4) {
+          return null;
+        }
+        const id = String(args[0]);
+        const url = String(args[1]);
+        const method = String(args[2]);
+        const startedAtMs = typeof args[3] === 'number' ? (args[3] as number) : Date.now();
+        ExpoNetworkRequestMonitor.shared.handleStarted(
+          new ExpoNetworkRequestStarted(id, url, method, startedAtMs)
+        );
+        return null;
+      });
+
+      Function('__reportXhrRequestCompleted', (args: Object[]): null => {
+        if (args.length < 8) {
+          return null;
+        }
+        const id = String(args[0]);
+        const url = String(args[1]);
+        const method = String(args[2]);
+        const statusCode =
+          typeof args[3] === 'number' && Number.isFinite(args[3] as number) ? (args[3] as number) : null;
+        const errorDescription = typeof args[4] === 'string' ? (args[4] as string) : null;
+        const startedAtMs = typeof args[5] === 'number' ? (args[5] as number) : Date.now();
+        const completedAtMs = typeof args[6] === 'number' ? (args[6] as number) : Date.now();
+        const totalDuration =
+          typeof args[7] === 'number' && Number.isFinite(args[7] as number) ? (args[7] as number) : 0;
+        ExpoNetworkRequestMonitor.shared.handleCompleted(
+          new ExpoNetworkRequestCompleted(
+            id,
+            url,
+            method,
+            statusCode,
+            null,
+            null,
+            null,
+            errorDescription,
+            startedAtMs,
+            completedAtMs,
+            totalDuration,
+            []
+          )
+        );
         return null;
       });
     });
   }
 
+  private ensureStore(): AppMetricsStore {
+    if (this.store === null) {
+      this.store = new AppMetricsStore(this.appContext.ability);
+    }
+    return this.store;
+  }
+
   private ensureMainSession(): ExpoAppMetricsSession {
     if (this.mainSession === null) {
-      this.mainSession = new ExpoAppMetricsSession(
-        this.id,
-        'main',
-        new Date(this.started).toISOString()
-      );
+      this.mainSession = new ExpoAppMetricsSession(this.processSessionId, 'main', this.startedIso);
+      this.mainSessionRecord = new PersistedSessionRecord(this.processSessionId, 'main', this.startedIso);
+      this.ensureStore().registerSession(this.mainSessionRecord);
     }
     return this.mainSession;
   }
 
-  private getMetricsForSession(sessionId: string): Object[] {
-    const filtered: Object[] = [];
-    for (let i = 0; i < this.metrics.length; i++) {
-      const row = this.metrics[i];
-      if (readMetricSessionId(row) === sessionId) {
-        filtered.push(row);
-      }
-    }
-    return filtered;
-  }
-
-  private getLogsForSession(session: ExpoAppMetricsSession): LogRecordItem[] {
-    const filtered: LogRecordItem[] = [];
-    for (let i = 0; i < this.logs.length; i++) {
-      const row = this.logs[i];
-      if (row.timestamp >= session.startDate && (session.endDate === null || row.timestamp <= session.endDate)) {
-        filtered.push(row);
-      }
-    }
-    return filtered;
-  }
-
-  private pushMetric(metric: Object): void {
-    this.metrics.push(metric);
-    if (this.metrics.length > 500) {
-      this.metrics.shift();
-    }
-  }
-
-  private appendMetricForSession(sessionId: string, raw: Object | undefined): void {
-    if (raw === undefined || raw === null || typeof raw !== 'object') {
+  private openForegroundSession(): void {
+    if (this.foregroundSession !== null) {
       return;
     }
-    const copy = copyRecord(raw);
-    copy.sessionId = sessionId;
-    this.pushMetric(copy);
+    this.sessionSequence += 1;
+    const id = this.processSessionId + '-fg-' + String(this.sessionSequence);
+    const nowIso = new Date().toISOString();
+    this.foregroundSession = new ExpoAppMetricsSession(id, 'foreground', nowIso);
+    this.foregroundSessionRecord = new PersistedSessionRecord(id, 'foreground', nowIso);
+    this.ensureStore().registerSession(this.foregroundSessionRecord);
   }
 
-  private mark(name: string, category: string, attrs: Object | undefined): null {
-    if (!this.marked.has(name)) {
-      this.marked.add(name);
-      const record = new MetricRecord(this.id, category, name, Date.now() - this.started);
-      if (attrs !== undefined && attrs !== null && typeof attrs === 'object') {
-        const entries = Object.entries(attrs as Record<string, Object>);
-        for (let i = 0; i < entries.length; i++) {
-          const entry = entries[i];
-          const key = entry[0];
-          const val = entry[1];
-          if (key === 'routeName' && typeof val === 'string') {
-            record.routeName = val;
-          } else if (key === 'params' && val !== null && val !== undefined && typeof val === 'object') {
-            record.params = copyRecord(val);
-          }
-        }
-      }
-      this.pushMetric(record);
+  private closeForegroundSession(): void {
+    if (this.foregroundSession === null) {
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    this.foregroundSession.endDate = nowIso;
+    if (this.foregroundSessionRecord !== null) {
+      this.foregroundSessionRecord.endDate = nowIso;
+    }
+    this.foregroundSession = null;
+    this.foregroundSessionRecord = null;
+    this.store?.save();
+  }
+
+  private appendLogToActiveSessions(record: LogRecordItem): void {
+    const store = this.ensureStore();
+    const main = this.ensureMainSession();
+    store.addLog(main.id, record);
+    if (this.foregroundSession !== null) {
+      store.addLog(this.foregroundSession.id, record);
+    }
+  }
+
+  private appendMetricRecord(sessionId: string, raw: Object | null | undefined): void {
+    const rec = readObjectRecord(raw);
+    if (rec === null) {
+      return;
+    }
+    const category = readOptionalString(rec, 'category') ?? 'custom';
+    const name = readOptionalString(rec, 'name') ?? '';
+    const value = readOptionalNumber(rec, 'value') ?? 0;
+    const timestamp = readOptionalString(rec, 'timestamp') ?? new Date().toISOString();
+    const routeName = readOptionalString(rec, 'routeName');
+    const eventParams = toSanitizedParams(rec['params']);
+    const mergedParams = mergeAttributes(this.globalAttributes, eventParams);
+    this.ensureStore().addMetric(
+      sessionId,
+      new MetricRecord(sessionId, category, name, value, timestamp, routeName, mergedParams)
+    );
+  }
+
+  private markStartup(name: string, attrs: Object | null | undefined, stopAfter: boolean): null {
+    if (this.startupRecordingStopped || this.marked.has(name)) {
+      return null;
+    }
+    this.marked.add(name);
+    const seconds = Math.max(0, Date.now() - this.startedMs) / 1000.0;
+    const rec = readObjectRecord(attrs);
+    const routeName = rec !== null ? readOptionalString(rec, 'routeName') : null;
+    const eventParams = rec !== null ? toSanitizedParams(rec['params']) : null;
+    const mergedParams = mergeAttributes(this.globalAttributes, eventParams);
+    const main = this.ensureMainSession();
+    this.ensureStore().addMetric(
+      main.id,
+      new MetricRecord(main.id, 'appStartup', name, seconds, new Date().toISOString(), routeName, mergedParams)
+    );
+    if (stopAfter) {
+      this.startupRecordingStopped = true;
     }
     return null;
   }

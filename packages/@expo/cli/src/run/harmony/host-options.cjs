@@ -1,16 +1,48 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-function configureHost({ packages, nativeName, dev, metroPort, ets, manifest, exp, app, raw, updates }) {
+function resolveLogBoxBundleDir({ packages, logBoxSource, app }) {
+  const candidates = [path.join(packages.get('@expo/log-box'), 'dist/ExpoLogBox.bundle')];
+  if (logBoxSource) {
+    candidates.push(path.join(logBoxSource, 'dist/ExpoLogBox.bundle'));
+  }
+  try {
+    const upstreamPkg = require.resolve('@expo/log-box/package.json', { paths: [app] });
+    candidates.push(path.join(path.dirname(upstreamPkg), 'dist/ExpoLogBox.bundle'));
+  } catch {}
+  return candidates.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) ?? null;
+}
+
+function configureHost({
+  packages,
+  nativeName,
+  dev,
+  buildMode = 'debug',
+  logBoxSource,
+  metroPort,
+  ets,
+  manifest,
+  exp,
+  app,
+  raw,
+  updates,
+}) {
   const page = path.join(ets, 'pages/Index.ets');
   const imports = [];
   let fields = '';
   let body = fs.readFileSync(page, 'utf8');
   const updateLoader = packages.has('expo-updates') && !dev && !metroPort;
+  const metroOrigin = metroPort ? 'http://127.0.0.1:' + metroPort : '';
   const metroUrl =
-    'http://127.0.0.1:' +
-    metroPort +
+    metroOrigin +
     '/.expo/.virtual-metro-entry.bundle?platform=harmony&dev=true&minify=false&hot=true&transform.engine=hermes';
+  const expoErrorsDest = path.join(ets, 'ExpoErrors.ets');
+  const logBoxBundleDest = path.join(raw, 'ExpoLogBox.bundle');
+  const useLogBox = packages.has('@expo/log-box') && buildMode !== 'release';
+  const expoErrorsSrc = useLogBox
+    ? path.join(packages.get('@expo/log-box'), 'harmony/entry/ExpoErrors.ets')
+    : '';
+  const mountLogBox = useLogBox && fs.existsSync(expoErrorsSrc);
   if (dev || metroPort) {
     const permissions = (manifest.module.requestPermissions ??= []);
     if (!permissions.some((permission) => permission.name === 'ohos.permission.INTERNET')) {
@@ -46,6 +78,22 @@ function configureHost({ packages, nativeName, dev, metroPort, ets, manifest, ex
       fs.writeFileSync(pem, cert.trim() + '\n');
     } else if (fs.existsSync(pem)) fs.unlinkSync(pem);
   }
+  if (mountLogBox) {
+    imports.push("import { ExpoErrors } from '../ExpoErrors';");
+    fs.copyFileSync(expoErrorsSrc, expoErrorsDest);
+    const bundleDir = resolveLogBoxBundleDir({ packages, logBoxSource, app });
+    if (bundleDir) {
+      fs.rmSync(logBoxBundleDest, { recursive: true, force: true });
+      fs.cpSync(bundleDir, logBoxBundleDest, { recursive: true });
+    } else if (fs.existsSync(logBoxBundleDest)) {
+      fs.rmSync(logBoxBundleDest, { recursive: true, force: true });
+    }
+  } else {
+    if (fs.existsSync(expoErrorsDest)) fs.rmSync(expoErrorsDest, { force: true });
+    if (fs.existsSync(logBoxBundleDest)) {
+      fs.rmSync(logBoxBundleDest, { recursive: true, force: true });
+    }
+  }
   if (dev) {
     for (const name of [
       'expo-dev-launcher',
@@ -57,18 +105,22 @@ function configureHost({ packages, nativeName, dev, metroPort, ets, manifest, ex
     imports.push(
       "import { MetroJSBundleProvider, JSBundleProvider } from '@rnoh/react-native-openharmony';",
       `import { LauncherView } from '${nativeName('expo-dev-launcher')}';`,
-      `import { Launcher, registerLauncher } from '${nativeName('expo-dev-menu-interface')}';`,
-      "import { ExpoErrors } from '../ExpoErrors';"
-    );
-    fs.copyFileSync(
-      path.join(packages.get('@expo/log-box'), 'harmony/entry/ExpoErrors.ets'),
-      path.join(ets, 'ExpoErrors.ets')
+      `import { Launcher, registerLauncher } from '${nativeName('expo-dev-menu-interface')}';`
     );
     fields += `
   @State private project: string = '';
   private provider: JSBundleProvider | undefined = undefined;
   private host(): common.UIAbilityContext {
     return this.getUIContext().getHostContext() as common.UIAbilityContext;
+  }
+  private logBoxDevServerOrigin(): string {
+    const candidate = this.project;
+    if (candidate.startsWith('http://') || candidate.startsWith('https://')) {
+      const schemeEnd = candidate.indexOf('://') + 3;
+      const pathStart = candidate.indexOf('/', schemeEnd);
+      return pathStart === -1 ? candidate : candidate.slice(0, pathStart);
+    }
+    return '${metroOrigin}';
   }
   private open(url: string): void {
     this.provider = url === 'embedded' ? undefined : new MetroJSBundleProvider(url, ['main']);
@@ -93,20 +145,28 @@ function configureHost({ packages, nativeName, dev, metroPort, ets, manifest, ex
       '    const context = AppStorage',
       "    if (this.project === '') return false;\n    const context = AppStorage"
     );
+    const errorsNode = mountLogBox
+      ? '\n      ExpoErrors({ devServerOrigin: this.logBoxDevServerOrigin() })'
+      : '';
     body = body.replace(
       /      ExpoRoot\(\{([^\n]+)\}\)/,
       `      if (this.project === '') {
         LauncherView({ open: (url: string): void => this.open(url)${metroPort ? ", defaultUrl: '" + metroUrl + "'" : ''} })
       } else {
         ExpoRoot({ bundle: this.provider, enableDebugger: true, hostUrl: this.project, onGoHome: (): void => { this.project = ''; },$1})
-      }
-      ExpoErrors()`
+      }${errorsNode}`
+    );
+  } else if (mountLogBox) {
+    body = body.replace(
+      /      ExpoRoot\(\{([^\n]+)\}\)/,
+      `      ExpoRoot({$1})\n      ExpoErrors({ devServerOrigin: '${metroOrigin}' })`
     );
   }
   fs.writeFileSync(
     page,
     imports.join('\n') + '\n' + body.replace('struct Index {', 'struct Index {' + fields)
   );
+  const module = manifest.module;
   if (exp.harmony?.pushKitEnabled) {
     if (!packages.has('expo-notifications'))
       throw new Error('pushKitEnabled requires expo-notifications');
@@ -129,8 +189,16 @@ export default class EntryAbility extends ExpoAbility {
 }
 `
     );
+    const ability = module.abilities[0];
+    const skills = Array.isArray(ability.skills) ? ability.skills : [];
+    const hasPushListener = skills.some(
+      (skill) => Array.isArray(skill.actions) && skill.actions.includes('action.ohos.push.listener')
+    );
+    if (!hasPushListener) {
+      skills.push({ actions: ['action.ohos.push.listener'] });
+    }
+    ability.skills = skills;
   }
-  const module = manifest.module;
   const modes = [];
   if (packages.has('expo-location') && exp.harmony?.backgroundLocation) modes.push('location');
   if ((packages.has('expo-audio') || packages.has('expo-video')) && exp.harmony?.backgroundAudio)

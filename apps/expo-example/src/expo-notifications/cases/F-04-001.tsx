@@ -1,37 +1,50 @@
-import { Text } from 'react-native';
 import * as API from 'expo-notifications';
+import { Text } from 'react-native';
 
 import { CaseResult, useCaseResult } from '../../registry';
-import { ActionButton, Panel } from '../../ui';
-import { responseSummary } from '../notificationFixtures';
+import { ActionButton, ActionRow, Panel } from '../../ui';
+import { responseSummary, sendLocalSampleNotification } from '../notificationFixtures';
 
-const expected = "回应由通知 ID 与 actionIdentifier 识别，清除只针对测试通知。";
+const expected =
+  '发送并点击测试通知后，getLastNotificationResponse 返回有效通知 ID 与 DEFAULT_ACTION_IDENTIFIER；无回应时提示条件不满足。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
+  async function sendSample() {
+    const id = await sendLocalSampleNotification('last-sync');
+    return `已发送本页测试通知（ID：${id}）。请下拉或点击横幅打开本页后，再点击「读取最近通知回应」。`;
+  }
+
   async function verify() {
-    const value = API.getLastNotificationResponse();
-    return responseSummary(value);
+    return responseSummary(API.getLastNotificationResponse());
   }
 
   return (
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用独立 Demo 设备，允许通知权限。涉及清理只操作本页样例通知。"}</Text>
+        <Text>{'可在 iOS / Android / HarmonyOS 真机运行；请先授予系统通知权限。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「读取最近通知回应」。如果用例预约本地测试通知，等待其显示。"}</Text>
-        <Text>{"2. 点击测试通知以产生回应，用例结果应显示本轮事件或读取状态。"}</Text>
+        <Text>{'1. 若尚无回应，先点击「发送本页测试通知」，在通知横幅或通知栏点击该通知返回本页。'}</Text>
+        <Text>{'2. 点击「读取最近通知回应」，在「执行结果」核对 ID 与 DEFAULT_ACTION_IDENTIFIER。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"读取最近通知回应"}>
-        <ActionButton
-          label={"读取最近通知回应"}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
+      <Panel eyebrow="交互测试" title="读取最近通知回应">
+        <ActionRow>
+          <ActionButton
+            label="发送本页测试通知"
+            tone="secondary"
+            disabled={state.phase === 'running'}
+            onPress={() => void run(sendSample)}
+          />
+          <ActionButton
+            label="读取最近通知回应"
+            disabled={state.phase === 'running'}
+            onPress={() => void run(verify)}
+          />
+        </ActionRow>
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
         <CaseResult state={state} expected={expected} />

@@ -1,7 +1,10 @@
 import BottomSheet, {
+  BottomSheetFlatList,
   BottomSheetModal,
   BottomSheetModalProvider,
   BottomSheetScrollView,
+  BottomSheetSectionList,
+  BottomSheetTextInput,
   BottomSheetView,
   useBottomSheet,
 } from '@expo/ui/community/bottom-sheet';
@@ -53,6 +56,8 @@ export default function CommunityBottomSheetCase() {
   const [snapIndex, setSnapIndex] = useState(-1);
   const [dismissCount, setDismissCount] = useState(0);
   const [logs, setLogs] = useState<string[]>([]);
+  const changeCountRef = useRef(0);
+  const dismissCountRef = useRef(0);
 
   const append = (entry: string) => {
     setLogs((prev) => [...prev.slice(-7), entry]);
@@ -65,10 +70,15 @@ export default function CommunityBottomSheetCase() {
         typeof BottomSheetModalProvider === 'function' &&
         typeof BottomSheetView === 'function' &&
         typeof BottomSheetScrollView === 'function' &&
+        typeof BottomSheetFlatList !== 'undefined' &&
+        typeof BottomSheetSectionList !== 'undefined' &&
+        typeof BottomSheetTextInput !== 'undefined' &&
         typeof useBottomSheet === 'function',
       '@expo/ui/community/bottom-sheet 导出不完整'
     );
     assertResult(modalRef.current !== null, 'BottomSheetModal ref 尚未挂载');
+    const beforeChanges = changeCountRef.current;
+    const beforeDismiss = dismissCountRef.current;
     const seq: string[] = [];
     modalRef.current.present();
     seq.push('present()');
@@ -84,8 +94,16 @@ export default function CommunityBottomSheetCase() {
     await new Promise((r) => setTimeout(r, 180));
     modalRef.current.dismiss();
     seq.push('dismiss()');
-    await new Promise((r) => setTimeout(r, 180));
-    return `命令序列执行完成：${seq.join(' → ')}\n导出组件完整（6 项）`;
+    await new Promise((r) => setTimeout(r, 260));
+    assertResult(
+      changeCountRef.current > beforeChanges,
+      '命令序列执行后未收到 onChange 回调'
+    );
+    assertResult(
+      dismissCountRef.current > beforeDismiss,
+      '命令序列执行后未收到 onDismiss 回调'
+    );
+    return `命令序列执行完成：${seq.join(' → ')}\n导出组件完整（9 项） · onChange+${changeCountRef.current - beforeChanges} · onDismiss+${dismissCountRef.current - beforeDismiss}`;
   }
 
   return (
@@ -137,10 +155,12 @@ export default function CommunityBottomSheetCase() {
         snapPoints={['30%', '65%']}
         enablePanDownToClose
         onChange={(idx) => {
+          changeCountRef.current += 1;
           setSnapIndex(idx);
           append(`onChange(${idx})`);
         }}
         onDismiss={() => {
+          dismissCountRef.current += 1;
           setDismissCount((c) => c + 1);
           append('onDismiss()');
         }}>

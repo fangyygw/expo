@@ -305,11 +305,9 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
   }
 
   private async loadAssetInfo(asset: ExpoAssetObject): Promise<NextAssetInfo> {
-    if (asset.record !== null) {
-      return copyAssetInfo(asset.record);
-    }
     const page = await this.query({ first: 1 }, asset.id);
     if (page.assets.length === 0) {
+      asset.record = null;
       throw new ExpoError('ERR_ASSET_NOT_FOUND', 'Asset not found');
     }
     const normalized = normalizeNextAsset(page.assets[0]);
@@ -317,7 +315,7 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
     return copyAssetInfo(normalized);
   }
 
-  private async executeQueryRows(q: ExpoQueryObject): Promise<NextAssetInfo[]> {
+  private async executeQueryRows(q: ExpoQueryObject, resolveDimensions: boolean = true): Promise<NextAssetInfo[]> {
     const rows: NextAssetInfo[] = [];
     if (q.count === 0) {
       return rows;
@@ -325,7 +323,7 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
     let after: string = '0';
     while (true) {
       const options: Options = { first: 100, after: after, album: q.albumId };
-      const page = await this.query(options);
+      const page = await this.query(options, undefined, resolveDimensions);
       for (let i = 0; i < page.assets.length; i++) {
         const normalized = normalizeNextAsset(page.assets[i]);
         if (matchesAllFilters(normalized, q.filters)) {
@@ -388,13 +386,28 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
         Property('id', (args: Object[]) => (args[0] as ExpoAssetObject).id);
 
         StaticAsyncFunction('create', async (args: Object[]) => {
+          if (args.length === 0 || typeof args[0] !== 'string') {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a media URI string');
+          }
           const uri = args[0] as string;
-          const savedUri = await this.save(uri);
+          let targetAlbumId: string = '';
           if (args.length > 1 && args[1] !== undefined && args[1] !== null) {
             const albumArg = args[1] as ExpoAlbumObject;
-            await this.membership([savedUri], albumArg.id, true);
+            if (!albumArg || typeof albumArg.id !== 'string' || albumArg.id.trim().length === 0) {
+              throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a valid Album instance');
+            }
+            const existingAlbum = await this.findAlbum(albumArg.id, false);
+            if (!existingAlbum) {
+              throw new ExpoError('ERR_ALBUM_NOT_FOUND', 'Unknown album');
+            }
+            targetAlbumId = albumArg.id;
           }
-          const page = await this.query({ first: 1 }, savedUri);
+          const savedUri = await this.save(uri);
+          let resolvedUri = savedUri;
+          if (targetAlbumId.length > 0) {
+            resolvedUri = await this.addAssetToAlbumAndResolveUri(savedUri, targetAlbumId);
+          }
+          const page = await this.query({ first: 1 }, resolvedUri);
           if (page.assets.length === 0) {
             throw new ExpoError('ERR_ASSET_NOT_FOUND', 'Saved asset is not readable');
           }
@@ -402,10 +415,17 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
         });
 
         StaticAsyncFunction('delete', async (args: Object[]): Promise<null> => {
-          const assets = args.length > 0 && Array.isArray(args[0]) ? args[0] as ExpoAssetObject[] : [];
+          if (args.length === 0 || !Array.isArray(args[0])) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected an array of Asset instances');
+          }
+          const assets = args[0] as ExpoAssetObject[];
           const ids: string[] = [];
           for (let i = 0; i < assets.length; i++) {
-            ids.push(assets[i].id);
+            const entry = assets[i];
+            if (!entry || typeof entry.id !== 'string' || entry.id.trim().length === 0) {
+              throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected valid Asset instances');
+            }
+            ids.push(entry.id);
           }
           await this.deleteAssetIds(ids);
           for (let i = 0; i < assets.length; i++) {
@@ -488,12 +508,8 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
           const matches: ExpoAlbumObject[] = [];
           for (let i = 0; i < albums.length; i++) {
             const albumRecord: AlbumRecord = albums[i];
-            const q = new ExpoQueryObject();
-            q.albumId = albumRecord.id;
-            q.count = 1;
-            q.filters.push({ op: 'eq', field: 'id', value: self.id });
-            const found = await this.executeQueryRows(q);
-            if (found.length > 0) {
+            const page = await this.query({ first: 1, album: albumRecord.id }, self.id, false);
+            if (page.assets.length > 0) {
               matches.push(new ExpoAlbumObject(albumRecord.id));
             }
           }
@@ -552,25 +568,43 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
         });
         AsyncFunction('add', async (args: Object[]): Promise<null> => {
           const self = args[0] as ExpoAlbumObject;
+          if (args.length < 2 || args[1] === null || args[1] === undefined) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected an Asset or array of Assets');
+          }
           const raw = args[1];
           const ids: string[] = [];
           if (Array.isArray(raw)) {
             const list = raw as ExpoAssetObject[];
             for (let i = 0; i < list.length; i++) {
-              ids.push(list[i].id);
+              const entry = list[i];
+              if (!entry || typeof entry.id !== 'string' || entry.id.trim().length === 0) {
+                throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected valid Asset instances');
+              }
+              ids.push(entry.id);
             }
           } else {
-            ids.push((raw as ExpoAssetObject).id);
+            const single = raw as ExpoAssetObject;
+            if (!single || typeof single.id !== 'string' || single.id.trim().length === 0) {
+              throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a valid Asset instance');
+            }
+            ids.push(single.id);
           }
           await this.membership(ids, self.id, true);
           return null;
         });
         AsyncFunction('removeAssets', async (args: Object[]): Promise<null> => {
           const self = args[0] as ExpoAlbumObject;
+          if (args.length < 2 || !Array.isArray(args[1])) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected an array of Assets');
+          }
           const list = args[1] as ExpoAssetObject[];
           const ids: string[] = [];
           for (let i = 0; i < list.length; i++) {
-            ids.push(list[i].id);
+            const entry = list[i];
+            if (!entry || typeof entry.id !== 'string' || entry.id.trim().length === 0) {
+              throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected valid Asset instances');
+            }
+            ids.push(entry.id);
           }
           await this.membership(ids, self.id, false);
           return null;
@@ -605,21 +639,33 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
         });
         Function('gt', (args: Object[]): Object => {
           const self = args[0] as ExpoQueryObject;
+          if (args.length < 3 || typeof args[1] !== 'string' || !Number.isFinite(Number(args[2]))) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a field name and finite number');
+          }
           self.filters.push({ op: 'gt', field: args[1] as string, num: Number(args[2]) });
           return self;
         });
         Function('gte', (args: Object[]): Object => {
           const self = args[0] as ExpoQueryObject;
+          if (args.length < 3 || typeof args[1] !== 'string' || !Number.isFinite(Number(args[2]))) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a field name and finite number');
+          }
           self.filters.push({ op: 'gte', field: args[1] as string, num: Number(args[2]) });
           return self;
         });
         Function('lt', (args: Object[]): Object => {
           const self = args[0] as ExpoQueryObject;
+          if (args.length < 3 || typeof args[1] !== 'string' || !Number.isFinite(Number(args[2]))) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a field name and finite number');
+          }
           self.filters.push({ op: 'lt', field: args[1] as string, num: Number(args[2]) });
           return self;
         });
         Function('lte', (args: Object[]): Object => {
           const self = args[0] as ExpoQueryObject;
+          if (args.length < 3 || typeof args[1] !== 'string' || !Number.isFinite(Number(args[2]))) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a field name and finite number');
+          }
           self.filters.push({ op: 'lte', field: args[1] as string, num: Number(args[2]) });
           return self;
         });
@@ -643,17 +689,26 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
         });
         Function('album', (args: Object[]): Object => {
           const self = args[0] as ExpoQueryObject;
-          const album = args[1] as ExpoAlbumObject;
+          const album = args.length > 1 ? (args[1] as ExpoAlbumObject) : null;
+          if (!album || typeof album.id !== 'string' || album.id.trim().length === 0) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a valid Album instance');
+          }
           self.albumId = album.id;
           return self;
         });
         Function('orderBy', (args: Object[]): Object => {
           const self = args[0] as ExpoQueryObject;
+          if (args.length < 2 || args[1] === null || args[1] === undefined) {
+            throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a sort key or descriptor');
+          }
           const raw = args[1];
           if (typeof raw === 'string') {
             self.sorts.push({ key: raw as string, ascending: true });
           } else {
             const desc = raw as SortDescriptorInput;
+            if (!desc || typeof desc.key !== 'string') {
+              throw new ExpoError('ERR_INVALID_ARGUMENT', 'Expected a valid sort descriptor');
+            }
             self.sorts.push({
               key: desc.key,
               ascending: desc.ascending !== undefined ? desc.ascending : true,
@@ -662,7 +717,7 @@ export class MediaLibraryNextModule extends MediaLibraryModule {
           return self;
         });
         AsyncFunction('exeForMetadata', async (args: Object[]) => {
-          const rows = await this.executeQueryRows(args[0] as ExpoQueryObject);
+          const rows = await this.executeQueryRows(args[0] as ExpoQueryObject, false);
           return rows.map((row: NextAssetInfo) => toAssetMetadata(row));
         });
         AsyncFunction('exe', async (args: Object[]) => {

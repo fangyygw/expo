@@ -68,9 +68,33 @@ export default function TestCase() {
       } finally {
         await session.closeAsync();
       }
-      logs.push('4. session 与 db 均已在 try/finally 中安全关闭');
+      // 4. Detailed UNIQUE constraint error message
+      let constraintMsg = '';
+      try {
+        await db.runAsync('INSERT INTO items VALUES (1, ?, ?)', 'dup', new Uint8Array(0));
+      } catch (err) {
+        constraintMsg = err instanceof Error ? err.message : String(err);
+      }
+      assertResult(
+        /UNIQUE constraint failed/i.test(constraintMsg),
+        '未返回详细的 UNIQUE constraint failed 错误：' + constraintMsg
+      );
+      logs.push('4. 详细错误消息保留成功：' + constraintMsg);
     } finally {
       await db.closeAsync();
+    }
+
+    // 5. Chinese + space database filename roundtrip
+    const cjkName = `测试 db-${Date.now()}.db`;
+    const cjkDb = await API.openDatabaseAsync(cjkName, { useNewConnection: true });
+    try {
+      await cjkDb.execAsync("CREATE TABLE t (v TEXT); INSERT INTO t VALUES ('ok')");
+      const row = await cjkDb.getFirstAsync<{ v: string }>('SELECT v FROM t');
+      assertResult(row?.v === 'ok', '中文与空格数据库名读写失败。');
+      logs.push('5. 中文+空格库名读写与清理通过：' + cjkName);
+    } finally {
+      await cjkDb.closeAsync();
+      await API.deleteDatabaseAsync(cjkName);
     }
 
     return logs.join('\n');

@@ -43,17 +43,17 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-json-utils": "57.0.2-oh.3",
-    "@expo-rnoh/expo-manifests": "57.0.2-oh.3",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-json-utils": "57.0.2-oh.4",
+    "@expo-rnoh/expo-manifests": "57.0.2-oh.4",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "@expo-rnoh/expo-structured-headers": "57.0.1-oh.3",
     "@expo-rnoh/expo-updates-interface": "57.0.2-oh.3",
     "expo-updates": "57.0.29"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-json-utils": "57.0.2-oh.3",
-    "@expo-rnoh/expo-manifests": "57.0.2-oh.3",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-json-utils": "57.0.2-oh.4",
+    "@expo-rnoh/expo-manifests": "57.0.2-oh.4",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "@expo-rnoh/expo-structured-headers": "57.0.1-oh.3",
     "@expo-rnoh/expo-updates-interface": "57.0.2-oh.3",
     "@react-native-oh/react-native-harmony": "0.86.2",

@@ -147,9 +147,9 @@ const bindings = {
     return true;
   },
   createSurface,
-  createContextAsync(worklets?: boolean) {
+  async createContextAsync(worklets?: boolean) {
     const exglCtxId = createSurface('', worklets === true);
-    return Promise.resolve({ exglCtxId });
+    return { exglCtxId };
   },
   async destroyContextAsync(id: number) {
     const context = contexts.get(id);
@@ -158,7 +158,8 @@ const bindings = {
     contexts.delete(id);
     return getGlInvoke()('destroy', context.handle);
   },
-  async takeSnapshotAsync(id: number, options: SnapshotOptions = {}): Promise<GLSnapshot> {
+  async takeSnapshotAsync(id: number, rawOptions: SnapshotOptions = {}): Promise<GLSnapshot> {
+    const options = rawOptions ?? {};
     const gl = (
       globalThis as typeof globalThis & {
         __EXGLContexts?: Record<string, ExpoWebGLRenderingContext>;

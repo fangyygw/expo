@@ -572,6 +572,8 @@ function compileHost(
     packages,
     nativeName,
     dev: args.includes('--dev-client') || Boolean(port && hasDevClient),
+    buildMode,
+    logBoxSource: pair('@expo/log-box')?.source,
     metroPort: port,
     ets,
     manifest,
@@ -607,13 +609,21 @@ function compileHost(
       );
     }
     write('entry/src/main/resources/base/profile/expo_forms.json', { forms });
-    manifest.module.extensionAbilities.push({
+    const formAbility = {
       name: 'ExpoFormExtension',
       type: 'form',
       srcEntry: './ets/ExpoFormExtension.ets',
       exported: true,
       metadata: [{ name: 'ohos.extension.form', resource: '$profile:expo_forms' }],
-    });
+    };
+    const existingFormIndex = manifest.module.extensionAbilities.findIndex(
+      (item) => item.name === 'ExpoFormExtension'
+    );
+    if (existingFormIndex >= 0) {
+      manifest.module.extensionAbilities[existingFormIndex] = formAbility;
+    } else {
+      manifest.module.extensionAbilities.push(formAbility);
+    }
   }
   write('entry/src/main/module.json5', manifest);
   for (const library of sourceLibraries) {

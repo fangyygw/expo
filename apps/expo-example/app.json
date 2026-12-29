@@ -60,6 +60,33 @@
       ],
       "expo-file-system",
       "expo-clipboard",
+      ["expo-media-library", { "granularPermissions": ["photo"] }],
+      "expo-calendar",
+      "expo-contacts",
+      "expo-camera",
+      "expo-image-picker",
+      ["expo-maps", { "requestLocationPermission": true }],
+      "expo-local-authentication",
+      "expo-secure-store",
+      "expo-sensors",
+      "expo-tracking-transparency",
+      [
+        "expo-sharing",
+        {
+          "harmony": {
+            "enabled": true,
+            "utds": [
+              "general.image",
+              "general.text",
+              "general.hyperlink",
+              "general.video",
+              "general.audio",
+              "general.file"
+            ],
+            "maxFileSupported": 10
+          }
+        }
+      ],
       [
         "expo-build-properties",
         {
@@ -82,6 +109,7 @@
       "bundleName": "com.hoperun.expo.example",
       "appId": "6917625691668250552",
       "clientId": "6917625691668250552",
+      "pushKitEnabled": true,
       "label": "expo-example",
       "widgets": ["example-counter"],
       "icon": "./assets/app-icon.svg",

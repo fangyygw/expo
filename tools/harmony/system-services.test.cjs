@@ -175,7 +175,12 @@ test('contact numeric create IDs match key-based reads, field patches preserve s
     contact[name] = class {};
   const contactsBase = compile(
     'expo-contacts/harmony/library/src/main/ets/ContactsModule.ets',
-    { '@kit.ContactsKit': { contact } }
+    {
+      '@kit.AbilityKit': {},
+      '@kit.BasicServicesKit': {},
+      '@kit.ContactsKit': { contact },
+    },
+    { canIUse: () => true }
   );
   const { ContactsNextModule } = compile(
     'expo-contacts/harmony/library/src/main/ets/ContactsNextModule.ets',
@@ -235,13 +240,14 @@ test('Calendar stores relative alarms, translates Sunday and edits only the sele
     }),
   };
   const imports = {
+    '@kit.AbilityKit': {},
     '@kit.CalendarKit': { calendarManager: cal },
     '@kit.BasicServicesKit': { deviceInfo: { sdkApiVersion: 24 } },
   };
   const base = 'expo-calendar/harmony/library/src/main/ets/';
-  imports['./EventFields'] = compile(base + 'EventFields.ets', imports);
-  imports['./CalendarModule'] = compile(base + 'CalendarModule.ets', imports);
-  const { CalendarNextModule } = compile(base + 'CalendarNextModule.ets', imports);
+  imports['./EventFields'] = compile(base + 'EventFields.ets', imports, { canIUse: () => true });
+  imports['./CalendarModule'] = compile(base + 'CalendarModule.ets', imports, { canIUse: () => true });
+  const { CalendarNextModule } = compile(base + 'CalendarNextModule.ets', imports, { canIUse: () => true });
   const api = bridgeModule(new CalendarNextModule(context));
   const calendar = new api.ExpoCalendar({ id: '11' });
   const eventRef = await calendar.createEvent({
@@ -330,6 +336,172 @@ test('media GPS rationals, album membership, favorite readback and empty query',
   assert.deepEqual(await new Query().limit(0).exe(), []);
   assert.throws(() => new Query().offset(-1), RangeError);
   assert.ok(ExpoAssetObject.fromData(row).id === 'a');
+});
+test('media membership removeAssets scopes to album members and create resolves copied album URI', async () => {
+  const createdUri = 'file://media/Photo/1678/IMG_1_1.png';
+  const copiedUri = 'file://media/Photo/1679/IMG_1_2.png';
+  const albumUri = 'file://media/PhotoAlbum/29';
+  const makeAsset = (uri, photoType = 1, addedSec = 1798623694) => ({
+    uri,
+    displayName: uri.split('/').pop(),
+    photoType,
+    get(key) {
+      if (key === 'date_added') return addedSec;
+      if (key === 'date_added_ms') return addedSec * 1000;
+      if (key === 'width') return 160;
+      if (key === 'height') return 96;
+      return 0;
+    },
+  });
+  const makeResult = (rows) => ({
+    getCount: () => rows.length,
+    getAllObjects: async () => rows,
+    getFirstObject: async () => rows[0],
+    getObjectByPosition: async (i) => rows[i],
+    close() {},
+  });
+  const globalAssets = new Map([[createdUri, makeAsset(createdUri)]]);
+  const albumAssets = new Map();
+  const applied = [];
+  const evalPredicates = (list, predicates) => {
+    let rows = Array.from(list.values());
+    for (const op of predicates.ops) {
+      if (op.type === 'eq' && op.field === 'uri') rows = rows.filter((r) => r.uri === op.value);
+      if (op.type === 'gte' && op.field === 'date_added') {
+        rows = rows.filter((r) => r.get('date_added') >= op.value);
+      }
+    }
+    return rows;
+  };
+  const fakeAlbum = {
+    albumUri,
+    albumName: 'Album',
+    count: 0,
+    async getAssets(options) {
+      return makeResult(evalPredicates(albumAssets, options.predicates));
+    },
+  };
+  const fakeHelper = {
+    async getAlbums(type) {
+      return makeResult(type === 0 ? [fakeAlbum] : []);
+    },
+    async getAssets(options) {
+      return makeResult(evalPredicates(globalAssets, options.predicates));
+    },
+    async applyChanges(req) {
+      applied.push({ kind: req.kind, uris: req.rows.map((r) => r.uri) });
+      if (req.kind === 'add') {
+        const copy = makeAsset(copiedUri, 1, 1798623694);
+        globalAssets.set(copiedUri, copy);
+        albumAssets.set(copiedUri, copy);
+      } else if (req.kind === 'remove') {
+        for (const r of req.rows) {
+          albumAssets.delete(r.uri);
+          globalAssets.delete(r.uri);
+        }
+      }
+    },
+    async release() {},
+  };
+  class FakePredicates {
+    constructor() {
+      this.ops = [];
+    }
+    equalTo(field, value) {
+      this.ops.push({ type: 'eq', field, value });
+      return this;
+    }
+    greaterThanOrEqualTo(field, value) {
+      this.ops.push({ type: 'gte', field, value });
+      return this;
+    }
+    orderByDesc() {
+      return this;
+    }
+    orderByAsc() {
+      return this;
+    }
+  }
+  class FakeAlbumChangeRequest {
+    constructor(album) {
+      this.album = album;
+      this.kind = '';
+      this.rows = [];
+    }
+    addAssets(rows) {
+      this.kind = 'add';
+      this.rows = rows;
+    }
+    removeAssets(rows) {
+      this.kind = 'remove';
+      this.rows = rows;
+    }
+  }
+  const photos = {
+    AlbumType: { USER: 0, SYSTEM: 1024 },
+    AlbumSubtype: { USER_GENERIC: 1, ANY: 0 },
+    PhotoType: { IMAGE: 1, VIDEO: 2 },
+    PhotoKeys: {
+      URI: 'uri',
+      PHOTO_TYPE: 'media_type',
+      WIDTH: 'width',
+      HEIGHT: 'height',
+      DURATION: 'duration',
+      DATE_ADDED: 'date_added',
+      DATE_MODIFIED: 'date_modified',
+      DATE_ADDED_MS: 'date_added_ms',
+      DATE_MODIFIED_MS: 'date_modified_ms',
+      FAVORITE: 'is_favorite',
+    },
+    MediaAlbumChangeRequest: FakeAlbumChangeRequest,
+    getPhotoAccessHelper: () => fakeHelper,
+  };
+  const baseModule = compile(
+    'expo-media-library/harmony/library/src/main/ets/MediaLibraryModule.ets',
+    {
+      '@kit.AbilityKit': {},
+      '@kit.MediaLibraryKit': { photoAccessHelper: photos },
+      '@kit.BasicServicesKit': { deviceInfo: { sdkApiVersion: 26 } },
+      '@kit.ImageKit': {},
+      '@kit.CoreFileKit': {},
+      '@kit.ArkData': { dataSharePredicates: { DataSharePredicates: FakePredicates } },
+    }
+  );
+  const { MediaLibraryNextModule } = compile(
+    'expo-media-library/harmony/library/src/main/ets/MediaLibraryNextModule.ets',
+    { './MediaLibraryModule': baseModule }
+  );
+
+  const legacyMod = new baseModule.MediaLibraryModule(context);
+  legacyMod.save = async () => createdUri;
+  legacyMod.resolveImageSize = async () => {};
+  const legacyApi = bridgeModule(legacyMod);
+
+  // Removing an asset that does NOT belong to albumUri must NOT call applyChanges.
+  assert.equal(await legacyApi.removeAssetsFromAlbumAsync([createdUri], albumUri), true);
+  assert.equal(applied.length, 0);
+  assert.equal(globalAssets.has(createdUri), true);
+
+  // Legacy createAssetAsync(uri, albumId) must resolve to the copied album asset URI.
+  const legacyCreated = await legacyApi.createAssetAsync('file:///sample.png', albumUri);
+  assert.equal(legacyCreated.id, copiedUri);
+  assert.equal(applied.length, 1);
+  assert.deepEqual(applied[0], { kind: 'add', uris: [createdUri] });
+
+  // Removing an actual album member must pass only the member URI to removeAssets.
+  assert.equal(await legacyApi.removeAssetsFromAlbumAsync([copiedUri], albumUri), true);
+  assert.equal(applied.length, 2);
+  assert.deepEqual(applied[1], { kind: 'remove', uris: [copiedUri] });
+  assert.equal(albumAssets.size, 0);
+
+  // Next Asset.create(uri, album) must also resolve to the copied album asset URI.
+  const nextMod = new MediaLibraryNextModule(context);
+  nextMod.save = async () => createdUri;
+  nextMod.resolveImageSize = async () => {};
+  const nextApi = bridgeModule(nextMod);
+  const nextAlbum = new nextApi.Album(albumUri);
+  const nextCreated = await nextApi.Asset.create('file:///sample.png', nextAlbum);
+  assert.equal(nextCreated.id, copiedUri);
 });
 test('one media session owns controls and its background task is stopped on player takeover', async () => {
   const commands = [],

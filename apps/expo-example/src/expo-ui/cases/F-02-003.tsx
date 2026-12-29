@@ -25,8 +25,10 @@ export default function TestCase() {
       assertResult(String(name) === 'star.fill', '返回值与 iOS 图标不符');
     } else if (Platform.OS === 'android') {
       assertResult(name === appIcon, '返回值与 Android 图标资源不符');
-    } else {
+    } else if (String(Platform.OS) === 'harmony') {
       assertResult(String(name) === 'star_fill', '返回值与鸿蒙图标不符');
+    } else {
+      assertResult(name != null, '未返回有效图标资源');
     }
     setSource(name);
     return `图标资源：${String(name)} · 当前点击次数：${tapCount}`;

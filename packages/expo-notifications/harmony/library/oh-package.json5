@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-notifications",
-  "version": "57.0.26-oh.6",
+  "version": "57.0.26-oh.7",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

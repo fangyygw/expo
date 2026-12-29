@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -24,6 +25,8 @@ struct ChangeRecord {
 };
 
 struct Database final : HostObject {
+  std::mutex mutex;
+  std::mutex changesMutex;
   sqlite3 *db = nullptr;
   std::vector<ChangeRecord> changes;
   std::vector<Session *> sessions;
@@ -31,8 +34,10 @@ struct Database final : HostObject {
   void cleanup(bool finalizeStatements = true);
   ~Database() override {
     cleanup(true);
-    if (db)
+    if (db) {
       exsqlite3_close_v2(db);
+      db = nullptr;
+    }
   }
 };
 struct Statement final : HostObject {
@@ -41,11 +46,17 @@ struct Statement final : HostObject {
   bool done = false;
   ~Statement() override {
     if (owner) {
+      std::lock_guard<std::mutex> lock(owner->mutex);
       auto &list = owner->statements;
       list.erase(std::remove(list.begin(), list.end(), this), list.end());
-    }
-    if (stmt)
+      if (stmt) {
+        exsqlite3_finalize(stmt);
+        stmt = nullptr;
+      }
+    } else if (stmt) {
       exsqlite3_finalize(stmt);
+      stmt = nullptr;
+    }
   }
 };
 struct Session final : HostObject {
@@ -53,15 +64,22 @@ struct Session final : HostObject {
   exsqlite3_session *session = nullptr;
   ~Session() override {
     if (owner) {
+      std::lock_guard<std::mutex> lock(owner->mutex);
       auto &list = owner->sessions;
       list.erase(std::remove(list.begin(), list.end(), this), list.end());
-    }
-    if (session)
+      if (session) {
+        exsqlite3session_delete(session);
+        session = nullptr;
+      }
+    } else if (session) {
       exsqlite3session_delete(session);
+      session = nullptr;
+    }
   }
 };
 
 void Database::cleanup(bool finalizeStatements) {
+  std::lock_guard<std::mutex> lock(mutex);
   if (db) {
     exsqlite3_update_hook(db, nullptr, nullptr);
   }
@@ -285,9 +303,11 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
         throw JSError(rt, "Invalid SQLite data");
       }
       std::memcpy(ptr, input.data, n);
-      check(rt, exsqlite3_deserialize(owner->db, "main", ptr, n, n,
-                                      SQLITE_DESERIALIZE_FREEONCLOSE |
-                                          SQLITE_DESERIALIZE_RESIZEABLE));
+      check(rt,
+            exsqlite3_deserialize(owner->db, "main", ptr, n, n,
+                                  SQLITE_DESERIALIZE_FREEONCLOSE |
+                                      SQLITE_DESERIALIZE_RESIZEABLE),
+            owner->db);
     }
     if (arg(2).getBool()) {
       exsqlite3_update_hook(
@@ -299,18 +319,19 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
                 owner->db && db ? exsqlite3_db_filename(owner->db, db) : nullptr;
             std::string typeId = "unknown";
             switch (action) {
-            case 18:
+            case SQLITE_INSERT:
               typeId = "insert";
               break;
-            case 23:
+            case SQLITE_UPDATE:
               typeId = "update";
               break;
-            case 9:
+            case SQLITE_DELETE:
               typeId = "delete";
               break;
             default:
               break;
             }
+            std::lock_guard<std::mutex> lock(owner->changesMutex);
             owner->changes.push_back(ChangeRecord{
                 db ? db : "",
                 filePath ? filePath : "",
@@ -330,17 +351,32 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
   if (op == "close") {
     const bool finalizeUnused =
         args.size(rt) < 2 || !arg(1).isBool() || arg(1).getBool();
+    if (!finalizeUnused) {
+      std::lock_guard<std::mutex> lock(owner->mutex);
+      if (!owner->statements.empty()) {
+        throw JSError(rt, "unable to close due to unfinalized statements or unfinished backups");
+      }
+    }
     owner->cleanup(finalizeUnused);
+    std::lock_guard<std::mutex> lock(owner->mutex);
     const int rc =
         finalizeUnused ? exsqlite3_close_v2(db) : exsqlite3_close(db);
+    if (rc == SQLITE_BUSY) {
+      throw JSError(rt, "unable to close due to unfinalized statements or unfinished backups");
+    }
     check(rt, rc, db);
     owner->db = nullptr;
     return Value::undefined();
   }
   if (op == "changes") {
-    Array all(rt, owner->changes.size());
+    std::vector<ChangeRecord> snapshot;
+    {
+      std::lock_guard<std::mutex> lock(owner->changesMutex);
+      snapshot.swap(owner->changes);
+    }
+    Array all(rt, snapshot.size());
     size_t index = 0;
-    for (const auto &change : owner->changes) {
+    for (const auto &change : snapshot) {
       Object obj(rt);
       obj.setProperty(rt, "databaseName",
                       String::createFromUtf8(rt, change.databaseName));
@@ -352,7 +388,6 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
       obj.setProperty(rt, "rowId", static_cast<double>(change.rowId));
       all.setValueAtIndex(rt, index++, std::move(obj));
     }
-    owner->changes.clear();
     return all;
   }
   if (op == "transaction")
@@ -360,6 +395,32 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
   if (op == "exec") {
     check(rt, exsqlite3_exec(db, text(1).c_str(), nullptr, nullptr, nullptr),
           db);
+    return Value::undefined();
+  }
+  if (op == "loadExtension") {
+    if (args.size(rt) < 2 || !arg(1).isString())
+      throw JSError(rt, "Invalid extension library path");
+    const auto libPath = text(1);
+    std::string entryPoint;
+    if (args.size(rt) > 2 && arg(2).isString()) {
+      entryPoint = text(2);
+    }
+    const char *entryProc = !entryPoint.empty() ? entryPoint.c_str() : nullptr;
+    check(rt, exsqlite3_enable_load_extension(db, 1), db);
+    char *error = nullptr;
+    const int rc =
+        exsqlite3_load_extension(db, libPath.c_str(), entryProc, &error);
+    if (rc != SQLITE_OK) {
+      if (error) {
+        std::string message(error);
+        exsqlite3_free(error);
+        throw JSError(rt, message);
+      }
+      check(rt, rc, db);
+    }
+    if (error) {
+      exsqlite3_free(error);
+    }
     return Value::undefined();
   }
   if (op == "serialize") {
@@ -381,8 +442,8 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
     int result = exsqlite3_backup_step(backup, -1);
     int finish = exsqlite3_backup_finish(backup);
     if (result != SQLITE_DONE)
-      check(rt, result);
-    check(rt, finish);
+      check(rt, result, db);
+    check(rt, finish, db);
     return Value::undefined();
   }
   if (op == "prepare") {
@@ -392,30 +453,44 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
           db);
     if (!st->stmt)
       throw JSError(rt, "Empty statement");
-    owner->statements.push_back(st.get());
+    {
+      std::lock_guard<std::mutex> lock(owner->mutex);
+      owner->statements.push_back(st.get());
+    }
     return Object::createFromHostObject(rt, st);
   }
   if (op == "session") {
     auto holder = std::make_shared<Session>();
     holder->owner = owner;
-    check(rt, exsqlite3session_create(db, text(1).c_str(), &holder->session));
-    owner->sessions.push_back(holder.get());
+    check(rt, exsqlite3session_create(db, text(1).c_str(), &holder->session),
+          db);
+    {
+      std::lock_guard<std::mutex> lock(owner->mutex);
+      owner->sessions.push_back(holder.get());
+    }
     return Object::createFromHostObject(rt, holder);
   }
   if (op.rfind("session.", 0) == 0) {
     auto holder = handle<Session>(rt, arg(1));
-    if (!holder->session || holder->owner != owner)
-      throw JSError(rt, "Invalid session");
-    auto session = holder->session;
-    if (op == "session.close") {
-      auto &list = owner->sessions;
-      list.erase(std::remove(list.begin(), list.end(), holder.get()),
-                 list.end());
-      exsqlite3session_delete(session);
-      holder->session = nullptr;
-    } else if (op == "session.attach")
+    exsqlite3_session *session = nullptr;
+    {
+      std::lock_guard<std::mutex> lock(owner->mutex);
+      if (!holder->session || holder->owner != owner)
+        throw JSError(rt, "Invalid session");
+      session = holder->session;
+      if (op == "session.close") {
+        auto &list = owner->sessions;
+        list.erase(std::remove(list.begin(), list.end(), holder.get()),
+                   list.end());
+        exsqlite3session_delete(session);
+        holder->session = nullptr;
+        return Value::undefined();
+      }
+    }
+    if (op == "session.attach")
       check(rt, exsqlite3session_attach(
-                    session, arg(2).isNull() ? nullptr : text(2).c_str()));
+                    session, arg(2).isNull() ? nullptr : text(2).c_str()),
+            db);
     else if (op == "session.enable")
       exsqlite3session_enable(session, arg(2).getBool());
     else {
@@ -433,13 +508,14 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
                           }
                           return SQLITE_CHANGESET_ABORT;
                         },
-                        nullptr));
+                        nullptr),
+                db);
           return Value::undefined();
         }
         check(rt, exsqlite3changeset_invert(static_cast<int>(input.size), input.data, &n,
                                             &data));
       } else
-        check(rt, exsqlite3session_changeset(session, &n, &data));
+        check(rt, exsqlite3session_changeset(session, &n, &data), db);
       std::unique_ptr<void, decltype(&exsqlite3_free)> guard(data,
                                                              exsqlite3_free);
       return bytes(rt, data, n);
@@ -447,9 +523,21 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
     return Value::undefined();
   }
   auto st = handle<Statement>(rt, arg(1));
-  if (st->owner != owner || !st->stmt)
-    throw JSError(rt, "Invalid SQLite statement");
-  auto stmt = st->stmt;
+  exsqlite3_stmt *stmt = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(owner->mutex);
+    if (st->owner != owner || !st->stmt)
+      throw JSError(rt, "Invalid SQLite statement");
+    stmt = st->stmt;
+    if (op == "finalize") {
+      auto &list = owner->statements;
+      list.erase(std::remove(list.begin(), list.end(), st.get()), list.end());
+      int rc = exsqlite3_finalize(stmt);
+      st->stmt = nullptr;
+      check(rt, rc, db);
+      return Value::undefined();
+    }
+  }
   if (op == "columns") {
     Array names(rt, exsqlite3_column_count(stmt));
     for (int i = 0; i < exsqlite3_column_count(stmt); ++i) {
@@ -458,15 +546,9 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
     }
     return names;
   }
-  if (op == "finalize") {
-    auto &list = owner->statements;
-    list.erase(std::remove(list.begin(), list.end(), st.get()), list.end());
-    int rc = exsqlite3_finalize(stmt);
-    st->stmt = nullptr;
-    check(rt, rc);
-  } else if (op == "reset") {
+  if (op == "reset") {
     st->done = false;
-    check(rt, exsqlite3_reset(stmt));
+    check(rt, exsqlite3_reset(stmt), db);
   } else if (op == "run") {
     exsqlite3_reset(stmt);
     exsqlite3_clear_bindings(stmt);
@@ -484,7 +566,20 @@ Value invokeJsi(Runtime &rt, const Value *argv, size_t count) {
     return result;
   } else if (op == "next")
     return next(rt, *st);
-  else
+  else if (op == "all") {
+    std::vector<Value> rows;
+    while (true) {
+      auto row = next(rt, *st);
+      if (row.isNull())
+        break;
+      rows.push_back(std::move(row));
+    }
+    Array out(rt, rows.size());
+    for (size_t i = 0; i < rows.size(); ++i) {
+      out.setValueAtIndex(rt, i, std::move(rows[i]));
+    }
+    return out;
+  } else
     throw JSError(rt, "Unsupported SQLite operation");
   return Value::undefined();
 }

@@ -8,7 +8,7 @@ import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
   assertCondition,
-  assertHarmonyMeshGradient,
+  assertMeshGradientSupported,
   getMeshGradientNativeModule,
   GRID_2X2_COLORS,
   GRID_2X2_POINTS,
@@ -26,7 +26,7 @@ export default function MeshGradientExportAndBasicCase() {
 
   function verify() {
     void run(() => {
-      assertHarmonyMeshGradient();
+      assertMeshGradientSupported();
       assertCondition(
         typeof MeshGradient.MeshGradientView === 'function',
         'JS 导出 MeshGradientView 不是函数。'
@@ -36,7 +36,16 @@ export default function MeshGradientExportAndBasicCase() {
       if (String(Platform.OS) === 'harmony') {
         const viewConfig = (globalThis as { expo?: { getViewConfig?: (name: string) => { validAttributes?: Record<string, unknown> } | null } })
           .expo?.getViewConfig?.('ExpoMeshGradient');
-        const requiredProps = ['columns', 'rows', 'points', 'colors', 'smoothsColors', 'resolution'] as const;
+        const requiredProps = [
+          'columns',
+          'rows',
+          'points',
+          'colors',
+          'smoothsColors',
+          'resolution',
+          'ignoresSafeArea',
+          'mask',
+        ] as const;
         for (const prop of requiredProps) {
           assertCondition(
             Boolean(viewConfig?.validAttributes?.[prop]),

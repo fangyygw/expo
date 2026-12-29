@@ -83,11 +83,17 @@ export function PagerView({
     report(n);
   }
 
-  useImperativeHandle(ref, () => ({
-    setPage: (n) => move(n, true),
-    setPageWithoutAnimation: (n) => move(n, false),
-    setScrollEnabled: setEnabled,
-  }));
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  useImperativeHandle(
+    ref,
+    () => ({
+      setPage: (n) => moveRef.current(n, true),
+      setPageWithoutAnimation: (n) => moveRef.current(n, false),
+      setScrollEnabled: setEnabled,
+    }),
+    []
+  );
 
   const slotIds = pages.map((child, idx) => {
     const rawKey = isValidElement(child) && child.key != null ? String(child.key) : String(idx);

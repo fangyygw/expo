@@ -60,7 +60,7 @@ export function getMeshGradientNativeModule(): Record<string, unknown> | null {
   return requireOptionalNativeModule<Record<string, unknown>>('ExpoMeshGradient');
 }
 
-export function assertHarmonyMeshGradient(): void {
+export function assertMeshGradientSupported(): void {
   if (Platform.OS === 'web') {
     throw new CaseConditionError('expo-mesh-gradient 原生网格渐变不支持 Web 端。');
   }

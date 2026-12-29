@@ -1,7 +1,12 @@
 import { requireNativeModule } from 'expo';
 
-import { NetworkRequestObserver } from './NetworkRequestObserver.harmony';
+import { attachXhrBridge, NetworkRequestObserver } from './NetworkRequestObserver.harmony';
 
-export default Object.assign(requireNativeModule('ExpoAppMetrics'), {
-  NetworkRequestObserver,
-});
+const nativeModule = requireNativeModule('ExpoAppMetrics');
+if (typeof nativeModule?.NetworkRequestObserver === 'function') {
+  attachXhrBridge(nativeModule);
+}
+
+export default typeof nativeModule?.NetworkRequestObserver === 'function'
+  ? nativeModule
+  : Object.assign(nativeModule, { NetworkRequestObserver });

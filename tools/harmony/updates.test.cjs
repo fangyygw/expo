@@ -239,12 +239,18 @@ function setup(t) {
       return imports[key];
     }, result);
     imports['./' + name] = result;
-    if (pkg !== 'expo-updates') imports['@expo-rnoh/' + pkg] = result;
+    if (pkg !== 'expo-updates')
+      imports['@expo-rnoh/' + pkg] = Object.assign({}, imports['@expo-rnoh/' + pkg], result);
     return result;
   };
   load('JsonDictionary', 'expo-json-utils');
   const { ExpoHeaders } = load('ExpoHeaders', 'expo-structured-headers');
   const { UpdateManifest } = load('UpdateManifest', 'expo-manifests');
+  const { Manifest, ExpoUpdatesManifest, EmbeddedManifest, ManifestFactory } = load(
+    'Manifest',
+    'expo-manifests'
+  );
+  const { JsonDictionary } = load('JsonDictionary', 'expo-json-utils');
   const { UpdateState } = load('UpdateContracts', 'expo-updates-interface');
   load('Multipart');
   load('UpdateSignature');
@@ -262,8 +268,52 @@ function setup(t) {
       client: new UpdateRequests(storage, preferences, new UpdateState(), () => {}),
     };
   }
-  return { boot, endpoint, UpdateManifest, ExpoHeaders };
+  return {
+    boot,
+    endpoint,
+    JsonDictionary,
+    UpdateManifest,
+    Manifest,
+    ExpoUpdatesManifest,
+    EmbeddedManifest,
+    ManifestFactory,
+    ExpoHeaders,
+  };
 }
+
+test('JsonDictionary supports typed getters, optionalString empty fallback, and rejects wrong types', (t) => {
+  const { JsonDictionary } = setup(t);
+  const dict = JsonDictionary.parse(
+    JSON.stringify({
+      title: 'expo',
+      empty: '',
+      missingNull: null,
+      count: 42,
+      badNum: '42',
+      enabled: true,
+      nested: { ok: true },
+      items: [1, 2],
+    })
+  );
+  assert.equal(dict.has('title'), true);
+  assert.equal(dict.has('toString'), false);
+  assert.equal(dict.optionalString('empty', 'fallback'), 'fallback');
+  assert.equal(dict.optionalString('missingNull', 'fallback'), 'fallback');
+  assert.equal(dict.optionalString('absent', 'fallback'), 'fallback');
+  assert.throws(() => dict.optionalString('count', 'fallback'));
+  assert.equal(dict.number('count'), 42);
+  assert.equal(dict.optionalNumber('missingNull', 7), 7);
+  assert.equal(dict.optionalNumber('absent', null), null);
+  assert.throws(() => dict.number('badNum'));
+  assert.equal(dict.boolean('enabled'), true);
+  assert.equal(dict.optionalBoolean('missingNull', false), false);
+  assert.throws(() => dict.boolean('title'));
+  assert.equal(dict.optionalDictionary('nested')?.boolean('ok'), true);
+  assert.equal(dict.optionalDictionary('missingNull'), null);
+  assert.equal(dict.optionalArray('items')?.length, 2);
+  assert.equal(dict.optionalArray('missingNull'), null);
+  assert.throws(() => dict.optionalArray('title'));
+});
 
 test('manifest validation rejects unsafe paths, wrong runtimes and malformed identifiers', (t) => {
   const { UpdateManifest } = setup(t);
@@ -272,6 +322,116 @@ test('manifest validation rejects unsafe paths, wrong runtimes and malformed ide
   assert.throws(() => new UpdateManifest(JSON.stringify({ ...m, id: '../other' }), '57'));
   m.assets[0].fileExtension = '/file';
   assert.throws(() => new UpdateManifest(JSON.stringify(m), '57'));
+});
+
+test('UpdateManifest accepts omitted assets, null assets, and empty fileExtension while rejecting non-array assets', (t) => {
+  const { UpdateManifest } = setup(t);
+  const withoutAssets = makeManifest(1, 10);
+  delete withoutAssets.assets;
+  assert.equal(new UpdateManifest(JSON.stringify(withoutAssets), '57').assets.length, 0);
+
+  const nullAssets = makeManifest(1, 10);
+  nullAssets.assets = null;
+  assert.equal(new UpdateManifest(JSON.stringify(nullAssets), '57').assets.length, 0);
+
+  const emptyExt = makeManifest(1, 10);
+  emptyExt.assets[0].fileExtension = '';
+  const parsed = new UpdateManifest(JSON.stringify(emptyExt), '57');
+  assert.equal(parsed.assets.length, 1);
+  assert.equal(parsed.assets[0].extension, '');
+
+  const badAssets = makeManifest(1, 10);
+  badAssets.assets = 'bad';
+  assert.throws(() => new UpdateManifest(JSON.stringify(badAssets), '57'));
+});
+
+test('ManifestFactory parses ExpoUpdatesManifest, EmbeddedManifest, plugins and rejects legacy releaseId', (t) => {
+  const { Manifest, ExpoUpdatesManifest, EmbeddedManifest, ManifestFactory } = setup(t);
+  const updatesRaw = JSON.stringify({
+    id: 'ecd6111d-24b7-41a2-b503-9d96361af011',
+    createdAt: '2026-01-01T00:00:00Z',
+    runtimeVersion: '57',
+    isVerified: true,
+    metadata: { env: 'prod' },
+    launchAsset: { url: 'https://example.org/bundle.js' },
+    assets: [{ url: 'https://example.org/a.png' }],
+    extra: {
+      scopeKey: '@expo/example',
+      eas: { projectId: 'proj-57' },
+      expoClient: {
+        name: 'Demo',
+        version: '1.0.0',
+        userInterfaceStyle: 'light',
+        harmony: { backgroundColor: '#112233' },
+        extra: { supportsRTL: true, forcesRTL: false },
+        plugins: ['expo-router', ['expo-localization', { supportsRTL: true }]],
+      },
+      expoGo: {
+        username: 'tester',
+        developer: { tool: 'expo-cli' },
+        packagerOpts: { dev: true },
+        developmentClient: { silentLaunch: true },
+      },
+    },
+  });
+  const updates = ManifestFactory.parse(updatesRaw);
+  assert.ok(updates instanceof Manifest && updates instanceof ExpoUpdatesManifest);
+  assert.equal(updates.getID(), 'ecd6111d-24b7-41a2-b503-9d96361af011');
+  assert.equal(updates.getRuntimeVersion(), '57');
+  assert.equal(updates.getScopeKey(), '@expo/example');
+  assert.equal(updates.getEASProjectID(), 'proj-57');
+  assert.equal(updates.getBundleURL(), 'https://example.org/bundle.js');
+  assert.equal(updates.getMetadata().string('env'), 'prod');
+  assert.equal(updates.getName(), 'Demo');
+  assert.equal(updates.getVersion(), '1.0.0');
+  assert.equal(updates.getUserInterfaceStyle(), 'light');
+  assert.equal(updates.getBackgroundColor(), '#112233');
+  assert.equal(updates.supportsRTL(), true);
+  assert.equal(updates.forcesRTL(), false);
+  assert.equal(updates.isVerified(), true);
+  assert.equal(updates.isDevelopmentMode(), true);
+  assert.equal(updates.isDevelopmentSilentLaunch(), true);
+  assert.equal(updates.isUsingDeveloperTool(), true);
+  assert.equal(updates.getExpoGoUsername(), 'tester');
+  assert.equal(updates.getPluginProperties('expo-localization').boolean('supportsRTL'), true);
+  assert.equal(updates.getPluginProperties('expo-router'), null);
+
+  const badPlugins = ManifestFactory.parse(
+    JSON.stringify({
+      id: 'bad-plugins',
+      metadata: {},
+      extra: { expoClient: { plugins: [123] } },
+    })
+  );
+  assert.throws(() => badPlugins.getPluginProperties('expo-localization'), TypeError);
+
+  const embedded = ManifestFactory.parse(
+    JSON.stringify({
+      id: 'embedded-57',
+      originalFullName: '@expo/orig',
+      projectId: 'eas-1',
+      sdkVersion: '57.0.0',
+      commitTime: 1700000000000,
+      bundleUrl: 'https://example.org/embedded.js',
+      slug: 'expo-demo',
+      appKey: 'main',
+    })
+  );
+  assert.ok(embedded instanceof Manifest && embedded instanceof EmbeddedManifest);
+  assert.equal(embedded.getID(), 'embedded-57');
+  assert.equal(embedded.getCommitTimeLong(), 1700000000000);
+  assert.equal(embedded.getStableLegacyID(), '@expo/orig');
+  assert.equal(embedded.getScopeKey(), '@expo/orig');
+  assert.equal(embedded.getEASProjectID(), 'eas-1');
+  assert.equal(embedded.getBundleURL(), 'https://example.org/embedded.js');
+  assert.equal(embedded.getExpoGoSDKVersion(), '57.0.0');
+  assert.equal(embedded.getSlug(), 'expo-demo');
+  assert.equal(embedded.getAppKey(), 'main');
+
+  assert.throws(
+    () => ManifestFactory.parse('{"releaseId":"legacy"}'),
+    /Legacy manifests are no longer supported/
+  );
 });
 test('structured header strings round-trip and reject duplicate or malformed members', (t) => {
   const { ExpoHeaders } = setup(t);

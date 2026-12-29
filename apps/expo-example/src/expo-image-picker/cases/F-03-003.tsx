@@ -31,98 +31,101 @@ export default function TestCase() {
 
   async function verify() {
     const stepLogs: string[] = [];
-    stepLogs.push(
-      assertEnumMatches('CameraType', ImagePicker.CameraType, {
-        back: 'back',
-        front: 'front',
-      })
-    );
-    stepLogs.push(
-      assertEnumMatches('PermissionStatus', ImagePicker.PermissionStatus, {
-        GRANTED: 'granted',
-        UNDETERMINED: 'undetermined',
-        DENIED: 'denied',
-      })
-    );
-    stepLogs.push(
-      assertEnumMatches('MediaTypeOptions', ImagePicker.MediaTypeOptions, {
-        All: 'All',
-        Videos: 'Videos',
-        Images: 'Images',
-      })
-    );
-    stepLogs.push(
-      assertEnumMatches('VideoExportPreset', ImagePicker.VideoExportPreset, {
-        Passthrough: 0,
-        LowQuality: 1,
-        MediumQuality: 2,
-        HighestQuality: 3,
-        H264_640x480: 4,
-        H264_960x540: 5,
-        H264_1280x720: 6,
-        H264_1920x1080: 7,
-        H264_3840x2160: 8,
-        HEVC_1920x1080: 9,
-        HEVC_3840x2160: 10,
-      })
-    );
-    stepLogs.push(
-      assertEnumMatches(
-        'UIImagePickerControllerQualityType',
-        ImagePicker.UIImagePickerControllerQualityType,
-        {
-          High: 0,
-          Medium: 1,
-          Low: 2,
-          VGA640x480: 3,
-          IFrame1280x720: 4,
-          IFrame960x540: 5,
-        }
-      )
-    );
-    stepLogs.push(
-      assertEnumMatches('UIImagePickerPresentationStyle', ImagePicker.UIImagePickerPresentationStyle, {
-        FULL_SCREEN: 'fullScreen',
-        PAGE_SHEET: 'pageSheet',
-        FORM_SHEET: 'formSheet',
-        CURRENT_CONTEXT: 'currentContext',
-        OVER_FULL_SCREEN: 'overFullScreen',
-        OVER_CURRENT_CONTEXT: 'overCurrentContext',
-        POPOVER: 'popover',
-        AUTOMATIC: 'automatic',
-      })
-    );
-    stepLogs.push(
-      assertEnumMatches(
-        'UIImagePickerPreferredAssetRepresentationMode',
-        ImagePicker.UIImagePickerPreferredAssetRepresentationMode,
-        {
-          Automatic: 'automatic',
-          Compatible: 'compatible',
-          Current: 'current',
-        }
-      )
-    );
+    try {
+      stepLogs.push(
+        assertEnumMatches('CameraType', ImagePicker.CameraType, {
+          back: 'back',
+          front: 'front',
+        })
+      );
+      stepLogs.push(
+        assertEnumMatches('PermissionStatus', ImagePicker.PermissionStatus, {
+          GRANTED: 'granted',
+          UNDETERMINED: 'undetermined',
+          DENIED: 'denied',
+        })
+      );
+      stepLogs.push(
+        assertEnumMatches('MediaTypeOptions', ImagePicker.MediaTypeOptions, {
+          All: 'All',
+          Videos: 'Videos',
+          Images: 'Images',
+        })
+      );
+      stepLogs.push(
+        assertEnumMatches('VideoExportPreset', ImagePicker.VideoExportPreset, {
+          Passthrough: 0,
+          LowQuality: 1,
+          MediumQuality: 2,
+          HighestQuality: 3,
+          H264_640x480: 4,
+          H264_960x540: 5,
+          H264_1280x720: 6,
+          H264_1920x1080: 7,
+          H264_3840x2160: 8,
+          HEVC_1920x1080: 9,
+          HEVC_3840x2160: 10,
+        })
+      );
+      stepLogs.push(
+        assertEnumMatches(
+          'UIImagePickerControllerQualityType',
+          ImagePicker.UIImagePickerControllerQualityType,
+          {
+            High: 0,
+            Medium: 1,
+            Low: 2,
+            VGA640x480: 3,
+            IFrame1280x720: 4,
+            IFrame960x540: 5,
+          }
+        )
+      );
+      stepLogs.push(
+        assertEnumMatches('UIImagePickerPresentationStyle', ImagePicker.UIImagePickerPresentationStyle, {
+          FULL_SCREEN: 'fullScreen',
+          PAGE_SHEET: 'pageSheet',
+          FORM_SHEET: 'formSheet',
+          CURRENT_CONTEXT: 'currentContext',
+          OVER_FULL_SCREEN: 'overFullScreen',
+          OVER_CURRENT_CONTEXT: 'overCurrentContext',
+          POPOVER: 'popover',
+          AUTOMATIC: 'automatic',
+        })
+      );
+      stepLogs.push(
+        assertEnumMatches(
+          'UIImagePickerPreferredAssetRepresentationMode',
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode,
+          {
+            Automatic: 'automatic',
+            Compatible: 'compatible',
+            Current: 'current',
+          }
+        )
+      );
 
-    const invalidInputs: [string, ImagePicker.ImagePickerOptions][] = [
-      ['aspect=[0,1]', { aspect: [0, 1] }],
-      ['quality=1.5', { quality: 1.5 }],
-      ['quality=-0.2', { quality: -0.2 }],
-      ['videoMaxDuration=-1', { videoMaxDuration: -1 }],
-    ];
-    for (const [label, options] of invalidInputs) {
-      let caughtCode: string | undefined;
-      try {
-        await ImagePicker.launchCameraAsync(options);
-      } catch (error) {
-        caughtCode = (error as { code?: string })?.code;
+      const invalidInputs: [string, ImagePicker.ImagePickerOptions][] = [
+        ['aspect=[0,1]', { aspect: [0, 1] }],
+        ['quality=1.5', { quality: 1.5 }],
+        ['quality=-0.2', { quality: -0.2 }],
+        ['videoMaxDuration=-1', { videoMaxDuration: -1 }],
+      ];
+      for (const [label, options] of invalidInputs) {
+        let caughtCode: string | undefined;
+        try {
+          await ImagePicker.launchCameraAsync(options);
+        } catch (error) {
+          caughtCode = (error as { code?: string })?.code;
+        }
+        assertEqual(caughtCode, 'ERR_INVALID_ARGUMENT', `launchCameraAsync(${label}).code`);
+        stepLogs.push(`参数校验 ${label} → ERR_INVALID_ARGUMENT`);
       }
-      assertEqual(caughtCode, 'ERR_INVALID_ARGUMENT', `launchCameraAsync(${label}).code`);
-      stepLogs.push(`参数校验 ${label} → ERR_INVALID_ARGUMENT`);
-    }
 
-    setLogs(stepLogs);
-    return `枚举校验 7/7 通过，非法参数校验 4/4 通过。\n${stepLogs.join('\n')}`;
+      return `枚举校验 7/7 通过，非法参数校验 4/4 通过。\n${stepLogs.join('\n')}`;
+    } finally {
+      setLogs(stepLogs);
+    }
   }
 
   return (

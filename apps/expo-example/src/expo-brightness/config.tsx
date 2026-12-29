@@ -2,7 +2,7 @@ import type { CaseSection } from '../validation/SectionedCaseList';
 
 export const methodCases: Readonly<Record<string, string>> = {
   BrightnessMode: 'F-01-005',
-  PermissionStatus: 'F-02-001',
+  PermissionStatus: 'F-01-002',
   getBrightnessAsync: 'F-01-001',
   getPermissionsAsync: 'F-01-002',
   setBrightnessAsync: 'F-01-003',

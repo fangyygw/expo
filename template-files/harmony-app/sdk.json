@@ -30,7 +30,7 @@
     "@expo/dom-webview"
   ],
   "navigation": {
-    "@oh-rn/react-native-screens": "4.26.2-oh.4",
+    "@oh-rn/react-native-screens": "4.26.2-oh.6",
     "@react-native-ohos/react-native-safe-area-context": "5.6.5",
     "react-native-screens": "~4.26.0",
     "react-native-safe-area-context": "~5.7.0",

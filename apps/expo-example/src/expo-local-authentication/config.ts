@@ -53,19 +53,19 @@ export const localAuthCases = {
     precondition:
       '真机需已配置对应生物识别权限（iOS: NSFaceIDUsageDescription，Android: USE_BIOMETRIC，HarmonyOS: ohos.permission.ACCESS_BIOMETRIC）；若设备未录入人脸/指纹/锁屏密码，将返回 not_enrolled。',
     steps:
-      '1. 可先选择是否开启「禁用设备密码回退」或「强生物识别(strong)」。\n2. 点击「发起身份认证」，在弹出的系统验证框中完成验证或点击取消。\n3. 观察日志中的 LocalAuthenticationResult（success / error）并在弹窗体验符合预期后进行人工审核。',
+      '1. 可先选择是否开启「禁用设备密码回退」或「强生物识别(strong)」（注：biometricsSecurityLevel 仅在 Android / HarmonyOS 生效，iOS 忽略）。\n2. 点击「发起身份认证」，在弹出的系统验证框中完成验证或点击取消（注：HarmonyOS 系统认证控件不支持自定义 cancelLabel 文案）。\n3. 观察日志中的 LocalAuthenticationResult（success / error）并在弹窗体验符合预期后进行人工审核。',
     expected:
-      '系统弹出带有自定义标题的身份认证窗口；验证通过返回 { success: true }，用户取消返回 { success: false, error: "user_cancel" }，未录入返回 { success: false, error: "not_enrolled" }。',
+      '系统弹出带有自定义标题的身份认证窗口；验证通过返回 { success: true }，用户取消返回 { success: false, error: "user_cancel" }，未录入返回 { success: false, error: "not_enrolled" }。HarmonyOS 控件取消按钮文案为系统固定文案（系统限制），开启 strong 时允许回退至锁屏 PIN（未禁用回退时）。',
   },
   'F-03-002': {
     id: 'F-03-002',
-    title: '取消认证与非法参数边界保护',
-    desc: '验证空 promptMessage 抛出参数异常、空闲态 cancelAuthenticate 行为，以及可选的运行中取消认证交互检查。',
+    title: '取消认证、并发锁与非法参数边界保护',
+    desc: '验证空 promptMessage 拦截、空闲态 cancelAuthenticate 行为、并发调用锁（app_cancel）与运行中自动取消。',
     action: '运行边界与取消校验',
     steps:
-      '1. 点击「运行边界与取消校验」，检查空 promptMessage 拦截与空闲态 cancelAuthenticate()（iOS 预期抛出 UnavailabilityError / ERR_UNAVAILABLE，Android / HarmonyOS 安全 resolve）。\n2. 可选：点击「测试运行中取消认证（约 600ms）」，观察发起认证后自动调用 cancelAuthenticate() 的返回结果（若设备未录入凭据会立即返回 not_enrolled / not_available，不阻塞页面）。',
+      '1. 点击「运行边界与取消校验」，不要主动完成生物识别验证。\n2. 用例会自动执行：空 promptMessage 校验 → 空闲态 cancelAuthenticate() →（Android / HarmonyOS）发起认证、并发第二次调用验证返回 app_cancel、约 250ms 后自动调用 cancelAuthenticate() 取消。\n3. 核对 Result 日志与自动判定结果 PASS。',
     expected:
-      '传入 promptMessage: "" 时 JS 层抛出明确错误；iOS 上 cancelAuthenticate() 拒绝并返回 ERR_UNAVAILABLE，Android / HarmonyOS 空闲态安全 resolve；运行中取消接受 app_cancel、user_cancel、not_enrolled 或 not_available。',
+      '传入 promptMessage: "" 时 JS 层抛出明确错误；iOS 上 cancelAuthenticate() 拒绝并返回 ERR_UNAVAILABLE；Android / HarmonyOS 空闲态安全 resolve，并发第二次 authenticateAsync() 返回 app_cancel，约 250ms 后调用 cancelAuthenticate() 可及时结束认证且不挂起（未录入凭据时允许返回 not_enrolled / not_available）。',
   },
   'F-04-001': {
     id: 'F-04-001',

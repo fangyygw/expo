@@ -84,7 +84,7 @@ export default function DocumentPickerScenario() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'在手机文件管理中准备两张测试图片或一张图片和一个 PDF。'}
+            {'iOS / Android / HarmonyOS 三端通用；在设备文件管理中准备两张测试图片或一张图片和一个 PDF。'}
           </Text>
         </View>
         <View style={styles.specBlock}>
@@ -107,7 +107,7 @@ export default function DocumentPickerScenario() {
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>
-            {'• 缓存单选返回一条记录，缓存副本可读取，大小与返回值一致。'}
+            {'• 缓存单选在原生端返回一条记录，缓存副本可读取，大小与返回值一致（Web 端跳过缓存副本校验）。'}
           </Text>
           <Text style={styles.text}>
             {'• 多选返回至少两条记录；不复制时返回所选文件 URI，不验证缓存副本。'}
@@ -137,8 +137,8 @@ export default function DocumentPickerScenario() {
             ) : (
               <>
                 <DataRow label="文件数量" value={selection.result.assets.length} />
-                {selection.result.assets.map((asset) => (
-                  <View key={asset.uri} style={styles.file}>
+                {selection.result.assets.map((asset, index) => (
+                  <View key={`${asset.uri}-${index}`} style={styles.file}>
                     <DataRow label="文件名" value={asset.name} />
                     <DataRow label="MIME 类型" value={asset.mimeType || '未提供'} />
                     <DataRow

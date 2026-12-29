@@ -24,7 +24,10 @@ export default function TestCase() {
       return { previous: prev, target: next, actual: readback };
     });
     const restored = await Brightness.getBrightnessAsync();
-    return `1) 原窗口亮度=${previous.toFixed(3)} → 2) 设定目标=${target.toFixed(3)} → 3) 读回=${actual.toFixed(3)} → 4) 已恢复=${restored.toFixed(3)}`;
+    const supportsFollow = ['android', 'harmony'].includes(String(Platform.OS));
+    const following = supportsFollow ? await Brightness.isUsingSystemBrightnessAsync() : undefined;
+    const followSuffix = following === undefined ? '' : `（跟随系统=${String(following)}）`;
+    return `1) 原窗口亮度=${previous.toFixed(3)} → 2) 设定目标=${target.toFixed(3)} → 3) 读回=${actual.toFixed(3)} → 4) 已恢复=${restored.toFixed(3)}${followSuffix}`;
   }
 
   return (

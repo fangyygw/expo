@@ -33,7 +33,7 @@ export const sections: CaseSection[] = [
     data: [
       { id: 'F-04-001', title: '检查电池服务', desc: '返回布尔值；原生移动端支持电池服务，Web 按浏览器支持返回。' },
       { id: 'F-04-002', title: '读取电量比例', desc: '返回 0 到 1 的小数；未知电量为 -1。' },
-      { id: 'F-04-003', title: '读取充电状态', desc: '返回 BatteryState 枚举，Web 为 UNKNOWN。' },
+      { id: 'F-04-003', title: '读取充电状态', desc: '返回有效的 BatteryState 枚举值；不支持电池 API 的浏览器返回 UNKNOWN。' },
       { id: 'F-04-004', title: '查询电池优化', desc: 'Android 返回对当前应用的电池优化布尔值；非 Android 报条件不满足。' },
       { id: 'F-04-005', title: '等待电量事件', desc: '收到符合约定的电量比例并与即时读数相符。' },
       { id: 'F-04-006', title: '等待充电状态事件', desc: '收到新充电状态，回调与即时读取匹配。' },

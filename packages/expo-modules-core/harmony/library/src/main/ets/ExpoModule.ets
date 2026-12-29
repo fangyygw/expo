@@ -106,6 +106,8 @@ export class ExpoModuleContext implements SharedObjectHostContext {
   public sharedObjects: SharedObjectRegistry = new SharedObjectRegistry(this.resources);
   public menu: (items: string[] | null) => void = () => {};
   public splash: (visible: boolean, duration: number) => void = () => {};
+  public allowRTL: (allow: boolean) => void = (): void => {};
+  public forceRTL: (force: boolean) => void = (): void => {};
   public launchUri: string | undefined = undefined;
   public ability: common.UIAbilityContext;
   public emit: (name: string, payload: Object) => void;

@@ -88,10 +88,31 @@ export default function TestCase() {
 
         const existingUserAlbum = userAlbums[0];
         if (existingUserAlbum) {
+          const beforePage = await Legacy.getAssetsAsync({
+            album: existingUserAlbum.id,
+            first: 200,
+          });
+          const beforeIds = new Set(beforePage.assets.map((item) => item.id));
           const added = await Legacy.addAssetsToAlbumAsync([sample.id], existingUserAlbum.id);
           assertResult(added === true, 'addAssetsToAlbumAsync 应返回 true');
-          const removed = await Legacy.removeAssetsFromAlbumAsync([sample.id], existingUserAlbum.id);
+          const afterAdd = await Legacy.getAssetsAsync({
+            album: existingUserAlbum.id,
+            first: 200,
+          });
+          const addedIds = afterAdd.assets
+            .filter((item) => !beforeIds.has(item.id))
+            .map((item) => item.id);
+          assertResult(addedIds.length > 0, 'addAssetsToAlbumAsync 后目标相册中未查到新增资产');
+          const removed = await Legacy.removeAssetsFromAlbumAsync(addedIds, existingUserAlbum.id);
           assertResult(removed === true, 'removeAssetsFromAlbumAsync 应返回 true');
+          const afterRemove = await Legacy.getAssetsAsync({
+            album: existingUserAlbum.id,
+            first: 200,
+          });
+          assertResult(
+            addedIds.every((rid) => !afterRemove.assets.some((item) => item.id === rid)),
+            'removeAssetsFromAlbumAsync 后新增资产仍留在目标相册中'
+          );
           logs.push('已借用现有用户相册完成 addAssetsToAlbumAsync 与 removeAssetsFromAlbumAsync 校验');
         } else {
           logs.push('当前无用户相册，跳过 addAssetsToAlbumAsync / removeAssetsFromAlbumAsync 校验');

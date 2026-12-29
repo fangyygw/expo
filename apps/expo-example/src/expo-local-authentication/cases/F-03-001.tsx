@@ -52,7 +52,7 @@ export default function TestCase() {
           `1. 请求参数：${JSON.stringify(options)}`,
           `2. 返回结果：${JSON.stringify(result)}`,
           result.success
-            ? '3. 身份认证成功，请核对弹窗标题与体验后点击人工审核通过'
+            ? '3. 身份认证成功，请核对弹窗标题与体验后点击人工审核通过（注：HarmonyOS 取消按钮文案由系统控件固定）'
             : `3. 认证未通过（error=${result.error}）；若设备未录入生物识别/密码返回 not_enrolled 属预期行为`,
         ].join('\n');
       }}

@@ -1,4 +1,4 @@
-import { Platform, Text } from 'react-native';
+import { Text } from 'react-native';
 import * as API from 'expo-battery';
 
 import { CaseResult, useCaseResult } from '../../registry';
@@ -6,7 +6,7 @@ import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 import { formatBatteryState } from '../batteryChecks';
 
-const expected = '返回 BatteryState 枚举，Web 为 UNKNOWN。';
+const expected = '返回有效的 BatteryState 枚举值（0–4）；不支持 Web Battery API 的浏览器返回 UNKNOWN。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -21,11 +21,7 @@ export default function TestCase() {
       'BatteryState 枚举定义与上游不一致。'
     );
     const value = await API.getBatteryStateAsync();
-    assertResult(
-      API.BatteryState[value] !== undefined &&
-        (Platform.OS !== 'web' || value === API.BatteryState.UNKNOWN),
-      '充电状态无效。'
-    );
+    assertResult(API.BatteryState[value] !== undefined, '充电状态无效。');
     return `当前充电状态：${formatBatteryState(value)}\nBatteryState 枚举校验：5 项完整 (0–4)`;
   }
 

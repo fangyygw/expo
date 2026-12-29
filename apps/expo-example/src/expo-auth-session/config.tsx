@@ -60,8 +60,8 @@ export const methodCases: Readonly<Record<string, string>> = {
   useLoadedAuthRequest: 'F-02-002',
   useAuthRequestResult: 'F-02-002',
   useAutoDiscovery: 'F-02-002',
-  'AuthRequest#promptAsync': 'F-02-002',
-  dismiss: 'F-02-002',
+  'AuthRequest#promptAsync': 'F-02-003',
+  dismiss: 'F-02-003',
   discovery: 'F-02-002',
   useIdTokenAuthRequest: 'F-02-002',
 };
@@ -94,13 +94,18 @@ export const sections: CaseSection[] = [
     data: [
       {
         id: 'F-02-001',
-        title: 'Discovery 解析与 loadAsync 构建',
-        desc: '本地 Discovery 文档加载就绪，并支持验证在线 OIDC Discovery 拉取。',
+        title: 'Discovery 解析、loadAsync 与在线拉取',
+        desc: '验证本地 Discovery 解析、loadAsync 构建、网络接口缺失端点校验及可选在线 OIDC Discovery 拉取。',
       },
       {
         id: 'F-02-002',
         title: 'Auth Hooks 与 Google / Facebook Provider',
-        desc: '挂载真实 Hooks 验证请求自动初始化，并检查 Provider discovery 端点完整。',
+        desc: '真实挂载全部基础 Hooks 及 Google / Facebook Provider Hooks（含鸿蒙 clientId overlay）并校验初始化 URL。',
+      },
+      {
+        id: 'F-02-003',
+        title: '浏览器授权拉起、并发锁与 dismiss',
+        desc: '调用 promptAsync 拉起浏览器授权页，校验并发 locked 保护、深链回跳/返回及 dismiss() 释放会话锁。',
       },
     ],
   },

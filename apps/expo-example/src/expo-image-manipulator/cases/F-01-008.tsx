@@ -42,7 +42,9 @@ export default function TestCase() {
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="图片处理 Hook">
-        {!uri && <Note>{error?.message ?? '正在准备本地图片…'}</Note>}
+        {!uri && (
+          <Note>{error ? `内置图片加载失败：${error.message}` : '正在准备本地图片…'}</Note>
+        )}
         <ActionButton
           label="用 Hook 翻转图片"
           disabled={state.phase === 'running' || !uri}

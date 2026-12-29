@@ -79,6 +79,14 @@ class PageScrollPayload {
   }
 }
 
+function safeResourceColor(color: string, fallback: string): ColorMetrics {
+  try {
+    return ColorMetrics.resourceColor(color);
+  } catch (_error) {
+    return ColorMetrics.resourceColor(fallback);
+  }
+}
+
 @ComponentV2
 struct SegmentedControlHost {
   @Param choicesJson: string = '[]';
@@ -113,10 +121,10 @@ struct SegmentedControlHost {
         items: this.segmentItems,
         selectedIndex: this.selectedIndex >= 0 ? this.selectedIndex : undefined,
         buttonBackgroundBlurStyle: BlurStyle.NONE,
-        buttonBackgroundColor: ColorMetrics.resourceColor(this.isDark ? '#ff2c2c2e' : '#ffe5e7eb'),
-        itemFontColor: ColorMetrics.resourceColor(this.isDark ? '#fff3f4f6' : '#ff1f2937'),
-        itemSelectedFontColor: ColorMetrics.resourceColor('#ffffffff'),
-        itemSelectedBackgroundColor: ColorMetrics.resourceColor(this.tint),
+        buttonBackgroundColor: safeResourceColor(this.isDark ? '#ff2c2c2e' : '#ffe5e7eb', '#ffe5e7eb'),
+        itemFontColor: safeResourceColor(this.isDark ? '#fff3f4f6' : '#ff1f2937', '#ff1f2937'),
+        itemSelectedFontColor: safeResourceColor('#ffffffff', '#ffffffff'),
+        itemSelectedBackgroundColor: safeResourceColor(this.tint, '#ff007aff'),
         onItemClicked: (index: number) => {
           if (!this.disabled) {
             this.onSelect(index);
@@ -128,10 +136,10 @@ struct SegmentedControlHost {
         items: this.segmentItems,
         selectedIndex: this.selectedIndex >= 0 ? this.selectedIndex : undefined,
         buttonBackgroundBlurStyle: BlurStyle.NONE,
-        buttonBackgroundColor: ColorMetrics.resourceColor(this.isDark ? '#ff2c2c2e' : '#ffe5e7eb'),
-        itemFontColor: ColorMetrics.resourceColor(this.isDark ? '#fff3f4f6' : '#ff1f2937'),
-        itemSelectedFontColor: ColorMetrics.resourceColor(this.isDark ? '#ffffffff' : '#ff111827'),
-        itemSelectedBackgroundColor: ColorMetrics.resourceColor(this.isDark ? '#ff48484a' : '#ffffffff'),
+        buttonBackgroundColor: safeResourceColor(this.isDark ? '#ff2c2c2e' : '#ffe5e7eb', '#ffe5e7eb'),
+        itemFontColor: safeResourceColor(this.isDark ? '#fff3f4f6' : '#ff1f2937', '#ff1f2937'),
+        itemSelectedFontColor: safeResourceColor(this.isDark ? '#ffffffff' : '#ff111827', '#ff111827'),
+        itemSelectedBackgroundColor: safeResourceColor(this.isDark ? '#ff48484a' : '#ffffffff', '#ffffffff'),
         onItemClicked: (index: number) => {
           if (!this.disabled) {
             this.onSelect(index);
@@ -167,6 +175,8 @@ export struct ControlSurface {
 
   private swiperController: SwiperController = new SwiperController();
   private hostMounted: boolean = false;
+  private disposed: boolean = false;
+  private programmaticSheetClose: boolean = false;
   private lastOpenGen: number = 0;
   private lastCloseGen: number = 0;
   private dialogActive: boolean = false;
@@ -181,13 +191,19 @@ export struct ControlSurface {
   private slotRetryCount: number = 0;
 
   aboutToAppear(): void {
+    this.disposed = false;
     this.update();
   }
 
   aboutToDisappear(): void {
+    this.disposed = true;
     this.hostMounted = false;
     this.menuOpen = false;
     this.sheetOpen = false;
+    this.dialogActive = false;
+    this.menuReportedOpen = false;
+    this.isDraggingPage = false;
+    this.programmaticSheetClose = false;
     if (this.slotRetryTimer !== -1) {
       clearTimeout(this.slotRetryTimer);
       this.slotRetryTimer = -1;
@@ -324,6 +340,9 @@ export struct ControlSurface {
     this.slotRetryCount += 1;
     this.slotRetryTimer = setTimeout(() => {
       this.slotRetryTimer = -1;
+      if (this.disposed) {
+        return;
+      }
       if (this.options.kind === 'pager') {
         this.syncPagerSlots();
       } else {
@@ -433,18 +452,38 @@ export struct ControlSurface {
         const btnStyle: PickerDialogButtonStyle = { fontColor: accent };
         timeOpts.acceptButtonStyle = btnStyle;
       }
-      this.getUIContext().showTimePickerDialog(timeOpts);
+      try {
+        this.getUIContext().showTimePickerDialog(timeOpts);
+      } catch (_error) {
+        this.dialogActive = false;
+      }
       return;
     }
+    const startDate = this.safeDate(this.options.min, 1900);
+    let endDate = this.safeDate(this.options.max, 2100);
+    if (endDate.getTime() < startDate.getTime()) {
+      endDate = new Date(startDate.getTime());
+    }
     const dateOpts: DatePickerDialogOptions = {
-      start: this.safeDate(this.options.min, 1900),
-      end: this.safeDate(this.options.max, 2100),
+      start: startDate,
+      end: endDate,
       selected: selected,
       showTime: mode === 'datetime',
       useMilitaryTime: is24Hour,
       onDateAccept: (date: Date) => {
         settled = true;
-        this.emit('onValueChange', date.getTime());
+        if (mode === 'date') {
+          const merged = new Date(date.getTime());
+          merged.setHours(
+            selected.getHours(),
+            selected.getMinutes(),
+            selected.getSeconds(),
+            selected.getMilliseconds()
+          );
+          this.emit('onValueChange', merged.getTime());
+        } else {
+          this.emit('onValueChange', date.getTime());
+        }
       },
       onCancel: () => {
         settled = true;
@@ -464,7 +503,11 @@ export struct ControlSurface {
       const btnStyle: PickerDialogButtonStyle = { fontColor: accent };
       dateOpts.acceptButtonStyle = btnStyle;
     }
-    this.getUIContext().showDatePickerDialog(dateOpts);
+    try {
+      this.getUIContext().showDatePickerDialog(dateOpts);
+    } catch (_error) {
+      this.dialogActive = false;
+    }
   }
 
   private openTextPickerDialog(): void {
@@ -489,7 +532,11 @@ export struct ControlSurface {
         this.dialogActive = false;
       }
     };
-    this.getUIContext().showTextPickerDialog(pickerOpts);
+    try {
+      this.getUIContext().showTextPickerDialog(pickerOpts);
+    } catch (_error) {
+      this.dialogActive = false;
+    }
   }
 
   private resolveDetentValue(fraction: number, screenHeightVp: number): SheetSize | Length {
@@ -504,7 +551,7 @@ export struct ControlSurface {
 
   private syncSheet(): void {
     const shouldOpen = this.options.value === 1;
-    const screenHeightVp = px2vp(this.ctx.getDisplayMetrics().windowPhysicalPixels.height);
+    const screenHeightVp = Math.max(1, px2vp(this.ctx.getDisplayMetrics().windowPhysicalPixels.height));
     const rawDetents = this.options.detents ?? [];
     const openGen = this.options.openGeneration ?? 0;
     if (openGen !== this.lastDetentOpenGen) {
@@ -520,14 +567,17 @@ export struct ControlSurface {
     }
     if (this.hostMounted && shouldOpen !== this.sheetOpen) {
       if (shouldOpen) {
+        this.programmaticSheetClose = false;
         this.lastDetentIndex = -1;
+      } else {
+        this.programmaticSheetClose = true;
       }
       this.sheetOpen = shouldOpen;
     }
   }
 
   private buildSheetOptions(): SheetOptions {
-    const screenHeightVp = px2vp(this.ctx.getDisplayMetrics().windowPhysicalPixels.height);
+    const screenHeightVp = Math.max(1, px2vp(this.ctx.getDisplayMetrics().windowPhysicalPixels.height));
     const rawDetents = this.options.detents ?? [];
     const isFit = this.options.fitToContents === true || (rawDetents.length === 1 && rawDetents[0] < 0);
     const bgColor = (this.options.tint !== undefined && this.options.tint.length > 0)
@@ -553,9 +603,13 @@ export struct ControlSurface {
         }
       },
       onDisappear: () => {
+        const wasProgrammatic = this.programmaticSheetClose;
+        this.programmaticSheetClose = false;
         this.sheetOpen = false;
         this.lastDetentIndex = -1;
-        this.emit('onDismiss', true);
+        if (!wasProgrammatic) {
+          this.emit('onDismiss', true);
+        }
       },
       onWillDismiss: (dismissAction: DismissSheetAction) => {
         const reason = dismissAction.reason;
@@ -592,6 +646,9 @@ export struct ControlSurface {
         }
         if (bestIndex !== this.lastDetentIndex) {
           this.lastDetentIndex = bestIndex;
+          if (this.options.fitToContents !== true && rawDetents.length > 1) {
+            this.activeDetent = this.resolveDetentValue(rawDetents[bestIndex], screenHeightVp);
+          }
           this.emit('onValueChange', bestIndex);
         }
       }
@@ -720,6 +777,9 @@ export struct ControlSurface {
   }
 
   private emit(type: string, value: Object): void {
+    if (this.disposed) {
+      return;
+    }
     emitExpoViewEvent(this.ctx, this.tag, this.viewId, type, value);
   }
 
@@ -932,9 +992,14 @@ export struct ControlSurface {
           }
           .width('100%')
           .height('100%')
+          .onTouch((event: TouchEvent) => {
+            if (pageTag > 0) {
+              this.ctx.rnInstance.postTouchEventMessageToCpp(pageTag, event);
+            }
+          })
         }, (_pageTag: number, index: number) => (index < this.pageKeys.length ? this.pageKeys[index] : String(index)))
       }
-      .index(this.safeIndex(this.pageTags.length))
+      .index(this.lastPageIndex)
       .loop(false)
       .indicator(false)
       .itemSpace(this.options.pageMargin ?? 0)
@@ -956,7 +1021,8 @@ export struct ControlSurface {
           this.emit('onPageScrollStateChanged', 'dragging');
         }
         const widthVp = this.containerWidthVp > 0 ? this.containerWidthVp : 1;
-        const rawProgress = index - extraInfo.currentOffset / widthVp;
+        const signedOffset = this.options.mode === 'rtl' ? -extraInfo.currentOffset : extraInfo.currentOffset;
+        const rawProgress = index - signedOffset / widthVp;
         const maxIdx = Math.max(0, this.pageTags.length - 1);
         const clamped = Math.max(0, Math.min(maxIdx, rawProgress));
         const pos = Math.floor(clamped);
@@ -992,7 +1058,7 @@ export struct ControlSurface {
           TextPicker({ range: this.options.choices, selected: this.safeIndex(this.options.choices.length) })
             .canLoop(false)
             .onChange((_text, index) => {
-              if (typeof index === 'number') {
+              if (typeof index === 'number' && index !== this.safeIndex(this.options.choices?.length ?? 0)) {
                 this.emit('onValueChange', index);
               }
             })
@@ -1057,26 +1123,42 @@ export struct ControlSurface {
             .blockColor(this.options.thumbTint)
             .onChange((value: number) => this.emit('onValueChange', value))
             .layoutWeight(1)
-        } else {
+        } else if (this.options.kind === 'switch' || this.options.kind === 'checkbox') {
           if (this.options.kind === 'switch') {
             if (this.options.tint !== undefined && this.options.tint.length > 0) {
               Toggle({ type: ToggleType.Switch, isOn: this.options.value === 1 })
                 .selectedColor(this.options.tint)
-                .onChange((value: boolean) => this.emit('onValueChange', value))
+                .onChange((value: boolean) => {
+                  if (value !== (this.options.value === 1)) {
+                    this.emit('onValueChange', value);
+                  }
+                })
             } else {
               Toggle({ type: ToggleType.Switch, isOn: this.options.value === 1 })
-                .onChange((value: boolean) => this.emit('onValueChange', value))
+                .onChange((value: boolean) => {
+                  if (value !== (this.options.value === 1)) {
+                    this.emit('onValueChange', value);
+                  }
+                })
             }
-          } else {
+          } else if (this.options.kind === 'checkbox') {
             if (this.options.tint !== undefined && this.options.tint.length > 0) {
               Checkbox()
                 .select(this.options.value === 1)
                 .selectedColor(this.options.tint)
-                .onChange((value: boolean) => this.emit('onValueChange', value))
+                .onChange((value: boolean) => {
+                  if (value !== (this.options.value === 1)) {
+                    this.emit('onValueChange', value);
+                  }
+                })
             } else {
               Checkbox()
                 .select(this.options.value === 1)
-                .onChange((value: boolean) => this.emit('onValueChange', value))
+                .onChange((value: boolean) => {
+                  if (value !== (this.options.value === 1)) {
+                    this.emit('onValueChange', value);
+                  }
+                })
             }
           }
           if (this.options.label) {

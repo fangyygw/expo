@@ -264,19 +264,22 @@ export function Slider({
   onValueChange,
 }: SliderProps) {
   const hostTheme = useHarmonyHostTheme();
+  const safeMax = max > min ? max : min + 1;
   return (
     <Control
       kind="slider"
       value={value}
       min={min}
-      max={max}
-      step={step ?? (max - min) / 1000}
+      max={safeMax}
+      step={step !== undefined && step > 0 ? step : Math.max(safeMax - min, 1) / 1000}
       tint={hostTheme?.tint}
       appearance={hostTheme?.colorScheme ?? undefined}
       testID={testID}
       style={{ width: '100%', height: 44 }}
       disabled={disabled}
-      onValueChange={({ nativeEvent }: { nativeEvent: number }) => onValueChange(nativeEvent)}
+      onValueChange={({ nativeEvent }: { nativeEvent: number }) => {
+        if (!disabled) onValueChange(nativeEvent);
+      }}
     />
   );
 }

@@ -22,15 +22,31 @@ const EXIF_KEYS: image.PropertyKey[] = [
   image.PropertyKey.IMAGE_LENGTH,
   image.PropertyKey.MAKE,
   image.PropertyKey.MODEL,
+  image.PropertyKey.LENS_MODEL,
+  image.PropertyKey.SOFTWARE,
   image.PropertyKey.ORIENTATION,
   image.PropertyKey.DATE_TIME,
+  image.PropertyKey.DATE_TIME_ORIGINAL,
+  image.PropertyKey.DATE_TIME_DIGITIZED,
   image.PropertyKey.EXPOSURE_TIME,
+  image.PropertyKey.EXPOSURE_PROGRAM,
+  image.PropertyKey.EXPOSURE_BIAS_VALUE,
   image.PropertyKey.F_NUMBER,
+  image.PropertyKey.ISO_SPEED_RATINGS,
+  image.PropertyKey.METERING_MODE,
+  image.PropertyKey.WHITE_BALANCE,
+  image.PropertyKey.FLASH,
   image.PropertyKey.FOCAL_LENGTH,
+  image.PropertyKey.FOCAL_LENGTH_IN_35_MM_FILM,
+  image.PropertyKey.COLOR_SPACE,
+  image.PropertyKey.PIXEL_X_DIMENSION,
+  image.PropertyKey.PIXEL_Y_DIMENSION,
   image.PropertyKey.GPS_LATITUDE,
   image.PropertyKey.GPS_LATITUDE_REF,
   image.PropertyKey.GPS_LONGITUDE,
   image.PropertyKey.GPS_LONGITUDE_REF,
+  image.PropertyKey.GPS_ALTITUDE,
+  image.PropertyKey.GPS_ALTITUDE_REF,
 ];
 
 interface Options {
@@ -57,8 +73,8 @@ class MediaAsset {
   public fileSize: number = 0;
   public duration: number | null = null;
   public mimeType?: string;
-  public base64?: string | null;
-  public exif?: Record<string, string> | null;
+  public base64: string | null = null;
+  public exif: Record<string, string> | null = null;
   public assetId: string | null = null;
 
   constructor(uri: string) {
@@ -67,17 +83,49 @@ class MediaAsset {
   }
 }
 
+function stripUriSuffix(uri: string): string {
+  const hashIdx = uri.indexOf('#');
+  const noHash = hashIdx >= 0 ? uri.substring(0, hashIdx) : uri;
+  const queryIdx = noHash.indexOf('?');
+  return queryIdx >= 0 ? noHash.substring(0, queryIdx) : noHash;
+}
+
 function extractFileName(uri: string): string {
+  const clean = stripUriSuffix(uri);
   try {
-    const name = new fileUri.FileUri(uri).name;
+    const name = new fileUri.FileUri(clean).name;
     if (name) {
       return name;
     }
   } catch {
     // Fall back to path parsing for non-standard URIs.
   }
-  const parts = uri.split('/');
-  return parts.length > 0 ? parts[parts.length - 1] : '';
+  const parts = clean.split('/');
+  const last = parts.length > 0 ? parts[parts.length - 1] : '';
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
+function replaceExtension(fileName: string, nextExt: string): string {
+  if (!fileName) {
+    return 'image' + nextExt;
+  }
+  const pattern = new RegExp('\\.[A-Za-z0-9]+$');
+  if (pattern.test(fileName)) {
+    return fileName.replace(pattern, nextExt);
+  }
+  return fileName + nextExt;
+}
+
+function parseFiniteNonNeg(value: string | undefined): number {
+  if (value === undefined || value.trim().length === 0) {
+    return 0;
+  }
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
 function detectMimeType(ext: string): string | undefined {
@@ -133,10 +181,12 @@ async function readAllBytes(fd: number, totalSize: number): Promise<Uint8Array> 
     return new Uint8Array(0);
   }
   const buffer = new ArrayBuffer(totalSize);
+  const chunkSize = Math.min(65536, totalSize);
+  const chunk = new ArrayBuffer(chunkSize);
   let offset = 0;
   while (offset < totalSize) {
-    const chunk = new ArrayBuffer(totalSize - offset);
-    const readCount = await fs.read(fd, chunk, { offset: offset });
+    const toRead = Math.min(chunkSize, totalSize - offset);
+    const readCount = await fs.read(fd, chunk, { offset: offset, length: toRead });
     if (readCount <= 0) {
       break;
     }
@@ -165,6 +215,22 @@ export class ImagePickerModule extends Module {
       AsyncFunction('launchImageLibraryAsync', (args: Object[]) => this.launch(args[0] as Options, false));
       AsyncFunction('getPendingResultAsync', async (): Promise<null> => null);
     });
+  }
+
+  private ensurePickerDir(): string {
+    const dir = this.context.ability.cacheDir + '/ImagePicker';
+    try {
+      if (!fs.accessSync(dir)) {
+        fs.mkdirSync(dir, true);
+      }
+    } catch (_err) {
+      try {
+        fs.mkdirSync(dir, true);
+      } catch (_mkdirErr) {
+        // Directory may already exist from a concurrent call.
+      }
+    }
+    return dir;
   }
 
   private pickerAccess(): ExpoPermission {
@@ -204,7 +270,11 @@ export class ImagePickerModule extends Module {
       const photo = types.includes('images') || !video;
       let uris: string[] = [];
       let capturedVideo = false;
+      let preCreatedPath: string | undefined = undefined;
       if (capture) {
+        if (!canIUse('SystemCapability.Multimedia.Camera.Core')) {
+          throw new ExpoError('ERR_CAMERA_UNAVAILABLE', 'Camera is not available on this device');
+        }
         const kinds: cameraPicker.PickerMediaType[] = [];
         if (photo) kinds.push(cameraPicker.PickerMediaType.PHOTO);
         if (video) kinds.push(cameraPicker.PickerMediaType.VIDEO);
@@ -214,23 +284,60 @@ export class ImagePickerModule extends Module {
         const videoDuration = options?.videoMaxDuration && options.videoMaxDuration > 0
           ? options.videoMaxDuration
           : undefined;
-        const profile: cameraPicker.PickerProfile = videoDuration !== undefined
-          ? { cameraPosition: cameraPosition, videoDuration: videoDuration }
-          : { cameraPosition: cameraPosition };
+        let savedUri: string | undefined = undefined;
+        if (photo !== video) {
+          const ext = video ? '.mp4' : '.jpg';
+          const candidatePath = this.ensurePickerDir() + '/' + util.generateRandomUUID(true) + ext;
+          try {
+            const tempFile = await fs.open(candidatePath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
+            await fs.close(tempFile);
+            preCreatedPath = candidatePath;
+            savedUri = fileUri.getUriFromPath(candidatePath);
+          } catch (_tempErr) {
+            preCreatedPath = undefined;
+            savedUri = undefined;
+          }
+        }
+        const profile: cameraPicker.PickerProfile = {
+          cameraPosition: cameraPosition,
+        };
+        if (videoDuration !== undefined) {
+          profile.videoDuration = videoDuration;
+        }
+        if (savedUri !== undefined) {
+          profile.saveUri = savedUri;
+        }
         try {
           const picked = await cameraPicker.pick(this.context.ability, kinds, profile);
-          if (picked.resultCode !== 0 || !picked.resultUri) return result;
+          if (picked.resultCode !== 0 || !picked.resultUri) {
+            if (preCreatedPath !== undefined) {
+              await fs.unlink(preCreatedPath).catch(() => {});
+              preCreatedPath = undefined;
+            }
+            return result;
+          }
+          if (preCreatedPath !== undefined && picked.resultUri !== savedUri) {
+            await fs.unlink(preCreatedPath).catch(() => {});
+            preCreatedPath = undefined;
+          }
           uris.push(picked.resultUri);
           capturedVideo = picked.mediaType === cameraPicker.PickerMediaType.VIDEO;
         } catch (error) {
+          if (preCreatedPath !== undefined) {
+            await fs.unlink(preCreatedPath).catch(() => {});
+            preCreatedPath = undefined;
+          }
           const err = error as BusinessError;
           throw new ExpoError('ERR_IMAGE_PICKER', err.message || 'Camera picker failed');
         }
       } else {
+        if (!canIUse('SystemCapability.FileManagement.PhotoAccessHelper.Core')) {
+          throw new ExpoError('ERR_MEDIA_LIBRARY_UNAVAILABLE', 'Photo picker is not available on this device');
+        }
         const config = new photos.PhotoSelectOptions();
         const limit = options?.selectionLimit ?? 0;
         config.maxSelectNumber = options?.allowsMultipleSelection
-          ? (limit > 0 ? Math.min(500, Math.floor(limit)) : 500)
+          ? (limit > 0 ? Math.max(1, Math.min(500, Math.floor(limit))) : 500)
           : 1;
         config.MIMEType = video && photo ? photos.PhotoViewMIMETypes.IMAGE_VIDEO_TYPE :
           video ? photos.PhotoViewMIMETypes.VIDEO_TYPE : photos.PhotoViewMIMETypes.IMAGE_TYPE;
@@ -245,8 +352,16 @@ export class ImagePickerModule extends Module {
       }
       if (!uris.length) return result;
       const assets: MediaAsset[] = [];
-      for (const uri of uris) {
-        assets.push(await this.read(uri, options, capturedVideo));
+      for (let i = 0; i < uris.length; i++) {
+        assets.push(
+          await this.read(
+            uris[i],
+            options,
+            capturedVideo,
+            capture,
+            i === 0 ? preCreatedPath : undefined
+          )
+        );
       }
       result.assets = assets;
       result.canceled = false;
@@ -256,8 +371,17 @@ export class ImagePickerModule extends Module {
     }
   }
 
-  private async read(uri: string, options: Options | undefined, isVideoHint: boolean): Promise<MediaAsset> {
+  private async read(
+    uri: string,
+    options: Options | undefined,
+    isVideoHint: boolean,
+    capture: boolean,
+    preCreatedPath?: string
+  ): Promise<MediaAsset> {
     const asset = new MediaAsset(uri);
+    if (!capture && uri.startsWith('file://media/')) {
+      asset.assetId = uri;
+    }
     const ext = asset.fileName.match(new RegExp('\\.[A-Za-z0-9]+$'))?.[0] ?? '';
     asset.mimeType = detectMimeType(ext);
     const base64 = options?.base64 ?? false;
@@ -265,24 +389,46 @@ export class ImagePickerModule extends Module {
     const rawQuality = options?.quality;
     const shouldCompress = rawQuality !== undefined && Number.isFinite(rawQuality) && rawQuality >= 0 && rawQuality < 1;
 
-    let path = this.context.ability.cacheDir + '/' + util.generateRandomUUID(true) + ext;
-    const input = await fs.open(uri, fs.OpenMode.READ_ONLY);
-    try {
-      await fs.copyFile(input.fd, path);
-    } catch (copyError) {
-      await fs.unlink(path).catch(() => {});
-      throw copyError as Error;
-    } finally {
-      await fs.close(input);
+    const pickerDir = this.ensurePickerDir();
+    let path = preCreatedPath !== undefined
+      ? preCreatedPath
+      : pickerDir + '/' + util.generateRandomUUID(true) + ext;
+    if (preCreatedPath === undefined) {
+      let input: fs.File | null = null;
+      try {
+        input = await fs.open(uri, fs.OpenMode.READ_ONLY);
+        await fs.copyFile(input.fd, path);
+      } catch (copyError) {
+        await fs.unlink(path).catch(() => {});
+        if (copyError instanceof ExpoError) {
+          throw copyError;
+        }
+        throw new ExpoError('ERR_IMAGE_READ', (copyError as Error).message || 'Failed to copy picked asset');
+      } finally {
+        if (input !== null) {
+          await fs.close(input).catch(() => {});
+        }
+      }
     }
 
-    asset.fileSize = (await fs.stat(path)).size;
+    try {
+      asset.fileSize = (await fs.stat(path)).size;
+    } catch (statError) {
+      await fs.unlink(path).catch(() => {});
+      throw new ExpoError('ERR_IMAGE_READ', (statError as Error).message || 'Failed to stat picked asset');
+    }
     asset.uri = fileUri.getUriFromPath(path);
     const isVideo = isVideoHint ||
       (asset.mimeType?.startsWith('video/') ?? false) ||
       new RegExp('\\.(mov|mp4|mkv|3gp|avi|webm)$', 'i').test(ext);
 
-    const file = await fs.open(path, fs.OpenMode.READ_ONLY);
+    let file: fs.File;
+    try {
+      file = await fs.open(path, fs.OpenMode.READ_ONLY);
+    } catch (openError) {
+      await fs.unlink(path).catch(() => {});
+      throw new ExpoError('ERR_IMAGE_READ', (openError as Error).message || 'Failed to open picked asset');
+    }
     try {
       if (isVideo) {
         asset.type = 'video';
@@ -293,9 +439,20 @@ export class ImagePickerModule extends Module {
         try {
           extractor.fdSrc = { fd: file.fd, offset: 0, length: asset.fileSize };
           const metadata = await extractor.fetchMetadata();
-          asset.width = Number(metadata.videoWidth ?? 0);
-          asset.height = Number(metadata.videoHeight ?? 0);
-          asset.duration = Number(metadata.duration ?? 0);
+          const rawWidth = parseFiniteNonNeg(metadata.videoWidth);
+          const rawHeight = parseFiniteNonNeg(metadata.videoHeight);
+          const rotation = Math.round(parseFiniteNonNeg(metadata.videoOrientation)) % 360;
+          if (rotation === 90 || rotation === 270) {
+            asset.width = rawHeight;
+            asset.height = rawWidth;
+          } else {
+            asset.width = rawWidth;
+            asset.height = rawHeight;
+          }
+          asset.duration = parseFiniteNonNeg(metadata.duration);
+          if (metadata.mimeType && metadata.mimeType.trim().length > 0) {
+            asset.mimeType = metadata.mimeType;
+          }
         } finally {
           await extractor.release();
         }
@@ -307,6 +464,9 @@ export class ImagePickerModule extends Module {
         const source = image.createImageSource(file.fd);
         try {
           const info = await source.getImageInfo();
+          if (info.mimeType && info.mimeType.trim().length > 0 && (!asset.mimeType || asset.mimeType === 'image/jpeg')) {
+            asset.mimeType = info.mimeType;
+          }
           let orientation: string | undefined = undefined;
           try {
             orientation = await source.getImageProperty(image.PropertyKey.ORIENTATION);
@@ -323,18 +483,35 @@ export class ImagePickerModule extends Module {
           if (includeExif) {
             asset.exif = await readExifProperties(source);
           }
-          const isGif = asset.mimeType === 'image/gif' || ext.toLowerCase() === '.gif';
-          if (shouldCompress && !isGif) {
+          const lowerExt = ext.toLowerCase();
+          const skipLossyReencode =
+            asset.mimeType === 'image/gif' ||
+            asset.mimeType === 'image/png' ||
+            asset.mimeType === 'image/bmp' ||
+            lowerExt === '.gif' ||
+            lowerExt === '.png' ||
+            lowerExt === '.bmp';
+          if (shouldCompress && !skipLossyReencode) {
             const packer = image.createImagePacker();
             try {
               const qualityPercent = Math.max(0, Math.min(100, Math.round((rawQuality ?? 1) * 100)));
-              const packOptions: image.PackingOption = {
-                format: 'image/jpeg',
-                quality: qualityPercent,
-                needsPackProperties: true,
-              };
-              const compressed = await packer.packToData(source, packOptions);
-              const compressedPath = this.context.ability.cacheDir + '/' + util.generateRandomUUID(true) + '.jpg';
+              let compressed: ArrayBuffer;
+              try {
+                const packOptions: image.PackingOption = {
+                  format: 'image/jpeg',
+                  quality: qualityPercent,
+                  needsPackProperties: true,
+                };
+                compressed = await packer.packToData(source, packOptions);
+              } catch (_packErr) {
+                const fallbackOptions: image.PackingOption = {
+                  format: 'image/jpeg',
+                  quality: qualityPercent,
+                  needsPackProperties: false,
+                };
+                compressed = await packer.packToData(source, fallbackOptions);
+              }
+              const compressedPath = pickerDir + '/' + util.generateRandomUUID(true) + '.jpg';
               const outFile = await fs.open(compressedPath, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY);
               try {
                 await fs.write(outFile.fd, compressed);
@@ -349,6 +526,7 @@ export class ImagePickerModule extends Module {
               asset.uri = fileUri.getUriFromPath(compressedPath);
               asset.fileSize = compressed.byteLength;
               asset.mimeType = 'image/jpeg';
+              asset.fileName = replaceExtension(asset.fileName, '.jpg');
               if (base64) {
                 asset.base64 = await new util.Base64Helper().encodeToString(new Uint8Array(compressed));
               }
@@ -371,7 +549,7 @@ export class ImagePickerModule extends Module {
       }
       throw new ExpoError('ERR_IMAGE_READ', (error as Error).message || 'Failed to read picked asset');
     } finally {
-      await fs.close(file);
+      await fs.close(file).catch(() => {});
     }
   }
 }

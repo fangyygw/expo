@@ -59,17 +59,42 @@ const names = new Map<unknown, string>(
     ([key, view]) => [view, key]
   )
 );
+const REACT_FRAGMENT = Symbol.for('react.fragment');
 type ElementNode = {
-  type: string | { displayName?: string; name?: string };
+  type: string | symbol | ((props: Record<string, unknown>) => unknown) | { displayName?: string; name?: string };
   props: Record<string, unknown>;
 };
 export function renderWidgetTree<P, E>(fn: WidgetFunction<P, E>, input: P, env: E): WidgetNode {
   let counter = 0;
-  function visit(element: ElementNode): WidgetNode {
+  function visit(element: unknown): WidgetNode {
+    if (element == null || typeof element === 'boolean') {
+      return { type: 'Fragment', props: { children: [] } };
+    }
+    if (typeof element !== 'object') {
+      return { type: 'TextView', props: { children: [String(element)] } };
+    }
+    const el = element as ElementNode;
+    if (el.type === REACT_FRAGMENT) {
+      const rawChildren = Array.isArray(el.props?.children) ? el.props.children : [el.props?.children];
+      return {
+        type: 'Fragment',
+        props: {
+          children: rawChildren
+            .flat(Infinity)
+            .filter((x) => x != null && typeof x !== 'boolean')
+            .map((x) => (typeof x === 'object' ? visit(x) : String(x))),
+        },
+      };
+    }
+    if (typeof el.type === 'function' && !names.has(el.type)) {
+      return visit(el.type(el.props ?? {}));
+    }
     const kind =
-      typeof element.type === 'string'
-        ? element.type
-        : (names.get(element.type) ?? element.type.displayName ?? element.type.name ?? 'Unknown');
+      typeof el.type === 'string'
+        ? el.type
+        : typeof el.type === 'symbol'
+          ? 'Fragment'
+          : (names.get(el.type) ?? el.type.displayName ?? el.type.name ?? 'Unknown');
     const aliases: Record<string, string> = {
       Text: 'TextView',
       VStack: 'VStackView',
@@ -77,7 +102,7 @@ export function renderWidgetTree<P, E>(fn: WidgetFunction<P, E>, input: P, env: 
       Image: 'ImageView',
     };
     const type = aliases[kind] ?? kind;
-    const props = { ...element.props };
+    const props = { ...(el.props ?? {}) };
     const children = Array.isArray(props.children) ? props.children : [props.children];
     props.children = children
       .flat(Infinity)
@@ -90,7 +115,7 @@ export function renderWidgetTree<P, E>(fn: WidgetFunction<P, E>, input: P, env: 
     }
     return { type, props };
   }
-  return visit(fn(input, env) as ElementNode);
+  return visit(fn(input, env));
 }
 export function renderVariants<P>(
   fn: WidgetFunction<P, WidgetEnvironment>,

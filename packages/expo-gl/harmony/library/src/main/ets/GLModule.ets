@@ -19,7 +19,7 @@ export class GLModule extends Module {
     return ModuleDefinition(() => {
       Name('ExpoGL');
       View('default', () => {
-        Events('onSurfaceCreate');
+        Events('onSurfaceCreate', 'onSurfaceDestroy');
       });
       AsyncFunction('saveFrame', async (args: Object[]) => {
         const width = args[0] as number;

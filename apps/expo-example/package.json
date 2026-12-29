@@ -133,7 +133,7 @@
     "react-native-tab-view": "4.3.0",
     "react-native-web": "0.21.2",
     "react-native-worklets": "0.10.1",
-    "@oh-rn/react-native-screens": "4.26.2-oh.4",
+    "@oh-rn/react-native-screens": "4.26.2-oh.6",
     "@react-native-ohos/react-native-safe-area-context": "5.6.5",
     "expo-brownfield": "57.0.26",
     "expo-insights": "57.0.23",

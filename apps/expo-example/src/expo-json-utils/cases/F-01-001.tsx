@@ -3,7 +3,8 @@ import { execute, checks } from '../../validation/checks';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '嵌套值为「鸿蒙」，list 有 2 项，empty 回退到 ok。';
+const expected =
+  'has/string/number/boolean/dictionary/array 及 optional* 全部通过，null/"" 回退正常，错误类型被拒绝，不暴露继承属性。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -28,7 +29,7 @@ export default function TestCase() {
             {'2. 查看 Result。样本包含 a.message、list 和 empty 三个顶层字段。'}
           </Text>
           <Text style={styles.text}>
-            {'3. 确认验证涵盖把 list 当字符串读取及查询继承字段 toString。'}
+            {'3. 确认验证涵盖 has、number、boolean、optional*、空串回退、错误类型拒绝及继承字段 toString。'}
           </Text>
         </View>
         <View style={styles.block}>

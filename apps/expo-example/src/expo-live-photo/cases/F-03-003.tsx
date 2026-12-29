@@ -94,7 +94,7 @@ export default function LivePhotoMutedGestureCase() {
               const next = !isMuted;
               setIsMuted(next);
               if (source) {
-                void run(() => `已切换 isMuted=${String(next)}，播放中切换将停止当前播放。`);
+                void run(() => `已切换 isMuted=${String(next)}，播放中实时生效且不中断当前播放。`);
               }
             }}
           />
@@ -110,7 +110,7 @@ export default function LivePhotoMutedGestureCase() {
             }}
           />
         </ActionRow>
-        <Note>修改 isMuted 或 useDefaultGestureRecognizer 会立即生效，若当前正在播放将自动停止并触发 onPlaybackStop。</Note>
+        <Note>修改 isMuted 会实时切换视频静音而不打断播放（与 iOS 行为一致）；关闭 useDefaultGestureRecognizer 后长按不再触发播放。</Note>
       </Panel>
       <Panel eyebrow="Result">
         <CaseResult

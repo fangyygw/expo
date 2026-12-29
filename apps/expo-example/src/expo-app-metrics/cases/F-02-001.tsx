@@ -7,7 +7,7 @@ import { assertResult } from '../../validation/publicTypes';
 import { demoEventName } from '../metricsChecks';
 
 const expected =
-  '只存在一条 timeToFirstRender 启动标记，毫秒值非负且 category 为 appStartup（iOS / Android / HarmonyOS 一致）。';
+  '只存在一条 timeToFirstRender 启动标记，单位为秒且非负，category 为 appStartup（iOS / Android / HarmonyOS 一致）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -41,7 +41,7 @@ export default function TestCase() {
       row.category === expectedCategory,
       `首次渲染指标 category 应为 ${expectedCategory}。`
     );
-    return `连续调用 2 次 markFirstRender()\n去重记录数：${rows.length}\nname：${row.name}；category：${row.category}；耗时：${row.value} ms`;
+    return `连续调用 2 次 markFirstRender()\n去重记录数：${rows.length}\nname：${row.name}；category：${row.category}；耗时：${row.value.toFixed(3)} s`;
   }
 
   return (
@@ -51,7 +51,7 @@ export default function TestCase() {
         <Text>{'使用配备 ExpoAppMetrics 原生模块的独立 Demo。请勿在生产应用运行。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{'1. 点击「核对首次渲染标记」。程序连续调用两次 markFirstRender() 并从主会话读取标记。'}</Text>
-        <Text>{'2. 查看「执行结果」，确认只记录 1 条且耗时非负。'}</Text>
+        <Text>{'2. 查看「执行结果」，确认只记录 1 条且耗时（秒）非负。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>

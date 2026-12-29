@@ -76,7 +76,7 @@ export function Icon({
       <Image
         source={source}
         resizeMode="contain"
-        style={[dimensions, { tintColor: effectiveColor }]}
+        style={color != null ? [dimensions, { tintColor: color }] : dimensions}
       />
     );
   return onPress ? (

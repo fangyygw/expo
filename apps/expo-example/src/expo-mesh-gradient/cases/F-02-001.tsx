@@ -7,7 +7,7 @@ import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
   assertCondition,
-  assertHarmonyMeshGradient,
+  assertMeshGradientSupported,
   GRID_3X3_COLORS,
   GRID_3X3_CONTRAST_COLORS,
   GRID_3X3_SHIFTED_POINTS,
@@ -30,7 +30,7 @@ export default function MeshGradientSmoothsColorsCase() {
 
   function togglePalette() {
     void run(() => {
-      assertHarmonyMeshGradient();
+      assertMeshGradientSupported();
       assertCondition(
         leftSize.width > 0 && leftSize.height > 0 && rightSize.width > 0 && rightSize.height > 0,
         `对照网格尚未完成布局（左 ${leftSize.width}×${leftSize.height}，右 ${rightSize.width}×${rightSize.height}）。`

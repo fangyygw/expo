@@ -3,7 +3,7 @@ import {
   requireOptionalNativeModule,
   UnavailabilityError,
 } from 'expo-modules-core';
-import { type Ref, useImperativeHandle, useRef, useState } from 'react';
+import { type ComponentType, type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import type {
@@ -18,13 +18,23 @@ type NativeLivePhotoModule = {
   isAvailable?: () => boolean;
 };
 
-const NativeView = requireNativeViewManager<
-  Omit<LivePhotoViewProps, 'onLoadError'> & {
-    action: string;
-    command: number;
-    onLoadError: (event: { nativeEvent: LivePhotoLoadError }) => void;
+type NativeLivePhotoProps = Omit<LivePhotoViewProps, 'onLoadError'> & {
+  action: string;
+  command: number;
+  onLoadError: (event: { nativeEvent: LivePhotoLoadError }) => void;
+};
+
+let cachedNativeView: ComponentType<NativeLivePhotoProps> | null = null;
+
+function getNativeView(): ComponentType<NativeLivePhotoProps> | null {
+  if (!isAvailable()) {
+    return null;
   }
->('ExpoLivePhoto');
+  if (!cachedNativeView) {
+    cachedNativeView = requireNativeViewManager<NativeLivePhotoProps>('ExpoLivePhoto');
+  }
+  return cachedNativeView;
+}
 
 function isAvailable(): boolean {
   const nativeModule = requireOptionalNativeModule<NativeLivePhotoModule>('ExpoLivePhoto');
@@ -37,31 +47,68 @@ function LivePhotoView({ ref, ...props }: LivePhotoViewProps & { ref?: Ref<LiveP
   const run = (nextAction: string) =>
     send((old) => ({ action: nextAction, command: old.command + 1 }));
 
-  useImperativeHandle(ref, () => ({
-    startPlayback: (playbackStyle?: PlaybackStyle) => {
-      if (!isAvailable()) {
-        throw new UnavailabilityError('expo-live-photo', 'startPlayback');
-      }
-      run(playbackStyle === 'hint' ? 'hint' : 'full');
-    },
-    stopPlayback: () => {
-      if (!isAvailable()) {
-        throw new UnavailabilityError('expo-live-photo', 'stopPlayback');
-      }
-      run('stop');
-    },
-  }));
+  const {
+    style,
+    pointerEvents,
+    testID,
+    accessible,
+    accessibilityLabel,
+    accessibilityHint,
+    accessibilityRole,
+    accessibilityState,
+    onLayout,
+    useDefaultGestureRecognizer = true,
+    onLoadError,
+    ...rest
+  } = props;
 
-  if (!isAvailable()) {
+  const gestureDisabled =
+    !useDefaultGestureRecognizer || pointerEvents === 'none' || pointerEvents === 'box-none';
+
+  useEffect(() => {
+    if (gestureDisabled && longPressActive.current) {
+      longPressActive.current = false;
+      run('stop');
+    }
+  }, [gestureDisabled]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      startPlayback: (playbackStyle?: PlaybackStyle) => {
+        if (!isAvailable()) {
+          throw new UnavailabilityError('expo-live-photo', 'startPlayback');
+        }
+        run(playbackStyle === 'hint' ? 'hint' : 'full');
+      },
+      stopPlayback: () => {
+        if (!isAvailable()) {
+          throw new UnavailabilityError('expo-live-photo', 'stopPlayback');
+        }
+        run('stop');
+      },
+    }),
+    []
+  );
+
+  const NativeView = getNativeView();
+  if (!NativeView) {
     console.warn('expo-live-photo is not available on harmony');
     return null;
   }
 
-  const { style, useDefaultGestureRecognizer = true, onLoadError, ...rest } = props;
   return (
     <Pressable
       style={style}
-      disabled={!useDefaultGestureRecognizer}
+      pointerEvents={pointerEvents}
+      testID={testID}
+      accessible={accessible}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      accessibilityRole={accessibilityRole}
+      accessibilityState={accessibilityState}
+      onLayout={onLayout}
+      disabled={gestureDisabled}
       onLongPress={() => {
         longPressActive.current = true;
         run('full');

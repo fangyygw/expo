@@ -117,6 +117,31 @@ function isMediaUtd(utdType: string, mimeType?: string): boolean {
   }
 }
 
+async function resolveContentSize(uri: string): Promise<number | null> {
+  let file: fileIo.File | null = null;
+  try {
+    file = await fileIo.open(uri, fileIo.OpenMode.READ_ONLY);
+    const stat = await fileIo.stat(file.fd);
+    return stat.size;
+  } catch {
+    try {
+      const filePath = new fileUri.FileUri(uri).path;
+      const stat = await fileIo.stat(filePath);
+      return stat.size;
+    } catch {
+      return null;
+    }
+  } finally {
+    if (file !== null) {
+      try {
+        await fileIo.close(file.fd);
+      } catch {
+        // Ignore close errors.
+      }
+    }
+  }
+}
+
 class Payload {
   public value: string;
   public shareType: string;
@@ -150,11 +175,17 @@ class Payload {
     }
     this.contentType = this.shareType === 'url' ? 'website' : this.shareType;
     if (record.uri) {
+      let name: string | null = null;
       try {
         const parsedName = new fileUri.FileUri(record.uri).name;
-        this.originalName = parsedName.length > 0 ? parsedName : basenameFromUri(record.uri);
+        name = parsedName.length > 0 ? parsedName : basenameFromUri(record.uri);
       } catch {
-        this.originalName = basenameFromUri(record.uri);
+        name = basenameFromUri(record.uri);
+      }
+      if (name === null || name.length === 0) {
+        this.originalName = record.title !== undefined && record.title.length > 0 ? record.title : null;
+      } else {
+        this.originalName = name;
       }
     }
   }
@@ -268,27 +299,26 @@ export class SharingModule extends Module {
         }
       });
       OnWant((want: Want) => {
-        if (want.action !== 'ohos.want.action.sendData' && want.action !== 'ohos.want.action.sendMultipleData') {
+        const params = want.parameters;
+        const hasShareData =
+          want.action === 'ohos.want.action.sendData' ||
+          want.action === 'ohos.want.action.sendMultipleData' ||
+          (params !== undefined && params['ability.params.udkey'] !== undefined);
+        if (!hasShareData) {
           return;
         }
         const current = ++this.generation;
         this.payloads = [];
         this.pending = systemShare.getSharedData(want).then(async (data: systemShare.SharedData) => {
           const list = data.getRecords().map((item: systemShare.SharedRecord) => new Payload(item));
+          if (this.generation === current) {
+            this.payloads = list;
+          }
           for (let i = 0; i < list.length; i++) {
             const payload = list[i];
             if (payload.contentUri !== null && payload.contentUri.length > 0) {
-              try {
-                const filePath = new fileUri.FileUri(payload.contentUri).path;
-                const stat = await fileIo.stat(filePath);
-                payload.contentSize = stat.size;
-              } catch {
-                payload.contentSize = null;
-              }
+              payload.contentSize = await resolveContentSize(payload.contentUri);
             }
-          }
-          if (this.generation === current) {
-            this.payloads = list;
           }
         }).catch((error: Error) => console.warn(error.message));
       });

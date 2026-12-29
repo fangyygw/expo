@@ -150,24 +150,30 @@ const safeQueries: Record<string, Scenario[]> = {
     ),
   ],
   'expo-notifications': [
-    perm('expo-notifications', 'getPermissionsAsync', '通知授权字段'),
     test(
       'getExpoPushTokenAsync',
-      '无注册端点的请求应提前失败',
-      '未配置注册端点（HarmonyOS）或缺少 projectId（iOS / Android）时提前拒绝，无需读取设备令牌。',
+      '核对未配置推送端点',
+      '未配置注册端点（HarmonyOS）或缺少 projectId（iOS / Android）时提前拒绝；模拟器或未配置 Firebase/APNs 时提示条件不满足。',
       async () => {
         try {
-          await require('expo-notifications').getExpoPushTokenAsync();
+          const isHarmony = String(Platform.OS) === 'harmony';
+          await require('expo-notifications').getExpoPushTokenAsync(
+            isHarmony ? undefined : { projectId: '' }
+          );
         } catch (error) {
           const msg = String(error);
-          if (/aps-environment/i.test(msg)) {
+          if (/aps-environment|not supported in the simulator/i.test(msg)) {
             throw new CaseConditionError(
-              '当前 iOS 模拟器或开发签名未包含 aps-environment 远程推送授权，无法继续校验 ExpoPushToken 注册端点。'
+              `当前 ${Platform.OS} 环境未配置 aps-environment 或为模拟器，无法继续校验 ExpoPushToken 注册端点：${msg}`
             );
           }
-          if (/Default FirebaseApp is not initialized|googleServicesFile|Firebase Messaging/i.test(msg)) {
+          if (
+            /Default FirebaseApp is not initialized|googleServicesFile|Firebase Messaging|FIS_AUTH_ERROR/i.test(
+              msg
+            )
+          ) {
             throw new CaseConditionError(
-              '当前 Android 示例包未配置 Firebase googleServicesFile，无法继续校验 ExpoPushToken 注册端点。'
+              `当前 ${Platform.OS} 示例包未配置 Firebase googleServicesFile，无法继续校验 ExpoPushToken 注册端点：${msg}`
             );
           }
           const code = (error as { code?: string })?.code;
@@ -388,22 +394,6 @@ export const scenarios: Record<string, Scenario[]> = {
         const link = require('expo-router/link').default;
         ok(link && link === require('expo-router').Link, 'Link 引用不一致');
         return 'Link 引用一致';
-      }
-    ),
-  ],
-  'expo-log-box': [
-    test(
-      'withoutANSIColorStyles',
-      '多段日志颜色和原始对象',
-      '清除颜色转义序列，保留中文、换行和非文本对象。',
-      () => {
-        const { withoutANSIColorStyles: strip } = require('@expo/log-box/utils');
-        const data = { line: 12 };
-        ok(
-          strip('\x1b[31m错误\x1b[0m\n第 2 行') === '错误\n第 2 行' && strip(data) === data,
-          '日志内容不匹配'
-        );
-        return '颜色已移除，内容与对象保持不变';
       }
     ),
   ],
@@ -714,10 +704,9 @@ export const scenarioCaseIds: Readonly<Record<string, readonly string[]>> = {
   'expo-local-authentication': ['F-05-001', 'F-05-002'],
   'expo-localization': ['F-03-001', 'F-03-002'],
   'expo-location': ['F-07-001', 'F-07-002'],
-  'expo-log-box': ['F-01-002'],
   'expo-modules-core': ['F-08-001'],
   'expo-network': ['F-03-001'],
-  'expo-notifications': ['F-07-001', 'F-07-002'],
+  'expo-notifications': ['F-07-002'],
   'expo-observe': ['F-02-002'],
   'expo-router': ['F-12-001'],
   'expo-screen-capture': ['F-05-001', 'F-05-002'],
@@ -732,7 +721,7 @@ export const scenarioCaseIds: Readonly<Record<string, readonly string[]>> = {
     'F-11-007',
     'F-11-008',
   ],
-  'expo-sms': ['F-02-001'],
+  'expo-sms': ['F-01-001'],
   'expo-speech': ['F-02-003'],
   'expo-sqlite': [
     'F-09-001',

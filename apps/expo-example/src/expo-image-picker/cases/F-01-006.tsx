@@ -49,6 +49,10 @@ export default function TestCase() {
           onPress={() => void run(async () => describePermission(await request()))}
         />
         <DataRow label="Hook 当前状态" value={permission?.status ?? '读取中'} />
+        <DataRow
+          label="访问级别"
+          value={permission?.accessPrivileges ?? '未提供'}
+        />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected={expected} state={state} />

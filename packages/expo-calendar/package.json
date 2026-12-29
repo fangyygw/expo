@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-calendar",
-  "version": "57.0.7-oh.5",
+  "version": "57.0.7-oh.6",
   "description": "HarmonyOS companion for expo-calendar",
   "keywords": [
     "react-native",
@@ -41,14 +41,15 @@
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
     "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
-    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack",
+    "test:plugin": "jest --config ../../tools/harmony/companion/jest.config.cjs plugin/src/__tests__/withCalendar-harmony-test.ts --runInBand --no-cache"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "expo-calendar": "57.0.7"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",

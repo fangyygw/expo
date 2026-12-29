@@ -57,14 +57,26 @@ describe('withCalendar (HarmonyOS)', () => {
         usedScene: { abilities: ['EntryAbility'], when: 'inuse' },
       },
     ]);
+
+    const stringJsonPath = path.join(
+      harmonyRoot,
+      'entry/src/main/resources/base/element/string.json'
+    );
+    const strings = JSON.parse(await fs.readFile(stringJsonPath, 'utf8'));
+    expect(strings.string).toEqual(
+      expect.arrayContaining([
+        { name: 'expo_read_calendar', value: 'Allow test to access your calendars' },
+        { name: 'expo_write_calendar', value: 'Allow test to access your calendars' },
+      ])
+    );
   });
 
-  it('adds calendar permissions when custom calendarPermission string is provided', async () => {
+  it('adds calendar permissions when custom calendarPermission string is provided and interpolates $(PRODUCT_NAME)', async () => {
     const { harmonyRoot, moduleJsonPath } = await setupHarmonyProject();
 
     const config = withCalendar(
-      { name: 'test', slug: 'test' },
-      { calendarPermission: 'Allow app to read and write calendars' }
+      { name: 'DemoApp', slug: 'test' },
+      { calendarPermission: 'Allow $(PRODUCT_NAME) and $(PRODUCT_NAME) widgets to read calendars' }
     );
     await compileModsAsync(config, {
       projectRoot: tempRoot,
@@ -75,6 +87,24 @@ describe('withCalendar (HarmonyOS)', () => {
     const result = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
     const names = result.module.requestPermissions.map((p: { name: string }) => p.name);
     expect(names).toEqual(['ohos.permission.READ_CALENDAR', 'ohos.permission.WRITE_CALENDAR']);
+
+    const stringJsonPath = path.join(
+      harmonyRoot,
+      'entry/src/main/resources/base/element/string.json'
+    );
+    const strings = JSON.parse(await fs.readFile(stringJsonPath, 'utf8'));
+    expect(strings.string).toEqual(
+      expect.arrayContaining([
+        {
+          name: 'expo_read_calendar',
+          value: 'Allow DemoApp and DemoApp widgets to read calendars',
+        },
+        {
+          name: 'expo_write_calendar',
+          value: 'Allow DemoApp and DemoApp widgets to read calendars',
+        },
+      ])
+    );
   });
 
   it('skips HarmonyOS calendar permissions when calendarPermission is false', async () => {

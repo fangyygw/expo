@@ -501,3 +501,648 @@ test('Harmony-only companion plugins (e.g. expo-clipboard) resolve to no-op on n
     else process.env.EXPO_HARMONY_PLUGIN_ROOT = prevRoot;
   }
 });
+
+test('expo-sharing Harmony config plugin registers ohos.want.action.sendData skills cleanly', async (t) => {
+  const os = require('node:os');
+  const { compileModsAsync } = require(
+    path.join(root, 'packages/@expo/config-plugins/build/index.js')
+  );
+  const withSharingHarmony = require(path.join(root, 'packages/expo-sharing/app.plugin.js'));
+
+  const setupProject = () => {
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-sharing-harmony-plugin-'));
+    t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
+    const harmonyRoot = path.join(tempRoot, 'harmony');
+    const moduleJsonPath = path.join(harmonyRoot, 'entry/src/main/module.json5');
+    fs.mkdirSync(path.dirname(moduleJsonPath), { recursive: true });
+    fs.writeFileSync(
+      moduleJsonPath,
+      JSON.stringify({
+        module: {
+          mainElement: 'EntryAbility',
+          abilities: [
+            {
+              name: 'EntryAbility',
+              exported: false,
+              skills: [{ entities: ['entity.system.home'], actions: ['action.system.home'] }],
+            },
+          ],
+        },
+      })
+    );
+    return { tempRoot, harmonyRoot, moduleJsonPath };
+  };
+
+  // 1. Default {} or harmony.enabled=false are no-ops and register no non-Harmony mods
+  const p0 = setupProject();
+  const cEmpty = withSharingHarmony({ name: 'Demo', slug: 'demo' }, {});
+  assert.equal(cEmpty.mods?.android, undefined);
+  assert.equal(cEmpty.mods?.ios, undefined);
+  await compileModsAsync(cEmpty, {
+    projectRoot: p0.tempRoot,
+    harmonyProjectRoot: p0.harmonyRoot,
+    platforms: ['harmony'],
+  });
+  const m0 = JSON.parse(fs.readFileSync(p0.moduleJsonPath, 'utf8'));
+  assert.equal(m0.module.abilities[0].skills.length, 1);
+
+  const cDisabled = withSharingHarmony(
+    { name: 'Demo', slug: 'demo' },
+    { harmony: { enabled: false }, android: { enabled: true } }
+  );
+  assert.equal(cDisabled.mods?.harmony, undefined);
+
+  // 2. Explicit harmony.enabled=true with utds and maxFileSupported
+  const p1 = setupProject();
+  const cHarmony = withSharingHarmony(
+    { name: 'Demo', slug: 'demo' },
+    { harmony: { enabled: true, utds: ['general.image', 'general.text'], maxFileSupported: 5 } }
+  );
+  assert.equal(cHarmony.mods?.android, undefined);
+  assert.equal(cHarmony.mods?.ios, undefined);
+  await compileModsAsync(cHarmony, {
+    projectRoot: p1.tempRoot,
+    harmonyProjectRoot: p1.harmonyRoot,
+    platforms: ['harmony'],
+  });
+  const m1 = JSON.parse(fs.readFileSync(p1.moduleJsonPath, 'utf8'));
+  assert.equal(m1.module.abilities[0].exported, true);
+  assert.deepEqual(m1.module.abilities[0].skills[1], {
+    actions: ['ohos.want.action.sendData'],
+    uris: [
+      { scheme: 'file', utd: 'general.image', maxFileSupported: 5 },
+      { scheme: 'file', utd: 'general.text', maxFileSupported: 5 },
+    ],
+  });
+
+  // 3. Fallback inference from android.enabled=true MIME types
+  const p2 = setupProject();
+  const cAndroid = withSharingHarmony(
+    { name: 'Demo', slug: 'demo' },
+    {
+      android: {
+        enabled: true,
+        singleShareMimeTypes: ['text/plain'],
+        multipleShareMimeTypes: ['image/*'],
+      },
+    }
+  );
+  await compileModsAsync(cAndroid, {
+    projectRoot: p2.tempRoot,
+    harmonyProjectRoot: p2.harmonyRoot,
+    platforms: ['harmony'],
+  });
+  const m2 = JSON.parse(fs.readFileSync(p2.moduleJsonPath, 'utf8'));
+  assert.deepEqual(m2.module.abilities[0].skills[1], {
+    actions: ['ohos.want.action.sendData'],
+    uris: [
+      { scheme: 'file', utd: 'general.text', maxFileSupported: 1 },
+      { scheme: 'file', utd: 'general.hyperlink', maxFileSupported: 1 },
+      { scheme: 'file', utd: 'general.image', maxFileSupported: 10 },
+    ],
+  });
+});
+
+test('@expo/log-box implements ArkWeb ExpoLogBoxOverlay with RNOHErrorDialog fallback and fixed demo cases', () => {
+  const logBoxEts = readText('packages/@expo/log-box/harmony/library/src/main/ets/LogBox.ets');
+  for (const snippet of [
+    'export struct ExpoLogBoxOverlay',
+    'resource://rawfile/ExpoLogBox.bundle/index.html',
+    "name: 'ReactNativeWebView'",
+    '.javaScriptOnDocumentStart(',
+    "actionId === 'onReload'",
+    "actionId === 'fetchTextAsync'",
+    "actionId === 'onCopyText'",
+    'RNOHErrorDialog({ ctx: this.ctx })',
+    'expo-harmony-logbox-style',
+    'top:0 !important',
+  ]) {
+    assert.ok(logBoxEts.includes(snippet), `LogBox.ets missing expected snippet: ${snippet}`);
+  }
+
+  const expoErrorsEts = readText('packages/@expo/log-box/harmony/entry/ExpoErrors.ets');
+  assert.match(expoErrorsEts, /import\s+\{\s*ExpoLogBoxOverlay\s*\}\s+from\s+'@expo-rnoh\/log-box'/);
+  assert.match(expoErrorsEts, /ExpoLogBoxOverlay\(\{\s*devServerOrigin:\s*this\.devServerOrigin\s*\}\)/);
+
+  const demoCase1 = readText('apps/expo-example/src/expo-log-box/cases/F-01-001.tsx');
+  assert.doesNotMatch(demoCase1, /require\('@expo\/log-box'\)/);
+  assert.match(demoCase1, /@expo\/log-box\/lib/);
+  assert.match(demoCase1, /@expo\/log-box\/utils/);
+
+  const demoCase2 = readText('apps/expo-example/src/expo-log-box/cases/F-01-002.tsx');
+  assert.doesNotMatch(demoCase2, /ScenarioCase/);
+  assert.match(demoCase2, /parseWebBuildErrors/);
+});
+
+test('expo-app-metrics achieves upstream SDK 57 parity and hooks native expo/fetch', () => {
+  const coreIndex = readText('packages/expo-modules-core/harmony/library/Index.ets');
+  assert.match(coreIndex, /ExpoNetworkHooks/);
+  const fetchModule = readText('packages/expo/harmony/library/src/main/ets/FetchModule.ets');
+  assert.match(fetchModule, /EXPO_APP_METRICS_SKIP_HEADER/);
+  assert.match(fetchModule, /notifyNetworkRequestStarted/);
+  assert.match(fetchModule, /notifyNetworkRequestCompleted/);
+
+  const appMetricsModule = readText(
+    'packages/expo-app-metrics/harmony/library/src/main/ets/AppMetricsModule.ets'
+  );
+  assert.match(appMetricsModule, /Class\('NetworkRequestObserver'/);
+  assert.doesNotMatch(appMetricsModule, /Constant\('sessionId'/);
+  assert.doesNotMatch(appMetricsModule, /Constant\('startDate'/);
+  assert.match(appMetricsModule, /\/ 1000\.0/);
+  assert.match(appMetricsModule, /writePendingErrorSync/);
+  assert.match(appMetricsModule, /buildExceptionLogRecord/);
+  assert.match(appMetricsModule, /MemoryUsageSnapshotRecord/);
+
+  const appMetricsStore = readText(
+    'packages/expo-app-metrics/harmony/library/src/main/ets/AppMetricsStore.ets'
+  );
+  assert.match(appMetricsStore, /FaultLogger\.query/);
+
+  const errorBoundaryCase = readText('apps/expo-example/src/expo-app-metrics/cases/F-04-002.tsx');
+  assert.doesNotMatch(errorBoundaryCase, /getAllCrashReports/);
+  assert.match(errorBoundaryCase, /getMainSession\(\)\.getLogs\(\)/);
+  assert.match(errorBoundaryCase, /js\.exception/);
+});
+
+test('expo-battery uses event-driven subscribeToEvent lifecycle and cross-platform F-04-003 check', () => {
+  const batteryModule = readText(
+    'packages/expo-battery/harmony/library/src/main/ets/BatteryModule.ets'
+  );
+  assert.match(batteryModule, /subscribeToEvent/);
+  assert.match(batteryModule, /COMMON_EVENT_POWER_CONNECTED/);
+  assert.match(batteryModule, /COMMON_EVENT_POWER_DISCONNECTED/);
+  assert.match(batteryModule, /OnAppEntersForeground/);
+  assert.match(batteryModule, /OnAppEntersBackground/);
+  assert.match(batteryModule, /pendingUnsubscribe/);
+  assert.match(batteryModule, /isBatteryPresent/);
+
+  const startObservingMatch = batteryModule.match(/OnStartObserving\([\s\S]*?\}\);/);
+  assert.ok(startObservingMatch, 'Expected OnStartObserving block in BatteryModule.ets');
+  assert.doesNotMatch(startObservingMatch[0], /setInterval/);
+
+  const batteryStateCase = readText('apps/expo-example/src/expo-battery/cases/F-04-003.tsx');
+  assert.doesNotMatch(batteryStateCase, /value === API\.BatteryState\.UNKNOWN/);
+});
+
+test('expo-cellular and expo-keep-awake handle dual-SIM, RAT mapping, PLMN validation, and lifecycle', () => {
+  const cellularModule = readText(
+    'packages/expo-cellular/harmony/library/src/main/ets/CellularModule.ets'
+  );
+  assert.match(cellularModule, /async function hasActiveSim[\s\S]*?sim\.isSimActive\(slotId\)/);
+  assert.match(cellularModule, /radio\.isRadioOn\(id\)/);
+  assert.match(cellularModule, /radio\.getRadioTech\(id\)/);
+  assert.match(cellularModule, /function mapRadioTechnology/);
+  assert.match(cellularModule, /RADIO_TECHNOLOGY_LTE_CA/);
+  assert.match(cellularModule, /RADIO_TECHNOLOGY_EVDO/);
+  assert.match(cellularModule, /function isValidPlmnNumeric/);
+  assert.match(cellularModule, /radio\.getSignalInformation\(id\)/);
+
+  const keepAwakeModule = readText(
+    'packages/expo-keep-awake/harmony/library/src/main/ets/KeepAwakeModule.ets'
+  );
+  assert.match(keepAwakeModule, /OnAppEntersBackground/);
+  assert.match(keepAwakeModule, /OnAppEntersForeground/);
+  assert.match(keepAwakeModule, /enqueueLifecycle/);
+  assert.match(keepAwakeModule, /windowApplied/);
+  assert.match(keepAwakeModule, /this\.destroyed/);
+
+  const apiRunner = readText('apps/expo-example/src/validation/apiRunner.ts');
+  assert.match(apiRunner, /k === 'activateKeepAwakeAsync' \|\| k === 'activateKeepAwake'/);
+});
+
+test('expo-brightness declares brightnessDidChange event, guards null settings, and restores system follow in apiRunner', () => {
+  const brightnessModule = readText(
+    'packages/expo-brightness/harmony/library/src/main/ets/BrightnessModule.ets'
+  );
+  assert.match(brightnessModule, /Expo\.brightnessDidChange/);
+  assert.match(brightnessModule, /Events\(BRIGHTNESS_CHANGE_EVENT\)/);
+  assert.match(brightnessModule, /function cleanSettingValue/);
+
+  const apiRunner = readText('apps/expo-example/src/validation/apiRunner.ts');
+  assert.match(apiRunner, /isUsingSystemBrightnessAsync/);
+  assert.match(apiRunner, /restoreSystemBrightnessAsync/);
+
+  const availabilityCase = readText('apps/expo-example/src/expo-brightness/cases/F-02-001.tsx');
+  assert.match(availabilityCase, /Platform\.OS !== 'web' && !available/);
+
+  const brightnessConfig = readText('apps/expo-example/src/expo-brightness/config.tsx');
+  assert.match(brightnessConfig, /PermissionStatus:\s*'F-01-002'/);
+});
+
+test('expo-localization populates locale and calendar fields, uses event-driven lifecycle, and validates enums', () => {
+  const localizationModule = readText(
+    'packages/expo-localization/harmony/library/src/main/ets/LocalizationModule.ets'
+  );
+  for (const snippet of [
+    'subscribeToEvent',
+    'COMMON_EVENT_LOCALE_CHANGED',
+    'COMMON_EVENT_TIME_CHANGED',
+    'COMMON_EVENT_TIMEZONE_CHANGED',
+    'OnAppEntersForeground',
+    'OnAppEntersBackground',
+    'systemDateTime.getTimezoneSync',
+    'i18n.System.getTemperatureType',
+    'i18n.System.getFirstDayOfWeek',
+    'EmptyPayload',
+  ]) {
+    assert.ok(
+      localizationModule.includes(snippet),
+      `LocalizationModule.ets missing expected snippet: ${snippet}`
+    );
+  }
+  const startObservingMatch = localizationModule.match(/OnStartObserving\([\s\S]*?\}\);/);
+  assert.ok(startObservingMatch, 'Expected OnStartObserving block in LocalizationModule.ets');
+  assert.doesNotMatch(startObservingMatch[0], /setInterval/);
+  assert.doesNotMatch(localizationModule, /sendEvent\([^,]+,\s*true\)/);
+
+  const calCase = readText('apps/expo-example/src/expo-localization/cases/F-01-003.tsx');
+  assert.match(calCase, /CalendarIdentifier/);
+  assert.match(calCase, /Weekday/);
+
+  const webCryptoCase = readText(
+    'apps/expo-example/src/expo-standard-web-crypto/cases/F-01-002.tsx'
+  );
+  assert.match(webCryptoCase, /polyfillWebCrypto/);
+  assert.match(webCryptoCase, /finally/);
+  assert.doesNotMatch(webCryptoCase, /CaseConditionError/);
+
+  const webCryptoBounds = readText(
+    'apps/expo-example/src/expo-standard-web-crypto/cases/F-01-003.tsx'
+  );
+  assert.match(webCryptoBounds, /Float32Array/);
+  assert.match(webCryptoBounds, /65537/);
+  assert.match(webCryptoBounds, /QuotaExceededError/);
+  assert.match(webCryptoBounds, /Int32Array/);
+});
+
+test('expo-localization Harmony plugin sets/clears RTL and locale metadata and core wires I18nManager', () => {
+  const pkg = JSON.parse(readText('packages/expo-localization/package.json'));
+  assert.equal(pkg.harmony.plugin, true);
+  assert.ok(pkg.files.includes('app.plugin.js'));
+
+  const plugin = require(path.join(root, 'packages/expo-localization/app.plugin.js'));
+  const moduleJson5 = {
+    module: {
+      mainElement: 'EntryAbility',
+      abilities: [{ name: 'EntryAbility', metadata: [{ name: 'other', value: 'keep' }] }],
+    },
+  };
+  plugin.setHarmonyLocalizationMetadata(
+    { extra: { supportsRTL: false } },
+    { supportsRTL: true, forcesRTL: false, supportedLocales: { harmony: ['zh-Hans-CN', 'en-US'] } },
+    moduleJson5
+  );
+  const meta = moduleJson5.module.abilities[0].metadata;
+  assert.deepEqual(meta, [
+    { name: 'other', value: 'keep' },
+    { name: plugin.HARMONY_SUPPORTS_RTL_KEY, value: 'true' },
+    { name: plugin.HARMONY_FORCES_RTL_KEY, value: 'false' },
+    { name: plugin.HARMONY_SUPPORTED_LOCALES_KEY, value: 'zh-Hans-CN,en-US' },
+  ]);
+
+  plugin.setHarmonyLocalizationMetadata({}, {}, moduleJson5);
+  assert.deepEqual(moduleJson5.module.abilities[0].metadata, [{ name: 'other', value: 'keep' }]);
+
+  assert.throws(
+    () =>
+      plugin.setHarmonyLocalizationMetadata(
+        {},
+        { supportedLocales: ['not_a_valid_locale!!!'] },
+        moduleJson5
+      ),
+    /Invalid supportedLocales entry/
+  );
+
+  const localizationModule = readText(
+    'packages/expo-localization/harmony/library/src/main/ets/LocalizationModule.ets'
+  );
+  assert.match(localizationModule, /OnCreate\(/);
+  assert.match(localizationModule, /applyRTLPreferences/);
+  assert.match(localizationModule, /this\.appContext\.allowRTL/);
+  assert.match(localizationModule, /this\.appContext\.forceRTL/);
+
+  const coreModule = readText(
+    'packages/expo-modules-core/harmony/library/src/main/ets/ExpoModule.ets'
+  );
+  assert.match(coreModule, /public allowRTL:/);
+  assert.match(coreModule, /public forceRTL:/);
+
+  const corePackage = readText(
+    'packages/expo-modules-core/harmony/library/src/main/ets/ExpoPackage.ets'
+  );
+  assert.match(corePackage, /getTurboModule<RNOHI18nManager>\('I18nManager'\)/);
+});
+
+test('expo-local-authentication preserves ACCESS_BIOMETRIC plugin permission and handles cancel, PIN_EXPIRED, and strong fallback', async () => {
+  const os = require('node:os');
+  const { compileModsAsync } = require(
+    path.join(root, 'packages/@expo/config-plugins/build/index.js')
+  );
+  const plugin = require(path.join(root, 'packages/expo-local-authentication/app.plugin.js'));
+
+  for (const props of [{}, { faceIDPermission: false }]) {
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-local-auth-test-'));
+    try {
+      const harmonyRoot = path.join(tempRoot, 'harmony');
+      const moduleJsonPath = path.join(harmonyRoot, 'entry/src/main/module.json5');
+      fs.mkdirSync(path.dirname(moduleJsonPath), { recursive: true });
+      fs.writeFileSync(
+        moduleJsonPath,
+        JSON.stringify({ module: { requestPermissions: [] } }),
+        'utf8'
+      );
+      const cfg = plugin({ name: 'demo', slug: 'demo' }, props);
+      assert.equal(cfg.mods?.ios, undefined);
+      assert.equal(cfg.mods?.android, undefined);
+      await compileModsAsync(cfg, {
+        projectRoot: tempRoot,
+        harmonyProjectRoot: harmonyRoot,
+        platforms: ['harmony'],
+      });
+      const result = JSON.parse(fs.readFileSync(moduleJsonPath, 'utf8'));
+      const names = result.module.requestPermissions.map((p) => p.name);
+      assert.ok(
+        names.includes('ohos.permission.ACCESS_BIOMETRIC'),
+        `Expected ACCESS_BIOMETRIC for props=${JSON.stringify(props)}`
+      );
+    } finally {
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
+  }
+
+  const ets = readText(
+    'packages/expo-local-authentication/harmony/library/src/main/ets/LocalAuthenticationModule.ets'
+  );
+  assert.match(ets, /private finishActive\(reason: string\): void/);
+  assert.match(ets, /this\.finishActive\('app_cancel'\)/);
+  assert.match(ets, /code === userAuth\.UserAuthResultCode\.PIN_EXPIRED/);
+  assert.match(ets, /const INVALID_PARAM_CODE = 401;/);
+  assert.match(ets, /const USER_AUTH_INVALID_PARAM_CODE = 12500008;/);
+  assert.match(ets, /biometricLevel === STRONG && isSupported\(PIN, true, NORMAL\)/);
+});
+
+test('expo-sms uses explicit MMS Want with contactObjects, waits for foreground return, and fixes scenarios mapping', () => {
+  const smsEts = readText('packages/expo-sms/harmony/library/src/main/ets/SMSModule.ets');
+  for (const snippet of [
+    "MMS_BUNDLE_NAME = 'com.ohos.mms'",
+    "MMS_ABILITY_NAME = 'com.ohos.mms.MainAbility'",
+    "'contactObjects': JSON.stringify(contacts)",
+    "'pageFlag': 'conversation'",
+    'OnAppEntersBackground',
+    'OnAppEntersForeground',
+    'OnDestroy',
+    'ERR_SMS_ATTACHMENT',
+    'ERR_SMS_UNAVAILABLE',
+    'ERR_SMS_IN_PROGRESS',
+    'ERR_SMS_SEND_FAILED',
+  ]) {
+    assert.ok(smsEts.includes(snippet), `SMSModule.ets missing expected snippet: ${snippet}`);
+  }
+  assert.doesNotMatch(smsEts, /encodeURIComponent\(\s*(?:number|item|recipient)/);
+
+  const scenarios = readText('apps/expo-example/src/validation/scenarios.ts');
+  assert.match(scenarios, /'expo-sms':\s*\['F-01-001'\]/);
+});
+
+test('host-options injects action.ohos.push.listener skill when pushKitEnabled without duplicating', () => {
+  const os = require('node:os');
+  const configureHost = require(
+    path.join(root, 'packages/@expo/cli/src/run/harmony/host-options.cjs')
+  );
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-push-skill-'));
+  try {
+    const etsDir = path.join(tmpDir, 'entry/src/main/ets');
+    const rawDir = path.join(tmpDir, 'entry/src/main/resources/rawfile');
+    const pagesDir = path.join(etsDir, 'pages');
+    fs.mkdirSync(pagesDir, { recursive: true });
+    fs.mkdirSync(rawDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pagesDir, 'Index.ets'),
+      'struct Index {\n  build() {\n    ExpoRoot({})\n  }\n}\n'
+    );
+    const manifest = {
+      module: {
+        abilities: [
+          {
+            name: 'EntryAbility',
+            skills: [{ actions: ['action.system.home'] }],
+          },
+        ],
+      },
+    };
+    const packages = new Map([['expo-notifications', path.join(root, 'packages/expo-notifications')]]);
+    const exp = { harmony: { pushKitEnabled: true } };
+    const args = {
+      packages,
+      nativeName: (n) => `@expo-rnoh/${n}`,
+      dev: false,
+      buildMode: 'release',
+      ets: etsDir,
+      raw: rawDir,
+      app: tmpDir,
+      manifest,
+      exp,
+    };
+    configureHost(args);
+    configureHost(args);
+    const pushSkills = manifest.module.abilities[0].skills.filter(
+      (s) => Array.isArray(s.actions) && s.actions.includes('action.ohos.push.listener')
+    );
+    assert.equal(pushSkills.length, 1);
+    assert.match(
+      fs.readFileSync(path.join(etsDir, 'EntryAbility.ets'), 'utf8'),
+      /installExpoPush\(this\)/
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Four-package HarmonyOS audit fixes stay intact across secure-store, image-picker, media-library, and sqlite', () => {
+  const secureStoreEts = readText(
+    'packages/expo-secure-store/harmony/library/src/main/ets/SecureStoreModule.ets'
+  );
+  assert.match(secureStoreEts, /CANCELED_FROM_WIDGET/);
+  assert.match(secureStoreEts, /User canceled the authentication/);
+  assert.match(secureStoreEts, /RAW_UTF8_PREFIX\s*=\s*0x00/);
+  assert.match(secureStoreEts, /DATA_LABEL_CRITICAL_1/);
+  assert.match(secureStoreEts, /this\.cancelActive\(\)/);
+  assert.match(secureStoreEts, /await asset\.add\(/);
+  assert.match(secureStoreEts, /await asset\.query\(/);
+  assert.match(secureStoreEts, /await asset\.remove\(/);
+  assert.match(
+    secureStoreEts,
+    /AsyncFunction\('getValueWithKeyAsync'[\s\S]*?const row = await this\.readAssetRowAsync\(key, options\);[\s\S]*?return decodeSecret\(data\);/
+  );
+  assert.match(secureStoreEts, /ReturnType\.ATTRIBUTES/);
+  assert.match(secureStoreEts, /ERR_SECURESTORE_INVALID_ARGUMENT/);
+  assert.match(secureStoreEts, /inspectAssetAuthStateAsync/);
+  assert.match(secureStoreEts, /inspectAssetAuthStateSync/);
+  assert.match(secureStoreEts, /asset\.ErrorCode\.SERVICE_UNAVAILABLE/);
+
+  const imagePickerEts = readText(
+    'packages/expo-image-picker/harmony/library/src/main/ets/ImagePickerModule.ets'
+  );
+  assert.match(imagePickerEts, /metadata\.videoOrientation/);
+  assert.match(imagePickerEts, /profile\.saveUri/);
+  assert.match(imagePickerEts, /SystemCapability\.Multimedia\.Camera\.Core/);
+  assert.match(imagePickerEts, /replaceExtension\(asset\.fileName, '\.jpg'\)/);
+  assert.match(imagePickerEts, /skipLossyReencode/);
+  const imagePickerManifest = JSON.parse(
+    readText('packages/expo-image-picker/harmony/library/src/main/module.json5')
+  );
+  assert.equal(imagePickerManifest.module.requestPermissions, undefined);
+
+  const mediaEts = readText(
+    'packages/expo-media-library/harmony/library/src/main/ets/MediaLibraryModule.ets'
+  );
+  assert.match(mediaEts, /if \(!this\.hasDeclaredPermission\(target\)\)/);
+  assert.match(mediaEts, /AUDIO_EXTENSIONS/);
+  assert.match(mediaEts, /stripUriQueryAndHash/);
+  assert.match(mediaEts, /decodeURIComponent/);
+  assert.match(mediaEts, /presentPermissionsPicker is only available on Android 14\+ and iOS/);
+  assert.match(mediaEts, /E_NO_PERMISSIONS/);
+  assert.match(mediaEts, /emitChangeIfNoObserver/);
+  assert.match(mediaEts, /normalizedRef === 'SOUTH'/);
+  assert.match(mediaEts, /normalizedRef === 'WEST'/);
+  assert.match(mediaEts, /if \(!uri\)\s*\{\s*this\.applySortBy/);
+
+  const mediaNextEts = readText(
+    'packages/expo-media-library/harmony/library/src/main/ets/MediaLibraryNextModule.ets'
+  );
+  assert.doesNotMatch(mediaNextEts, /if \(asset\.record !== null\)/);
+  assert.match(mediaNextEts, /this\.findAlbum\(albumArg\.id, false\)/);
+
+  const sqliteEts = readText('packages/expo-sqlite/harmony/library/src/main/ets/SQLiteModule.ets');
+  assert.match(sqliteEts, /Constant\('defaultDatabaseDirectory', \(\): string => context\.ability\.filesDir \+ '\/SQLite'\)/);
+  assert.match(sqliteEts, /ERR_SQLITE_NOT_FOUND/);
+
+  const sqliteCpp = readText('packages/expo-sqlite/harmony/library/src/main/cpp/ExpoSQLite.cpp');
+  const hostCpp = readText('apps/expo-example/harmony/entry/src/main/cpp/ExpoSQLite.cpp');
+  assert.equal(sqliteCpp, hostCpp, 'Host ExpoSQLite.cpp must match package copy byte-for-byte');
+  assert.match(sqliteCpp, /std::mutex mutex;/);
+  assert.match(sqliteCpp, /!owner->statements\.empty\(\)/);
+  assert.match(sqliteCpp, /case SQLITE_INSERT:/);
+  assert.match(sqliteCpp, /case SQLITE_UPDATE:/);
+  assert.match(sqliteCpp, /case SQLITE_DELETE:/);
+  assert.match(sqliteCpp, /op == "all"/);
+  assert.match(sqliteCpp, /op == "loadExtension"/);
+  assert.match(sqliteCpp, /exsqlite3_load_extension\(/);
+
+  const sqliteOverlay = readText('packages/expo-sqlite/overlay/src/ExpoSQLite.harmony.ts');
+  assert.match(sqliteOverlay, /call<SQLiteColumnValues\[\]>\('all'/);
+  assert.match(sqliteOverlay, /\[path, watch, finalizeUnused\]/);
+  assert.match(sqliteOverlay, /call\('loadExtension', this\.handle, libPath/);
+
+  const templateCmake = readText('template-files/harmony-host/entry/src/main/cpp/CMakeLists.txt');
+  const hostCmake = readText('apps/expo-example/harmony/entry/src/main/cpp/CMakeLists.txt');
+  assert.doesNotMatch(templateCmake, /SQLITE_OMIT_LOAD_EXTENSION/);
+  assert.doesNotMatch(hostCmake, /SQLITE_OMIT_LOAD_EXTENSION/);
+
+  const remoteOverlay = readText('packages/expo-sqlite/overlay/src/HarmonyRemote.ts');
+  assert.match(remoteOverlay, /if \(this\.finalized\) throw new Error\('Statement has been finalized'\)/);
+});
+
+test('13-package batch adaptation, lifecycle, plugin, and cross-platform demo fixes', () => {
+  const imageLoader = readText(
+    'packages/expo-image-loader/harmony/library/src/main/ets/ImageLoader.ets'
+  );
+  assert.match(imageLoader, /applyExifOrientation/);
+  assert.match(imageLoader, /activeOps/);
+  assert.match(imageLoader, /ERR_IMAGE_SOURCE/);
+
+  const manipOverlay = readText(
+    'packages/expo-image-manipulator/overlay/src/NativeImageManipulatorModule.harmony.ts'
+  );
+  assert.match(manipOverlay, /private released = false/);
+
+  const docPicker = readText(
+    'packages/expo-document-picker/harmony/library/src/main/ets/DocumentPickerModule.ets'
+  );
+  assert.match(docPicker, /OnDestroy/);
+  assert.match(docPicker, /ERR_DOCUMENT_PICKER_UNAVAILABLE/);
+
+  const videoThumb = readText(
+    'packages/expo-video-thumbnails/harmony/library/src/main/ets/VideoThumbnailsModule.ets'
+  );
+  assert.match(videoThumb, /ERR_VIDEO_THUMBNAIL_UNAVAILABLE/);
+  assert.match(videoThumb, /fetchRemoteFrameDirect|downloadRemoteVideo/);
+
+  const calManifest = JSON.parse(
+    readText('packages/expo-calendar/harmony/library/src/main/module.json5')
+  );
+  assert.equal(calManifest.module.requestPermissions, undefined);
+  assert.match(readText('packages/expo-calendar/app.plugin.js'), /withDangerousMod/);
+  assert.match(
+    readText('packages/expo-calendar/harmony/library/src/main/ets/CalendarModule.ets'),
+    /hasDeclaredPermission/
+  );
+
+  const contactsEts = readText(
+    'packages/expo-contacts/harmony/library/src/main/ets/ContactsModule.ets'
+  );
+  assert.match(contactsEts, /legacyMode: boolean = false/);
+  assert.match(contactsEts, /toLegacyDate/);
+  assert.match(
+    readText('apps/expo-example/src/expo-contacts/cases/F-05-002.tsx'),
+    /setJobTitle/
+  );
+
+  const glCpp = readText('packages/expo-gl/harmony/library/src/main/cpp/ExpoGL.cpp');
+  assert.match(glCpp, /closeMutex/);
+  assert.match(
+    readText('packages/expo-gl/harmony/library/src/main/ets/GLSurface.ets'),
+    /onSurfaceDestroy/
+  );
+
+  const mapsManifest = JSON.parse(
+    readText('packages/expo-maps/harmony/library/src/main/module.json5')
+  );
+  assert.equal(
+    (mapsManifest.module.requestPermissions ?? []).some((p) =>
+      String(p.name).includes('LOCATION')
+    ),
+    false
+  );
+  assert.match(readText('packages/expo-maps/app.plugin.js'), /withDangerousMod/);
+  assert.match(
+    readText('packages/expo-maps/harmony/library/src/main/ets/MapSurface.ets'),
+    /unregisterEvents/
+  );
+
+  assert.match(
+    readText('packages/expo-widgets/harmony/entry/ExpoCard.ets'),
+    /@LocalStorageProp\('textColor'\)/
+  );
+  assert.match(
+    readText('packages/expo-widgets/harmony/entry/ExpoFormExtension.ets'),
+    /onCastToNormalForm/
+  );
+  assert.match(
+    readText('packages/@expo/cli/src/run/harmony/build-hap.cjs'),
+    /existingFormIndex/
+  );
+
+  assert.match(
+    readText('packages/expo-ui/harmony/library/src/main/ets/ControlSurface.ets'),
+    /programmaticSheetClose/
+  );
+  assert.match(
+    readText('packages/expo-glass-effect/overlay/src/GlassView.harmony.tsx'),
+    /processColor/
+  );
+  const livePhotoSurface = readText(
+    'packages/expo-live-photo/harmony/library/src/main/ets/LivePhotoSurface.ets'
+  );
+  assert.match(livePhotoSurface, /pendingHint/);
+  assert.doesNotMatch(livePhotoSurface, /this\.muted = nextMuted;\s*if \(this\.playing\)/);
+  assert.match(
+    readText('packages/expo-live-photo/overlay/src/LivePhotoView.harmony.tsx'),
+    /pointerEvents === 'none'/
+  );
+  const meshSurface = readText(
+    'packages/expo-mesh-gradient/harmony/library/src/main/ets/MeshSurface.ets'
+  );
+  assert.match(meshSurface, /HitTestMode\.None/);
+  assert.match(meshSurface, /LengthMetricsUnit\.PX/);
+});

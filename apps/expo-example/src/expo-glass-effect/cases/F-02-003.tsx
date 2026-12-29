@@ -20,7 +20,7 @@ const TINT_PRESETS: readonly TintPreset[] = [
   { id: 'rgba', label: 'rgba 橙红', value: 'rgba(255, 107, 53, 0.35)', note: 'rgba() 前缀支持（半透暖橙）' },
   { id: 'hsl', label: 'hsl 青绿', value: 'hsl(150, 70%, 50%)', note: 'hsl() 前缀支持' },
   { id: 'hsla', label: 'hsla 紫调', value: 'hsla(275, 80%, 60%, 0.35)', note: 'hsla() 前缀支持' },
-  { id: 'named', label: '命名色（忽略）', value: 'rebeccapurple', note: '非 #/rgb/hsl 前缀，警告并回退透明' },
+  { id: 'named', label: '命名色 rebeccapurple', value: 'rebeccapurple', note: 'CSS 命名色经 processColor 转为 #rrggbb（紫色半透叠加）' },
   { id: 'invalid', label: '非法串（忽略）', value: 'not-a-color', note: '非法格式，警告并回退透明不崩溃' },
 ];
 
@@ -86,7 +86,7 @@ export default function GlassTintColorCase() {
         <DataRow label="tintColor" value={selected.value ?? 'undefined'} />
         <DataRow label="预期原生处理" value={selected.note} />
         <Note>
-          HarmonyOS 侧 normalizeTint 仅放行 #、rgb、rgba、hsl、hsla 前缀，其余格式输出 console.warn 并回退 Color.Transparent，避免渲染期抛错。
+          CSS 命名色在 JS 侧通过 processColor 归一化；其余非法格式在 HarmonyOS 原生端输出 console.warn 并回退 Color.Transparent，避免渲染期抛错。
         </Note>
       </Panel>
       <Panel eyebrow="Result">

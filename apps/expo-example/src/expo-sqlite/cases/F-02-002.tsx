@@ -20,11 +20,18 @@ export default function TestCase() {
       await db.closeAsync();
     }
     await API.deleteDatabaseAsync(name);
+    let missingRejected = false;
+    try {
+      await API.deleteDatabaseAsync(name);
+    } catch {
+      missingRejected = true;
+    }
+    assertResult(missingRejected, '删除不存在的临时库应抛出异常。');
     const reopened = await API.openDatabaseAsync(name);
     try {
       const row = await reopened.getFirstAsync("SELECT name FROM sqlite_master WHERE name = 'test'");
       assertResult(row === null, '删除后重开仍存在测试表。');
-      return '重新打开同名临时库，测试表不存在。';
+      return '重新打开同名临时库，测试表不存在；重复删除不存在库已正确报错。';
     } finally {
       await reopened.closeAsync();
       await API.deleteDatabaseAsync(name);

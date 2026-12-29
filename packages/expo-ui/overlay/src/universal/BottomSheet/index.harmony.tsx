@@ -63,6 +63,8 @@ export function BottomSheet({
   const dark = useColorScheme() === 'dark';
   const slotIdRef = useRef('');
   if (!slotIdRef.current) slotIdRef.current = 'expo_ui_sheet_' + ++slotCounter;
+  const isPresentedRef = useRef(isPresented);
+  isPresentedRef.current = isPresented;
   const [mounted, setMounted] = useState(isPresented);
   useEffect(() => {
     if (isPresented) {
@@ -126,7 +128,9 @@ export function BottomSheet({
         appearance={dark ? 'dark' : 'light'}
         style={{ width: 0, height: 0 }}
         onDismiss={() => {
-          onDismiss();
+          if (isPresentedRef.current) {
+            onDismiss();
+          }
         }}
       />
     </>

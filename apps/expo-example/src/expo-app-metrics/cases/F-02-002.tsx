@@ -7,7 +7,7 @@ import { assertResult } from '../../validation/publicTypes';
 import { demoEventName } from '../metricsChecks';
 
 const expected =
-  '只存在一条 timeToInteractive 启动标记，category 为 appStartup，毫秒值非负且保留 routeName 与 params（iOS / Android / HarmonyOS 一致）。';
+  '只存在一条 timeToInteractive 启动标记，category 为 appStartup，单位为秒且非负并保留 routeName 与 params（iOS / Android / HarmonyOS 一致）。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -47,7 +47,7 @@ export default function TestCase() {
     );
     return [
       `连续调用 2 次 markInteractive()`,
-      `去重记录数：${rows.length}；name：${row.name}；category：${row.category}；耗时：${row.value} ms`,
+      `去重记录数：${rows.length}；name：${row.name}；category：${row.category}；耗时：${row.value.toFixed(3)} s`,
       `routeName：${row.routeName}；params：${JSON.stringify(row.params)}`,
     ].join('\n');
   }
@@ -59,7 +59,7 @@ export default function TestCase() {
         <Text>{'使用配备 ExpoAppMetrics 原生模块的独立 Demo。请勿在生产应用运行。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>{'1. 点击「核对进入可交互标记」。程序连续调用两次 markInteractive() 并从主会话读取标记。'}</Text>
-        <Text>{'2. 查看「执行结果」，核对仅记录首次调用且保留 routeName 与 params。'}</Text>
+        <Text>{'2. 查看「执行结果」，核对仅记录首次调用（秒）且保留 routeName 与 params。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>

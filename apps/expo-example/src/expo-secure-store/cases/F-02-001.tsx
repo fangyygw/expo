@@ -68,6 +68,45 @@ export default function TestCase() {
           const valBAfterDelete = await store.getItemAsync(key, optsB);
           verify(valBAfterDelete === null, '删除 beta 后应返回 null');
 
+          const accessibilityNotes: string[] = [];
+          if (supportsAccessibility) {
+            for (const [name, constantVal] of expectedConstants) {
+              const modeKey = `${key}-${constantVal}`;
+              const modeOpts: store.SecureStoreOptions = {
+                keychainService: 'demo.service.modes',
+                keychainAccessible: constantVal,
+              };
+              try {
+                await store.setItemAsync(modeKey, `mode-${constantVal}`, modeOpts);
+                const modeVal = await store.getItemAsync(modeKey, modeOpts);
+                verify(
+                  modeVal === `mode-${constantVal}`,
+                  `访问级别 ${name} 读回不匹配：${String(modeVal)}`
+                );
+                accessibilityNotes.push(`${name}=OK`);
+              } catch (err) {
+                const code =
+                  err && typeof err === 'object' && 'code' in err && typeof err.code === 'string'
+                    ? err.code
+                    : '';
+                if (
+                  constantVal === store.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY &&
+                  code === 'ERR_SECURESTORE_STATUS_MISMATCH'
+                ) {
+                  accessibilityNotes.push(`${name}=STATUS_MISMATCH(设备未设锁屏密码)`);
+                } else {
+                  throw err;
+                }
+              } finally {
+                try {
+                  await store.deleteItemAsync(modeKey, modeOpts);
+                } catch {
+                  // Preserve primary error.
+                }
+              }
+            }
+          }
+
           succeeded = true;
           return [
             supportsAccessibility
@@ -77,6 +116,9 @@ export default function TestCase() {
             `3. 读取校验：alpha="${valA}", beta="${valB}", default=null`,
             `4. 删除 alpha 后：alpha=null, beta="${valBAfter}"（隔离性通过）`,
             '5. 删除 beta 后：beta=null（已清理）',
+            ...(supportsAccessibility
+              ? [`6. 全部访问级别实测：${accessibilityNotes.join(', ')}`]
+              : []),
           ].join('\n');
         } finally {
           if (succeeded) {

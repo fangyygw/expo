@@ -64,14 +64,14 @@ async function execute(): Promise<string> {
     throw new CaseConditionError(`此用例依赖 HarmonyOS FormExtension 原生调试探针（simulateUserInteraction / simulatePushToStartToken），当前平台（${Platform.OS}）不适用。`);
   }
   const nativeModule = assertWidgetsRuntimeReady();
-  assertCondition(
-    typeof nativeModule.simulateUserInteraction === 'function',
-    '原生模块缺少 simulateUserInteraction 调试方法。'
-  );
-  assertCondition(
-    typeof nativeModule.simulatePushToStartToken === 'function',
-    '原生模块缺少 simulatePushToStartToken 调试方法。'
-  );
+  if (
+    typeof nativeModule.simulateUserInteraction !== 'function' ||
+    typeof nativeModule.simulatePushToStartToken !== 'function'
+  ) {
+    throw new CaseConditionError(
+      '当前构建未启用开发/测试钩子（simulateUserInteraction / simulatePushToStartToken），需在 __DEV__ 或 EXPO_PUBLIC_WIDGET_TEST_HOOKS=1 环境下运行。'
+    );
+  }
 
   const simulateInteraction = nativeModule.simulateUserInteraction;
   const simulateToken = nativeModule.simulatePushToStartToken;

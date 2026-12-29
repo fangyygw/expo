@@ -53,7 +53,9 @@ export async function execute(): Promise<string> {
     );
   }
 
-  return '空名称与非法布局均正确抛出 TypeError；JSON 树 createWidget / updateSnapshot / reload / getTimeline 全链路通过';
+  return String(Platform.OS) === 'harmony'
+    ? '空名称与非法布局均正确抛出 TypeError；JSON 树 createWidget / updateSnapshot / reload / getTimeline 全链路通过'
+    : 'JSON 树 createWidget / updateSnapshot / reload / getTimeline 全链路通过';
 }
 
 export default function WidgetsValidationAndJsonTreeCase() {

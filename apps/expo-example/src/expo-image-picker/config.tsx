@@ -10,6 +10,13 @@ export const methodCases: Readonly<Record<string, string>> = {
   launchCameraAsync: 'F-02-001',
   launchImageLibraryAsync: 'F-02-002',
   getPendingResultAsync: 'F-02-003',
+  CameraType: 'F-03-003',
+  MediaTypeOptions: 'F-03-003',
+  PermissionStatus: 'F-03-003',
+  UIImagePickerControllerQualityType: 'F-03-003',
+  UIImagePickerPreferredAssetRepresentationMode: 'F-03-003',
+  UIImagePickerPresentationStyle: 'F-03-003',
+  VideoExportPreset: 'F-03-003',
 };
 
 export const sections: CaseSection[] = [

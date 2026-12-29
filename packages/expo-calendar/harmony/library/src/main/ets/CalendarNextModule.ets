@@ -420,9 +420,34 @@ export class CalendarNextModule extends CalendarModule {
 
         AsyncFunction('update', async (args: Object[]): Promise<null> => {
           const self = args[0] as ExpoCalendarAttendeeObject;
-          const merged = buildGuestFromInput(args.length > 1 ? args[1] : undefined, self.data);
+          const rawInput = args.length > 1 ? args[1] : undefined;
+          const nullableFields = args.length > 2 && Array.isArray(args[2]) ? args[2] as string[] : undefined;
+          const merged = buildGuestFromInput(rawInput, self.data);
+          if (nullableFields !== undefined) {
+            for (let i = 0; i < nullableFields.length; i++) {
+              const key = nullableFields[i];
+              if (key === 'name') {
+                merged.name = merged.email;
+              } else if (key === 'role') {
+                merged.role = 'attendee';
+              } else if (key === 'type') {
+                merged.type = 'unknown';
+              } else if (key === 'status') {
+                merged.status = 'unknown';
+              }
+            }
+          }
           merged.id = self.data.id;
           const savedId = await this.saveAttendeeRecord(merged, undefined);
+          const eventId = savedId.split(':')[0] ?? '';
+          if (eventId.length > 0) {
+            const rows = await this.listAttendeesForEvent(eventId);
+            const matched = rows.find((item: Guest) => item.id === savedId);
+            if (matched !== undefined) {
+              self.data = matched;
+              return null;
+            }
+          }
           merged.id = savedId;
           self.data = merged;
           return null;

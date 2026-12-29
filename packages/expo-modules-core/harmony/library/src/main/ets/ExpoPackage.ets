@@ -457,6 +457,11 @@ export function updateExpoViewState(
   );
 }
 
+interface RNOHI18nManager {
+  allowRTL(allow: boolean): void;
+  forceRTL(force: boolean): void;
+}
+
 export abstract class ExpoPackage extends RNOHPackage {
   public menu: (items: string[] | null) => void = () => {};
   public emitMenu: (name: string) => void = () => {};
@@ -491,6 +496,26 @@ export abstract class ExpoPackage extends RNOHPackage {
       this.showRNMenu = (): void => ctx.devMenu.show();
       context.launchUri = ctx.launchUri;
       context.splash = this.splash;
+      context.allowRTL = (allow: boolean): void => {
+        try {
+          const manager = ctx.rnInstance.getTurboModule<RNOHI18nManager>('I18nManager');
+          if (manager !== undefined && manager !== null) {
+            manager.allowRTL(allow);
+          }
+        } catch {
+          // Ignore if I18nManager turbo module is unavailable.
+        }
+      };
+      context.forceRTL = (force: boolean): void => {
+        try {
+          const manager = ctx.rnInstance.getTurboModule<RNOHI18nManager>('I18nManager');
+          if (manager !== undefined && manager !== null) {
+            manager.forceRTL(force);
+          }
+        } catch {
+          // Ignore if I18nManager turbo module is unavailable.
+        }
+      };
       const registry = new Registry(ctx, this.createModules(context), context);
       registryRef = registry;
       registries.set(ctx.uiAbilityContext, registry);

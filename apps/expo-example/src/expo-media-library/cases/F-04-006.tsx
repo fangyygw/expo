@@ -6,7 +6,8 @@ import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "按名称重新查找临时相册，得到 null。";
+const expected =
+  '按名称重新查找临时相册，得到 null；HarmonyOS 不支持创建/删除用户相册（ERR_UNAVAILABLE）时提示「条件不满足」。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

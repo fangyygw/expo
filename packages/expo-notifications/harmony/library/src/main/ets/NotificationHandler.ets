@@ -6,8 +6,9 @@ import {
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
+  OnDestroy,
 } from '@expo-rnoh/expo-modules-core';
-import { NotificationStore, Notice } from './NotificationStore';
+import { HandlingRecord, NotificationBehavior, NotificationStore } from './NotificationStore';
 
 export class NotificationHandler extends Module {
   public override definition(): ModuleDefinitionData {
@@ -16,15 +17,31 @@ export class NotificationHandler extends Module {
       Events('onHandleNotification', 'onHandleNotificationTimeout');
       const store = new NotificationStore(this.appContext);
       AsyncFunction('handleNotificationAsync', async (args: Object[]): Promise<null> => {
-        const behavior = args[1] as Record<string, boolean>;
-        const key = 'handling:' + String(args[0]);
-        const item = store.read(key) as Notice | null;
-        if (!item) throw new ExpoError('ERR_NOTIFICATION_TIMEOUT', 'Notification handling deadline has elapsed');
+        const id = String(args[0]);
+        const emptyBehavior: NotificationBehavior = {};
+        const behavior = (args.length > 1 && args[1] !== undefined)
+          ? (args[1] as NotificationBehavior)
+          : emptyBehavior;
+        const key = 'handling:' + id;
+        store.clearHandlingTimer(id);
+        const record = store.read(key) as HandlingRecord | null;
+        if (record === null) {
+          throw new ExpoError('ERR_NOTIFICATION_TIMEOUT', 'Notification handling deadline has elapsed');
+        }
         store.save(key, null);
-        if ((behavior['shouldShowBanner'] || behavior['shouldShowList'] || behavior['shouldShowAlert'])) {
-          await store.publish(item);
+        if (behavior.shouldShowBanner === true || behavior.shouldShowList === true || behavior.shouldShowAlert === true) {
+          await store.publish(record.item, behavior);
+        } else if (behavior.shouldSetBadge === true) {
+          await store.applySilentBadge(record.item);
         }
         return null;
+      });
+      OnDestroy(() => {
+        store.clearAllHandlingTimers();
+        const keys = store.keys('handling:');
+        for (let i = 0; i < keys.length; i++) {
+          store.save(keys[i], null);
+        }
       });
     });
   }

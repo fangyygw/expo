@@ -85,10 +85,29 @@ export default function WidgetsDesktopCardsInspectCase() {
           未在 app.json 启用 expo-widgets 插件并添加桌面卡片时，推送与重载均保持安全 no-op 不崩溃；可通过公开 getTimeline() 核对当前快照条目。
         </Note>
         <ActionRow>
-          <ActionButton label={spec.action} onPress={() => void refreshTimeline()} />
-          <ActionButton label="推送测试快照" tone="secondary" onPress={pushSnapshot} />
-          <ActionButton label="排程 6 分钟换条" tone="secondary" onPress={pushSixMinuteTimeline} />
-          <ActionButton label="全量重载" tone="secondary" onPress={triggerReloadAll} />
+          <ActionButton
+            label={spec.action}
+            disabled={state.phase === 'running'}
+            onPress={() => void refreshTimeline()}
+          />
+          <ActionButton
+            label="推送测试快照"
+            tone="secondary"
+            disabled={state.phase === 'running'}
+            onPress={pushSnapshot}
+          />
+          <ActionButton
+            label="排程 6 分钟换条"
+            tone="secondary"
+            disabled={state.phase === 'running'}
+            onPress={pushSixMinuteTimeline}
+          />
+          <ActionButton
+            label="全量重载"
+            tone="secondary"
+            disabled={state.phase === 'running'}
+            onPress={triggerReloadAll}
+          />
         </ActionRow>
         <DataRow label="时间线条目数" value={entryCount === null ? '尚未读取' : String(entryCount)} />
         <DataRow label="当前计数快照" value={String(count)} />

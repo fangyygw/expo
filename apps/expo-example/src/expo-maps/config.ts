@@ -36,12 +36,12 @@ export const mapsCases = {
   'F-01-003': {
     id: 'F-01-003',
     title: 'AppleMaps 与 StreetView 降级边界',
-    desc: '验证 AppleMaps.View 与 GoogleMaps.StreetView 在 HarmonyOS 上渲染 null 且 ref 调用为安全 no-op。',
+    desc: '验证 AppleMaps.View 与 GoogleMaps.StreetView 在非支持平台上的降级行为（Android / HarmonyOS 渲染 null 且 ref 为安全 no-op）。',
     action: '验证降级组件与 Ref',
     steps:
       '1. 观察下方 AppleMaps.View 与 GoogleMaps.StreetView 渲染区域保持空白无异常。\n2. 点击「验证降级组件与 Ref」，验证 AppleMaps.View ref 命令调用不会抛错。',
     expected:
-      'AppleMaps.View 与 GoogleMaps.StreetView 均渲染为 null 不占用原生地图视图；调用 AppleMaps ref 方法安全返回不抛出异常。',
+      'AppleMaps.View（非 iOS）与 GoogleMaps.StreetView（非 Android）安全渲染为 null，调用 ref 方法不抛出异常。',
   },
   'F-02-001': {
     id: 'F-02-001',
@@ -71,11 +71,12 @@ export const mapsCases = {
     title: 'UI 控件、手势、图层与用户定位点',
     desc: '验证 uiSettings 控件与手势开关、properties 图层开关及 userLocation 注入坐标与相机跟随。',
     action: '记录当前配置',
-    precondition: '需在支持 HMS Map Kit 的 HarmonyOS 真机运行；isIndoorEnabled 需要 API 19+。',
+    precondition:
+      '需在支持 HMS Map Kit 的 HarmonyOS 真机运行；室内图需 API 19+ 且在 zoom ≥ 17 的支持室内图建筑区域可见。',
     steps:
-      '1. 切换指北针、比例尺、缩放按钮、我的位置按钮及四项手势开关，在地图上拖拽/双指缩放验证手势启停。\n2. 切换路况/3D 楼块/室内图层开关。\n3. 点击「注入定位点」「开启相机跟随」「移动定位点」「关闭定位点」观察蓝点显示与移除。',
+      '1. 切换指北针、比例尺、缩放按钮、我的位置按钮及四项手势开关，在地图上拖拽/双指缩放验证手势启停。\n2. 切换路况/3D 楼块，再点击「室内图：关→开」（自动飞往南京宜悦城示例建筑并放大至 zoom=18），点击地图左下角「室内」入口查看 2F/1F/B1/B2 室内楼层平面图与楼层切换控件，关闭「室内图」确认控件隐藏。\n3. 点击「回到北京(zoom=14)」，再依次点击「注入定位点」「移动定位点并跟随」「关闭定位点」观察蓝点显示与移除。',
     expected:
-      '手势开关即时生效，关闭拖动/缩放后对应手势被禁止；注入 userLocation 显示定位蓝点，开启跟随相机跟随移动，清除 userLocation 后定位层关闭。',
+      '手势开关即时生效，关闭拖动/缩放后对应手势被禁止；开启室内图并定位到 zoom=18 示例商场后显示左下角室内入口与楼层平面图/楼层切换控件，关闭后消失；注入 userLocation 显示定位蓝点，开启跟随相机跟随移动，清除 userLocation 后定位层关闭。',
   },
   'F-03-001': {
     id: 'F-03-001',
@@ -114,7 +115,7 @@ export const mapsCases = {
   'F-04-001': {
     id: 'F-04-001',
     title: 'GoogleMaps.View 兼容映射与 Ref 命令',
-    desc: '验证上游 Android 写法的 GoogleMaps.View 在鸿蒙上映射到 Map Kit，支持 cameraPosition、mapType、overlay 与 ref。',
+    desc: '验证上游 GoogleMaps.View 在 Android / HarmonyOS 上渲染地图（HarmonyOS 映射到 Map Kit），支持 cameraPosition、mapType、overlay 与 ref。',
     action: '验证 GoogleMaps Ref',
     precondition: '需在支持 HMS Map Kit 的 HarmonyOS 真机运行。',
     steps:

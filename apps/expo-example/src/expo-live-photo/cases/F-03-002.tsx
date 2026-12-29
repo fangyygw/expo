@@ -83,7 +83,7 @@ export default function LivePhotoContentFitCase() {
             onPress={() => switchFit('cover')}
           />
         </ActionRow>
-        <Note>在 HarmonyOS 原生实现中，修改 contentFit 会同步切换静态图与视频的 ImageFit（Contain/Cover）并触发重加载事件。</Note>
+        <Note>修改 contentFit 会同步切换静态图与视频的缩放模式（contain / cover）；在 HarmonyOS 原生实现中会触发重加载事件。</Note>
       </Panel>
       <Panel eyebrow="Result">
         <CaseResult

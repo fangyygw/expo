@@ -36,7 +36,7 @@ export const meshGradientCases = {
     title: '2×3 矩形网格、透明度与尺寸/挂载变化',
     desc: '验证非方阵 2×3 网格、半透明色彩叠加、容器尺寸变化重绘与卸载重挂载生命周期。',
     action: '记录当前状态',
-    steps: '1. 初始观察 2×3 半透明网格叠加在双色底图上，可透出底层文字「透明底图」。\n2. 依次点击「切换透明度」「切换高度」「卸载/重新挂载渐变」，观察遮盖变化、高度变化重绘及重挂载恢复。',
+    steps: '1. 初始观察 2×3 半透明网格叠加在双色底图上，可透出底层文字「透明底图」。\n2. 依次点击「切为不透明 / 切为半透明」「切换 250 高 / 恢复 150 高」「卸载渐变 / 重新挂载」，观察遮盖变化、高度变化重绘及重挂载恢复。',
     expected: '半透明态可清晰透出底层双色背景与文字，不透明态完全遮盖底图；切换高度后渐变撑满新尺寸；卸载后无残留，重新挂载后正常恢复。',
   },
   'F-02-001': {
@@ -50,10 +50,10 @@ export const meshGradientCases = {
   'F-02-002': {
     id: 'F-02-002',
     title: 'ignoresSafeArea 与 mask（iOS 平台特有属性）',
-    desc: '验证 iOS（SwiftUI）专属属性 ignoresSafeArea 与 mask 在 HarmonyOS 上的平台适配结论（条件不满足，但安全传参不崩溃）。',
+    desc: '验证 iOS（SwiftUI）专属属性 ignoresSafeArea 与 mask 在各平台上的适用性结论（非 iOS 返回条件不满足，安全传参不崩溃）。',
     action: '校验平台适用性',
     steps: '1. 可选切换「ignoresSafeArea」与「mask」开关并点击渐变内子按钮，确认传参不会导致崩溃且子视图保持可交互。\n2. 点击「校验平台适用性」，查看 Result 结论。',
-    expected: 'ignoresSafeArea 与 mask 为 iOS（SwiftUI）特有属性（@platform ios），HarmonyOS 上 Result 进入「条件不满足」并清晰说明原因；组件传参不崩溃且子视图正常响应点击。',
+    expected: 'ignoresSafeArea 与 mask 为 iOS（SwiftUI）特有属性（@platform ios），Android / HarmonyOS 上 Result 进入「条件不满足」并清晰说明原因；组件传参不崩溃且子视图正常响应点击。',
   },
   'F-03-001': {
     id: 'F-03-001',

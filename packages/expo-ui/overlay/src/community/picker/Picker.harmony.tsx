@@ -34,7 +34,7 @@ export function Picker<T extends PickerItemValue>({
     if (!disabled) setOpenGen((gen) => gen + 1);
   };
   const blur = () => setCloseGen((gen) => gen + 1);
-  useImperativeHandle(ref, () => ({ focus, blur }));
+  useImperativeHandle(ref, () => ({ focus, blur }), [disabled]);
   return (
     <Control
       kind="picker"

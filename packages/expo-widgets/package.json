@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-widgets",
-  "version": "57.0.28-oh.6",
+  "version": "57.0.28-oh.7",
   "description": "HarmonyOS companion for expo-widgets",
   "keywords": [
     "react-native",
@@ -47,14 +47,16 @@
   "scripts": {
     "harmony:clean": "node ../../tools/harmony/companion/prepare.cjs clean",
     "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
-    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
+    "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack",
+    "test:plugin": "jest --config ../../tools/harmony/companion/jest.config.cjs plugin/src/__tests__/withHarmonyWidgets-test.ts --runInBand --no-cache",
+    "test:overlay": "jest --config ../../tools/harmony/companion/jest.config.cjs overlay/src/__tests__/timeline.harmony.test.js --runInBand --no-cache"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "expo-widgets": "57.0.28"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.9",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
     "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "npm:@expo-rnoh/expo@57.0.34-oh.10",

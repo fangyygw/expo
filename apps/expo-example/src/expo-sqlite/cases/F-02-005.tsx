@@ -12,7 +12,16 @@ export default function TestCase() {
 
   async function verify() {
     const db = await API.openDatabaseAsync(':memory:');
-    await db.closeAsync();
+    try {
+      await db.closeAsync();
+    } catch (error) {
+      try {
+        await db.closeAsync();
+      } catch {
+        // preserve primary error
+      }
+      throw error;
+    }
     await expectRejection(async () => { await db.getFirstAsync('SELECT 1'); });
     return '关闭后查询被拒绝。';
   }

@@ -7,7 +7,7 @@ import {
 } from 'expo-media-library';
 import {
   findReadableAlbum,
-  getErrorCode,
+  isCancelledByUser,
   permissionSummary,
   requireReadAccess,
   sampleUri,
@@ -46,6 +46,7 @@ export default function TestCase() {
     ) => {
       const uri = await sampleUri();
       let created: Asset | undefined;
+      let hasPrimaryError = false;
       try {
         created = await Asset.create(uri, album);
         const info = await created.getInfo();
@@ -61,9 +62,10 @@ export default function TestCase() {
         logs.push(`Asset.create(uri, album)：id 有效，尺寸 ${info.width} × ${info.height}，已加入相册`);
         return logs.join('\n');
       } catch (error) {
-        if (getErrorCode(error) === 'ERR_MEDIA_LIBRARY_CANCELED') {
+        if (isCancelledByUser(error)) {
           throw new CaseConditionError('用户取消了系统保存或删除确认弹窗。');
         }
+        hasPrimaryError = true;
         throw error;
       } finally {
         if (created) {
@@ -75,13 +77,23 @@ export default function TestCase() {
             }
           }
           try {
-            await created.delete();
+            let stillExists = true;
+            try {
+              await new Asset(created.id).getInfo();
+            } catch {
+              stillExists = false;
+            }
+            if (stillExists) {
+              await created.delete();
+            }
             logs.push('已清理 Asset.create(uri, album) 创建的测试样例');
           } catch (cleanupError) {
-            if (getErrorCode(cleanupError) === 'ERR_MEDIA_LIBRARY_CANCELED') {
-              throw new CaseConditionError('用户取消了系统删除确认弹窗，测试样例可能仍保留在相册中。');
+            if (!hasPrimaryError) {
+              if (isCancelledByUser(cleanupError)) {
+                throw new CaseConditionError('用户取消了系统删除确认弹窗，测试样例可能仍保留在相册中。');
+              }
+              throw cleanupError;
             }
-            throw cleanupError;
           }
         }
       }

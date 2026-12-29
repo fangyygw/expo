@@ -42,7 +42,9 @@ export function execute(): string {
     `isGlassEffectAPIAvailable() 连续 3 次调用均返回 strict boolean ${String(first.api)}`,
     Platform.OS === 'ios'
       ? '符合 iOS 运行时液态玻璃能力探测契约（iOS 26+ 为 true，旧版本为 false）'
-      : '符合 HarmonyOS 诚实边界契约（ArkUI 为滤镜近似，不伪装 iOS 26 原生液态玻璃能力）',
+      : Platform.OS === 'android'
+        ? '符合 Android 诚实边界契约（Android 端为普通 View 回退，双探测返回 false）'
+        : '符合 HarmonyOS 诚实边界契约（ArkUI 为滤镜近似，不伪装 iOS 26 原生液态玻璃能力）',
   ].join('\n');
 }
 

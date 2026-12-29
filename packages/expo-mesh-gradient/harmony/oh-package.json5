@@ -1,7 +1,7 @@
 {
   "name": "@expo-rnoh-internal/expo-mesh-gradient",
   "modelVersion": "5.0.0",
-  "version": "57.0.2-oh.5",
+  "version": "57.0.2-oh.6",
   "dependencies": {
     "@expo-rnoh/expo-mesh-gradient": "./library"
   },

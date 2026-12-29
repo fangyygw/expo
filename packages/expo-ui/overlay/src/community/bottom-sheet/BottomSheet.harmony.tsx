@@ -131,7 +131,22 @@ export function BottomSheet({
     forceClose: close,
     dismiss: close,
   };
-  useImperativeHandle(ref, () => methods);
+  const methodsRef = useRef<BottomSheetMethods | null>(null);
+  methodsRef.current = methods;
+  useImperativeHandle(
+    ref,
+    () => ({
+      snapToIndex: (n) => methodsRef.current?.snapToIndex(n),
+      snapToPosition: (point) => methodsRef.current?.snapToPosition(point),
+      expand: () => methodsRef.current?.expand(),
+      collapse: () => methodsRef.current?.collapse(),
+      present: () => methodsRef.current?.present(),
+      close: () => methodsRef.current?.close(),
+      forceClose: () => methodsRef.current?.forceClose(),
+      dismiss: () => methodsRef.current?.dismiss(),
+    }),
+    []
+  );
 
   if (!mounted && !open) return null;
 

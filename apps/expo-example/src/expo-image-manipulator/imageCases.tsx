@@ -43,10 +43,15 @@ export async function withRendered<T>(
   }
 }
 
+function normalizeFileUri(uri: string): string {
+  return uri.replace(/^file:\/\/\/private\/var\//, 'file:///var/').replace(/\/+$/, '');
+}
+
 function removeOutput(uri: string | undefined) {
   if (!uri?.startsWith('file:')) return;
   try {
-    if (!uri.startsWith(Paths.cache.uri.replace(/\/+$/, '') + '/')) return;
+    const cachePrefix = normalizeFileUri(Paths.cache.uri) + '/';
+    if (!normalizeFileUri(uri).startsWith(cachePrefix)) return;
     const file = new File(uri);
     if (file.exists) file.delete();
   } catch (error) {

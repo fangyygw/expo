@@ -93,6 +93,7 @@ export class GLView extends React.Component<GLViewProps> {
 
   nativeRef: ComponentOrHandle = null;
   exglCtxId?: number;
+  _unmounted = false;
 
   render() {
     const { onContextCreate, msaaSamples, enableExperimentalWorkletSupport, ...viewProps } =
@@ -111,6 +112,7 @@ export class GLView extends React.Component<GLViewProps> {
               : {}),
           }}
           onSurfaceCreate={this._onSurfaceCreate}
+          onSurfaceDestroy={String(Platform.OS) === 'harmony' ? this._onSurfaceDestroy : undefined}
           enableExperimentalWorkletSupport={enableExperimentalWorkletSupport}
           msaaSamples={Platform.OS === 'ios' ? msaaSamples : undefined}
         />
@@ -132,6 +134,20 @@ export class GLView extends React.Component<GLViewProps> {
         (nativeEvent as { surfaceId?: string }).surfaceId,
         this.props.enableExperimentalWorkletSupport
       );
+    if (this._unmounted) {
+      unregisterGLContext(exglCtxId);
+      if (String(Platform.OS) === 'harmony') {
+        void GLNativeModule.destroyContextAsync(exglCtxId);
+      }
+      return;
+    }
+    if (this.exglCtxId && this.exglCtxId !== exglCtxId) {
+      const priorId = this.exglCtxId;
+      unregisterGLContext(priorId);
+      if (String(Platform.OS) === 'harmony') {
+        void GLNativeModule.destroyContextAsync(priorId);
+      }
+    }
     const gl = getGl(exglCtxId);
 
     this.exglCtxId = exglCtxId;
@@ -141,13 +157,20 @@ export class GLView extends React.Component<GLViewProps> {
     }
   };
 
-  componentWillUnmount(): void {
+  _onSurfaceDestroy = (): void => {
     if (this.exglCtxId) {
-      unregisterGLContext(this.exglCtxId);
+      const id = this.exglCtxId;
+      this.exglCtxId = undefined;
+      unregisterGLContext(id);
       if (String(Platform.OS) === 'harmony') {
-        void GLNativeModule.destroyContextAsync(this.exglCtxId);
+        void GLNativeModule.destroyContextAsync(id);
       }
     }
+  };
+
+  componentWillUnmount(): void {
+    this._unmounted = true;
+    this._onSurfaceDestroy();
   }
 
   componentDidUpdate(prevProps: GLViewProps): void {

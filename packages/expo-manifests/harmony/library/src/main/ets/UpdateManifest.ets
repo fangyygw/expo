@@ -47,7 +47,8 @@ export class UpdateManifest {
       throw new Error('Update belongs to a different Expo project');
     }
     this.launchAsset = new ManifestAsset(data.dictionary('launchAsset'), true);
-    const items = data.array('assets');
+    const rawAssets = data.optionalArray('assets');
+    const items: Object[] = rawAssets === null ? [] : rawAssets;
     if (items.length > 1024) {
       throw new Error('Too many assets');
     }

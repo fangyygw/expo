@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { isAvailableAsync } from 'expo-media-library/legacy';
 import { assertResult } from '../../validation/publicTypes';
 
@@ -13,6 +13,8 @@ export default function TestCase() {
   async function verify() {
     const available = await isAvailableAsync();
     assertResult(typeof available === 'boolean', '没有返回布尔值');
+    const want = Platform.OS !== 'web';
+    assertResult(available === want, `isAvailableAsync 期望 ${String(want)}，实际 ${String(available)}`);
     return 'isAvailableAsync：' + available;
   }
 

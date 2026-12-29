@@ -50,8 +50,8 @@ function isReadableRegularFile(sandboxPath: string): boolean {
   }
 }
 
-function resolveLocalFileUri(rawInput: string | undefined, label: string): ResolvedUri {
-  if (rawInput === undefined || rawInput.trim().length === 0) {
+function resolveLocalFileUri(rawInput: Object | undefined, label: string): ResolvedUri {
+  if (typeof rawInput !== 'string' || rawInput.trim().length === 0) {
     const missingResult: ResolvedUri = {
       uri: '',
       error: 'the `photoUri` and `pairedVideoUri` have to be provided',
@@ -158,6 +158,8 @@ export struct LivePhotoSurface {
   private hasLoadError: boolean = false;
   private disposed: boolean = false;
   private loadGeneration: number = 0;
+  private boundGeneration: number = 0;
+  private pendingHint: boolean = false;
   private timer: number = -1;
 
   aboutToAppear(): void {
@@ -167,6 +169,7 @@ export struct LivePhotoSurface {
 
   aboutToDisappear(): void {
     this.disposed = true;
+    this.pendingHint = false;
     this.clearHintTimer();
     if (this.playing) {
       this.playing = false;
@@ -215,6 +218,7 @@ export struct LivePhotoSurface {
   }
 
   private stop(): void {
+    this.pendingHint = false;
     this.clearHintTimer();
     if (!this.playing) {
       return;
@@ -270,6 +274,7 @@ export struct LivePhotoSurface {
           } else {
             const photoChanged = resolvedPhoto.uri !== this.photo;
             const movieChanged = resolvedVideo.uri !== this.movie;
+            this.boundGeneration = this.loadGeneration;
             if (photoChanged) {
               this.previewReady = false;
               this.photo = resolvedPhoto.uri;
@@ -304,9 +309,6 @@ export struct LivePhotoSurface {
     const nextMuted = options.isMuted !== undefined ? options.isMuted : true;
     if (nextMuted !== this.muted) {
       this.muted = nextMuted;
-      if (this.playing) {
-        this.stop();
-      }
     }
 
     const nextGesture = options.useDefaultGestureRecognizer !== undefined
@@ -314,9 +316,6 @@ export struct LivePhotoSurface {
       : true;
     if (nextGesture !== this.gestureEnabled) {
       this.gestureEnabled = nextGesture;
-      if (this.playing) {
-        this.stop();
-      }
     }
 
     if (options.command !== undefined && options.command > 0 && this.command !== options.command) {
@@ -329,17 +328,16 @@ export struct LivePhotoSurface {
         this.movie.length > 0 &&
         !this.hasLoadError
       ) {
+        if (this.playing) {
+          this.stop();
+        }
         this.clearHintTimer();
+        this.pendingHint = options.action === 'hint';
         try {
           this.controller.setCurrentTime(0);
           this.controller.start();
-          if (options.action === 'hint') {
-            this.timer = setTimeout(() => {
-              this.timer = -1;
-              this.stop();
-            }, HINT_PLAYBACK_DURATION_MS);
-          }
         } catch (error) {
+          this.pendingHint = false;
           const err = error as Error;
           console.warn('[ExpoLivePhoto] Failed to start playback: ' + err.message);
         }
@@ -358,25 +356,56 @@ export struct LivePhotoSurface {
           .muted(this.muted)
           .hitTestBehavior(HitTestMode.None)
           .onPrepared(() => {
-            if (this.disposed || this.hasLoadError) {
+            if (
+              this.disposed ||
+              this.hasLoadError ||
+              this.sourceKey.length === 0 ||
+              this.boundGeneration !== this.loadGeneration
+            ) {
               return;
             }
             this.movieReady = true;
             this.maybeCompleteLoad();
           })
           .onStart(() => {
-            if (this.disposed) {
+            if (
+              this.disposed ||
+              this.sourceKey.length === 0 ||
+              this.boundGeneration !== this.loadGeneration
+            ) {
               return;
             }
             if (!this.playing) {
               this.playing = true;
               this.emit('onPlaybackStart');
             }
+            if (this.pendingHint) {
+              this.pendingHint = false;
+              this.clearHintTimer();
+              this.timer = setTimeout(() => {
+                this.timer = -1;
+                this.stop();
+              }, HINT_PLAYBACK_DURATION_MS);
+            }
           })
           .onFinish(() => {
+            if (
+              this.disposed ||
+              this.sourceKey.length === 0 ||
+              this.boundGeneration !== this.loadGeneration
+            ) {
+              return;
+            }
             this.stop();
           })
           .onError(() => {
+            if (
+              this.disposed ||
+              this.sourceKey.length === 0 ||
+              this.boundGeneration !== this.loadGeneration
+            ) {
+              return;
+            }
             this.reportLoadError('Video loading failed');
           })
       }
@@ -388,7 +417,12 @@ export struct LivePhotoSurface {
           .opacity(this.playing ? 0 : 1)
           .hitTestBehavior(HitTestMode.None)
           .onComplete(() => {
-            if (this.disposed || this.hasLoadError) {
+            if (
+              this.disposed ||
+              this.hasLoadError ||
+              this.sourceKey.length === 0 ||
+              this.boundGeneration !== this.loadGeneration
+            ) {
               return;
             }
             if (!this.previewReady) {
@@ -398,6 +432,13 @@ export struct LivePhotoSurface {
             }
           })
           .onError(() => {
+            if (
+              this.disposed ||
+              this.sourceKey.length === 0 ||
+              this.boundGeneration !== this.loadGeneration
+            ) {
+              return;
+            }
             this.reportLoadError('Preview loading failed');
           })
       }

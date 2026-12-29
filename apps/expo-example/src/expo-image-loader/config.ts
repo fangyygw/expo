@@ -46,7 +46,7 @@ export const imageLoaderCases = {
     id: 'F-02-003',
     title: '远程 HTTPS 图片',
     desc: '验证展示与编辑接口下载并解码远程 HTTPS 图片。',
-    precondition: '已安装包含 ImageLoader 原生探针的 HarmonyOS HAP，且设备具备外网连接。',
+    precondition: 'HarmonyOS 宿主已注册 ImageLoader 原生探针且设备具备外网连接；iOS / Android 将提示条件不满足。',
     steps: '点击「运行用例」，分别用展示和编辑接口下载并解码远程 HTTPS PNG 图片。',
     expected: '两次均返回宽高大于 0 的可编辑图像，并显示解码预览。',
   },

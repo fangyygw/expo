@@ -24,6 +24,8 @@ const NORMAL = userAuth.AuthTrustLevel.ATL1;
 const STRONG = userAuth.AuthTrustLevel.ATL3;
 const MAX_TITLE_LENGTH = 500;
 const PERMISSION_DENIED_CODE = 201;
+const INVALID_PARAM_CODE = 401;
+const USER_AUTH_INVALID_PARAM_CODE = 12500008;
 
 function isSupported(type: userAuth.UserAuthType, enrolled: boolean, level: userAuth.AuthTrustLevel): boolean {
   try {
@@ -34,7 +36,10 @@ function isSupported(type: userAuth.UserAuthType, enrolled: boolean, level: user
     if (code === userAuth.UserAuthResultCode.LOCKED) {
       return true;
     }
-    return !enrolled && code === userAuth.UserAuthResultCode.NOT_ENROLLED;
+    return !enrolled && (
+      code === userAuth.UserAuthResultCode.NOT_ENROLLED ||
+      code === userAuth.UserAuthResultCode.PIN_EXPIRED
+    );
   }
 }
 
@@ -96,6 +101,8 @@ function mapResultCode(code: number, canceledByApp: boolean): string | undefined
       return 'unable_to_process';
     case userAuth.UserAuthResultCode.PIN_EXPIRED:
       return 'passcode_not_set';
+    case INVALID_PARAM_CODE:
+    case USER_AUTH_INVALID_PARAM_CODE:
     case userAuth.UserAuthResultCode.GENERAL_ERROR:
       return 'unknown';
     case userAuth.UserAuthResultCode.FAIL:
@@ -122,7 +129,31 @@ function resolveTitle(promptMessage?: string): string {
 
 export class LocalAuthenticationModule extends Module {
   private active: userAuth.UserAuthInstance | undefined = undefined;
+  private activeFinish: ((result: AuthResult) => void) | undefined = undefined;
   private canceledByApp: boolean = false;
+
+  private finishActive(reason: string): void {
+    const session = this.active;
+    const finish = this.activeFinish;
+    this.active = undefined;
+    this.activeFinish = undefined;
+    this.canceledByApp = true;
+    if (session !== undefined) {
+      try {
+        session.off('result');
+      } catch (_err) {
+        // Ignore cleanup errors if the session was already released.
+      }
+      try {
+        session.cancel();
+      } catch (_err) {
+        // Ignore if the authentication session already finished.
+      }
+    }
+    if (finish !== undefined) {
+      finish(new AuthResult(reason));
+    }
+  }
 
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
@@ -157,26 +188,11 @@ export class LocalAuthenticationModule extends Module {
         return this.authenticate(input);
       });
       AsyncFunction('cancelAuthenticate', async (): Promise<null> => {
-        if (this.active !== undefined) {
-          this.canceledByApp = true;
-          try {
-            this.active.cancel();
-          } catch (_err) {
-            // Ignore if the authentication session already finished.
-          }
-        }
+        this.finishActive('app_cancel');
         return null;
       });
       OnDestroy(() => {
-        if (this.active !== undefined) {
-          this.canceledByApp = true;
-          try {
-            this.active.cancel();
-          } catch (_err) {
-            // Ignore cleanup errors on module teardown.
-          }
-          this.active = undefined;
-        }
+        this.finishActive('app_cancel');
       });
     });
   }
@@ -185,20 +201,40 @@ export class LocalAuthenticationModule extends Module {
     if (this.active !== undefined) {
       return new AuthResult('app_cancel');
     }
-    const level = input?.biometricsSecurityLevel === 'strong' ? STRONG : NORMAL;
-    const types: userAuth.UserAuthType[] = [FACE, FINGER];
-    if (!input?.disableDeviceFallback) {
-      types.push(PIN);
+    const biometricLevel = input?.biometricsSecurityLevel === 'strong' ? STRONG : NORMAL;
+    const biometricTypes: userAuth.UserAuthType[] = [FACE, FINGER];
+    const availableBiometrics = biometricTypes.filter(
+      (type: userAuth.UserAuthType) => isSupported(type, true, biometricLevel)
+    );
+    const allowFallback = !input?.disableDeviceFallback;
+    const available: userAuth.UserAuthType[] = [];
+    let effectiveLevel: userAuth.AuthTrustLevel = biometricLevel;
+
+    if (availableBiometrics.length > 0) {
+      for (let i = 0; i < availableBiometrics.length; i++) {
+        available.push(availableBiometrics[i]);
+      }
+      if (allowFallback && isSupported(PIN, true, biometricLevel)) {
+        available.push(PIN);
+      }
+    } else if (allowFallback) {
+      if (isSupported(PIN, true, biometricLevel)) {
+        available.push(PIN);
+      } else if (biometricLevel === STRONG && isSupported(PIN, true, NORMAL)) {
+        available.push(PIN);
+        effectiveLevel = NORMAL;
+      }
     }
-    const available = types.filter((type: userAuth.UserAuthType) => isSupported(type, true, level));
+
     if (available.length === 0) {
-      return new AuthResult(resolveUnavailableReason(types, level));
+      const checkedTypes: userAuth.UserAuthType[] = allowFallback ? [FACE, FINGER, PIN] : [FACE, FINGER];
+      return new AuthResult(resolveUnavailableReason(checkedTypes, biometricLevel));
     }
 
     const params: userAuth.AuthParam = {
       challenge: createChallenge(),
       authType: available,
-      authTrustLevel: level,
+      authTrustLevel: effectiveLevel,
     };
     const widget: userAuth.WidgetParam = {
       title: resolveTitle(input?.promptMessage),
@@ -219,10 +255,21 @@ export class LocalAuthenticationModule extends Module {
         const finish = (result: AuthResult): void => {
           if (!settled) {
             settled = true;
+            if (this.active === session) {
+              this.active = undefined;
+              this.activeFinish = undefined;
+              this.canceledByApp = false;
+            }
+            try {
+              session.off('result');
+            } catch (_err) {
+              // Ignore cleanup errors if the session was already released.
+            }
             resolve(result);
           }
         };
 
+        this.activeFinish = finish;
         try {
           session.on('result', {
             onResult: (result: userAuth.UserAuthResult) => {
@@ -235,12 +282,10 @@ export class LocalAuthenticationModule extends Module {
         }
       });
     } finally {
-      this.active = undefined;
-      this.canceledByApp = false;
-      try {
-        session.off('result');
-      } catch (_err) {
-        // Ignore cleanup errors if the session was already released.
+      if (this.active === session) {
+        this.active = undefined;
+        this.activeFinish = undefined;
+        this.canceledByApp = false;
       }
     }
   }

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { CaseConditionError } from '../registry';
 import { feature, type PublicItem, type RunResult, assertResult } from './publicTypes';
 import { Fixtures, moduleFor } from './fixtures';
@@ -93,8 +94,14 @@ export async function runRecord(item: PublicItem, fx: Fixtures, input: any[]): P
         assertResult(Array.isArray(value), '事件列表格式错误');
         checked = true;
       } else if (method === 'update') {
-        await subject.update({ title: String(input[0]?.title ?? '临时活动') });
-        value = subject.title;
+        const patch =
+          item.entry.startsWith('expo-calendar') &&
+          !item.key.startsWith('ExpoCalendarEvent') &&
+          String(Platform.OS) === 'harmony'
+            ? { color: '#1188ff' }
+            : { title: String(input[0]?.title ?? '临时活动') };
+        await subject.update(patch);
+        value = 'color' in patch ? subject.color : subject.title;
       } else if (!invoked || method === 'createEvent') {
         assertResult(Boolean(subject?.id), '未返回测试记录 ID');
         checked = true;

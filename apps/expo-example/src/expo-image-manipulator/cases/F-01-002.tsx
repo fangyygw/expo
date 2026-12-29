@@ -12,7 +12,17 @@ export default function TestCase() {
   async function verify() {
     const context = ImageManipulator.manipulate(await sampleUri());
     try {
-      return await withRendered(context, (image) => savePreview(image, [160, 96], setPreview));
+      return await withRendered(context, async (sourceRef) => {
+        const refContext = ImageManipulator.manipulate(sourceRef);
+        try {
+          sourceRef.release();
+          return await withRendered(refContext, (image) =>
+            savePreview(image, [160, 96], setPreview)
+          );
+        } finally {
+          refContext.release();
+        }
+      });
     } finally {
       context.release();
     }

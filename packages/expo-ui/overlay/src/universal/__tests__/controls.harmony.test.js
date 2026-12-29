@@ -80,14 +80,20 @@ it('maps Picker indices to typed values and rejects invalid or disabled events',
     React.createElement(PickerItem, { key: value, label: String(value), value })
   );
   const options = { selectedValue: 5, children, onValueChange };
-  const wheel = Picker({ ...options, appearance: 'wheel' });
+  const wheelTree = mount(React.createElement(Picker, { ...options, appearance: 'wheel' }));
+  const wheel = wheelTree.root.findByType('ExpoUI_Control');
   expect(wheel.props).toMatchObject({ kind: 'wheel', choices: ['1', '5'], value: 1 });
-  const control = Picker(options);
+  const controlTree = mount(React.createElement(Picker, options));
+  const control = controlTree.root.findByType('ExpoUI_Control');
   expect(control.props).toMatchObject({ kind: 'picker', choices: ['1', '5'], value: 1 });
   control.props.onValueChange({ nativeEvent: 0 });
   control.props.onValueChange({ nativeEvent: 2 });
-  Picker({ ...options, enabled: false }).props.onValueChange({ nativeEvent: 1 });
+  const disabledTree = mount(React.createElement(Picker, { ...options, enabled: false }));
+  disabledTree.root.findByType('ExpoUI_Control').props.onValueChange({ nativeEvent: 1 });
   expect(onValueChange.mock.calls).toEqual([[1]]);
+  unmount(wheelTree);
+  unmount(controlTree);
+  unmount(disabledTree);
 });
 
 it('reports expansion and hides collapsed content', () => {

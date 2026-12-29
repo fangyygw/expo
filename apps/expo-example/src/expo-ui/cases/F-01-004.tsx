@@ -94,7 +94,7 @@ export default function UniversalControlsCase() {
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="通用基础控件组合">
-        <Host style={styles.host}>
+        <Host matchContents={{ vertical: true }} style={styles.host}>
           <Column spacing={10}>
             <Row alignment="center" spacing={8}>
               <Button label="原生按钮" onPress={() => setPressCount((n) => n + 1)} />

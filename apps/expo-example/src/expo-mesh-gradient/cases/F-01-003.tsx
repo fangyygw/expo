@@ -7,7 +7,7 @@ import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
   assertCondition,
-  assertHarmonyMeshGradient,
+  assertMeshGradientSupported,
   GRID_2X3_OPAQUE_COLORS,
   GRID_2X3_POINTS,
   GRID_2X3_TRANSPARENT_COLORS,
@@ -28,7 +28,7 @@ export default function MeshGradientAlphaAndLifecycleCase() {
 
   function record(nextTransparent: boolean, nextExpanded: boolean, nextMounted: boolean) {
     void run(() => {
-      assertHarmonyMeshGradient();
+      assertMeshGradientSupported();
       assertCondition(
         layout.width > 0 && layout.height > 0,
         `容器尚未完成有效布局（${layout.width}×${layout.height}）。`

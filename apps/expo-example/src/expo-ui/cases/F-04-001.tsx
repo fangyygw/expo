@@ -39,7 +39,7 @@ export default function CommunityMaskedViewCase() {
             {'1. 观察下方彩色条带是否仅在「EXPO UI」粗体文字或胶囊形状内可见（其余区域应为透明/面板底色）。'}
           </Text>
           <Text style={styles.text}>
-            {'2. 点击「切换遮罩形状」与「验证遮罩视图」，核对容器测量尺寸及视觉裁剪效果。'}
+            {'2. 点击「切换为胶囊遮罩 / 切换为文字遮罩」与「验证遮罩视图」，核对容器测量尺寸及视觉裁剪效果。'}
           </Text>
         </View>
         <View style={styles.block}>

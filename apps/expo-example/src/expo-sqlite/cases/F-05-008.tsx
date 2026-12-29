@@ -14,23 +14,35 @@ export default function TestCase() {
   async function verify() {
     return withDatabase(async (db) => {
       const session = await db.createSessionAsync('main');
-      await session.attachAsync('sample');
-      await db.runAsync('INSERT INTO sample VALUES (?, ?)', 2, '会话中写入');
-      const changeset = await session.createChangesetAsync();
-      assertResult(
-        changeset instanceof Uint8Array && changeset.byteLength > 0,
-        '会话变更集为空或不是 Uint8Array。'
-      );
-      await session.closeAsync();
-      await db.runAsync('INSERT INTO sample VALUES (?, ?)', 3, '关闭后写入');
-      const count = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM sample');
-      assertResult(count?.n === 3, '关闭会话后数据库写入或查询异常，实际行数：' + String(count?.n));
-      return (
-        '1. attachAsync("sample") 并插入 id=2，变更集字节数 = ' +
-        changeset.byteLength +
-        '\n2. closeAsync() 成功释放会话\n3. 关闭后继续插入 id=3 并查回 sample 总行数 = ' +
-        count.n
-      );
+      let closed = false;
+      try {
+        await session.attachAsync('sample');
+        await db.runAsync('INSERT INTO sample VALUES (?, ?)', 2, '会话中写入');
+        const changeset = await session.createChangesetAsync();
+        assertResult(
+          changeset instanceof Uint8Array && changeset.byteLength > 0,
+          '会话变更集为空或不是 Uint8Array。'
+        );
+        await session.closeAsync();
+        closed = true;
+        await db.runAsync('INSERT INTO sample VALUES (?, ?)', 3, '关闭后写入');
+        const count = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM sample');
+        assertResult(count?.n === 3, '关闭会话后数据库写入或查询异常，实际行数：' + String(count?.n));
+        return (
+          '1. attachAsync("sample") 并插入 id=2，变更集字节数 = ' +
+          changeset.byteLength +
+          '\n2. closeAsync() 成功释放会话\n3. 关闭后继续插入 id=3 并查回 sample 总行数 = ' +
+          count.n
+        );
+      } finally {
+        if (!closed) {
+          try {
+            await session.closeAsync();
+          } catch {
+            // preserve primary error
+          }
+        }
+      }
     });
   }
 

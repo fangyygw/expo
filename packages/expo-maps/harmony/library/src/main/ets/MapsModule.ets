@@ -16,8 +16,18 @@ export class MapsModule extends Module {
       Name('ExpoMaps');
       const permissions = new ExpoPermissions(this.appContext);
       AsyncFunction('getPermissionsAsync', async () => permissions.check('ohos.permission.APPROXIMATELY_LOCATION'));
-      AsyncFunction('requestPermissionsAsync', () => {
-        return permissions.request(['ohos.permission.APPROXIMATELY_LOCATION', 'ohos.permission.LOCATION']);
+      AsyncFunction('requestPermissionsAsync', async () => {
+        const result = await permissions.request([
+          'ohos.permission.APPROXIMATELY_LOCATION',
+          'ohos.permission.LOCATION',
+        ]);
+        if (!result.granted) {
+          const approx = permissions.check('ohos.permission.APPROXIMATELY_LOCATION');
+          if (approx.granted) {
+            return approx;
+          }
+        }
+        return result;
       });
       View('default', () => {
         Props([

@@ -169,8 +169,17 @@ export class HarmonyRemote {
   }
   async exec(sql: string) {
     await this.send('sequence', { sql });
-    if (/^\s*BEGIN\b/i.test(sql)) this.transaction = true;
-    if (/^\s*(?:COMMIT|END|ROLLBACK(?!\s+TO\b))\b/i.test(sql)) this.transaction = false;
+    const stripped = sql
+      .replace(/--[^\n]*/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const statements = stripped
+      .split(';')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+    for (const stmt of statements) {
+      if (/^BEGIN\b/i.test(stmt)) this.transaction = true;
+      else if (/^(?:COMMIT|END|ROLLBACK(?!\s+TO\b))\b/i.test(stmt)) this.transaction = false;
+    }
   }
   async describe(sql: string) {
     const result = await this.send('describe', { sql });
@@ -246,6 +255,7 @@ export class RemoteStatement {
     this.offset = 0;
   }
   finalize() {
+    if (this.finalized) throw new Error('Statement has been finalized');
     this.finalized = true;
     this.rows = [];
   }

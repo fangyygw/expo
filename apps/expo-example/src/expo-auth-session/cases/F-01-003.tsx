@@ -6,12 +6,13 @@ import { ActionButton, Panel, palette } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
 const expected =
-  'TokenResponse 正确判断新鲜度与刷新需求；各类 Token / Revoke Request 的 getHeaders、getQueryBody 与 getRequestConfig 结构一致。';
+  'TokenResponse 正确区分新鲜/过期/无 refreshToken 状态；Access/Refresh/Revoke/Token 请求的 Basic Auth 头、查询体及基类 Request 抽象行为符合上游契约。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
 
   async function verify() {
+    const now = AuthSession.getCurrentTimeInSeconds();
     const fresh = AuthSession.TokenResponse.fromQueryParams({
       access_token: 'demo-token',
       token_type: 'bearer',
@@ -25,10 +26,28 @@ export default function TestCase() {
       'TokenResponse#getRequestConfig 返回异常。'
     );
 
+    const expiredWithRefresh = new AuthSession.TokenResponse({
+      accessToken: 'expired-token',
+      refreshToken: 'demo-refresh',
+      issuedAt: now - 7200,
+      expiresIn: 3600,
+    });
+    assertResult(!AuthSession.TokenResponse.isTokenFresh(expiredWithRefresh), '过期令牌被误判为新鲜。');
+    assertResult(expiredWithRefresh.shouldRefresh(), '带 refreshToken 的过期令牌应返回 shouldRefresh()=true。');
+
+    const expiredNoRefresh = new AuthSession.TokenResponse({
+      accessToken: 'expired-no-refresh',
+      issuedAt: now - 7200,
+      expiresIn: 3600,
+    });
+    assertResult(!expiredNoRefresh.shouldRefresh(), '无 refreshToken 的过期令牌应返回 shouldRefresh()=false。');
+
     const accessReq = new AuthSession.AccessTokenRequest({
       clientId: 'demo-client',
+      clientSecret: 'demo-secret',
       code: 'demo-code',
       redirectUri: 'expoexample://callback',
+      extraHeaders: { Authorization: 'Bearer stale-should-be-stripped', 'X-Demo': '1' },
     });
     const refreshReq = new AuthSession.RefreshTokenRequest({
       clientId: 'demo-client',
@@ -36,8 +55,10 @@ export default function TestCase() {
     });
     const revokeReq = new AuthSession.RevokeTokenRequest({
       clientId: 'demo-client',
+      clientSecret: 'demo-secret',
       token: 'demo-token',
       tokenTypeHint: AuthSession.TokenTypeHint.AccessToken,
+      extraHeaders: { Authorization: 'Bearer stale' },
     });
     const tokenReq = new AuthSession.TokenRequest(
       { clientId: 'demo-client' },
@@ -49,23 +70,54 @@ export default function TestCase() {
     const tokenBody = tokenReq.getQueryBody();
     assertResult(
       accessBody.grant_type === AuthSession.GrantType.AuthorizationCode &&
+        !('client_id' in accessBody) &&
         refreshBody.refresh_token === 'demo-refresh' &&
         revokeBody.token === 'demo-token' &&
         tokenBody.client_id === 'demo-client',
-      '请求查询体字段缺失。'
+      '请求查询体字段不符合 RFC 6749 契约。'
     );
+
+    const accessHeaders = accessReq.getHeaders();
+    const revokeHeaders = revokeReq.getHeaders();
     assertResult(
-      typeof accessReq.getHeaders() === 'object' &&
+      typeof accessHeaders.Authorization === 'string' &&
+        accessHeaders.Authorization.startsWith('Basic ') &&
+        accessHeaders['X-Demo'] === '1' &&
+        typeof revokeHeaders.Authorization === 'string' &&
+        revokeHeaders.Authorization.startsWith('Basic ') &&
         typeof refreshReq.getRequestConfig() === 'object' &&
-        typeof revokeReq.getHeaders() === 'object' &&
         typeof tokenReq.getHeaders() === 'object',
-      '请求头或配置对象返回异常。'
+      'Basic Auth 请求头生成或 extraHeaders 过滤异常。'
     );
+
+    const baseReq = new AuthSession.Request<Record<string, string>, void>({});
+    let performRejected = false;
+    try {
+      await baseReq.performAsync({});
+    } catch (err) {
+      performRejected = /performAsync must be extended/.test(String(err));
+    }
+    let bodyThrown = false;
+    try {
+      baseReq.getQueryBody();
+    } catch (err) {
+      bodyThrown = /getQueryBody must be extended/.test(String(err));
+    }
+    let cfgThrown = false;
+    try {
+      baseReq.getRequestConfig();
+    } catch (err) {
+      cfgThrown = /getRequestConfig must be extended/.test(String(err));
+    }
+    assertResult(performRejected && bodyThrown && cfgThrown, 'Request 基类抽象方法抛出异常不符预期。');
+
     return [
-      `isTokenFresh=true, shouldRefresh=${String(fresh.shouldRefresh())}`,
-      `accessBody=${JSON.stringify(accessBody)}`,
-      `refreshBody=${JSON.stringify(refreshBody)}`,
-      `revokeBody=${JSON.stringify(revokeBody)}`,
+      `fresh: isTokenFresh=true, shouldRefresh=${String(fresh.shouldRefresh())}`,
+      `expired+refresh: isTokenFresh=false, shouldRefresh=${String(expiredWithRefresh.shouldRefresh())}`,
+      `expired-no-refresh: shouldRefresh=${String(expiredNoRefresh.shouldRefresh())}`,
+      `accessAuthHeader=${accessHeaders.Authorization?.slice(0, 18)}...`,
+      `revokeAuthHeader=${revokeHeaders.Authorization?.slice(0, 18)}...`,
+      `baseRequestGuards=perform/body/config ok`,
     ].join('\n');
   }
 
@@ -79,7 +131,7 @@ export default function TestCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>{'1. 点击「验证令牌与请求报文」。'}</Text>
-          <Text style={styles.text}>{'2. 查看 Result 中的令牌新鲜度与请求体字段。'}</Text>
+          <Text style={styles.text}>{'2. 查看 Result 中的新鲜度、过期判定、Basic Auth 头及 Request 基类断言结果。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>

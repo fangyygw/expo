@@ -14,7 +14,17 @@ export default function TestCase() {
     return withDatabase(async (db) => {
       const result = await db.sql<{ id: number }>`SELECT id FROM sample WHERE id = ${1}`;
       assertResult(Array.isArray(result) && result[0]?.id === 1, '模板查询结果错误。');
-      return 'SQLiteDatabase.sql 绑定 id=1 返回：' + JSON.stringify(result);
+      const inserted = await db.sql<{ id: number; label: string }>`INSERT INTO sample (id, label) VALUES (${42}, ${'返回行'}) RETURNING *`;
+      assertResult(
+        Array.isArray(inserted) && inserted.length === 1 && inserted[0]?.id === 42 && inserted[0]?.label === '返回行',
+        'INSERT ... RETURNING * 结果错误：' + JSON.stringify(inserted)
+      );
+      return (
+        'SQLiteDatabase.sql SELECT 返回：' +
+        JSON.stringify(result) +
+        '\nINSERT RETURNING * 返回：' +
+        JSON.stringify(inserted)
+      );
     });
   }
 

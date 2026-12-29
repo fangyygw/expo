@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-app-metrics",
-  "version": "57.0.25-oh.5",
+  "version": "57.0.25-oh.6",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

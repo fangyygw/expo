@@ -27,7 +27,7 @@ export default function TestCase() {
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>
           {
-            '1. 点击「读取 iOS 日历账户」。\n2. 在 HarmonyOS 上确认「执行结果」显示「条件不满足」及推荐替代 API 说明，无崩溃。'
+            '1. 点击「读取 iOS 日历账户」。\n2. 在 Android / HarmonyOS 上确认「执行结果」显示「条件不满足」及推荐替代 API 说明，无崩溃。'
           }
         </Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>

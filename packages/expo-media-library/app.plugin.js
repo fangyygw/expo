@@ -46,7 +46,7 @@ function withHarmony(config, props) {
     if (typeof photosPermission === 'string') {
       stringEntries.push({
         name: 'expo_media_library_read',
-        value: photosPermission.replace('$(PRODUCT_NAME)', appName),
+        value: photosPermission.replace(/\$\(PRODUCT_NAME\)/g, appName),
       });
     }
   }
@@ -58,7 +58,7 @@ function withHarmony(config, props) {
     if (typeof savePhotosPermission === 'string') {
       stringEntries.push({
         name: 'expo_media_library_write',
-        value: savePhotosPermission.replace('$(PRODUCT_NAME)', appName),
+        value: savePhotosPermission.replace(/\$\(PRODUCT_NAME\)/g, appName),
       });
     }
   }

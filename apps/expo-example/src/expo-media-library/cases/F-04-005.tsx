@@ -5,7 +5,8 @@ import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
-const expected = "回读名称等于本次生成的名称，相册内至少有一个样例。";
+const expected =
+  '回读名称等于本次生成的名称，相册内至少有一个样例；HarmonyOS 不支持三方应用创建用户相册（ERR_UNAVAILABLE）时提示「条件不满足」。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();

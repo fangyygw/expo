@@ -1,4 +1,5 @@
 import { ConfigurationConstant } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo as fs, fileUri, WatchEvent } from '@kit.CoreFileKit';
 import { formBindingData, formProvider } from '@kit.FormKit';
 import {
@@ -207,10 +208,21 @@ export class WidgetsModule extends Module {
     const file = fs.openSync(tmpPath, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
     try {
       fs.writeSync(file.fd, payload);
-    } finally {
       fs.closeSync(file);
+      fs.renameSync(tmpPath, targetPath);
+    } catch (error) {
+      try {
+        fs.closeSync(file);
+      } catch (_closeError) {
+        // Ignore close failure after write error.
+      }
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch (_unlinkError) {
+        // Ignore cleanup failure.
+      }
+      throw error as Error;
     }
-    fs.renameSync(tmpPath, targetPath);
     this.reload(name);
   }
 
@@ -235,7 +247,8 @@ export class WidgetsModule extends Module {
     try {
       this.watcher = fs.createWatcher(this.dir, 0x80, (change: WatchEvent) => {
         if (EVENT_FILE_PATTERN.test(change.fileName)) {
-          this.sendEvent('onExpoWidgetQueueChanged', true);
+          const payload: Record<string, Object> = {};
+          this.sendEvent('onExpoWidgetQueueChanged', payload);
         }
       });
       this.watcher.start();
@@ -247,7 +260,11 @@ export class WidgetsModule extends Module {
   }
 
   private stopQueueObserver(): void {
-    this.watcher?.stop();
+    try {
+      this.watcher?.stop();
+    } catch (_error) {
+      // Ignore watcher teardown error.
+    }
     this.watcher = undefined;
   }
 
@@ -269,7 +286,10 @@ export class WidgetsModule extends Module {
     for (const fileName of fs.listFileSync(this.dir)) {
       if (fileName.startsWith('form-') && fileName.endsWith('.json')) {
         try {
-          list.push(JSON.parse(fs.readTextSync(this.dir + '/' + fileName)) as RecordInfo);
+          const parsed = JSON.parse(fs.readTextSync(this.dir + '/' + fileName)) as RecordInfo;
+          if (parsed && typeof parsed.formId === 'string' && typeof parsed.widgetName === 'string') {
+            list.push(parsed);
+          }
         } catch (_error) {
           // Ignore malformed form record files.
         }
@@ -278,47 +298,81 @@ export class WidgetsModule extends Module {
     return list;
   }
 
+  private pruneFormRecord(formId: string): void {
+    try {
+      fs.unlinkSync(this.dir + '/form-' + formId + '.json');
+    } catch (_error) {
+      // Ignore already-removed stale record.
+    }
+  }
+
   private reload(name: string): void {
+    if (!canIUse('SystemCapability.Ability.Form')) {
+      return;
+    }
     const now = Date.now();
     this.records().forEach((record: RecordInfo) => {
-      if (name && record.widgetName !== name) {
-        return;
-      }
-      const targetPath = this.path(record.widgetName);
-      if (!fs.accessSync(targetPath)) {
-        return;
-      }
-      let values: CardEntry[] = [];
       try {
-        values = JSON.parse(fs.readTextSync(targetPath)) as CardEntry[];
-      } catch (_error) {
-        return;
-      }
-      const current = values.filter((value: CardEntry) => value.timestamp <= now).pop();
-      const family = record.dimension === 2 ? 'systemSmall' : record.dimension === 4 ? 'systemLarge' : 'systemMedium';
-      const scheme = this.context.ability.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
-        ? 'dark'
-        : 'light';
-      const empty: EmptyWidget = { title: record.widgetName, subtitle: '', buttons: [] };
-      const data = formBindingData.createFormBindingData(
-        current?.variants?.[family + '-' + scheme] ?? current?.display ?? empty
-      );
-      try {
-        formProvider.updateForm(record.formId, data).catch((err: Error) => console.warn(err.message));
+        if (name && record.widgetName !== name) {
+          return;
+        }
+        const targetPath = this.path(record.widgetName);
+        if (!fs.accessSync(targetPath)) {
+          return;
+        }
+        let values: CardEntry[] = [];
+        try {
+          const parsed = JSON.parse(fs.readTextSync(targetPath)) as CardEntry[];
+          values = Array.isArray(parsed) ? parsed : [];
+        } catch (_error) {
+          return;
+        }
+        const current = values.filter((value: CardEntry) => value.timestamp <= now).pop();
+        const family = record.dimension === 2
+          ? 'systemSmall'
+          : (record.dimension === 4 || record.dimension === 7 ? 'systemLarge' : 'systemMedium');
+        const scheme = this.context.ability.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+          ? 'dark'
+          : 'light';
+        const empty: EmptyWidget = { title: record.widgetName, subtitle: '', buttons: [] };
+        const data = formBindingData.createFormBindingData(
+          current?.variants?.[family + '-' + scheme] ?? current?.display ?? empty
+        );
+        try {
+          formProvider.updateForm(record.formId, data).catch((err: Object) => {
+            const biz = err as BusinessError;
+            if (biz.code === 16501001) {
+              this.pruneFormRecord(record.formId);
+            }
+            console.warn(biz.message ?? String(err));
+          });
+        } catch (err) {
+          const biz = err as BusinessError;
+          if (biz.code === 16501001) {
+            this.pruneFormRecord(record.formId);
+          }
+          console.warn(biz.message ?? String(err));
+        }
+
+        const nextEntry = values.find((value: CardEntry) => value.timestamp > now);
+        if (nextEntry) {
+          const minutes = Math.max(5, Math.ceil((nextEntry.timestamp - now) / 60000));
+          try {
+            formProvider
+              .setFormNextRefreshTime(record.formId, minutes)
+              .catch((err: Object) => {
+                const biz = err as BusinessError;
+                if (biz.code === 16501001) {
+                  this.pruneFormRecord(record.formId);
+                }
+                console.warn(biz.message ?? String(err));
+              });
+          } catch (err) {
+            console.warn((err as Error).message);
+          }
+        }
       } catch (err) {
         console.warn((err as Error).message);
-      }
-
-      const nextEntry = values.find((value: CardEntry) => value.timestamp > now);
-      if (nextEntry) {
-        const minutes = Math.max(5, Math.ceil((nextEntry.timestamp - now) / 60000));
-        try {
-          formProvider
-            .setFormNextRefreshTime(record.formId, minutes)
-            .catch((err: Error) => console.warn(err.message));
-        } catch (err) {
-          console.warn((err as Error).message);
-        }
       }
     });
   }

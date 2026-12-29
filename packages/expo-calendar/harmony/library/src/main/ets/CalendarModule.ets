@@ -1,4 +1,5 @@
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { bundleManager, Permissions } from '@kit.AbilityKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { Guest, guest, Alarm, RelativeAlarm, minutesBefore, Rule, recurrence } from './EventFields';
 import { calendarManager as cal } from '@kit.CalendarKit';
 import {
@@ -143,8 +144,8 @@ export class EventRecord {
     this.notes = item.description ?? '';
     this.location = item.location?.location ?? null;
     this.allDay = item.isAllDay ?? false;
-    this.startDate = new Date(item.startTime).toISOString();
-    this.endDate = new Date(item.endTime).toISOString();
+    this.startDate = Number.isFinite(item.startTime) ? new Date(item.startTime).toISOString() : '';
+    this.endDate = Number.isFinite(item.endTime) ? new Date(item.endTime).toISOString() : '';
     this.timeZone = item.timeZone;
     this.attendees = (item.attendee ?? []).map((row: cal.Attendee, i: number) => new Guest(row, this.id, i));
     this.alarms = (item.reminderTime ?? []).map((m: number) => new RelativeAlarm(m));
@@ -165,8 +166,8 @@ export function parseCalendarTimestamp(raw?: Object | null): number {
 }
 
 function build(input: EventInput, old?: cal.Event): cal.Event {
-  const start = input.startDate ? Date.parse(input.startDate) : old?.startTime ?? Date.now();
-  const end = input.endDate ? Date.parse(input.endDate) : old?.endTime ?? start + 3600000;
+  const start = input.startDate !== undefined ? parseCalendarTimestamp(input.startDate) : (old?.startTime ?? Date.now());
+  const end = input.endDate !== undefined ? parseCalendarTimestamp(input.endDate) : (old?.endTime ?? start + 3600000);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
     throw new ExpoError('ERR_CALENDAR_DATE', 'Invalid event dates');
   }
@@ -202,10 +203,19 @@ function build(input: EventInput, old?: cal.Event): cal.Event {
   if (input.recurrenceRule !== undefined) {
     event.recurrenceRule = input.recurrenceRule ? recurrence(input.recurrenceRule) : undefined;
   }
-  if (input.attendees) {
-    event.attendee = input.attendees.map((entry: Guest) => guest(entry));
+  if (input.attendees !== undefined) {
+    event.attendee = (input.attendees ?? []).map((entry: Guest) => guest(entry));
   }
   return event;
+}
+
+function wrapCalendarError(error: Object, fallback: string): ExpoError {
+  if (error instanceof ExpoError) {
+    return error;
+  }
+  const err = error as BusinessError;
+  const msg = err && typeof err.message === 'string' && err.message.length > 0 ? err.message : fallback;
+  return new ExpoError('ERR_CALENDAR', msg);
 }
 
 export class CalendarModule extends Module {
@@ -215,7 +225,34 @@ export class CalendarModule extends Module {
     return 'ExpoCalendar';
   }
 
+  protected ensureCalendarAvailable(): void {
+    if (!canIUse('SystemCapability.Applications.CalendarData')) {
+      throw new ExpoError('ERR_CALENDAR_UNAVAILABLE', 'Calendar service is not available on this device.');
+    }
+  }
+
+  protected hasDeclaredPermission(name: string): boolean {
+    try {
+      const info = bundleManager.getBundleInfoForSelfSync(
+        bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_REQUESTED_PERMISSION
+      );
+      const details = info.reqPermissionDetails;
+      if (!details) {
+        return false;
+      }
+      for (let i = 0; i < details.length; i++) {
+        if (details[i].name === name) {
+          return true;
+        }
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
   protected manager(): cal.CalendarManager {
+    this.ensureCalendarAvailable();
     return cal.getCalendarManager(this.context.ability);
   }
 
@@ -227,57 +264,89 @@ export class CalendarModule extends Module {
   }
 
   protected async checkCalendarPermissions(): Promise<ExpoPermission> {
+    if (
+      !this.hasDeclaredPermission('ohos.permission.READ_CALENDAR') ||
+      !this.hasDeclaredPermission('ohos.permission.WRITE_CALENDAR')
+    ) {
+      return new ExpoPermission(false, false);
+    }
     const permissions = this.getCalendarPermissionsHelper();
     const read = permissions.check('ohos.permission.READ_CALENDAR');
     return read.granted ? permissions.check('ohos.permission.WRITE_CALENDAR') : read;
   }
 
   protected async requestCalendarPermissions(): Promise<ExpoPermission> {
+    const candidates: Permissions[] = [];
+    if (this.hasDeclaredPermission('ohos.permission.READ_CALENDAR')) {
+      candidates.push('ohos.permission.READ_CALENDAR');
+    }
+    if (this.hasDeclaredPermission('ohos.permission.WRITE_CALENDAR')) {
+      candidates.push('ohos.permission.WRITE_CALENDAR');
+    }
+    if (candidates.length === 0) {
+      return new ExpoPermission(false, false);
+    }
     const permissions = this.getCalendarPermissionsHelper();
-    await permissions.request(['ohos.permission.READ_CALENDAR', 'ohos.permission.WRITE_CALENDAR']);
+    await permissions.request(candidates);
     return this.checkCalendarPermissions();
   }
 
   protected async listCalendarRecords(): Promise<CalendarRecord[]> {
-    const calendars = await this.manager().getAllCalendars();
-    return calendars.map((item: cal.Calendar) => new CalendarRecord(item));
+    try {
+      const calendars = await this.manager().getAllCalendars();
+      return calendars.map((item: cal.Calendar) => new CalendarRecord(item));
+    } catch (error) {
+      throw wrapCalendarError(error as Object, 'Failed to list calendars');
+    }
   }
 
   protected async getCalendarRecordById(id: string): Promise<CalendarRecord> {
-    const item = await this.calendar(id);
-    return new CalendarRecord(item);
+    try {
+      const item = await this.calendar(id);
+      return new CalendarRecord(item);
+    } catch (error) {
+      throw wrapCalendarError(error as Object, 'Failed to read calendar');
+    }
   }
 
   protected async saveCalendarRecord(input: CalendarInput): Promise<string> {
-    if (input.id) {
-      const item = await this.calendar(input.id);
-      const current = new CalendarRecord(item);
-      const requestedTitle = input.title ?? input.name;
-      if (requestedTitle !== undefined && requestedTitle !== current.title) {
-        throw new ExpoError(
-          'ERR_CALENDAR_UNSUPPORTED',
-          'HarmonyOS CalendarKit does not support renaming an existing calendar; only calendar color can be updated.'
-        );
+    try {
+      if (input.id) {
+        const item = await this.calendar(input.id);
+        const current = new CalendarRecord(item);
+        const requestedTitle = input.title ?? input.name;
+        if (requestedTitle !== undefined && requestedTitle !== current.title) {
+          throw new ExpoError(
+            'ERR_CALENDAR_UNSUPPORTED',
+            'HarmonyOS CalendarKit does not support renaming an existing calendar; only calendar color can be updated.'
+          );
+        }
+        if (input.color !== undefined) {
+          await item.setConfig({ color: normalizeColor(input.color) });
+        }
+        return String(item.id);
       }
+      const title = input.title ?? input.name ?? 'Expo';
+      const item = await this.manager().createCalendar({
+        name: title,
+        displayName: title,
+        type: cal.CalendarType.LOCAL,
+      });
       if (input.color !== undefined) {
         await item.setConfig({ color: normalizeColor(input.color) });
       }
       return String(item.id);
+    } catch (error) {
+      throw wrapCalendarError(error as Object, 'Failed to save calendar');
     }
-    const title = input.title ?? input.name ?? 'Expo';
-    const item = await this.manager().createCalendar({
-      name: title,
-      displayName: title,
-      type: cal.CalendarType.LOCAL,
-    });
-    if (input.color !== undefined) {
-      await item.setConfig({ color: normalizeColor(input.color) });
-    }
-    return String(item.id);
   }
 
   protected async deleteCalendarById(id: string): Promise<void> {
-    await this.manager().deleteCalendar(await this.calendar(id));
+    try {
+      await this.manager().deleteCalendar(await this.calendar(id));
+    } catch (error) {
+      throw wrapCalendarError(error as Object, 'Failed to delete calendar');
+    }
   }
 
   protected async listEventRecords(
@@ -293,42 +362,58 @@ export class CalendarModule extends Module {
     if (ids !== undefined && ids.length === 0) {
       return [] as EventRecord[];
     }
-    const calendars = await this.manager().getAllCalendars();
-    const filter = cal.EventFilter.filterByTime(start, end);
-    const output: EventRecord[] = [];
-    for (const item of calendars) {
-      if (ids && !ids.includes(String(item.id))) {
-        continue;
+    try {
+      const calendars = await this.manager().getAllCalendars();
+      const filter = cal.EventFilter.filterByTime(start, end);
+      const output: EventRecord[] = [];
+      for (const item of calendars) {
+        if (ids && !ids.includes(String(item.id))) {
+          continue;
+        }
+        const events = await item.getEvents(filter, eventKeys);
+        events.forEach((event: cal.Event) => output.push(new EventRecord(event, item.id)));
       }
-      const events = await item.getEvents(filter, eventKeys);
-      events.forEach((event: cal.Event) => output.push(new EventRecord(event, item.id)));
+      return output;
+    } catch (error) {
+      throw wrapCalendarError(error as Object, 'Failed to list calendar events');
     }
-    return output;
   }
 
   protected async getEventRecordById(id: string): Promise<EventRecord> {
-    return this.find(id);
+    try {
+      return await this.find(id);
+    } catch (error) {
+      throw wrapCalendarError(error as Object, 'Failed to read event');
+    }
   }
 
   protected async saveEventRecord(input: EventInput): Promise<string> {
-    if (input.id) {
-      const old = await this.find(input.id);
-      const item = await this.calendar(old.calendarId);
-      const existing = await item.getEvents(cal.EventFilter.filterById([Number(old.id)]), eventKeys);
-      if (!existing.length) {
-        throw new ExpoError('ERR_EVENT_NOT_FOUND', 'Event no longer exists');
+    try {
+      if (input.id) {
+        const old = await this.find(input.id);
+        const item = await this.calendar(old.calendarId);
+        const existing = await item.getEvents(cal.EventFilter.filterById([Number(old.id)]), eventKeys);
+        if (!existing.length) {
+          throw new ExpoError('ERR_EVENT_NOT_FOUND', 'Event no longer exists');
+        }
+        await item.updateEvent(build(input, existing[0]));
+        return input.id;
       }
-      await item.updateEvent(build(input, existing[0]));
-      return input.id;
+      const item = input.calendarId ? await this.calendar(input.calendarId) : await this.manager().getCalendar();
+      return String(await item.addEvent(build(input)));
+    } catch (error) {
+      throw wrapCalendarError(error as Object, 'Failed to save event');
     }
-    const item = input.calendarId ? await this.calendar(input.calendarId) : await this.manager().getCalendar();
-    return String(await item.addEvent(build(input)));
   }
 
   protected async deleteEventById(id: string): Promise<void> {
-    const old = await this.find(id);
-    const calendar = await this.calendar(old.calendarId);
-    await calendar.deleteEvent(Number(old.id));
+    try {
+      const old = await this.find(id);
+      const calendar = await this.calendar(old.calendarId);
+      await calendar.deleteEvent(Number(old.id));
+    } catch (error) {
+      throw wrapCalendarError(error as Object, 'Failed to delete event');
+    }
   }
 
   protected async listAttendeesForEvent(eventId: string): Promise<Guest[]> {
@@ -384,7 +469,15 @@ export class CalendarModule extends Module {
       AsyncFunction('getCalendarPermissions', check);
       AsyncFunction('requestCalendarPermissions', request);
       AsyncFunction('getDefaultCalendarAsync', async () => new CalendarRecord(await this.manager().getCalendar()));
-      AsyncFunction('getCalendarsAsync', async () => this.listCalendarRecords());
+      AsyncFunction('getCalendarsAsync', async (args: Object[]) => {
+        const entityType = args.length > 0 && args[0] !== undefined && args[0] !== null
+          ? String(args[0])
+          : '';
+        if (entityType === 'reminder') {
+          throw new ExpoError('ERR_UNAVAILABLE', 'Reminders are only available on iOS');
+        }
+        return this.listCalendarRecords();
+      });
       AsyncFunction('saveCalendarAsync', async (args: Object[]) => {
         const input = (args[0] ?? {}) as CalendarInput;
         return this.saveCalendarRecord(input);

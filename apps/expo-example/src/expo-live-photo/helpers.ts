@@ -59,7 +59,15 @@ async function ensureJpegPhoto(localUri: string, cacheName: string): Promise<str
     rendered.release();
     context.release();
     const sourceFile = new File(saved.uri);
-    sourceFile.copy(target);
+    try {
+      sourceFile.copy(target);
+    } finally {
+      try {
+        if (sourceFile.exists) sourceFile.delete();
+      } catch {
+        // Ignore cleanup failure for intermediate JPEG output.
+      }
+    }
     return target.uri;
   } catch {
     return localUri;

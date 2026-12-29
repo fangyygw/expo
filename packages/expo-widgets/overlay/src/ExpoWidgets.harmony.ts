@@ -64,31 +64,55 @@ class Widget extends native.Widget {
     const display: {
       title: string;
       subtitle: string;
+      textColor?: string;
       buttons: { label: string; target: string }[];
     } = { title: '', subtitle: '', buttons: [] };
     const texts: string[] = [];
+    const safeProps =
+      entry.props && typeof entry.props === 'object' ? (entry.props as Record<string, unknown>) : {};
+    const collectStrings = (node: WidgetNode | string): string => {
+      if (typeof node === 'string') return node;
+      const kids = Array.isArray(node.props.children) ? (node.props.children as (WidgetNode | string)[]) : [];
+      return kids.map(collectStrings).join('');
+    };
     const walk = (node: WidgetNode) => {
-      const children = node.props.children as (WidgetNode | string)[];
-      if (node.type === 'TextView')
+      const modifiers = Array.isArray(node.props.modifiers)
+        ? (node.props.modifiers as Record<string, any>[])
+        : [];
+      for (const mod of modifiers) {
+        if (mod && mod.$type === 'foregroundStyle' && !display.textColor) {
+          const style = mod.style;
+          if (typeof style === 'string') {
+            display.textColor = style;
+          } else if (style && typeof style === 'object' && style.type === 'color' && typeof style.color === 'string') {
+            display.textColor = style.color;
+          }
+        }
+      }
+      const children = Array.isArray(node.props.children) ? (node.props.children as (WidgetNode | string)[]) : [];
+      if (node.type === 'TextView') {
         texts.push(children.filter((item) => typeof item === 'string').join(''));
+      }
       if (node.type === 'Button') {
         const target = String(node.props.target);
-        display.buttons.push({ label: String(node.props.label ?? target), target });
+        const childLabel = children.map(collectStrings).join('').trim();
+        display.buttons.push({ label: String(node.props.label ?? (childLabel || target)), target });
         if (events && typeof node.props.onButtonPress === 'function')
           this.callbacks.set(target, node.props.onButtonPress as () => object);
+        return;
       }
       for (const child of children) if (typeof child !== 'string') walk(child);
     };
     if (this.layout.kind === 'component') {
       const render = reviveWidgetFunction(this.layout.source);
-      walk(renderWidgetTree(render, entry.props, environmentFor(entry.timestamp, family, scheme)));
+      walk(renderWidgetTree(render, safeProps, environmentFor(entry.timestamp, family, scheme)));
     } else {
       const tree = JSON.parse(this.layout.source);
       for (const child of tree.root.children ?? [])
         if (child.props?.text)
           texts.push(
             child.props.text.replace(/\{\{(\w+)\}\}/g, (_: string, key: string) =>
-              String(entry.props[key] ?? '')
+              String(safeProps[key] ?? '')
             )
           );
     }
@@ -106,7 +130,12 @@ class Widget extends native.Widget {
   press(target: string) {
     this.refresh();
     const next = this.callbacks.get(target)?.();
-    if (next) {
+    if (
+      next &&
+      typeof next === 'object' &&
+      !(next instanceof Promise) &&
+      typeof (next as PromiseLike<unknown>).then !== 'function'
+    ) {
       const now = Date.now();
       const future = this.entries.filter((entry) => entry.timestamp > now);
       const current = this.entries.filter((entry) => entry.timestamp <= now).pop();
@@ -119,6 +148,9 @@ class Widget extends native.Widget {
   }
 
   updateTimeline(entries: ExpoTimelineEntry[]) {
+    if (!Array.isArray(entries)) {
+      throw new TypeError('Expected widget timeline entries array');
+    }
     if (entries.some((entry) => !Number.isFinite(entry.timestamp)))
       throw new TypeError('Expected a valid widget timeline date');
     const ordered = entries

@@ -59,15 +59,15 @@ export default function TestCase() {
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
         <Text>
           {
-            '1. 点击「更新临时日历标题」。程序在 HarmonyOS 上调用 ExpoCalendar.update 更新颜色为 #1188ff 并原生回读，再校验改名抛出 ERR_CALENDAR_UNSUPPORTED。\n2. 在「执行结果」核对前后颜色值及系统限制校验结果。'
+            '1. 点击「更新临时日历属性」。程序在 HarmonyOS 上调用 ExpoCalendar.update 更新颜色为 #1188ff 并原生回读，再校验改名抛出 ERR_CALENDAR_UNSUPPORTED；iOS / Android 上更新标题并回读。\n2. 在「执行结果」核对更新回读结果。'
           }
         </Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title="更新临时日历标题">
+      <Panel eyebrow="交互测试" title="更新临时日历属性">
         <ActionButton
-          label="更新临时日历标题"
+          label="更新临时日历属性"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

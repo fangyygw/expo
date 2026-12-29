@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import * as Legacy from 'expo-media-library/legacy';
 import { permissionSummary } from '../mediaFixtures';
 
@@ -53,6 +53,11 @@ export default function TestCase() {
 
     const available = await Legacy.isAvailableAsync();
     assertResult(typeof available === 'boolean', `isAvailableAsync 应返回布尔值，实际 ${String(available)}`);
+    const wantAvailable = Platform.OS !== 'web';
+    assertResult(
+      available === wantAvailable,
+      `Legacy.isAvailableAsync 期望 ${String(wantAvailable)}，实际 ${String(available)}`
+    );
     logs.push(`Legacy.isAvailableAsync()：${String(available)}`);
 
     const current = await Legacy.getPermissionsAsync(false, ['photo']);

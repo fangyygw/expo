@@ -84,7 +84,7 @@ export function GlassBackdropScene({
         <View style={[glassSceneStyles.bar, { backgroundColor: '#0A84FF' }]} />
       </View>
       <Text style={glassSceneStyles.backdropTitle}>LIQUID GLASS</Text>
-      <Text style={glassSceneStyles.backdropSub}>HARMONYOS · BACKGROUND EFFECT</Text>
+      <Text style={glassSceneStyles.backdropSub}>CROSS-PLATFORM · GLASS EFFECT</Text>
       {children}
     </View>
   );

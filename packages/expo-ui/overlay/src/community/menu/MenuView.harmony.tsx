@@ -71,7 +71,7 @@ export function MenuView({
   function show() {
     setOpenGen((gen) => gen + 1);
   }
-  useImperativeHandle(ref, () => ({ show }));
+  useImperativeHandle(ref, () => ({ show }), []);
   return (
     <Pressable
       accessibilityRole="button"

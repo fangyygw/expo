@@ -80,6 +80,15 @@ export default function TestCase() {
           );
           logs.push(`2. 异步与同步 API 对非字符串 value 均正确拦截抛错（key=${key}）`);
 
+          const nearLimitValue = 'b'.repeat(900);
+          await store.setItemAsync(key, nearLimitValue);
+          const nearLimitRead = await store.getItemAsync(key);
+          verify(
+            nearLimitRead === nearLimitValue,
+            `900 字节字符串回读不一致：期望长度 900，实际 ${nearLimitRead === null ? 'null' : String(nearLimitRead.length)}`
+          );
+          await store.deleteItemAsync(key);
+
           // 3. 长值与同步生物认证限制（按平台真实断言）
           const largeValue = 'a'.repeat(1200);
           if (String(Platform.OS) === 'harmony') {
@@ -93,10 +102,23 @@ export default function TestCase() {
               syncAuthErr !== null &&
                 (syncAuthErr.code === 'ERR_SECURESTORE_ASYNC_REQUIRED' ||
                   syncAuthErr.message.includes('async')),
-              `同步接口 requireAuthentication: true 未返回预期错误：${JSON.stringify(syncAuthErr)}`
+              `同步 setItem(requireAuthentication=true) 未返回预期错误：${JSON.stringify(syncAuthErr)}`
+            );
+
+            let syncGetAuthErr: { code?: string; message: string } | null = null;
+            try {
+              store.getItem(key, { requireAuthentication: true });
+            } catch (err) {
+              syncGetAuthErr = errorInfo(err);
+            }
+            verify(
+              syncGetAuthErr !== null &&
+                (syncGetAuthErr.code === 'ERR_SECURESTORE_ASYNC_REQUIRED' ||
+                  syncGetAuthErr.message.includes('async')),
+              `同步 getItem(requireAuthentication=true) 未返回预期错误：${JSON.stringify(syncGetAuthErr)}`
             );
             logs.push(
-              `3. HarmonyOS 同步 setItem(requireAuthentication=true) 正确拒绝：${syncAuthErr?.code ?? syncAuthErr?.message}`
+              `3. 900B 往返通过；同步 setItem/getItem(requireAuthentication=true) 均正确拒绝：${syncAuthErr?.code ?? syncAuthErr?.message} / ${syncGetAuthErr?.code ?? syncGetAuthErr?.message}`
             );
 
             let tooLargeErr: { code?: string; message: string } | null = null;
@@ -125,7 +147,7 @@ export default function TestCase() {
             const afterDelete = await store.getItemAsync(key);
             verify(afterDelete === null, `删除 1200 字节测试键后应返回 null，实际 ${JSON.stringify(afterDelete)}`);
             logs.push(
-              `3. 当前平台 ${Platform.OS} 完成 1200 字节字符串往返并校验删除后为 null`
+              `3. 当前平台 ${Platform.OS} 完成 900B 与 1200B 字符串往返并校验删除后为 null`
             );
           }
 

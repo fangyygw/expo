@@ -15,9 +15,9 @@ export default function TestCase() {
   const { state, run } = useCaseResult();
   const [preview, setPreview, observe, previewState] = useImagePreview();
   async function verify() {
+    if (Platform.OS !== 'web')
+      throw new CaseConditionError(`官网 extent() 为 Web 专属（@platform web），当前平台（${Platform.OS}）不适用。`);
     return withContext(async (context) => {
-      if (Platform.OS !== 'web')
-        throw new CaseConditionError(`官网 extent() 为 Web 专属（@platform web），当前平台（${Platform.OS}）不适用。`);
       context.extent({ width: 200, height: 120, originX: 0, originY: 0, backgroundColor: 'white' });
       return withRendered(context, (image) => savePreview(image, [200, 120], setPreview));
     });

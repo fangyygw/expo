@@ -3,6 +3,7 @@ import { window } from '@kit.ArkUI';
 import { BusinessError, settings } from '@kit.BasicServicesKit';
 import {
   AsyncFunction,
+  Events,
   ExpoError,
   ExpoModuleContext,
   Module,
@@ -10,6 +11,8 @@ import {
   ModuleDefinitionData,
   Name,
 } from '@expo-rnoh/expo-modules-core';
+
+const BRIGHTNESS_CHANGE_EVENT: string = 'Expo.brightnessDidChange';
 
 class WritePermission {
   public status: string;
@@ -40,6 +43,10 @@ function normalized(value: Object | undefined): number {
   return Math.max(0, Math.min(value, 1));
 }
 
+function cleanSettingValue(value: string | null | undefined): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 function formatError(prefix: string, error: Object): string {
   const err = error as BusinessError;
   const code = err?.code;
@@ -57,12 +64,13 @@ export class BrightnessModule extends Module {
   public override definition(): ModuleDefinitionData {
     return ModuleDefinition(() => {
       Name('ExpoBrightness');
+      Events(BRIGHTNESS_CHANGE_EVENT);
       AsyncFunction('getPermissionsAsync', async (): Promise<WritePermission> => {
-        return new WritePermission(this.appContext);
+        return new WritePermission(this.context);
       });
       // Normal third-party HarmonyOS apps cannot request the system-only MANAGE_SETTINGS permission.
       AsyncFunction('requestPermissionsAsync', async (): Promise<WritePermission> => {
-        return new WritePermission(this.appContext);
+        return new WritePermission(this.context);
       });
       AsyncFunction('getBrightnessAsync', async (): Promise<number> => {
         const value = await this.windowValue();
@@ -85,9 +93,9 @@ export class BrightnessModule extends Module {
       });
       AsyncFunction('getSystemBrightnessModeAsync', async (): Promise<number> => {
         try {
-          const mode = (
-            await settings.getValue(this.appContext.ability, settings.display.AUTO_SCREEN_BRIGHTNESS)
-          ).trim();
+          const mode = cleanSettingValue(
+            await settings.getValue(this.context.ability, settings.display.AUTO_SCREEN_BRIGHTNESS)
+          );
           if (mode === String(settings.display.AUTO_SCREEN_BRIGHTNESS_MODE)) {
             return 1;
           }
@@ -132,9 +140,9 @@ export class BrightnessModule extends Module {
 
   private async systemValue(): Promise<number> {
     try {
-      const raw = (
+      const raw = cleanSettingValue(
         await settings.getValue(this.context.ability, settings.display.SCREEN_BRIGHTNESS_STATUS)
-      ).trim();
+      );
       if (raw.length === 0) {
         throw new ExpoError('ERR_BRIGHTNESS_SYSTEM', 'System brightness value is empty');
       }

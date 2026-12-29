@@ -51,11 +51,14 @@ export function describePickerResult(result: ImagePickerResult) {
     !result.assets?.length ||
     result.assets.some((item) => {
       if (!item.uri) return true;
-      if (item.type === 'video') return !(item.width >= 0 && item.height >= 0);
+      if (item.type === 'video') {
+        const validDuration = item.duration == null || item.duration >= 0;
+        return !(item.width > 0 && item.height > 0 && validDuration);
+      }
       return !(item.width > 0 && item.height > 0);
     })
   )
-    throw new Error('资源 URI 或宽高无效。');
+    throw new Error('资源 URI、宽高或视频时长无效。');
   const first = result.assets[0]!;
   const details = [`${first.width} × ${first.height}`];
   if (first.type) details.push(`type=${first.type}`);

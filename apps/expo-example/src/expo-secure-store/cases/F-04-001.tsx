@@ -14,7 +14,6 @@ export default function ProtectedItem() {
   return (
     <SecureStoreCase
       spec={spec}
-      manual
       execute={async () => {
         if (lock.current) {
           throw new CaseConditionError('已有生物认证流程正在进行，请完成后重试。');
@@ -51,11 +50,21 @@ export default function ProtectedItem() {
             `1. 临时键 ${key} 已通过生物认证写入（不打印明文）`,
             '2. 显式传入 requireAuthentication: true 读回校验一致',
             '3. 省略 requireAuthentication 时自动触发系统认证并读回一致',
-            '4. deleteItemAsync() 清理后 getItemAsync() === null；请核对系统弹窗标题体验并人工审核',
+            '4. deleteItemAsync() 清理后 getItemAsync() === null（全部断言通过）',
           ].join('\n');
         } catch (error) {
+          const code =
+            error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+              ? error.code
+              : '';
           const msg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-          if (/User canceled|canceled the authentication|用户取消/i.test(msg)) {
+          if (
+            code === 'ERR_SECURESTORE_AUTH_CANCELED' ||
+            code === 'ERR_SECURESTORE_AUTH_TIMEOUT' ||
+            /User canceled|canceled the authentication|Biometric authentication canceled|timed out|用户取消/i.test(
+              msg
+            )
+          ) {
             throw new CaseConditionError(`生物认证弹窗被取消或超时未完成认证：${msg}`);
           }
           throw error;

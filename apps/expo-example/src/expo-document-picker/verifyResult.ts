@@ -22,9 +22,15 @@ export function verifyDocumentPickerResult(
   const checkCache = options?.copyToCacheDirectory !== false && Platform.OS !== 'web';
   const copies = checkCache ? new Map<string, File>() : null;
   if (copies) {
-    const cachePrefix = Paths.cache.uri.replace(/\/+$/, '') + '/';
+    const normalizeUri = (uri: string) =>
+      uri.replace(/^file:\/\/\/private\/var\//, 'file:///var/').replace(/\/+$/, '');
+    const cachePrefix = normalizeUri(Paths.cache.uri) + '/';
     for (const asset of result.assets) {
-      if (typeof asset?.uri !== 'string' || !asset.uri.startsWith(cachePrefix) || copies.has(asset.uri))
+      if (
+        typeof asset?.uri !== 'string' ||
+        !normalizeUri(asset.uri).startsWith(cachePrefix) ||
+        copies.has(asset.uri)
+      )
         continue;
       const copy = new File(asset.uri);
       copies.set(asset.uri, copy);

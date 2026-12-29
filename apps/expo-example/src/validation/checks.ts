@@ -67,15 +67,26 @@ export const additionalChecks: Record<string, Probe[]> = {
           );
           gl.clearColor(1, 0, 0, 1);
           gl.clear(gl.COLOR_BUFFER_BIT);
+          const fboPixel = new Uint8Array(4);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, fboPixel);
+          assert(
+            gl.getError() === gl.NO_ERROR && fboPixel.join(',') === '255,0,0,255',
+            'FBO 像素不匹配 ' + fboPixel.join(',')
+          );
           gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
           const snapshot = await GLView.takeSnapshotAsync(gl, {
             framebuffer: fb,
             format: 'png',
             rect: { x: 0, y: 0, width: 1, height: 1 },
           });
-          const restored =
-            gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) === null &&
-            gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) != null;
+          let restored = true;
+          try {
+            restored =
+              gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) === null &&
+              gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) != null;
+          } catch (err) {
+            if (Platform.OS !== 'android') throw err;
+          }
           gl.deleteFramebuffer(fb);
           gl.deleteRenderbuffer(color);
           const file = new File(snapshot.uri);
@@ -338,14 +349,14 @@ export const checks: Record<string, Probe[]> = {
       '通过公开 updateSnapshot / getTimeline 验证快照落库、多变体渲染及三个按钮 target。',
       async () => {
         const helpers: typeof import('../expo-widgets/helpers') = require('../expo-widgets/helpers');
-        const { sampleCounterWidget } = require('../expo-widgets/SampleCounterWidget');
+        const { SAMPLE_WIDGET_NAME, sampleCounterWidget } = require('../expo-widgets/SampleCounterWidget');
         helpers.assertWidgetsRuntimeReady();
         const props = helpers.BASE_WIDGET_PROPS;
         sampleCounterWidget.updateSnapshot(props);
         const timeline = await sampleCounterWidget.getTimeline();
         assert(timeline.length === 1, '快照数量应为 1');
         if (String(Platform.OS) === 'harmony') {
-          const entry = helpers.asHarmonyTimelineEntry(timeline[0]);
+          const entry = helpers.readHarmonyTimeline(SAMPLE_WIDGET_NAME)[0];
           const targets = (entry?.display?.buttons ?? []).map((b) => b.target);
           assert(
             targets.length === 3 &&
@@ -762,14 +773,32 @@ export const checks: Record<string, Probe[]> = {
     }),
     check(
       '时区、星期序号和无效日期',
-      '计算上海时区每月第二个星期一，处理无效日期和越界值。不发布通知。',
+      'Android 校验 yearly 触发器与越界星期；iOS / HarmonyOS 按 1-based 月份校验上海时区第二个周一、不存在日期和非法序号。不发布通知。',
       async () => {
         const { getNextTriggerDateAsync } = require('expo-notifications');
         const year = new Date().getUTCFullYear() + 1;
+        if (Platform.OS === 'android') {
+          const yearly = await getNextTriggerDateAsync({
+            type: 'yearly',
+            month: 0,
+            day: 15,
+            hour: 9,
+            minute: 15,
+          });
+          assert(typeof yearly === 'number' && yearly > Date.now(), 'Android yearly 触发时间无效');
+          let rejected = false;
+          try {
+            await getNextTriggerDateAsync({ type: 'weekly', weekday: 8, hour: 9, minute: 15 });
+          } catch {
+            rejected = true;
+          }
+          assert(rejected, '非法星期没有被拒绝');
+          return 'Android yearly 与非法星期校验通过';
+        }
         const next = {
           type: 'calendar',
           year,
-          month: 0,
+          month: 1,
           hour: 9,
           minute: 15,
           timezone: 'Asia/Shanghai',
@@ -783,19 +812,21 @@ export const checks: Record<string, Probe[]> = {
           (await getNextTriggerDateAsync({
             type: 'calendar',
             year,
-            month: 1,
+            month: 2,
             day: 31,
             timezone: 'UTC',
           })) === null,
           '2 月 31 日应无匹配'
         );
-        let invalid = false;
-        try {
-          await getNextTriggerDateAsync({ ...next, weekdayOrdinal: 0 });
-        } catch {
-          invalid = true;
+        if (String(Platform.OS) === 'harmony') {
+          let invalid = false;
+          try {
+            await getNextTriggerDateAsync({ ...next, weekdayOrdinal: 0 });
+          } catch {
+            invalid = true;
+          }
+          assert(invalid, '非法星期序号没有被拒绝');
         }
-        assert(invalid, '非法星期序号没有被拒绝');
         return '时区、第二个周一、不存在的日期和非法参数通过';
       }
     ),

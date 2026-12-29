@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-secure-store",
-  "version": "57.0.4-oh.4",
+  "version": "57.0.4-oh.5",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

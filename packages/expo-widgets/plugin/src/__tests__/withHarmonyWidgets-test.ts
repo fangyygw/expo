@@ -63,7 +63,7 @@ describe('withHarmonyWidgets (HarmonyOS)', () => {
     });
   });
 
-  it('rejects invalid widget names', () => {
+  it('rejects invalid and duplicate widget names', () => {
     expect(() =>
       buildHarmonyFormsConfig([
         {
@@ -75,6 +75,13 @@ describe('withHarmonyWidgets (HarmonyOS)', () => {
         },
       ])
     ).toThrow(/Invalid widget name/);
+
+    expect(() =>
+      buildHarmonyFormsConfig([
+        { name: 'dup-widget', displayName: 'One', description: 'First' },
+        { name: 'dup-widget', displayName: 'Two', description: 'Second' },
+      ])
+    ).toThrow(/Duplicate widget name/);
   });
 
   it('generates expo_forms.json, copies card sources, and registers ExpoFormExtension idempotently', async () => {
@@ -115,6 +122,8 @@ describe('withHarmonyWidgets (HarmonyOS)', () => {
     expect(formsJson.forms).toHaveLength(2);
     expect(formsJson.forms[0]).toMatchObject({
       name: 'example-counter',
+      displayName: '$string:expo_widget_example_counter_display_name',
+      description: '$string:expo_widget_example_counter_description',
       src: './ets/ExpoCard.ets',
       isDefault: true,
       defaultDimension: '2*4',
@@ -122,10 +131,26 @@ describe('withHarmonyWidgets (HarmonyOS)', () => {
     });
     expect(formsJson.forms[1]).toMatchObject({
       name: 'example-large',
+      displayName: '$string:expo_widget_example_large_display_name',
+      description: '$string:expo_widget_example_large_description',
       isDefault: false,
       defaultDimension: '4*4',
       supportDimensions: ['4*4'],
     });
+
+    const stringJsonPath = path.join(
+      tempRoot,
+      'harmony/entry/src/main/resources/base/element/string.json'
+    );
+    const strings = JSON.parse(await fs.readFile(stringJsonPath, 'utf8'));
+    expect(strings.string).toEqual(
+      expect.arrayContaining([
+        { name: 'expo_widget_example_counter_display_name', value: 'Counter' },
+        { name: 'expo_widget_example_counter_description', value: 'Sample counter widget' },
+        { name: 'expo_widget_example_large_display_name', value: 'Large' },
+        { name: 'expo_widget_example_large_description', value: 'Large widget' },
+      ])
+    );
 
     const extSrc = await fs.readFile(
       path.join(tempRoot, 'harmony/entry/src/main/ets/ExpoFormExtension.ets'),

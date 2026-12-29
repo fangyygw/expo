@@ -1,4 +1,6 @@
-// The SDK's declare class has no JS value. Supply the same constructor for the
-// named export and for the default AppMetrics module on HarmonyOS.
+// Re-export the runtime NetworkRequestObserver constructor bound to the native module
+// (with fallback for pure-JS mock environments).
 export type * from './types';
-export { NetworkRequestObserver } from './NetworkRequestObserver.harmony';
+import AppMetrics from './module.harmony';
+
+export const NetworkRequestObserver = AppMetrics.NetworkRequestObserver;

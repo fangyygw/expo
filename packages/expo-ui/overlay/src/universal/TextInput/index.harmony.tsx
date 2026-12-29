@@ -95,6 +95,7 @@ export function TextInput({
         return Promise.resolve();
       },
       clear: () => {
+        innerRef.current?.clear();
         state.value = '';
         setFallbackSelection(undefined);
       },
@@ -129,6 +130,9 @@ export function TextInput({
         }
       : undefined;
 
+  const resolvedEditable =
+    editable !== undefined ? editable : readOnly !== undefined ? !readOnly : undefined;
+
   return (
     <RNTextInput
       ref={innerRef}
@@ -136,8 +140,8 @@ export function TextInput({
       placeholder={placeholder}
       placeholderTextColor={placeholderTextColor ?? (isDark ? '#a1a1aa' : colors.gray[500])}
       autoFocus={autoFocus}
-      editable={editable}
-      readOnly={readOnly}
+      editable={resolvedEditable}
+      readOnly={editable !== undefined ? undefined : readOnly}
       multiline={multiline}
       numberOfLines={numberOfLines ?? rows}
       secureTextEntry={secureTextEntry}
@@ -147,11 +151,11 @@ export function TextInput({
       selectionColor={selectionColor}
       testID={testID}
       keyboardType={keyboardType}
-      inputMode={inputMode}
+      inputMode={keyboardType !== undefined ? undefined : inputMode}
       autoCapitalize={autoCapitalize}
       autoCorrect={autoCorrect}
       returnKeyType={returnKeyType}
-      enterKeyHint={enterKeyHint}
+      enterKeyHint={returnKeyType !== undefined ? undefined : enterKeyHint}
       cursorColor={cursorColor}
       onSubmitEditing={onSubmitEditing ? (e) => onSubmitEditing(e.nativeEvent.text) : undefined}
       onFocus={() => {

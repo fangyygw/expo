@@ -412,7 +412,7 @@ test('the SDK 57 companion list is explicit, versioned and separate from the CLI
   const business = [...modules].filter(([name]) => name !== 'expo');
   assert.equal(business.length, 93);
   assert.equal(business.filter(([_, v]) => v.h.native).length, 84);
-  assert.equal(business.filter(([_, v]) => v.h.plugin).length, 28);
+  assert.equal(business.filter(([_, v]) => v.h.plugin).length, 30);
   const sdkDirectories = {
     '@expo/app-integrity': 'expo-app-integrity',
     '@expo/html-elements': 'html-elements',

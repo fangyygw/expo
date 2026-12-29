@@ -113,7 +113,7 @@ export default function LivePhotoPlaybackControlCase() {
           <ActionButton label="停止播放" tone="secondary" onPress={invokeStop} />
         </ActionRow>
         <Note>
-          HarmonyOS 端支持 full（完整播放）与 hint（约 0.8s 短预览自动停止）；未加载完成前调用 startPlayback 为安全 no-op。
+          支持 full（完整播放）与 hint（短预览自动停止）；HarmonyOS 与 iOS 在未加载完成前调用 startPlayback 均为安全 no-op。
         </Note>
       </Panel>
       <Panel eyebrow="Result">

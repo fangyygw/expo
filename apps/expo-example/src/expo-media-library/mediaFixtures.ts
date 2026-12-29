@@ -63,12 +63,14 @@ export async function findReadableAlbum() {
 
 type RemoveFixture = (operation: () => Promise<unknown>) => Promise<void>;
 
-function cancelledByUser(error: unknown) {
+export function isCancelledByUser(error: unknown) {
   return (
     getErrorCode(error) === 'ERR_MEDIA_LIBRARY_CANCELED' ||
     (Platform.OS === 'ios' && /PHPhotosErrorDomain[^0-9]*3072\b/.test(String(error)))
   );
 }
+
+const cancelledByUser = isCancelledByUser;
 
 // An explicit delete can show a system confirmation. Once the request starts,
 // cleanup must never issue a second one, even if it fails or the user cancels.

@@ -7,7 +7,7 @@ import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
   assertCondition,
-  assertHarmonyMeshGradient,
+  assertMeshGradientSupported,
   GRID_2X2_COLORS,
   GRID_2X2_POINTS,
   waitMs,
@@ -120,7 +120,7 @@ export default function MeshGradientBoundaryGeometryCase() {
           `上游 Android MeshGradientPointData.kt 在 0×0 空网格或 <=0 分辨率下会触发原生崩溃，当前平台（${Platform.OS}）跳过此异常巡检（iOS 18+ 与 HarmonyOS 均正常执行）。`
         );
       }
-      assertHarmonyMeshGradient();
+      assertMeshGradientSupported();
       assertCondition(
         layout.width > 0 && layout.height > 0,
         `MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
@@ -137,7 +137,7 @@ export default function MeshGradientBoundaryGeometryCase() {
           `上游 Android MeshGradientPointData.kt 在 0×0 空网格或 <=0 分辨率下会触发原生崩溃，当前平台（${Platform.OS}）跳过此异常巡检（iOS 18+ 与 HarmonyOS 均正常执行）。`
         );
       }
-      assertHarmonyMeshGradient();
+      assertMeshGradientSupported();
       assertCondition(
         layout.width > 0 && layout.height > 0,
         `MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`

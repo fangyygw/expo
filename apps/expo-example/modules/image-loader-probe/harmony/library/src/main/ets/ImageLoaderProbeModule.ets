@@ -76,8 +76,13 @@ async function verifyPixels(pixel: image.PixelMap, includePreview: boolean = fal
     const data = new ArrayBuffer(pixel.getPixelBytesNumber());
     await pixel.readPixelsToBuffer(data);
     const bytes = new Uint8Array(data);
-    if (bytes[0] !== 255 || bytes[1] !== 0 || bytes[2] !== 0 || bytes[3] !== 255) {
-      throw new Error(`首像素 RGBA 实际为 ${bytes.slice(0, 4).join(',')}`);
+    const isBgra = info.pixelFormat === image.PixelMapFormat.BGRA_8888;
+    const red = isBgra ? bytes[2] : bytes[0];
+    const green = bytes[1];
+    const blue = isBgra ? bytes[0] : bytes[2];
+    const alpha = bytes[3];
+    if (red !== 255 || green !== 0 || blue !== 0 || alpha !== 255) {
+      throw new Error(`首像素 RGBA 实际为 ${red},${green},${blue},${alpha} (format=${info.pixelFormat})`);
     }
     return includePreview ? await encodePreview(pixel) : undefined;
   } finally {
@@ -246,7 +251,11 @@ export class ImageLoaderProbeModule extends Module {
       await verifyPixels(await loader.loadImageForDisplayFromURL(path));
       await verifyPixels(await loader.loadImageForDisplayFromURL(fileUri.getUriFromPath(path)));
     } finally {
-      await fileIo.unlink(path);
+      try {
+        await fileIo.unlink(path);
+      } catch {
+        // Ignore cleanup failure when temp file was already removed.
+      }
     }
   }
 }

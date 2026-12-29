@@ -7,7 +7,7 @@ import type {
   NetworkRequestStartedEvent,
 } from './types';
 
-// Both whatwg-fetch (including expo/fetch) and explicit XHR use this RNOH hook.
+// Both whatwg-fetch and explicit XHR use this RNOH hook.
 // Observe the request ID callback instead of replacing the DevTools interceptor,
 // which also receives headers and chunks of response data.
 interface RNOHRequest extends XMLHttpRequest {
@@ -16,128 +16,125 @@ interface RNOHRequest extends XMLHttpRequest {
   __didCreateRequest(id: number): void;
 }
 
-type Registration = {
-  target: { deref(): NetworkRequestObserver | undefined };
-  hosts?: Set<string>;
-  methods?: Set<string>;
-};
+interface NativeNetworkModule {
+  NetworkRequestObserver?: typeof NetworkRequestObserver & {
+    prototype: {
+      addListener?: (eventName: string, listener: (...args: any[]) => void) => { remove?: () => void };
+      removeListener?: (eventName: string, listener: (...args: any[]) => void) => void;
+      removeAllListeners?: (eventName?: string) => void;
+      release?: () => void;
+    };
+  };
+  addListener?: (eventName: string, listener: (event: { active?: boolean }) => void) => {
+    remove?: () => void;
+  };
+  __hasActiveNetworkObservers?: () => boolean;
+  __reportXhrRequestStarted?: (id: string, url: string, method: string, startedAtMs: number) => void;
+  __reportXhrRequestCompleted?: (
+    id: string,
+    url: string,
+    method: string,
+    statusCode: number | null,
+    errorDescription: string | null,
+    startedAtMs: number,
+    completedAtMs: number,
+    totalDuration: number
+  ) => void;
+}
+
 type Pending = {
-  recipients: Set<number>;
   detach(): void;
 };
 
-const observers = new Map<number, Registration>();
-const pending = new Set<Pending>();
 const terminalEvents = ['load', 'error', 'timeout', 'abort'] as const;
-let nextObserver = 0;
+const attachedModules = new WeakSet<object>();
 let nextRequest = 0;
-let uninstall: (() => void) | undefined;
+let activeUninstall: (() => void) | undefined;
+let activeBridgeModule: NativeNetworkModule | null = null;
+const pendingXhr = new Set<Pending>();
 
-function unregister(id: number) {
-  if (!observers.delete(id)) return;
-  for (const active of pending) {
-    active.recipients.delete(id);
-    if (!active.recipients.size) active.detach();
+function sanitizeUrlWithoutCredentials(rawUrl: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
   }
-  if (!observers.size) {
-    uninstall?.();
-    uninstall = undefined;
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return null;
   }
+  return parsed.protocol + '//' + parsed.host + parsed.pathname + parsed.search + parsed.hash;
 }
 
-const finalizers =
-  typeof FinalizationRegistry === 'function' && typeof WeakRef === 'function'
-    ? new FinalizationRegistry<number>(unregister)
-    : null;
-
-function stamp(ms: number) {
-  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
-}
-
-function track(xhr: RNOHRequest) {
-  if (!xhr._url || !observers.size) return;
-  const url = new URL(xhr._url);
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+function trackXhr(xhr: RNOHRequest, nativeModule: NativeNetworkModule) {
+  if (!xhr._url || !nativeModule.__hasActiveNetworkObservers?.()) {
+    return;
+  }
+  const cleanUrl = sanitizeUrlWithoutCredentials(xhr._url);
+  if (!cleanUrl) {
+    return;
+  }
   const method = (xhr._method || 'GET').toUpperCase();
-  const host = url.hostname.toLowerCase();
-  const recipients = new Set<number>();
-  for (const [id, filter] of observers) {
-    if (filter.hosts && !filter.hosts.has(host)) continue;
-    if (filter.methods && !filter.methods.has(method)) continue;
-    recipients.add(id);
-  }
-  if (!recipients.size) return;
-  const started = Date.now();
-  const event: NetworkRequestStartedEvent = {
-    id: String(++nextRequest),
-    // Do not retain userinfo, paths, query strings, or fragments in metrics.
-    url: url.protocol + '//' + url.host,
-    method,
-    startedAt: stamp(started),
-  };
-  observeCompletion(xhr, recipients, event, started);
-  for (const id of recipients) {
-    observers
-      .get(id)
-      ?.target.deref()
-      ?.emit('requestStarted', { ...event });
-  }
-}
+  const startedMs = Date.now();
+  const id = 'xhr-' + String(++nextRequest);
+  nativeModule.__reportXhrRequestStarted?.(id, cleanUrl, method, startedMs);
 
-function observeCompletion(
-  xhr: RNOHRequest,
-  recipients: Set<number>,
-  event: NetworkRequestStartedEvent,
-  started: number
-) {
   const active: Pending = {
-    recipients,
     detach() {
-      pending.delete(active);
-      for (const name of terminalEvents) xhr.removeEventListener(name, finish);
+      pendingXhr.delete(active);
+      for (const name of terminalEvents) {
+        xhr.removeEventListener(name, finish);
+      }
     },
   };
   function finish({ type }: Event) {
-    if (!pending.has(active)) return;
-    active.detach();
-    const completed = Date.now();
-    const result: NetworkRequestCompletedEvent = {
-      ...event,
-      statusCode: xhr.status > 0 ? xhr.status : null,
-      completedAt: stamp(completed),
-      totalDuration: Math.max(0, completed - started) / 1000,
-      errorDescription: type === 'load' ? null : 'Network request ' + type,
-      // XHR exposes neither wire byte counts nor the protocol/redirect chain.
-      networkProtocol: null,
-      requestBytesSent: null,
-      responseBytesReceived: null,
-      redirects: [],
-    };
-    for (const id of recipients) {
-      observers
-        .get(id)
-        ?.target.deref()
-        ?.emit('requestCompleted', { ...result, redirects: [] });
+    if (!pendingXhr.has(active)) {
+      return;
     }
+    active.detach();
+    const completedMs = Date.now();
+    const statusCode = xhr.status > 0 ? xhr.status : null;
+    const errorDescription = type === 'load' ? null : 'Network request ' + type;
+    const totalDuration = Math.max(0, completedMs - startedMs) / 1000;
+    nativeModule.__reportXhrRequestCompleted?.(
+      id,
+      cleanUrl,
+      method,
+      statusCode,
+      errorDescription,
+      startedMs,
+      completedMs,
+      totalDuration
+    );
   }
-  pending.add(active);
+  pendingXhr.add(active);
   try {
-    for (const name of terminalEvents) xhr.addEventListener(name, finish);
+    for (const name of terminalEvents) {
+      xhr.addEventListener(name, finish);
+    }
   } catch (error) {
     active.detach();
     throw error;
   }
 }
 
-function install() {
+function installXhr(nativeModule: NativeNetworkModule) {
+  activeBridgeModule = nativeModule;
+  if (activeUninstall) {
+    return;
+  }
   const prototype = globalThis.XMLHttpRequest?.prototype as RNOHRequest | undefined;
-  if (typeof prototype?.__didCreateRequest !== 'function') return;
+  if (typeof prototype?.__didCreateRequest !== 'function') {
+    return;
+  }
   const original = prototype.__didCreateRequest;
   function onRequest(this: RNOHRequest, id: number) {
     original.call(this, id);
-    if (uninstall !== restore) return;
+    if (activeUninstall !== restore || !activeBridgeModule) {
+      return;
+    }
     try {
-      track(this);
+      trackXhr(this, activeBridgeModule);
     } catch {
       // A malformed URL or unsupported event target must never break networking.
     }
@@ -148,7 +145,256 @@ function install() {
     }
   }
   prototype.__didCreateRequest = onRequest;
-  uninstall = restore;
+  activeUninstall = restore;
+}
+
+function uninstallXhr() {
+  for (const item of Array.from(pendingXhr)) {
+    item.detach();
+  }
+  if (activeUninstall) {
+    activeUninstall();
+    activeUninstall = undefined;
+  }
+  activeBridgeModule = null;
+}
+
+export function attachXhrBridge(nativeModule: NativeNetworkModule): void {
+  if (!nativeModule || typeof nativeModule !== 'object') {
+    return;
+  }
+  if (attachedModules.has(nativeModule)) {
+    return;
+  }
+  const ObserverClass = nativeModule.NetworkRequestObserver;
+  const proto = ObserverClass?.prototype;
+  if (!proto || typeof proto.addListener !== 'function') {
+    return;
+  }
+  attachedModules.add(nativeModule);
+
+  const syncXhrHook = () => {
+    let active = false;
+    try {
+      active = Boolean(nativeModule.__hasActiveNetworkObservers?.());
+    } catch {
+      active = false;
+    }
+    if (active) {
+      installXhr(nativeModule);
+    } else {
+      uninstallXhr();
+    }
+  };
+
+  if (typeof nativeModule.addListener === 'function') {
+    try {
+      nativeModule.addListener('__networkObserversChanged', (event) => {
+        if (event?.active) {
+          installXhr(nativeModule);
+        } else {
+          uninstallXhr();
+        }
+      });
+    } catch {
+      // Fallback safely if the host mock does not expose module event subscriptions.
+    }
+  }
+
+  const origAddListener = proto.addListener;
+  proto.addListener = function (eventName: string, listener: (...args: any[]) => void) {
+    const subscription = origAddListener.call(this, eventName, listener);
+    if (eventName === 'requestStarted' || eventName === 'requestCompleted') {
+      syncXhrHook();
+    }
+    if (subscription && typeof subscription.remove === 'function') {
+      const origRemove = subscription.remove.bind(subscription);
+      subscription.remove = () => {
+        const result = origRemove();
+        syncXhrHook();
+        return result;
+      };
+    }
+    return subscription;
+  };
+
+  if (typeof proto.removeListener === 'function') {
+    const origRemoveListener = proto.removeListener;
+    proto.removeListener = function (eventName: string, listener: (...args: any[]) => void) {
+      const result = origRemoveListener.call(this, eventName, listener);
+      if (eventName === 'requestStarted' || eventName === 'requestCompleted') {
+        syncXhrHook();
+      }
+      return result;
+    };
+  }
+
+  if (typeof proto.removeAllListeners === 'function') {
+    const origRemoveAllListeners = proto.removeAllListeners;
+    proto.removeAllListeners = function (eventName?: string) {
+      const result = origRemoveAllListeners.call(this, eventName);
+      syncXhrHook();
+      return result;
+    };
+  }
+
+  if (typeof proto.release === 'function') {
+    const origRelease = proto.release;
+    proto.release = function () {
+      const result = origRelease.call(this);
+      syncXhrHook();
+      return result;
+    };
+  }
+}
+
+type Registration = {
+  target: { deref(): NetworkRequestObserver | undefined };
+  hosts?: Set<string>;
+  methods?: Set<string>;
+};
+
+type FallbackPending = {
+  recipients: Set<number>;
+  detach(): void;
+};
+
+const fallbackObservers = new Map<number, Registration>();
+const fallbackPending = new Set<FallbackPending>();
+let nextFallbackObserver = 0;
+let nextFallbackRequest = 0;
+let fallbackUninstall: (() => void) | undefined;
+
+function unregisterFallback(id: number) {
+  if (!fallbackObservers.delete(id)) {
+    return;
+  }
+  for (const active of fallbackPending) {
+    active.recipients.delete(id);
+    if (!active.recipients.size) {
+      active.detach();
+    }
+  }
+  if (!fallbackObservers.size) {
+    fallbackUninstall?.();
+    fallbackUninstall = undefined;
+  }
+}
+
+const finalizers =
+  typeof FinalizationRegistry === 'function' && typeof WeakRef === 'function'
+    ? new FinalizationRegistry<number>(unregisterFallback)
+    : null;
+
+function stamp(ms: number) {
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+function trackFallback(xhr: RNOHRequest) {
+  if (!xhr._url || !fallbackObservers.size) {
+    return;
+  }
+  const cleanUrl = sanitizeUrlWithoutCredentials(xhr._url);
+  if (!cleanUrl) {
+    return;
+  }
+  const parsed = new URL(cleanUrl);
+  const method = (xhr._method || 'GET').toUpperCase();
+  const host = parsed.hostname.toLowerCase();
+  const recipients = new Set<number>();
+  for (const [id, filter] of fallbackObservers) {
+    if (filter.hosts && !filter.hosts.has(host)) {
+      continue;
+    }
+    if (filter.methods && !filter.methods.has(method)) {
+      continue;
+    }
+    recipients.add(id);
+  }
+  if (!recipients.size) {
+    return;
+  }
+  const started = Date.now();
+  const event: NetworkRequestStartedEvent = {
+    id: String(++nextFallbackRequest),
+    url: cleanUrl,
+    method,
+    startedAt: stamp(started),
+  };
+  const active: FallbackPending = {
+    recipients,
+    detach() {
+      fallbackPending.delete(active);
+      for (const name of terminalEvents) {
+        xhr.removeEventListener(name, finish);
+      }
+    },
+  };
+  function finish({ type }: Event) {
+    if (!fallbackPending.has(active)) {
+      return;
+    }
+    active.detach();
+    const completed = Date.now();
+    const result: NetworkRequestCompletedEvent = {
+      ...event,
+      statusCode: xhr.status > 0 ? xhr.status : null,
+      completedAt: stamp(completed),
+      totalDuration: Math.max(0, completed - started) / 1000,
+      errorDescription: type === 'load' ? null : 'Network request ' + type,
+      networkProtocol: null,
+      requestBytesSent: null,
+      responseBytesReceived: null,
+      redirects: [],
+    };
+    for (const id of recipients) {
+      fallbackObservers
+        .get(id)
+        ?.target.deref()
+        ?.emit('requestCompleted', { ...result, redirects: [] });
+    }
+  }
+  fallbackPending.add(active);
+  try {
+    for (const name of terminalEvents) {
+      xhr.addEventListener(name, finish);
+    }
+  } catch (error) {
+    active.detach();
+    throw error;
+  }
+  for (const id of recipients) {
+    fallbackObservers
+      .get(id)
+      ?.target.deref()
+      ?.emit('requestStarted', { ...event });
+  }
+}
+
+function installFallback() {
+  const prototype = globalThis.XMLHttpRequest?.prototype as RNOHRequest | undefined;
+  if (typeof prototype?.__didCreateRequest !== 'function') {
+    return;
+  }
+  const original = prototype.__didCreateRequest;
+  function onRequest(this: RNOHRequest, id: number) {
+    original.call(this, id);
+    if (fallbackUninstall !== restore) {
+      return;
+    }
+    try {
+      trackFallback(this);
+    } catch {
+      // Never break networking.
+    }
+  }
+  function restore() {
+    if (prototype && prototype.__didCreateRequest === onRequest) {
+      prototype.__didCreateRequest = original;
+    }
+  }
+  prototype.__didCreateRequest = onRequest;
+  fallbackUninstall = restore;
 }
 
 function normalized(filter: NetworkRequestFilter | null) {
@@ -160,6 +406,7 @@ function normalized(filter: NetworkRequestFilter | null) {
   };
 }
 
+// Fallback JS implementation kept only for non-native mock harnesses lacking the native class.
 export class NetworkRequestObserver extends SharedObject<NetworkRequestObserverEvents> {
   private registration?: number;
   private filter: ReturnType<typeof normalized>;
@@ -171,33 +418,37 @@ export class NetworkRequestObserver extends SharedObject<NetworkRequestObserverE
 
   setFilter(filter: NetworkRequestFilter | null) {
     this.filter = normalized(filter);
-    const active = this.registration && observers.get(this.registration);
-    if (active) Object.assign(active, this.filter);
+    const active = this.registration && fallbackObservers.get(this.registration);
+    if (active) {
+      Object.assign(active, this.filter);
+    }
   }
 
-  // SharedObject invokes these hooks on the first and last listener per event.
-  // An uncommitted React render must not install a global network observer.
   override startObserving() {
-    if (this.registration !== undefined) return;
-    if (!uninstall) install();
-    this.registration = ++nextObserver;
+    if (this.registration !== undefined) {
+      return;
+    }
+    if (!fallbackUninstall) {
+      installFallback();
+    }
+    this.registration = ++nextFallbackObserver;
     const target = finalizers ? new WeakRef(this) : { deref: () => this };
-    observers.set(this.registration, { target, ...this.filter });
+    fallbackObservers.set(this.registration, { target, ...this.filter });
     finalizers?.register(this, this.registration, this);
   }
 
   override stopObserving() {
-    if (this.listenerCount('requestStarted') || this.listenerCount('requestCompleted')) return;
+    if (this.listenerCount('requestStarted') || this.listenerCount('requestCompleted')) {
+      return;
+    }
     if (this.registration !== undefined) {
-      unregister(this.registration);
+      unregisterFallback(this.registration);
       finalizers?.unregister(this);
       this.registration = undefined;
     }
   }
 
   override release() {
-    // This JS-only object owns no native handle. Tear down the registration,
-    // allowing React Strict Mode to replay the effects with fresh listeners.
     this.removeAllListeners('requestStarted');
     this.removeAllListeners('requestCompleted');
     this.stopObserving();

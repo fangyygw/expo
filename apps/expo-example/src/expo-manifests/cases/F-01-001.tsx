@@ -3,7 +3,8 @@ import { execute, checks } from '../../validation/checks';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '接受匹配的版本 57，拒绝版本 58。';
+const expected =
+  'UpdateManifest 接受版本 57（含省略 assets 与空扩展名）并拒绝 58；ManifestFactory 正确解析 ExpoUpdatesManifest / EmbeddedManifest 并拒绝旧版 releaseId 清单。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -28,7 +29,7 @@ export default function TestCase() {
             {'2. 查看 Result。用例依次用运行时版本 57 和 58 校验同一份清单。'}
           </Text>
           <Text style={styles.text}>
-            {'3. 核对版本 57 被接受，入口名以 .js 结尾，附加资源为 0 条。'}
+            {'3. 核对入口名以 .js 结尾，ExpoUpdatesManifest / EmbeddedManifest 属性读取正确且旧清单被拒绝。'}
           </Text>
         </View>
         <View style={styles.block}>

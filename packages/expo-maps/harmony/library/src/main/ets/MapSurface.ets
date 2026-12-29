@@ -100,16 +100,6 @@ interface MapProps {
   userLocation?: UserLocationPayload;
 }
 
-class MapEvent {
-  public type: string;
-  public data: Object;
-
-  constructor(type: string, data: Object) {
-    this.type = type;
-    this.data = data;
-  }
-}
-
 class CameraEvent {
   public coordinates: mapCommon.LatLng;
   public tilt: number;
@@ -150,16 +140,16 @@ function isValidLatLng(point?: mapCommon.LatLng): boolean {
   );
 }
 
-function position(input?: Camera): mapCommon.CameraPosition {
+function position(input?: Camera, fallback?: mapCommon.CameraPosition): mapCommon.CameraPosition {
   const target: mapCommon.LatLng = {
-    latitude: input?.coordinates?.latitude ?? 0,
-    longitude: input?.coordinates?.longitude ?? 0,
+    latitude: input?.coordinates?.latitude ?? fallback?.target.latitude ?? 0,
+    longitude: input?.coordinates?.longitude ?? fallback?.target.longitude ?? 0,
   };
   return {
     target: target,
-    zoom: input?.zoom ?? 10,
-    tilt: input?.tilt,
-    bearing: input?.bearing,
+    zoom: input?.zoom ?? fallback?.zoom ?? 10,
+    tilt: input?.tilt ?? fallback?.tilt,
+    bearing: input?.bearing ?? fallback?.bearing,
   };
 }
 
@@ -185,14 +175,6 @@ function clampZoom(value: number, fallback: number): number {
   return Math.min(20, Math.max(2, value));
 }
 
-function parseProps(raw: string): MapProps {
-  try {
-    return JSON.parse(raw) as MapProps;
-  } catch (_error) {
-    return {};
-  }
-}
-
 @Component
 export struct MapSurface {
   public ctx!: RNComponentContext;
@@ -202,6 +184,7 @@ export struct MapSurface {
   @Prop @Watch('update') revision: number = 0;
   private options: mapCommon.MapOptions = { position: position() };
   private controller?: map.MapComponentController;
+  private destroyed: boolean = false;
   private markers: Map<string, map.Marker> = new Map();
   private overlays: Map<string, Object> = new Map();
   private silentMarkers: Set<string> = new Set();
@@ -211,14 +194,81 @@ export struct MapSurface {
   private hasInjectedUserLocation: boolean = false;
   private sequence: number = 0;
   private queue: Promise<void> = Promise.resolve();
+  private onMapLoadCb = (): void => {
+    this.emit('onMapLoaded');
+  };
+  private onPoiClickCb = (poi: mapCommon.Poi): void => {
+    this.emit('onPOIClick', poi);
+  };
+  private onMapClickCb = (point: mapCommon.LatLng): void => {
+    this.emit('onMapClick', point);
+  };
+  private onMapLongClickCb = (point: mapCommon.LatLng): void => {
+    this.emit('onMapLongClick', point);
+  };
+  private onCameraMoveCb = (): void => {
+    if (this.controller) {
+      this.emit('onCameraMove', new CameraEvent(this.controller));
+    }
+  };
+  private onCameraIdleCb = (): void => {
+    if (this.controller) {
+      this.emit('onCameraIdle', new CameraEvent(this.controller));
+    }
+  };
+  private onMarkerClickCb = (item: map.Marker): void => {
+    const markerId = item.getId();
+    if (this.silentMarkers.has(markerId)) {
+      item.setInfoWindowVisible(false);
+    }
+    this.emitOverlay('onMarkerClick', markerId);
+  };
+  private onPolygonClickCb = (item: map.MapPolygon): void => {
+    this.emitOverlay('onPolygonClick', item.getId());
+  };
+  private onPolylineClickCb = (item: map.MapPolyline): void => {
+    this.emitOverlay('onPolylineClick', item.getId());
+  };
+  private onCircleClickCb = (item: map.MapCircle): void => {
+    this.emitOverlay('onCircleClick', item.getId());
+  };
 
   aboutToAppear(): void {
+    this.destroyed = false;
     const input = (this.props as Object) as MapProps;
     this.options.position = position(input.camera ?? input.initialCamera);
   }
 
+  private unregisterEvents(controller: map.MapComponentController): void {
+    try {
+      const events = controller.getEventManager();
+      events.off('mapLoad', this.onMapLoadCb);
+      events.off('poiClick', this.onPoiClickCb);
+      events.off('mapClick', this.onMapClickCb);
+      events.off('mapLongClick', this.onMapLongClickCb);
+      events.off('cameraMove', this.onCameraMoveCb);
+      events.off('cameraIdle', this.onCameraIdleCb);
+      events.off('markerClick', this.onMarkerClickCb);
+      events.off('polygonClick', this.onPolygonClickCb);
+      events.off('polylineClick', this.onPolylineClickCb);
+      events.off('circleClick', this.onCircleClickCb);
+    } catch (_error) {
+      // Ignore event cleanup failures during teardown.
+    }
+  }
+
   aboutToDisappear(): void {
+    this.destroyed = true;
+    const controller = this.controller;
     this.controller = undefined;
+    if (controller) {
+      this.unregisterEvents(controller);
+      try {
+        controller.hide();
+      } catch (_error) {
+        // Ignore hide failures during teardown.
+      }
+    }
     this.markers.clear();
     this.overlays.clear();
     this.silentMarkers.clear();
@@ -252,7 +302,7 @@ export struct MapSurface {
       try {
         const iconId = icon as number;
         const shared = sharedObjectsByAbility.get(this.ctx.uiAbilityContext)?.getOrNull(iconId);
-        if (shared instanceof SharedRef) {
+        if (shared instanceof SharedRef && shared.nativeRefType === 'image') {
           return (shared as SharedRef<image.PixelMap>).ref;
         }
         const resources = resourcesByAbility.get(this.ctx.uiAbilityContext);
@@ -277,24 +327,26 @@ export struct MapSurface {
       this.error(detail);
       return;
     }
+    if (this.destroyed) {
+      try {
+        controller.hide();
+      } catch (_hideError) {
+        // Ignore hide failures on unmounted surface.
+      }
+      return;
+    }
     this.controller = controller;
     const events = controller.getEventManager();
-    events.on('mapLoad', () => this.emit('onMapLoaded'));
-    events.on('poiClick', (poi: mapCommon.Poi) => this.emit('onPOIClick', poi));
-    events.on('mapClick', (point: mapCommon.LatLng) => this.emit('onMapClick', point));
-    events.on('mapLongClick', (point: mapCommon.LatLng) => this.emit('onMapLongClick', point));
-    events.on('cameraMove', () => this.emit('onCameraMove', new CameraEvent(controller)));
-    events.on('cameraIdle', () => this.emit('onCameraIdle', new CameraEvent(controller)));
-    events.on('markerClick', (item: map.Marker) => {
-      const markerId = item.getId();
-      if (this.silentMarkers.has(markerId)) {
-        item.setInfoWindowVisible(false);
-      }
-      this.emitOverlay('onMarkerClick', markerId);
-    });
-    events.on('polygonClick', (item: map.MapPolygon) => this.emitOverlay('onPolygonClick', item.getId()));
-    events.on('polylineClick', (item: map.MapPolyline) => this.emitOverlay('onPolylineClick', item.getId()));
-    events.on('circleClick', (item: map.MapCircle) => this.emitOverlay('onCircleClick', item.getId()));
+    events.on('mapLoad', this.onMapLoadCb);
+    events.on('poiClick', this.onPoiClickCb);
+    events.on('mapClick', this.onMapClickCb);
+    events.on('mapLongClick', this.onMapLongClickCb);
+    events.on('cameraMove', this.onCameraMoveCb);
+    events.on('cameraIdle', this.onCameraIdleCb);
+    events.on('markerClick', this.onMarkerClickCb);
+    events.on('polygonClick', this.onPolygonClickCb);
+    events.on('polylineClick', this.onPolylineClickCb);
+    events.on('circleClick', this.onCircleClickCb);
     this.emit('onMapReady');
     try {
       this.emit('onCameraMove', new CameraEvent(controller));
@@ -313,11 +365,15 @@ export struct MapSurface {
 
   private async apply(input: MapProps): Promise<void> {
     const controller = this.controller;
-    if (!controller) {
+    if (!controller || this.destroyed) {
       return;
     }
 
-    controller.setMapType(resolveMapType(input.mapType));
+    try {
+      controller.setMapType(resolveMapType(input.mapType));
+    } catch (_error) {
+      // Some map builds or unconfigured keys reject unsupported map types.
+    }
     controller.setDayNightMode(
       input.colorScheme === 'DARK'
         ? mapCommon.DayNightMode.NIGHT
@@ -342,7 +398,6 @@ export struct MapSurface {
     controller.setZoomControlsEnabled(ui?.zoomControlsEnabled ?? false);
     controller.setCompassControlsEnabled(ui?.compassEnabled ?? true);
     controller.setScaleControlsEnabled(ui?.scaleBarEnabled ?? false);
-    controller.setMyLocationControlsEnabled(ui?.myLocationButtonEnabled ?? false);
 
     const props = input.properties;
     controller.setTrafficEnabled(props?.isTrafficEnabled ?? false);
@@ -363,10 +418,11 @@ export struct MapSurface {
     controller.setMaxZoom(effectiveMax);
 
     this.applyUserLocation(controller, input.userLocation, props);
+    controller.setMyLocationControlsEnabled(ui?.myLocationButtonEnabled ?? false);
 
     const key = JSON.stringify(input.camera ?? null);
     if (input.camera && key !== this.cameraKey) {
-      controller.moveCamera(map.newCameraPosition(position(input.camera)));
+      controller.moveCamera(map.newCameraPosition(position(input.camera, controller.getCameraPosition())));
     }
     this.cameraKey = key;
 
@@ -378,6 +434,9 @@ export struct MapSurface {
       this.silentMarkers.clear();
 
       for (const pin of input.markers ?? []) {
+        if (this.destroyed || this.controller !== controller) {
+          return;
+        }
         if (!isValidLatLng(pin.coordinates)) {
           continue;
         }
@@ -411,6 +470,9 @@ export struct MapSurface {
             markerOptions.icon = resolvedIcon;
           }
           const marker = await controller.addMarker(markerOptions);
+          if (this.destroyed || this.controller !== controller) {
+            return;
+          }
           if (pin.showCallout === false) {
             this.silentMarkers.add(marker.getId());
           }
@@ -422,6 +484,9 @@ export struct MapSurface {
       }
 
       for (const line of input.polylines ?? []) {
+        if (this.destroyed || this.controller !== controller) {
+          return;
+        }
         if (!line.coordinates || line.coordinates.length < 2) {
           continue;
         }
@@ -437,6 +502,9 @@ export struct MapSurface {
             geodesic: line.geodesic,
             clickable: true,
           });
+          if (this.destroyed || this.controller !== controller) {
+            return;
+          }
           this.overlays.set(shape.getId(), line);
         } catch (_error) {
           // Skip invalid polyline entry without blocking valid overlays.
@@ -444,6 +512,9 @@ export struct MapSurface {
       }
 
       for (const area of input.polygons ?? []) {
+        if (this.destroyed || this.controller !== controller) {
+          return;
+        }
         if (!area.coordinates || area.coordinates.length < 3) {
           continue;
         }
@@ -459,6 +530,9 @@ export struct MapSurface {
             strokeWidth: area.lineWidth,
             clickable: true,
           });
+          if (this.destroyed || this.controller !== controller) {
+            return;
+          }
           this.overlays.set(shape.getId(), area);
         } catch (_error) {
           // Skip invalid polygon entry without blocking valid overlays.
@@ -466,6 +540,9 @@ export struct MapSurface {
       }
 
       for (const circle of input.circles ?? []) {
+        if (this.destroyed || this.controller !== controller) {
+          return;
+        }
         if (!isValidLatLng(circle.center) || circle.radius === undefined || !(circle.radius > 0)) {
           continue;
         }
@@ -478,6 +555,9 @@ export struct MapSurface {
             strokeWidth: circle.lineWidth,
             clickable: true,
           });
+          if (this.destroyed || this.controller !== controller) {
+            return;
+          }
           this.overlays.set(shape.getId(), circle);
         } catch (_error) {
           // Skip invalid circle entry without blocking valid overlays.
@@ -487,13 +567,16 @@ export struct MapSurface {
       this.shapesKey = shapes;
     }
 
+    if (this.destroyed || this.controller !== controller) {
+      return;
+    }
     const command = input.command;
     if (!command || this.sequence === command.index) {
       return;
     }
     this.sequence = command.index;
     if (command.camera) {
-      const update = map.newCameraPosition(position(command.camera));
+      const update = map.newCameraPosition(position(command.camera, controller.getCameraPosition()));
       if (command.animated) {
         const duration = command.duration !== undefined && command.duration > 0 ? command.duration : 300;
         controller.animateCamera(update, duration);
@@ -509,9 +592,12 @@ export struct MapSurface {
           marker.setInfoWindowVisible(false);
         }
         if (isTarget && command.moveCamera !== false) {
+          const current = controller.getCameraPosition();
           const camera: mapCommon.CameraPosition = {
             target: marker.getPosition(),
-            zoom: command.zoom ?? controller.getCameraPosition().zoom,
+            zoom: command.zoom ?? current.zoom,
+            bearing: current.bearing,
+            tilt: current.tilt,
           };
           controller.animateCamera(map.newCameraPosition(camera), 300);
         }
@@ -573,8 +659,19 @@ export struct MapSurface {
   }
 
   build() {
-    MapComponent({ mapOptions: this.options, mapCallback: this.ready })
+    if (!canIUse('SystemCapability.Map.Core')) {
+      Column() {
+        Text('当前设备不支持 Map Kit 能力')
+          .fontSize(14)
+          .fontColor('#666666')
+      }
       .width('100%')
       .height('100%')
+      .justifyContent(FlexAlign.Center)
+    } else {
+      MapComponent({ mapOptions: this.options, mapCallback: this.ready })
+        .width('100%')
+        .height('100%')
+    }
   }
 }

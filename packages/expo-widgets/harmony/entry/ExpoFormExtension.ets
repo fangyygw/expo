@@ -1,4 +1,4 @@
-import { ConfigurationConstant, Want } from '@kit.AbilityKit';
+import { Configuration, ConfigurationConstant, Want } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { formBindingData, FormExtensionAbility, formInfo, formProvider } from '@kit.FormKit';
@@ -37,6 +37,8 @@ const VALID_ID = new RegExp('^\\d+$');
 const VALID_NAME = new RegExp('^[A-Za-z0-9_.-]+$');
 
 export default class ExpoFormExtension extends FormExtensionAbility {
+  private pendingForms: Map<string, WidgetRecord> = new Map();
+
   private directory(): string {
     const dir = this.context.filesDir + '/expo-widgets/';
     if (!fs.accessSync(dir)) {
@@ -48,13 +50,24 @@ export default class ExpoFormExtension extends FormExtensionAbility {
   private write(name: string, data: Object): void {
     const path = this.directory() + name;
     const temp = path + '.' + util.generateRandomUUID(true);
-    const file = fs.openSync(temp, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY);
+    const file = fs.openSync(temp, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY);
     try {
       fs.writeSync(file.fd, JSON.stringify(data));
-    } finally {
       fs.closeSync(file);
+      fs.renameSync(temp, path);
+    } catch (error) {
+      try {
+        fs.closeSync(file);
+      } catch (_closeError) {
+        // Ignore close error after write failure.
+      }
+      try {
+        fs.unlinkSync(temp);
+      } catch (_unlinkError) {
+        // Ignore unlink error during rollback.
+      }
+      throw error as Error;
     }
-    fs.renameSync(temp, path);
   }
 
   private find(id: string): WidgetRecord | undefined {
@@ -84,13 +97,35 @@ export default class ExpoFormExtension extends FormExtensionAbility {
     }
   }
 
-  private display(name: string, dimension: number): WidgetDisplay {
+  private listRecords(): WidgetRecord[] {
+    const dir = this.directory();
+    if (!fs.accessSync(dir)) {
+      return [];
+    }
+    const list: WidgetRecord[] = [];
+    for (const fileName of fs.listFileSync(dir)) {
+      if (fileName.startsWith('form-') && fileName.endsWith('.json')) {
+        try {
+          const parsed = JSON.parse(fs.readTextSync(dir + fileName)) as WidgetRecord;
+          if (parsed && typeof parsed.formId === 'string' && typeof parsed.widgetName === 'string') {
+            list.push(parsed);
+          }
+        } catch (_error) {
+          // Ignore malformed form record.
+        }
+      }
+    }
+    return list;
+  }
+
+  private display(name: string, dimension: number, colorMode?: ConfigurationConstant.ColorMode): WidgetDisplay {
     const entries = this.readEntries(name);
     const entry = entries.filter((item: TimelineEntry) => item.timestamp <= Date.now()).pop();
-    const family = dimension === 2 ? 'systemSmall' : dimension === 4 ? 'systemLarge' : 'systemMedium';
-    const scheme = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
-      ? 'dark'
-      : 'light';
+    const family = dimension === 2
+      ? 'systemSmall'
+      : (dimension === 4 || dimension === 7 ? 'systemLarge' : 'systemMedium');
+    const mode = colorMode ?? this.context.config.colorMode;
+    const scheme = mode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK ? 'dark' : 'light';
     if (entry) {
       return entry.variants?.[family + '-' + scheme] ?? entry.display;
     }
@@ -120,16 +155,46 @@ export default class ExpoFormExtension extends FormExtensionAbility {
       return formBindingData.createFormBindingData({});
     }
     const dimension = Number(want.parameters?.[formInfo.FormParam.DIMENSION_KEY] ?? 0);
+    const isTemporary = Boolean(want.parameters?.[formInfo.FormParam.TEMPORARY_KEY]);
     if (VALID_ID.test(id)) {
       const record: WidgetRecord = {
         formId: id,
         widgetName: name,
         dimension: dimension,
       };
-      this.write('form-' + id + '.json', record);
-      this.scheduleNextRefresh(id, name);
+      if (isTemporary) {
+        this.pendingForms.set(id, record);
+      } else {
+        this.write('form-' + id + '.json', record);
+        this.scheduleNextRefresh(id, name);
+      }
     }
     return formBindingData.createFormBindingData(this.display(name, dimension));
+  }
+
+  public override onCastToNormalForm(id: string): void {
+    const record = this.pendingForms.get(id);
+    if (!record) {
+      return;
+    }
+    this.pendingForms.delete(id);
+    this.write('form-' + id + '.json', record);
+    this.scheduleNextRefresh(id, record.widgetName);
+  }
+
+  public override onConfigurationUpdate(newConfig: Configuration): void {
+    const records = this.listRecords();
+    for (let i = 0; i < records.length; i++) {
+      const record = records[i];
+      const data = formBindingData.createFormBindingData(
+        this.display(record.widgetName, record.dimension, newConfig.colorMode)
+      );
+      try {
+        formProvider.updateForm(record.formId, data).catch((error: Error) => console.warn(error.message));
+      } catch (error) {
+        console.warn((error as Error).message);
+      }
+    }
   }
 
   public override onUpdateForm(id: string): void {
@@ -174,6 +239,7 @@ export default class ExpoFormExtension extends FormExtensionAbility {
   }
 
   public override onRemoveForm(id: string): void {
+    this.pendingForms.delete(id);
     if (this.find(id)) {
       try {
         fs.unlinkSync(this.directory() + 'form-' + id + '.json');

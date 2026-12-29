@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 import * as Legacy from 'expo-media-library/legacy';
-import { getErrorCode, requireReadAccess, sampleUri } from '../mediaFixtures';
+import { isCancelledByUser, requireReadAccess, sampleUri } from '../mediaFixtures';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, DataRow, Panel } from '../../ui';
@@ -65,15 +65,16 @@ export default function TestCase() {
       assertResult(savedCopies.length >= 1, 'saveToLibraryAsync 后未在 createdAfter 查询中发现新样例');
       logs.push(`saveToLibraryAsync：已保存并在 createdAfter 查询中定位 ${savedCopies.length} 张样例`);
 
-      const deleted = await Legacy.deleteAssetsAsync(toDelete);
+      const uniqueToDelete = Array.from(new Set(toDelete));
+      const deleted = await Legacy.deleteAssetsAsync(uniqueToDelete);
       assertResult(deleted === true, `deleteAssetsAsync 应返回 true，实际 ${String(deleted)}`);
-      logs.push(`deleteAssetsAsync：已清理 ${toDelete.length} 张测试样例`);
+      logs.push(`deleteAssetsAsync：已清理 ${uniqueToDelete.length} 张测试样例`);
       toDelete.length = 0;
 
       setSteps(logs);
       return logs.join('\n');
     } catch (error) {
-      if (getErrorCode(error) === 'ERR_MEDIA_LIBRARY_CANCELED') {
+      if (isCancelledByUser(error)) {
         setSteps(logs);
         throw new CaseConditionError('用户取消了系统保存或删除确认弹窗。');
       }
@@ -82,11 +83,28 @@ export default function TestCase() {
     } finally {
       if (toDelete.length > 0) {
         try {
-          await Legacy.deleteAssetsAsync(toDelete);
+          await Legacy.deleteAssetsAsync(Array.from(new Set(toDelete)));
         } catch {
           // Best-effort cleanup.
         }
       }
+    }
+  }
+
+  async function saveDirect() {
+    const uri = await sampleUri();
+    try {
+      await Legacy.saveToLibraryAsync(uri);
+      const line = 'saveToLibraryAsync：已通过系统保存确认弹窗将内置 PNG 样例写入相册（无需读取权限）';
+      setSteps([line]);
+      return line;
+    } catch (error) {
+      if (isCancelledByUser(error)) {
+        const line = '用户取消了系统保存确认弹窗。';
+        setSteps([line]);
+        throw new CaseConditionError(line);
+      }
+      throw error;
     }
   }
 
@@ -108,6 +126,14 @@ export default function TestCase() {
           onPress={() => {
             setSteps([]);
             void run(verify);
+          }}
+        />
+        <ActionButton
+          label={'仅保存样例到相册（无需读取权限，系统弹窗确认）'}
+          disabled={state.phase === 'running'}
+          onPress={() => {
+            setSteps([]);
+            void run(saveDirect);
           }}
         />
       </Panel>

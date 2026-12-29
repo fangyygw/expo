@@ -1,11 +1,10 @@
 import { Text } from 'react-native';
-import * as API from 'expo-notifications';
 
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel } from '../../ui';
 import { observeLocalNotification } from '../notificationFixtures';
 
-const expected = "回应由通知 ID 与 actionIdentifier 识别，清除只针对测试通知。";
+const expected = '投递临时即时通知后 5 秒内收到本轮 received 回调，随后自动退订并清理测试通知。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -18,16 +17,16 @@ export default function TestCase() {
     <>
       <Panel eyebrow="用例说明">
         <Text style={{ fontWeight: '700' }}>前置条件</Text>
-        <Text>{"使用独立 Demo 设备，允许通知权限。涉及清理只操作本页样例通知。"}</Text>
+        <Text>{'可在 iOS / Android / HarmonyOS 真机运行；请先授予系统通知权限并保持应用在前台。'}</Text>
         <Text style={{ fontWeight: '700' }}>测试步骤</Text>
-        <Text>{"1. 点击「验证通知接收事件」，程序登记 addNotificationReceivedListener 并立即投递一条本地测试通知。"}</Text>
-        <Text>{"2. 核对「执行结果」是否收到本轮测试通知 ID 的 received 回调并在结束后自动清理。"}</Text>
+        <Text>{'1. 点击「验证通知接收事件」，无需点击通知，等待自动判定。'}</Text>
+        <Text>{'2. 在「执行结果」核对回调通知 ID。'}</Text>
         <Text style={{ fontWeight: '700' }}>预期结果</Text>
         <Text>{expected}</Text>
       </Panel>
-      <Panel eyebrow="交互测试" title={"验证通知接收事件"}>
+      <Panel eyebrow="交互测试" title="验证通知接收事件">
         <ActionButton
-          label={"验证通知接收事件"}
+          label="验证通知接收事件"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

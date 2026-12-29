@@ -21,7 +21,59 @@ import {
 } from '@expo-rnoh/expo-modules-core';
 
 const VIDEO_EXTENSIONS: string[] = ['mp4', 'mov', 'mkv', '3gp', 'avi', 'webm', 'm4v'];
+const AUDIO_EXTENSIONS: string[] = ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus', 'amr', 'wma'];
 const INVALID_TITLE_CHARS: string = '.\\/:*?"\'`<>|{}[]';
+const PERMISSION_DENIED_CODE = 201;
+const MEDIA_PERMISSION_DENIED_CODE = 13900012;
+
+function extractPhotoNumericId(uri: string): number {
+  const marker = '/Photo/';
+  const markerIdx = uri.indexOf(marker);
+  if (markerIdx < 0) {
+    return -1;
+  }
+  const start = markerIdx + marker.length;
+  const end = uri.indexOf('/', start);
+  const segment = end >= 0 ? uri.substring(start, end) : uri.substring(start);
+  if (segment.length === 0) {
+    return -1;
+  }
+  for (let i = 0; i < segment.length; i++) {
+    const ch = segment.charCodeAt(i);
+    if (ch < 48 || ch > 57) {
+      return -1;
+    }
+  }
+  const parsed = Number.parseInt(segment, 10);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : -1;
+}
+
+function safeAssetGet(asset: photos.PhotoAsset, key: photos.PhotoKeys): photos.MemberType | undefined {
+  try {
+    return asset.get(key);
+  } catch (_err) {
+    return undefined;
+  }
+}
+
+function maybePermissionError(error: Object): ExpoError | null {
+  const bizErr = error as BusinessError;
+  if (bizErr.code === PERMISSION_DENIED_CODE || bizErr.code === MEDIA_PERMISSION_DENIED_CODE) {
+    return new ExpoError(
+      'E_NO_PERMISSIONS',
+      bizErr.message || `MEDIA_LIBRARY permission denied (${bizErr.code})`
+    );
+  }
+  return null;
+}
+
+function stripUriQueryAndHash(uri: string): string {
+  const trimmed = uri.trim();
+  const hashIdx = trimmed.indexOf('#');
+  const noHash = hashIdx >= 0 ? trimmed.substring(0, hashIdx) : trimmed;
+  const queryIdx = noHash.indexOf('?');
+  return queryIdx >= 0 ? noHash.substring(0, queryIdx) : noHash;
+}
 
 export class LocationData {
   public latitude: number;
@@ -75,12 +127,12 @@ export class AssetData {
     this.filename = asset.displayName;
     const isVideo = asset.photoType === photos.PhotoType.VIDEO;
     this.mediaType = isVideo ? 'video' : (isNext ? 'image' : 'photo');
-    const rawWidth = Number(asset.get(photos.PhotoKeys.WIDTH));
-    const rawHeight = Number(asset.get(photos.PhotoKeys.HEIGHT));
+    const rawWidth = Number(safeAssetGet(asset, photos.PhotoKeys.WIDTH));
+    const rawHeight = Number(safeAssetGet(asset, photos.PhotoKeys.HEIGHT));
     this.width = Number.isFinite(rawWidth) && rawWidth > 0 ? rawWidth : 0;
     this.height = Number.isFinite(rawHeight) && rawHeight > 0 ? rawHeight : 0;
-    this.isFavorite = Boolean(asset.get(photos.PhotoKeys.FAVORITE));
-    const rawDuration = Number(asset.get(photos.PhotoKeys.DURATION));
+    this.isFavorite = Boolean(safeAssetGet(asset, photos.PhotoKeys.FAVORITE));
+    const rawDuration = Number(safeAssetGet(asset, photos.PhotoKeys.DURATION));
     if (isNext) {
       this.duration = isVideo && Number.isFinite(rawDuration) && rawDuration > 0
         ? Math.round(rawDuration)
@@ -227,7 +279,14 @@ export function parseCoordinate(value: string | undefined, ref: string | undefin
     return null;
   }
   const normalizedRef = ref !== undefined ? ref.trim().toUpperCase() : '';
-  const isNegative = degrees < 0 || normalizedRef === 'S' || normalizedRef === 'W';
+  const isNegative =
+    degrees < 0 ||
+    normalizedRef === 'S' ||
+    normalizedRef === 'SOUTH' ||
+    normalizedRef === '83' ||
+    normalizedRef === 'W' ||
+    normalizedRef === 'WEST' ||
+    normalizedRef === '87';
   return isNegative ? -magnitude : magnitude;
 }
 
@@ -250,6 +309,11 @@ export class MediaLibraryModule extends Module {
     const target: Permissions = writeOnly
       ? 'ohos.permission.WRITE_IMAGEVIDEO'
       : 'ohos.permission.READ_IMAGEVIDEO';
+    if (!this.hasDeclaredPermission(target)) {
+      const denied = new ExpoPermission(false, false);
+      denied.accessPrivileges = 'none';
+      return denied;
+    }
     const perm = permissions.check(target);
     perm.accessPrivileges = perm.granted ? 'all' : 'none';
     return perm;
@@ -257,13 +321,18 @@ export class MediaLibraryModule extends Module {
 
   protected async requestMediaPermissions(writeOnly: boolean): Promise<ExpoPermission> {
     const permissions = this.getPermissions();
-    const requested: Permissions[] = writeOnly
+    const candidates: Permissions[] = writeOnly
       ? ['ohos.permission.WRITE_IMAGEVIDEO']
       : ['ohos.permission.READ_IMAGEVIDEO', 'ohos.permission.WRITE_IMAGEVIDEO'];
     if (!writeOnly && this.hasDeclaredPermission('ohos.permission.MEDIA_LOCATION')) {
-      requested.push('ohos.permission.MEDIA_LOCATION');
+      candidates.push('ohos.permission.MEDIA_LOCATION');
     }
-    await permissions.request(requested);
+    const requested: Permissions[] = candidates.filter((name: Permissions) =>
+      this.hasDeclaredPermission(name)
+    );
+    if (requested.length > 0) {
+      await permissions.request(requested);
+    }
     if (this.observingChanges && this.changeCallback === null) {
       this.startChangeObserver();
     }
@@ -280,10 +349,16 @@ export class MediaLibraryModule extends Module {
     const helper = photos.getPhotoAccessHelper(this.appContext.ability);
     try {
       await helper.applyChanges(request);
+    } catch (error) {
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
     } finally {
       await this.releaseHelper(helper);
     }
-    this.emitChange();
+    this.emitChangeIfNoObserver();
   }
 
   protected async deleteAssetIds(ids: string[]): Promise<boolean> {
@@ -291,28 +366,27 @@ export class MediaLibraryModule extends Module {
       return true;
     }
     const maxBatch = 300;
-    for (let i = 0; i < ids.length; i += maxBatch) {
-      const batch = ids.slice(i, i + maxBatch);
-      await photos.MediaAssetChangeRequest.deleteAssets(this.appContext.ability, batch);
+    try {
+      for (let i = 0; i < ids.length; i += maxBatch) {
+        const batch = ids.slice(i, i + maxBatch);
+        await photos.MediaAssetChangeRequest.deleteAssets(this.appContext.ability, batch);
+      }
+    } catch (error) {
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
     }
-    this.emitChange();
+    this.emitChangeIfNoObserver();
     return true;
   }
 
-  protected async presentMediaPermissionsPicker(rawTypes: string[]): Promise<null> {
-    const options = new photos.PhotoSelectOptions();
-    const wantsPhoto = rawTypes.includes('photo') || rawTypes.includes('image');
-    const wantsVideo = rawTypes.includes('video');
-    if (wantsPhoto && !wantsVideo) {
-      options.MIMEType = photos.PhotoViewMIMETypes.IMAGE_TYPE;
-    } else if (wantsVideo && !wantsPhoto) {
-      options.MIMEType = photos.PhotoViewMIMETypes.VIDEO_TYPE;
-    } else {
-      options.MIMEType = photos.PhotoViewMIMETypes.IMAGE_VIDEO_TYPE;
-    }
-    await new photos.PhotoViewPicker().select(options);
-    this.emitChange();
-    return null;
+  protected async presentMediaPermissionsPicker(_rawTypes: string[]): Promise<null> {
+    throw new ExpoError(
+      'ERR_UNAVAILABLE',
+      'presentPermissionsPicker is only available on Android 14+ and iOS'
+    );
   }
 
   public override definition(): ModuleDefinitionData {
@@ -388,12 +462,19 @@ export class MediaLibraryModule extends Module {
         return await this.legacyAssetInfo(id);
       });
       AsyncFunction('createAssetAsync', async (args: Object[]) => {
-        const uri = await this.save(args[0] as string);
         const albumId = args.length > 1 && typeof args[1] === 'string' ? args[1].trim() : '';
         if (albumId.length > 0) {
-          await this.membership([uri], albumId, true);
+          const album = await this.findAlbum(albumId, false);
+          if (!album) {
+            throw new ExpoError('ERR_ALBUM_NOT_FOUND', 'Unknown album');
+          }
         }
-        const page = await this.query({ first: 1 }, uri);
+        const uri = await this.save(args[0] as string);
+        let targetUri = uri;
+        if (albumId.length > 0) {
+          targetUri = await this.addAssetToAlbumAndResolveUri(uri, albumId);
+        }
+        const page = await this.query({ first: 1 }, targetUri);
         if (page.assets.length === 0) {
           throw new ExpoError('ERR_ASSET_NOT_FOUND', 'Saved asset is not readable');
         }
@@ -455,8 +536,9 @@ export class MediaLibraryModule extends Module {
     if (this.changeCallback !== null) {
       return;
     }
+    let helper: photos.PhotoAccessHelper | null = null;
     try {
-      const helper = photos.getPhotoAccessHelper(this.appContext.ability);
+      helper = photos.getPhotoAccessHelper(this.appContext.ability);
       const callback = (_data: photos.ChangeData): void => {
         this.emitChange();
       };
@@ -464,12 +546,24 @@ export class MediaLibraryModule extends Module {
       this.changeHelper = helper;
       this.changeCallback = callback;
     } catch (_err) {
+      if (helper !== null) {
+        void this.releaseHelper(helper);
+      }
       // Permission may not be granted yet; in-app mutations still emit change events.
     }
   }
 
   protected emitChange(): void {
+    if (!this.observingChanges) {
+      return;
+    }
     this.sendEvent('mediaLibraryDidChange', new MediaChangeEvent());
+  }
+
+  protected emitChangeIfNoObserver(): void {
+    if (this.changeCallback === null) {
+      this.emitChange();
+    }
   }
 
   protected stopChangeObserver(): void {
@@ -496,7 +590,7 @@ export class MediaLibraryModule extends Module {
   }
 
   protected async fetchAlbums(includeSmartAlbums: boolean): Promise<AlbumRecord[]> {
-    const helper = photos.getPhotoAccessHelper(this.context.ability);
+    const helper = photos.getPhotoAccessHelper(this.appContext.ability);
     const records: AlbumRecord[] = [];
     const seen = new Set<string>();
     try {
@@ -539,13 +633,19 @@ export class MediaLibraryModule extends Module {
         }
       }
       return records;
+    } catch (error) {
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
     } finally {
       await this.releaseHelper(helper);
     }
   }
 
   protected async findAlbum(value: string, byTitle: boolean): Promise<photos.Album | undefined> {
-    const helper = photos.getPhotoAccessHelper(this.context.ability);
+    const helper = photos.getPhotoAccessHelper(this.appContext.ability);
     try {
       const userResult = await helper.getAlbums(
         photos.AlbumType.USER,
@@ -578,13 +678,19 @@ export class MediaLibraryModule extends Module {
       } catch (_err) {
         return undefined;
       }
+    } catch (error) {
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
     } finally {
       await this.releaseHelper(helper);
     }
   }
 
   protected async photo(uri: string): Promise<photos.PhotoAsset> {
-    const helper = photos.getPhotoAccessHelper(this.context.ability);
+    const helper = photos.getPhotoAccessHelper(this.appContext.ability);
     try {
       const predicates = new dataSharePredicates.DataSharePredicates();
       predicates.equalTo(photos.PhotoKeys.URI, uri);
@@ -598,6 +704,12 @@ export class MediaLibraryModule extends Module {
       } finally {
         result.close();
       }
+    } catch (error) {
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
     } finally {
       await this.releaseHelper(helper);
     }
@@ -696,7 +808,7 @@ export class MediaLibraryModule extends Module {
   }
 
   protected async legacyAssetInfo(uri: string): Promise<AssetInfoData | null> {
-    const helper = photos.getPhotoAccessHelper(this.context.ability);
+    const helper = photos.getPhotoAccessHelper(this.appContext.ability);
     try {
       const predicates = new dataSharePredicates.DataSharePredicates();
       predicates.equalTo(photos.PhotoKeys.URI, uri);
@@ -740,6 +852,133 @@ export class MediaLibraryModule extends Module {
     }
   }
 
+  protected async findAlbumPhoto(album: photos.Album, uri: string): Promise<photos.PhotoAsset | undefined> {
+    try {
+      const predicates = new dataSharePredicates.DataSharePredicates();
+      predicates.equalTo(photos.PhotoKeys.URI, uri);
+      const query: photos.FetchOptions = { fetchColumns: [], predicates: predicates };
+      const result = await album.getAssets(query);
+      try {
+        if (result.getCount() === 0) {
+          return undefined;
+        }
+        return await result.getFirstObject();
+      } finally {
+        result.close();
+      }
+    } catch (error) {
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
+    }
+  }
+
+  protected async listAlbumAssets(
+    album: photos.Album,
+    minDateAddedSec: number,
+    maxCount: number
+  ): Promise<photos.PhotoAsset[]> {
+    try {
+      const predicates = new dataSharePredicates.DataSharePredicates();
+      if (minDateAddedSec > 0) {
+        predicates.greaterThanOrEqualTo(photos.PhotoKeys.DATE_ADDED, minDateAddedSec);
+      }
+      predicates.orderByDesc(photos.PhotoKeys.DATE_ADDED);
+      const query: photos.FetchOptions = { fetchColumns: [], predicates: predicates };
+      const result = await album.getAssets(query);
+      try {
+        const items: photos.PhotoAsset[] = [];
+        const limit = Math.min(result.getCount(), maxCount);
+        for (let i = 0; i < limit; i++) {
+          items.push(await result.getObjectByPosition(i));
+        }
+        return items;
+      } finally {
+        result.close();
+      }
+    } catch (error) {
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
+    }
+  }
+
+  protected async addAssetToAlbumAndResolveUri(savedUri: string, albumId: string): Promise<string> {
+    const album = await this.findAlbum(albumId, false);
+    if (!album) {
+      throw new ExpoError('ERR_ALBUM_NOT_FOUND', 'Unknown album');
+    }
+    if (typeof album.getAssets !== 'function') {
+      await this.membership([savedUri], albumId, true);
+      return savedUri;
+    }
+    const savedPage = await this.query({ first: 1 }, savedUri, false);
+    const savedItem = savedPage.assets.length > 0 ? savedPage.assets[0] : undefined;
+    const savedCreatedMs = savedItem !== undefined && savedItem.creationTime !== null ? savedItem.creationTime : 0;
+    const isVideo = savedItem !== undefined && savedItem.mediaType === 'video';
+    const expectedPhotoType = isVideo ? photos.PhotoType.VIDEO : photos.PhotoType.IMAGE;
+    const minDateSec = savedCreatedMs > 0
+      ? Math.max(0, Math.floor(savedCreatedMs / 1000) - 5)
+      : Math.max(0, Math.floor(Date.now() / 1000) - 60);
+    const beforeRows = await this.listAlbumAssets(album, minDateSec, 200);
+    const beforeUris = new Set<string>();
+    for (let i = 0; i < beforeRows.length; i++) {
+      beforeUris.add(beforeRows[i].uri);
+    }
+    await this.membership([savedUri], albumId, true);
+    const direct = await this.findAlbumPhoto(album, savedUri);
+    if (direct !== undefined) {
+      return direct.uri;
+    }
+    const pickBestCandidate = (candidates: photos.PhotoAsset[]): photos.PhotoAsset | undefined => {
+      let bestTyped: photos.PhotoAsset | undefined = undefined;
+      let bestTypedId = -2;
+      let bestAny: photos.PhotoAsset | undefined = undefined;
+      let bestAnyId = -2;
+      for (let i = 0; i < candidates.length; i++) {
+        const row = candidates[i];
+        if (beforeUris.has(row.uri)) {
+          continue;
+        }
+        const numId = extractPhotoNumericId(row.uri);
+        if (row.photoType === expectedPhotoType && numId >= bestTypedId) {
+          bestTyped = row;
+          bestTypedId = numId;
+        }
+        if (numId >= bestAnyId) {
+          bestAny = row;
+          bestAnyId = numId;
+        }
+      }
+      return bestTyped !== undefined ? bestTyped : bestAny;
+    };
+    const afterRows = await this.listAlbumAssets(album, minDateSec, 200);
+    const matched = pickBestCandidate(afterRows);
+    if (matched !== undefined) {
+      return matched.uri;
+    }
+    const savedNumId = extractPhotoNumericId(savedUri);
+    const fallbackRows = await this.listAlbumAssets(album, 0, 30);
+    let fallbackBest: photos.PhotoAsset | undefined = undefined;
+    let fallbackBestId = savedNumId;
+    for (let i = 0; i < fallbackRows.length; i++) {
+      const row = fallbackRows[i];
+      if (beforeUris.has(row.uri) || row.photoType !== expectedPhotoType) {
+        continue;
+      }
+      const numId = extractPhotoNumericId(row.uri);
+      if (numId > fallbackBestId) {
+        fallbackBest = row;
+        fallbackBestId = numId;
+      }
+    }
+    return fallbackBest !== undefined ? fallbackBest.uri : savedUri;
+  }
+
   protected async membership(ids: string[], id: string, add: boolean): Promise<boolean> {
     const album = await this.findAlbum(id, false);
     if (!album) {
@@ -748,7 +987,14 @@ export class MediaLibraryModule extends Module {
     const rows: photos.PhotoAsset[] = [];
     const uniqueIds = Array.from(new Set<string>(ids));
     for (let i = 0; i < uniqueIds.length; i++) {
-      rows.push(await this.photo(uniqueIds[i]));
+      if (add) {
+        rows.push(await this.photo(uniqueIds[i]));
+      } else {
+        const existing = await this.findAlbumPhoto(album, uniqueIds[i]);
+        if (existing !== undefined) {
+          rows.push(existing);
+        }
+      }
     }
     if (rows.length === 0) {
       return true;
@@ -759,13 +1005,19 @@ export class MediaLibraryModule extends Module {
     } else {
       request.removeAssets(rows);
     }
-    const helper = photos.getPhotoAccessHelper(this.context.ability);
+    const helper = photos.getPhotoAccessHelper(this.appContext.ability);
     try {
       await helper.applyChanges(request);
+    } catch (error) {
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
     } finally {
       await this.releaseHelper(helper);
     }
-    this.emitChange();
+    this.emitChangeIfNoObserver();
     return true;
   }
 
@@ -773,7 +1025,18 @@ export class MediaLibraryModule extends Module {
     if (!uri || !uri.trim()) {
       throw new ExpoError('ERR_INVALID_URI', 'Invalid media file URI');
     }
-    const resolvedUri = uri.startsWith('/') ? fileUri.getUriFromPath(uri) : uri;
+    const cleanUri = stripUriQueryAndHash(uri);
+    let resolvedUri = cleanUri;
+    if (cleanUri.startsWith('file:///')) {
+      try {
+        const decodedPath = decodeURIComponent(cleanUri.slice('file://'.length));
+        resolvedUri = fileUri.getUriFromPath(decodedPath);
+      } catch (_err) {
+        throw new ExpoError('ERR_INVALID_URI', `Malformed media file URI: ${uri}`);
+      }
+    } else if (cleanUri.startsWith('/')) {
+      resolvedUri = fileUri.getUriFromPath(cleanUri);
+    }
     let name: string;
     try {
       name = new fileUri.FileUri(resolvedUri).name;
@@ -788,6 +1051,12 @@ export class MediaLibraryModule extends Module {
       );
     }
     const ext = name.slice(dotIndex + 1).toLowerCase();
+    if (AUDIO_EXTENSIONS.includes(ext)) {
+      throw new ExpoError(
+        'ERR_UNSUPPORTED_MEDIA_TYPE',
+        'HarmonyOS PhotoAccessHelper does not support audio assets'
+      );
+    }
     const isVideo = VIDEO_EXTENSIONS.includes(ext);
     const config: photos.PhotoCreationConfig = {
       title: sanitizeTitle(name.substring(0, dotIndex)),
@@ -800,22 +1069,19 @@ export class MediaLibraryModule extends Module {
     } catch (_err) {
       throw new ExpoError('ERR_INVALID_URI', `Unable to read source media file: ${uri}`);
     }
-    const helper = photos.getPhotoAccessHelper(this.context.ability);
+    const helper = photos.getPhotoAccessHelper(this.appContext.ability);
     try {
       const stat = await fs.stat(input.fd);
       if (!stat.isFile()) {
         throw new ExpoError('ERR_INVALID_URI', 'Media file URI is not a regular file: ' + uri);
       }
-      const hasWrite = this.getPermissions().check('ohos.permission.WRITE_IMAGEVIDEO').granted;
+      const hasWrite = this.checkMediaPermissions(true).granted;
       if (hasWrite) {
-        const sourceUri = uri.startsWith('file://')
-          ? uri
-          : new fileUri.FileUri(resolvedUri).toString();
         let createdUri: string | null = null;
         try {
           const createOptions: photos.CreateOptions = { title: config.title };
           const req = photos.MediaAssetChangeRequest.createAssetRequest(
-            this.context.ability,
+            this.appContext.ability,
             config.photoType,
             ext,
             createOptions
@@ -823,7 +1089,7 @@ export class MediaLibraryModule extends Module {
           const resourceType = isVideo
             ? photos.ResourceType.VIDEO_RESOURCE
             : photos.ResourceType.IMAGE_RESOURCE;
-          req.addResource(resourceType, sourceUri);
+          req.addResource(resourceType, resolvedUri);
           await helper.applyChanges(req);
           const created: photos.PhotoAsset | null = req.getAsset();
           if (created === null || created === undefined || created.uri.length === 0) {
@@ -833,6 +1099,10 @@ export class MediaLibraryModule extends Module {
         } catch (error) {
           if (error instanceof ExpoError) {
             throw error;
+          }
+          const permErr = maybePermissionError(error as Object);
+          if (permErr !== null) {
+            throw permErr;
           }
           const bizErr = error as BusinessError;
           if (bizErr.code !== 13900002) {
@@ -846,7 +1116,7 @@ export class MediaLibraryModule extends Module {
           }
         }
         if (createdUri !== null) {
-          this.emitChange();
+          this.emitChangeIfNoObserver();
           return createdUri;
         }
       }
@@ -864,8 +1134,17 @@ export class MediaLibraryModule extends Module {
       } finally {
         await fs.close(output);
       }
-      this.emitChange();
+      this.emitChangeIfNoObserver();
       return targetUri;
+    } catch (error) {
+      if (error instanceof ExpoError) {
+        throw error;
+      }
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
     } finally {
       try {
         await fs.close(input);
@@ -915,7 +1194,7 @@ export class MediaLibraryModule extends Module {
     }
   }
 
-  protected async query(options: Options, uri?: string): Promise<Page> {
+  protected async query(options: Options, uri?: string, resolveDimensions: boolean = true): Promise<Page> {
     if (
       (options?.after !== undefined && options.after !== '' &&
         (!Number.isSafeInteger(Number(options.after)) || Number(options.after) < 0)) ||
@@ -940,7 +1219,7 @@ export class MediaLibraryModule extends Module {
         return empty;
       }
     }
-    const helper = photos.getPhotoAccessHelper(this.context.ability);
+    const helper = photos.getPhotoAccessHelper(this.appContext.ability);
     try {
       const predicates = new dataSharePredicates.DataSharePredicates();
       if (uri) {
@@ -970,7 +1249,9 @@ export class MediaLibraryModule extends Module {
           Math.ceil(options.createdBefore / 1000)
         );
       }
-      this.applySortBy(predicates, options?.sortBy);
+      if (!uri) {
+        this.applySortBy(predicates, options?.sortBy);
+      }
       const columns: string[] = [
         photos.PhotoKeys.WIDTH,
         photos.PhotoKeys.HEIGHT,
@@ -1006,7 +1287,9 @@ export class MediaLibraryModule extends Module {
           for (let i = offset; i < end; i++) {
             const asset = await result.getObjectByPosition(i);
             const item = new AssetData(asset, isNext);
-            await this.resolveImageSize(asset, item);
+            if (resolveDimensions) {
+              await this.resolveImageSize(asset, item);
+            }
             page.assets.push(item);
           }
           page.endCursor = String(end);
@@ -1032,7 +1315,9 @@ export class MediaLibraryModule extends Module {
           }
           if (matchedCount >= offset && page.assets.length < limit) {
             const item = new AssetData(asset, isNext);
-            await this.resolveImageSize(asset, item);
+            if (resolveDimensions) {
+              await this.resolveImageSize(asset, item);
+            }
             page.assets.push(item);
             lastConsumedEnd = matchedCount + 1;
           }
@@ -1050,6 +1335,15 @@ export class MediaLibraryModule extends Module {
       } finally {
         result.close();
       }
+    } catch (error) {
+      if (error instanceof ExpoError) {
+        throw error;
+      }
+      const permErr = maybePermissionError(error as Object);
+      if (permErr !== null) {
+        throw permErr;
+      }
+      throw error as Error;
     } finally {
       await this.releaseHelper(helper);
     }

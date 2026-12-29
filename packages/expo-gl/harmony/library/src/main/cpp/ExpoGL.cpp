@@ -6,8 +6,11 @@
 #include <EGL/egl.h>
 #include <native_window/external_window.h>
 #include <algorithm>
+#include <atomic>
+#include <cerrno>
 #include <cmath>
 #include <condition_variable>
+#include <cstdlib>
 #include <future>
 #include <thread>
 
@@ -65,18 +68,29 @@ class Context final : public HostObject {
       EGLint found=0;
       const EGLint attrs[]={EGL_SURFACE_TYPE,surface.empty()?EGL_PBUFFER_BIT:EGL_WINDOW_BIT,
         EGL_RENDERABLE_TYPE,EGL_OPENGL_ES3_BIT,EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,
+        EGL_ALPHA_SIZE,8,EGL_DEPTH_SIZE,16,EGL_STENCIL_SIZE,8,EGL_NONE};
+      const EGLint fallbackAttrs[]={EGL_SURFACE_TYPE,surface.empty()?EGL_PBUFFER_BIT:EGL_WINDOW_BIT,
+        EGL_RENDERABLE_TYPE,EGL_OPENGL_ES3_BIT,EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,
         EGL_ALPHA_SIZE,8,EGL_DEPTH_SIZE,16,EGL_NONE};
       EGLSurface target=EGL_NO_SURFACE;
       EGLContext ctx=EGL_NO_CONTEXT;
       OHNativeWindow* window=nullptr;
-      if(eglInitialize(display,nullptr,nullptr)&&eglChooseConfig(display,attrs,&config,1,&found)&&found){
+      if(eglInitialize(display,nullptr,nullptr)&&
+         ((eglChooseConfig(display,attrs,&config,1,&found)&&found)||
+          (eglChooseConfig(display,fallbackAttrs,&config,1,&found)&&found))){
         const EGLint contextAttrs[]={EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE};
         ctx=eglCreateContext(display,config,EGL_NO_CONTEXT,contextAttrs);
         if(surface.empty()){
           const EGLint dims[]={EGL_WIDTH,1,EGL_HEIGHT,1,EGL_NONE};
           target=eglCreatePbufferSurface(display,config,dims);
-        }else if(OH_NativeWindow_CreateNativeWindowFromSurfaceId(strtoull(surface.c_str(),nullptr,10),&window)==0){
-          target=eglCreateWindowSurface(display,config,reinterpret_cast<EGLNativeWindowType>(window),nullptr);
+        }else{
+          char* endptr=nullptr;
+          errno=0;
+          unsigned long long surfaceId=std::strtoull(surface.c_str(),&endptr,10);
+          if(errno==0&&endptr!=surface.c_str()&&*endptr=='\0'&&
+             OH_NativeWindow_CreateNativeWindowFromSurfaceId(surfaceId,&window)==0){
+            target=eglCreateWindowSurface(display,config,reinterpret_cast<EGLNativeWindowType>(window),nullptr);
+          }
         }
       }
       bool ok=ctx!=EGL_NO_CONTEXT&&target!=EGL_NO_SURFACE&&eglMakeCurrent(display,target,target,ctx);
@@ -84,7 +98,11 @@ class Context final : public HostObject {
       while(ok){
         std::unique_lock lock(mutex);
         wake.wait(lock,[this]{return pending || stopping;});
-        if(stopping)break;
+        if(stopping){
+          lock.unlock();
+          EXGLContextFlush(id);
+          break;
+        }
         pending=false;
         lock.unlock();
         EXGLContextFlush(id);
@@ -108,17 +126,33 @@ class Context final : public HostObject {
     });
   }
   void close(){
-    if(!id)return;
-    {std::lock_guard lock(mutex);stopping=true;wake.notify_one();}
-    if(worker.joinable())worker.join();
-    EXGLContextDestroy(id);
-    id=0;
+    EXGLContextId targetId = 0;
+    {
+      std::lock_guard<std::mutex> closeLock(closeMutex);
+      if(closed.exchange(true)||!id)return;
+      {
+        std::lock_guard lock(mutex);
+        stopping=true;
+        wake.notify_one();
+      }
+      if(worker.joinable()&&worker.get_id()!=std::this_thread::get_id()){
+        worker.join();
+      }
+      targetId=id;
+      id=0;
+    }
+    if(targetId){
+      EXGLContextDestroy(targetId);
+    }
   }
+  bool isClosed() const { return closed.load(); }
   ~Context() override { close(); }
  private:
   std::thread worker;
+  std::mutex closeMutex;
   std::mutex mutex;
   std::condition_variable wake;
+  std::atomic<bool> closed{false};
   bool stopping=false;
   bool pending=false;
 };
@@ -148,12 +182,13 @@ Value invokeJsi(Runtime& rt, const Value* args, size_t count){
   auto handle=args[1].asObject(rt);
   if (op == "readFrame") {
     auto host = handle.getPropertyAsObject(rt, "context").getHostObject<Context>(rt);
-    if (!host || !host->id) throw JSError(rt, "GL context is closed");
+    if (!host || host->isClosed() || !host->id) throw JSError(rt, "GL context is closed");
     const GLint x = dimension(rt, handle, "x", 0);
     const GLint y = dimension(rt, handle, "y", 0);
     const GLint width = dimension(rt, handle, "width", 1);
     const GLint height = dimension(rt, handle, "height", 1);
-    const bool flip = handle.getProperty(rt, "flip").getBool();
+    auto flipVal = handle.getProperty(rt, "flip");
+    const bool flip = flipVal.isBool() && flipVal.getBool();
     if (static_cast<uint64_t>(width) * height * 4 > kMaxFrame) {
       throw JSError(rt, "Snapshot exceeds 64 MiB RGBA limit");
     }
@@ -192,6 +227,7 @@ Value invokeJsi(Runtime& rt, const Value* args, size_t count){
 
 __attribute__((used)) static const expo_harmony::AutoRegisterCppRuntimeInstaller
     g_registerExpoGL([](Runtime& rt) {
+      EXGLInstallWebGLBindings(&rt);
       auto expoVal = rt.global().getProperty(rt, "expo");
       if (!expoVal.isObject()) {
         return;

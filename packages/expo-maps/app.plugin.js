@@ -1,6 +1,17 @@
 'use strict';
-const { createRunOncePlugin, withHarmonyModuleJson5 } = require('expo/config-plugins');
+const {
+  createRunOncePlugin,
+  withDangerousMod,
+  withHarmonyModuleJson5,
+} = require('expo/config-plugins');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const pkg = require('./package.json');
+
+const APPROX_LOCATION_KEY = 'expo_approximately_location';
+const LOCATION_KEY = 'expo_location';
+const DEFAULT_LOCATION_USAGE = 'Allow $(PRODUCT_NAME) to access your location';
+
 function upsertHarmonyPermission(requests, entry) {
   const existing = requests.find((item) => item.name === entry.name);
   if (!existing) {
@@ -14,8 +25,44 @@ function upsertHarmonyPermission(requests, entry) {
     existing.usedScene = entry.usedScene;
   }
 }
-const withHarmonyMapsLocation = (config) => {
-  return withHarmonyModuleJson5(config, (modConfig) => {
+
+async function upsertHarmonyStringResourcesAsync(harmonyProjectRoot, entries) {
+  const stringJsonPath = path.join(
+    harmonyProjectRoot,
+    'entry/src/main/resources/base/element/string.json'
+  );
+  await fs.mkdir(path.dirname(stringJsonPath), { recursive: true });
+  let parsed = {};
+  try {
+    const raw = await fs.readFile(stringJsonPath, 'utf8');
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      throw error;
+    }
+  }
+  const list = Array.isArray(parsed.string) ? parsed.string : [];
+  for (const entry of entries) {
+    const existing = list.find((item) => item.name === entry.name);
+    if (existing) {
+      existing.value = entry.value;
+    } else {
+      list.push(entry);
+    }
+  }
+  parsed.string = list;
+  await fs.writeFile(stringJsonPath, JSON.stringify(parsed, null, 2) + '\n', 'utf8');
+}
+
+const withHarmonyMapsLocation = (config, props) => {
+  const appName = config.name || 'App';
+  const rawReason =
+    typeof props?.locationPermission === 'string' && props.locationPermission.trim()
+      ? props.locationPermission
+      : DEFAULT_LOCATION_USAGE;
+  const reasonText = rawReason.replace(/\$\(PRODUCT_NAME\)/g, appName);
+
+  config = withHarmonyModuleJson5(config, (modConfig) => {
     const moduleConfig = (modConfig.modResults.module ??= {});
     const abilities = (moduleConfig.abilities ??= []);
     const mainElement = moduleConfig.mainElement ?? abilities[0]?.name ?? 'EntryAbility';
@@ -24,18 +71,30 @@ const withHarmonyMapsLocation = (config) => {
     const requests = (moduleConfig.requestPermissions ??= []);
     upsertHarmonyPermission(requests, {
       name: 'ohos.permission.APPROXIMATELY_LOCATION',
-      reason: '$string:expo_approximately_location',
+      reason: `$string:${APPROX_LOCATION_KEY}`,
       usedScene: { abilities: [abilityName], when: 'inuse' },
     });
     upsertHarmonyPermission(requests, {
       name: 'ohos.permission.LOCATION',
-      reason: '$string:expo_location',
+      reason: `$string:${LOCATION_KEY}`,
       usedScene: { abilities: [abilityName], when: 'inuse' },
     });
     return modConfig;
   });
+
+  return withDangerousMod(config, [
+    'harmony',
+    async (modConfig) => {
+      await upsertHarmonyStringResourcesAsync(modConfig.modRequest.platformProjectRoot, [
+        { name: APPROX_LOCATION_KEY, value: reasonText },
+        { name: LOCATION_KEY, value: reasonText },
+      ]);
+      return modConfig;
+    },
+  ]);
 };
+
 function withHarmony(config, props) {
-  return props?.requestLocationPermission ? withHarmonyMapsLocation(config) : config;
+  return props?.requestLocationPermission ? withHarmonyMapsLocation(config, props) : config;
 }
 module.exports = createRunOncePlugin(withHarmony, pkg.name, pkg.version);

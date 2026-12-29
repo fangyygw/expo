@@ -4,10 +4,34 @@ const decisions = [
   // These checks describe the behavior of the migrated sources. In particular
   // a classified platform gap remains a limitation, not a device test pass.
   [
+    'CalendarModule.ets',
+    /ERR_CALENDAR_UNAVAILABLE/,
+    '设备条件',
+    '调用系统日历服务前先检查 SystemCapability.Applications.CalendarData 能力',
+  ],
+  [
+    'CalendarModule.ets',
+    /Reminders are only available on iOS/,
+    '平台专属',
+    '提醒事项为 iOS API，旧版 getCalendarsAsync(reminder) 拒绝执行',
+  ],
+  [
     'CalendarNextModule.ets',
     /ERR_UNAVAILABLE|getOccurrenceSync/,
     '功能受限',
     '事件对象不提供同步查询重复日程实例的接口',
+  ],
+  [
+    'ContactsModule.ets',
+    /ERR_CONTACTS_UNAVAILABLE/,
+    '设备条件',
+    '调用系统通讯录服务前先检查 SystemCapability.Applications.ContactsData 能力',
+  ],
+  [
+    'DocumentPickerModule.ets',
+    /ERR_DOCUMENT_PICKER_UNAVAILABLE/,
+    '设备条件',
+    '调用系统文件选择器前先检查 SystemCapability.FileManagement.UserFileService 能力',
   ],
   [
     'CameraModule.ets',
@@ -40,10 +64,28 @@ const decisions = [
     '本地系统完整性检测需 API 18+ 且在 AGC 开通 Device Security 安全检测服务与签名 Profile',
   ],
   [
+    'ImageLoader.ets',
+    /ERR_IMAGE_SOURCE.*Unsupported image URI scheme/,
+    '输入限制',
+    '拒绝未受支持的图片 URI 协议',
+  ],
+  [
     'ImageManipulatorModule.ets',
     /ERR_IMAGE_MANIPULATOR_FLIP.*Unsupported flip type/,
     '参数校验',
     '翻转方向仅接受 horizontal 和 vertical',
+  ],
+  [
+    'NativeImageManipulatorModule.harmony.ts',
+    /this\.retained\.catch\(\(\) => \{\}\);/,
+    '异常处理',
+    '预保留 ImageRef 失败时延迟至 renderAsync await 处抛错，避免未处理 rejection',
+  ],
+  [
+    'NativeImageManipulatorModule.harmony.ts',
+    /^\(\) => \{\}$/,
+    '清理',
+    'release 阶段忽略已失败的预保留 ImageRef 释放回调',
   ],
   ['ImageModule.ets', /ERR_IMAGE_UNSUPPORTED.*SF Symbols/, '平台专属', '拒绝 iOS 的 sf 资源协议'],
   [
@@ -117,6 +159,12 @@ const decisions = [
     /^protected onObservationStart\(\): void \{\}$/,
     '生命周期',
     '订阅开始的可选钩子由需要初始化状态的传感器覆写',
+  ],
+  [
+    'VideoThumbnailsModule.ets',
+    /ERR_VIDEO_THUMBNAIL_UNAVAILABLE/,
+    '设备条件',
+    '提取视频缩略图前先检查 SystemCapability.Multimedia.Media.AVImageGenerator 能力',
   ],
   [
     'VideoFrames.ets',
@@ -253,12 +301,29 @@ const decisions = [
     '设备条件',
     '系统分享需要设备支持 SystemCapability.Collaboration.SystemShare',
   ],
+  [
+    'ImagePickerModule.ets',
+    /ERR_CAMERA_UNAVAILABLE.*Camera is not available/,
+    '设备条件',
+    '调用系统相机拍摄前先检查 SystemCapability.Multimedia.Camera.Core 能力',
+  ],
+  [
+    'ImagePickerModule.ets',
+    /ERR_MEDIA_LIBRARY_UNAVAILABLE.*Photo picker is not available/,
+    '设备条件',
+    '调用系统照片选择器前先检查 SystemCapability.FileManagement.PhotoAccessHelper.Core 能力',
+  ],
   ['SMSModule.ets', /ERR_SMS_ATTACHMENT/, '功能受限', '不支持彩信附件'],
+  [
+    'SMSModule.ets',
+    /ERR_SMS_UNAVAILABLE.*SMS service is not available/,
+    '设备条件',
+    '调用系统短信能力前检查设备是否支持短信服务',
+  ],
   ['ExpoSQLite.cpp', /Unsupported SQLite operation/, '参数校验', '本地数据库分发器拒绝未知命令'],
   ['ExpoSQLite.harmony.ts', /local SQLite database/, '功能受限', '原生句柄操作需要本地连接'],
   ['ExpoSQLite.harmony.ts', /Use openDatabaseAsync/, '功能受限', '远程连接需要异步打开'],
   ['ExpoSQLite.harmony.ts', /Embedded libSQL/, '功能受限', '不支持嵌入式副本同步'],
-  ['ExpoSQLite.harmony.ts', /Native SQLite extensions/, '功能受限', '本地动态扩展未启用'],
   [
     'HarmonyRemote.ts',
     /^\(\) => \{\}/,

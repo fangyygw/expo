@@ -1,3 +1,5 @@
+import { bundleManager, Permissions } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { contact } from '@kit.ContactsKit';
 import {
   AsyncFunction,
@@ -11,7 +13,7 @@ import {
   Name,
 } from '@expo-rnoh/expo-modules-core';
 
-const CONTACT_DATE_PATTERN = new RegExp('^(\\d{4}|-)-(\\d{2})-(\\d{2})$');
+const CONTACT_DATE_PATTERN = new RegExp('^(\\d{4}|-)-(\\d{1,2})-(\\d{1,2})$');
 const ERR_USER_CANCELED = 16700103;
 const EVENT_CUSTOM_LABEL: number = 0;
 const EVENT_BIRTHDAY: number = 3;
@@ -62,8 +64,18 @@ export interface AddressInput {
   postalCode?: string;
   region?: string;
   country?: string;
+  neighborhood?: string;
+  pobox?: string;
   label?: string;
   formatted?: string;
+}
+
+export interface ImAddressInput {
+  id?: string;
+  username?: string;
+  service?: string;
+  imAddress?: string;
+  label?: string;
 }
 
 export interface LinkInput {
@@ -116,6 +128,7 @@ export interface PersonInput {
   birthday?: ContactDateInput | null;
   dates?: DateRowInput[];
   addresses?: AddressInput[];
+  imAddresses?: ImAddressInput[];
   relations?: RelationInput[];
   relationships?: RelationInput[];
   urlAddresses?: LinkInput[];
@@ -150,6 +163,8 @@ export class Address {
   public postalCode?: string;
   public region?: string;
   public country?: string;
+  public neighborhood?: string;
+  public pobox?: string;
   public label?: string;
   public formatted?: string;
   constructor(item: contact.PostalAddress) {
@@ -160,8 +175,20 @@ export class Address {
     this.postcode = item.postcode;
     this.postalCode = item.postcode;
     this.country = item.country;
+    this.neighborhood = item.neighborhood;
+    this.pobox = item.pobox;
     this.label = item.labelName;
     this.formatted = item.postalAddress;
+  }
+}
+export class ImAddress {
+  public username: string;
+  public service?: string;
+  public label?: string;
+  constructor(item: contact.ImAddress) {
+    this.username = item.imAddress;
+    this.service = item.labelName;
+    this.label = item.labelName;
   }
 }
 export class Link {
@@ -252,6 +279,7 @@ export class Person {
   public birthday?: ContactDate;
   public dates: DateRow[];
   public addresses?: Address[];
+  public imAddresses?: ImAddress[];
   public relations?: Relation[];
   public relationships?: Relation[];
   public urlAddresses?: Link[];
@@ -261,7 +289,7 @@ export class Person {
   public contactType: string = 'person';
 
   constructor(value: contact.Contact) {
-    this.id = value.key || String(value.id);
+    this.id = value.key || (value.id !== undefined && value.id !== null ? String(value.id) : '');
     this.givenName = value.name?.givenName ?? '';
     this.familyName = value.name?.familyName ?? '';
     this.fullName = value.name?.fullName ?? '';
@@ -291,6 +319,7 @@ export class Person {
       .filter((event: contact.Event) => event.labelId !== EVENT_BIRTHDAY)
       .map((event: contact.Event) => new DateRow(event));
     this.addresses = (value.postalAddresses ?? []).map((row: contact.PostalAddress) => new Address(row));
+    this.imAddresses = (value.imAddresses ?? []).map((row: contact.ImAddress) => new ImAddress(row));
     this.relations = (value.relations ?? []).map((row: contact.Relation) => new Relation(row));
     this.relationships = this.relations;
     this.urlAddresses = (value.websites ?? []).map((row: contact.Website) => new Link(row.website));
@@ -319,6 +348,217 @@ export class Query {
   public id?: Object;
   public sort?: string;
   public sortOrder?: string;
+  public fields?: string[];
+}
+
+interface LegacyImageRecord {
+  uri: string;
+}
+
+interface LegacyRawInput {
+  id?: string;
+  givenName?: string | null;
+  familyName?: string | null;
+  fullName?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  name?: string | null;
+  middleName?: string | null;
+  nickname?: string | null;
+  prefix?: string | null;
+  namePrefix?: string | null;
+  suffix?: string | null;
+  nameSuffix?: string | null;
+  phoneticGivenName?: string | null;
+  phoneticFirstName?: string | null;
+  phoneticFamilyName?: string | null;
+  phoneticLastName?: string | null;
+  phoneticMiddleName?: string | null;
+  company?: string | null;
+  jobTitle?: string | null;
+  note?: string | null;
+  image?: Object | null;
+  thumbnail?: Object | null;
+  birthday?: ContactDateInput | null;
+  dates?: DateRowInput[];
+  addresses?: AddressInput[];
+  imAddresses?: ImAddressInput[];
+  relations?: RelationInput[];
+  relationships?: RelationInput[];
+  urlAddresses?: LinkInput[];
+  emails?: EmailInput[];
+  phones?: PhoneInput[];
+  phoneNumbers?: PhoneInput[];
+}
+
+function fromLegacyInput(raw?: Object | null): PersonInput {
+  const src = (raw ?? {}) as LegacyRawInput;
+  const out: PersonInput = {
+    id: src.id,
+    givenName: src.givenName,
+    familyName: src.familyName,
+    fullName: src.fullName,
+    firstName: src.firstName,
+    lastName: src.lastName,
+    name: src.name,
+    middleName: src.middleName,
+    nickname: src.nickname,
+    prefix: src.prefix,
+    namePrefix: src.namePrefix,
+    suffix: src.suffix,
+    nameSuffix: src.nameSuffix,
+    phoneticGivenName: src.phoneticGivenName,
+    phoneticFirstName: src.phoneticFirstName,
+    phoneticFamilyName: src.phoneticFamilyName,
+    phoneticLastName: src.phoneticLastName,
+    phoneticMiddleName: src.phoneticMiddleName,
+    company: src.company,
+    jobTitle: src.jobTitle,
+    note: src.note,
+    addresses: src.addresses,
+    imAddresses: src.imAddresses,
+    relations: src.relations,
+    relationships: src.relationships,
+    urlAddresses: src.urlAddresses,
+    emails: src.emails,
+    phones: src.phones,
+    phoneNumbers: src.phoneNumbers,
+  };
+  if (src.image !== undefined) {
+    if (src.image === null) {
+      out.image = null;
+    } else if (typeof src.image === 'string') {
+      out.image = src.image as string;
+    } else {
+      const imgObj = src.image as LegacyImageRecord;
+      out.image = typeof imgObj.uri === 'string' ? imgObj.uri : null;
+    }
+  }
+  if (src.birthday !== undefined) {
+    if (src.birthday === null) {
+      out.birthday = null;
+    } else {
+      const b: ContactDateInput = {
+        year: src.birthday.year,
+        month: src.birthday.month + 1,
+        day: src.birthday.day,
+      };
+      out.birthday = b;
+    }
+  }
+  if (src.dates !== undefined) {
+    out.dates = src.dates.map((row: DateRowInput) => {
+      const nextDate: ContactDateInput = {
+        year: row.date.year,
+        month: row.date.month + 1,
+        day: row.date.day,
+      };
+      const nextRow: DateRowInput = { id: row.id, label: row.label, date: nextDate };
+      return nextRow;
+    });
+  }
+  return out;
+}
+
+function toLegacyDate(d: ContactDate): ContactDateInput {
+  const out: ContactDateInput = { month: d.month - 1, day: d.day };
+  if (d.year !== undefined) {
+    out.year = d.year;
+  }
+  return out;
+}
+
+function toLegacyPerson(p: Person, fields?: string[]): Record<string, Object | null> {
+  const filter = Array.isArray(fields) && fields.length > 0 ? fields : null;
+  const wants = (key: string): boolean => filter === null || filter.includes(key);
+  const out: Record<string, Object | null> = {};
+  out['id'] = p.id;
+  out['name'] = p.name;
+  out['contactType'] = p.contactType;
+  if (wants('firstName') || wants('givenName')) {
+    out['firstName'] = p.firstName;
+  }
+  if (wants('lastName') || wants('familyName')) {
+    out['lastName'] = p.lastName;
+  }
+  if (wants('middleName') && p.middleName !== undefined) {
+    out['middleName'] = p.middleName;
+  }
+  if (wants('nickname') && p.nickname !== undefined) {
+    out['nickname'] = p.nickname;
+  }
+  if (wants('namePrefix') && p.namePrefix !== undefined) {
+    out['namePrefix'] = p.namePrefix;
+  }
+  if (wants('nameSuffix') && p.nameSuffix !== undefined) {
+    out['nameSuffix'] = p.nameSuffix;
+  }
+  if (wants('phoneticFirstName') && p.phoneticFirstName !== undefined) {
+    out['phoneticFirstName'] = p.phoneticFirstName;
+  }
+  if (wants('phoneticMiddleName') && p.phoneticMiddleName !== undefined) {
+    out['phoneticMiddleName'] = p.phoneticMiddleName;
+  }
+  if (wants('phoneticLastName') && p.phoneticLastName !== undefined) {
+    out['phoneticLastName'] = p.phoneticLastName;
+  }
+  if (wants('company') && p.company !== undefined) {
+    out['company'] = p.company;
+  }
+  if (wants('jobTitle') && p.jobTitle !== undefined) {
+    out['jobTitle'] = p.jobTitle;
+  }
+  if (wants('note') && p.note !== undefined) {
+    out['note'] = p.note;
+  }
+  if (wants('imageAvailable')) {
+    out['imageAvailable'] = p.imageAvailable;
+  }
+  if (wants('image') && p.image !== undefined) {
+    const img: LegacyImageRecord = { uri: p.image };
+    out['image'] = img;
+  }
+  if (wants('rawImage') && p.image !== undefined) {
+    const img: LegacyImageRecord = { uri: p.image };
+    out['rawImage'] = img;
+  }
+  if (wants('birthday') && p.birthday !== undefined) {
+    out['birthday'] = toLegacyDate(p.birthday);
+  }
+  if (wants('dates')) {
+    out['dates'] = p.dates.map((row: DateRow) => {
+      const converted: DateRowInput = { date: toLegacyDate(row.date), label: row.label };
+      return converted;
+    });
+  }
+  if (wants('addresses')) {
+    out['addresses'] = p.addresses ?? [];
+  }
+  if (wants('instantMessageAddresses')) {
+    out['instantMessageAddresses'] = p.imAddresses ?? [];
+  }
+  if (wants('relationships')) {
+    out['relationships'] = p.relationships ?? [];
+  }
+  if (wants('urlAddresses')) {
+    out['urlAddresses'] = p.urlAddresses ?? [];
+  }
+  if (wants('emails')) {
+    out['emails'] = p.emails;
+  }
+  if (wants('phoneNumbers')) {
+    out['phoneNumbers'] = p.phoneNumbers;
+  }
+  return out;
+}
+
+function wrapContactsError(error: Object, fallback: string): ExpoError {
+  if (error instanceof ExpoError) {
+    return error;
+  }
+  const err = error as BusinessError;
+  const msg = err && typeof err.message === 'string' && err.message.length > 0 ? err.message : fallback;
+  return new ExpoError('ERR_CONTACTS', msg);
 }
 
 function matchesId(entry: contact.Contact, idFilter?: Object): boolean {
@@ -394,7 +634,7 @@ function assign(person: PersonInput, record: contact.Contact): contact.ContactAt
     const composed = [name.givenName ?? '', name.middleName ?? '', name.familyName ?? '']
       .filter((v: string) => !!v)
       .join(' ');
-    name.fullName = person.fullName ?? person.name ?? (composed || name.fullName || '');
+    name.fullName = person.fullName ?? person.name ?? composed;
     record.name = name;
     fields.attributes.push(contact.Attribute.ATTR_NAME);
   }
@@ -440,12 +680,24 @@ function assign(person: PersonInput, record: contact.Contact): contact.ContactAt
         region: region,
         postcode: postcode,
         country: a.country,
+        neighborhood: a.neighborhood,
+        pobox: a.pobox,
         labelName: a.label,
         postalAddress: formatted,
       };
       return row;
     });
     fields.attributes.push(contact.Attribute.ATTR_POSTAL_ADDRESS);
+  }
+  if (person.imAddresses) {
+    record.imAddresses = person.imAddresses.map((item: ImAddressInput) => {
+      const row: contact.ImAddress = {
+        imAddress: item.username ?? item.imAddress ?? '',
+        labelName: item.service ?? item.label,
+      };
+      return row;
+    });
+    fields.attributes.push(contact.Attribute.ATTR_IM);
   }
   if (person.urlAddresses) {
     record.websites = person.urlAddresses.map((item: LinkInput) => {
@@ -487,6 +739,32 @@ export class ContactsModule extends Module {
     return 'ExpoContacts';
   }
 
+  protected ensureContactsAvailable(): void {
+    if (!canIUse('SystemCapability.Applications.ContactsData')) {
+      throw new ExpoError('ERR_CONTACTS_UNAVAILABLE', 'Contacts service is not available on this device.');
+    }
+  }
+
+  protected hasDeclaredPermission(name: string): boolean {
+    try {
+      const info = bundleManager.getBundleInfoForSelfSync(
+        bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_REQUESTED_PERMISSION
+      );
+      const details = info.reqPermissionDetails;
+      if (!details) {
+        return false;
+      }
+      for (let i = 0; i < details.length; i++) {
+        if (details[i].name === name) {
+          return true;
+        }
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
   protected getPermissionsHelper(): ExpoPermissions {
     if (this.permissionsInstance === null) {
       this.permissionsInstance = new ExpoPermissions(this.appContext);
@@ -495,18 +773,36 @@ export class ContactsModule extends Module {
   }
 
   protected async getContactsPermissions(): Promise<ExpoPermission> {
-    const result = this.getPermissionsHelper().check('ohos.permission.READ_CONTACTS');
+    if (
+      !this.hasDeclaredPermission('ohos.permission.READ_CONTACTS') ||
+      !this.hasDeclaredPermission('ohos.permission.WRITE_CONTACTS')
+    ) {
+      const denied = new ExpoPermission(false, false);
+      denied.accessPrivileges = 'none';
+      return denied;
+    }
+    const helper = this.getPermissionsHelper();
+    const read = helper.check('ohos.permission.READ_CONTACTS');
+    const result = read.granted ? helper.check('ohos.permission.WRITE_CONTACTS') : read;
     result.accessPrivileges = result.granted ? 'all' : 'none';
     return result;
   }
 
   protected async requestContactsPermissions(): Promise<ExpoPermission> {
-    const result = await this.getPermissionsHelper().request([
-      'ohos.permission.READ_CONTACTS',
-      'ohos.permission.WRITE_CONTACTS',
-    ]);
-    result.accessPrivileges = result.granted ? 'all' : 'none';
-    return result;
+    const candidates: Permissions[] = [];
+    if (this.hasDeclaredPermission('ohos.permission.READ_CONTACTS')) {
+      candidates.push('ohos.permission.READ_CONTACTS');
+    }
+    if (this.hasDeclaredPermission('ohos.permission.WRITE_CONTACTS')) {
+      candidates.push('ohos.permission.WRITE_CONTACTS');
+    }
+    if (candidates.length === 0) {
+      const denied = new ExpoPermission(false, false);
+      denied.accessPrivileges = 'none';
+      return denied;
+    }
+    await this.getPermissionsHelper().request(candidates);
+    return this.getContactsPermissions();
   }
 
   protected async presentSinglePicker(): Promise<Person | null> {
@@ -548,8 +844,14 @@ export class ContactsModule extends Module {
     return await this.openEditForm(entry);
   }
 
-  protected async queryContactsPage(opts: Query): Promise<Page> {
-    const all = await contact.queryContacts(this.appContext.ability);
+  protected async queryContactsPage(opts: Query, legacyMode: boolean = false): Promise<Page> {
+    this.ensureContactsAvailable();
+    let all: contact.Contact[];
+    try {
+      all = await contact.queryContacts(this.appContext.ability);
+    } catch (error) {
+      throw wrapContactsError(error as Object, 'Failed to query contacts');
+    }
     const needle = opts.name ? opts.name.toLowerCase() : '';
     const rows = all
       .filter((entry: contact.Contact) => matchesId(entry, opts.id))
@@ -573,24 +875,31 @@ export class ContactsModule extends Module {
     const rawOffset = opts.pageOffset !== undefined ? opts.pageOffset : opts.offset;
     const rawSize = opts.pageSize !== undefined ? opts.pageSize : opts.limit;
     const start = Math.max(0, rawOffset ?? 0);
+    const clampedSize = rawSize !== undefined ? Math.max(0, rawSize) : undefined;
     const result = new Page();
     result.total = rows.length;
     result.hasPreviousPage = start > 0;
-    if (opts.limit === 0 || opts.pageSize === 0) {
+    if (!legacyMode && clampedSize === 0) {
       result.hasNextPage = start < rows.length;
       result.data = [];
       return result;
     }
-    const end = start + (rawSize || rows.length);
+    const end = start + (clampedSize && clampedSize > 0 ? clampedSize : rows.length);
     result.hasNextPage = end < rows.length;
     result.data = rows.slice(start, end);
     return result;
   }
 
   protected async addContactRecord(input: PersonInput): Promise<string> {
+    this.ensureContactsAvailable();
     const entry = createEmptyContact();
     assign(input, entry);
-    const id = await contact.addContact(this.appContext.ability, entry);
+    let id: number;
+    try {
+      id = await contact.addContact(this.appContext.ability, entry);
+    } catch (error) {
+      throw wrapContactsError(error as Object, 'Failed to add contact');
+    }
     this.emitChange();
     let resultId = String(id);
     try {
@@ -606,6 +915,7 @@ export class ContactsModule extends Module {
   }
 
   protected async updateContactRecord(updates: PersonInput): Promise<string> {
+    this.ensureContactsAvailable();
     const targetId = updates.id ?? '';
     const entry = await this.lookup(targetId);
     const fields = assign(updates, entry);
@@ -615,17 +925,26 @@ export class ContactsModule extends Module {
       }
       throw new ExpoError('ERR_CONTACT_FIELDS', 'No writable fields supplied');
     }
-    await contact.updateContact(this.appContext.ability, entry, fields);
+    try {
+      await contact.updateContact(this.appContext.ability, entry, fields);
+    } catch (error) {
+      throw wrapContactsError(error as Object, 'Failed to update contact');
+    }
     this.emitChange();
     return targetId;
   }
 
   protected async removeContactById(id: string): Promise<boolean> {
+    this.ensureContactsAvailable();
     const entry = await this.lookup(id);
     if (!entry.key) {
       throw new ExpoError('ERR_CONTACT_KEY', 'Missing contact key');
     }
-    await contact.deleteContact(this.appContext.ability, entry.key);
+    try {
+      await contact.deleteContact(this.appContext.ability, entry.key);
+    } catch (error) {
+      throw wrapContactsError(error as Object, 'Failed to delete contact');
+    }
     this.emitChange();
     return true;
   }
@@ -651,7 +970,7 @@ export class ContactsModule extends Module {
       });
       AsyncFunction('presentFormAsync', async (args: Object[]) => {
         const contactId = args.length > 0 ? (args[0] as string | null | undefined) : undefined;
-        const patchData = args.length > 1 ? (args[1] as PersonInput | null | undefined) : undefined;
+        const patchData = args.length > 1 ? fromLegacyInput(args[1] as Object | null | undefined) : undefined;
         if (contactId) {
           const entry = await this.lookup(contactId);
           if (patchData) {
@@ -665,16 +984,29 @@ export class ContactsModule extends Module {
         }
         return await this.openCreateForm(entry);
       });
-      AsyncFunction('hasContactsAsync', async () => (await contact.queryContacts(this.appContext.ability)).length > 0);
+      AsyncFunction('hasContactsAsync', async () => {
+        this.ensureContactsAvailable();
+        try {
+          return (await contact.queryContacts(this.appContext.ability)).length > 0;
+        } catch (error) {
+          throw wrapContactsError(error as Object, 'Failed to query contacts');
+        }
+      });
       AsyncFunction('getContactsAsync', async (args: Object[]) => {
         const opts = args.length > 0 && args[0] ? (args[0] as Query) : new Query();
-        return await this.queryContactsPage(opts);
+        const page = await this.queryContactsPage(opts, true);
+        const projected: Record<string, Object | null> = {};
+        projected['data'] = page.data.map((person: Person) => toLegacyPerson(person, opts.fields));
+        projected['hasNextPage'] = page.hasNextPage;
+        projected['hasPreviousPage'] = page.hasPreviousPage;
+        projected['total'] = page.total;
+        return projected;
       });
       AsyncFunction('addContactAsync', async (args: Object[]) => {
-        return await this.addContactRecord(args[0] as PersonInput);
+        return await this.addContactRecord(fromLegacyInput(args[0] as Object));
       });
       AsyncFunction('updateContactAsync', async (args: Object[]) => {
-        return await this.updateContactRecord(args[0] as PersonInput);
+        return await this.updateContactRecord(fromLegacyInput(args[0] as Object));
       });
       AsyncFunction('removeContactAsync', async (args: Object[]) => {
         return await this.removeContactById(args[0] as string);
@@ -722,7 +1054,13 @@ export class ContactsModule extends Module {
   }
 
   protected async lookup(id: string): Promise<contact.Contact> {
-    const rows = await contact.queryContacts(this.appContext.ability);
+    this.ensureContactsAvailable();
+    let rows: contact.Contact[];
+    try {
+      rows = await contact.queryContacts(this.appContext.ability);
+    } catch (error) {
+      throw wrapContactsError(error as Object, 'Failed to query contacts');
+    }
     const item = rows.find((value: contact.Contact) => value.key === id || String(value.id) === id);
     if (!item) {
       throw new ExpoError('ERR_CONTACT_MISSING', 'Unknown contact');

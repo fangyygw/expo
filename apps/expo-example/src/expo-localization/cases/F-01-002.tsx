@@ -4,7 +4,8 @@ import { assertResult } from '../../validation/publicTypes';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
 
-const expected = '至少返回一个有效语言标签，首选语言与设备相符，文字方向为 ltr 或 rtl。';
+const expected =
+  '至少返回一个有效语言标签，首选语言与设备相符，文字方向为 ltr 或 rtl，度量衡与温度单位取值合法。';
 
 export default function TestCase() {
   const { state, run } = useCaseResult();
@@ -18,9 +19,31 @@ export default function TestCase() {
       typeof label === 'string' && label.length > 0 && ['ltr', 'rtl'].includes(item.textDirection),
       '语言标签或文字方向缺失'
     );
+    assertResult(
+      item.measurementSystem === null ||
+        ['metric', 'us', 'uk'].includes(item.measurementSystem),
+      '度量衡取值无效'
+    );
+    assertResult(
+      item.temperatureUnit === null ||
+        ['celsius', 'fahrenheit'].includes(item.temperatureUnit),
+      '温度单位取值无效'
+    );
     return (
       '首选语言：' +
       label +
+      '\n地区：' +
+      (item.regionCode ?? '系统未提供') +
+      '\n货币：' +
+      (item.currencyCode ? item.currencyCode + ' ' + (item.currencySymbol ?? '') : '系统未提供') +
+      '\n分隔符：小数 ' +
+      (item.decimalSeparator ?? '无') +
+      ' / 千分 ' +
+      (item.digitGroupingSeparator ?? '无') +
+      '\n度量衡：' +
+      (item.measurementSystem ?? '系统未提供') +
+      '\n温度单位：' +
+      (item.temperatureUnit ?? '系统未提供') +
       '\n文字方向：' +
       item.textDirection +
       '\n列表：' +

@@ -8,14 +8,62 @@ import {
   Name,
 } from '@expo-rnoh/expo-modules-core';
 
+function cleanString(value: string | null | undefined): string {
+  return value ? value.trim() : '';
+}
+
+function isValidPlmnNumeric(value: string): boolean {
+  if (value.length !== 5 && value.length !== 6) {
+    return false;
+  }
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 48 || code > 57) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function mapRadioTechnology(tech: radio.RadioTechnology): number {
+  switch (tech) {
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_NR:
+      return 4;
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_LTE:
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_LTE_CA:
+      return 3;
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_WCDMA:
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_HSPA:
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_HSPAP:
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_TD_SCDMA:
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_EVDO:
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_EHRPD:
+      return 2;
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_GSM:
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_1XRTT:
+      return 1;
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_UNKNOWN:
+    case radio.RadioTechnology.RADIO_TECHNOLOGY_IWLAN:
+    default:
+      return 0;
+  }
+}
+
 async function hasActiveSim(slotId: number): Promise<boolean> {
   if (slotId < 0) {
     return false;
   }
   try {
-    return await sim.hasSimCard(slotId);
+    if (!(await sim.hasSimCard(slotId))) {
+      return false;
+    }
   } catch (_error) {
     return false;
+  }
+  try {
+    return await sim.isSimActive(slotId);
+  } catch (_error) {
+    return true;
   }
 }
 
@@ -57,13 +105,7 @@ async function resolveSlot(): Promise<number> {
     const maxSlots = sim.getMaxSimCount();
     for (let i = 0; i < maxSlots; i++) {
       if (await hasActiveSim(i)) {
-        try {
-          if (await sim.isSimActive(i)) {
-            return i;
-          }
-        } catch (_error) {
-          return i;
-        }
+        return i;
       }
     }
   } catch (_error) {
@@ -86,8 +128,7 @@ async function readOperatorNumeric(): Promise<string> {
     return '';
   }
   try {
-    const value = await sim.getSimOperatorNumeric(id);
-    return value ? value.trim() : '';
+    return cleanString(await sim.getSimOperatorNumeric(id));
   } catch (_error) {
     return '';
   }
@@ -101,6 +142,26 @@ export class CellularModule extends Module {
         const id = await resolveSlot();
         if (id < 0) {
           return 0;
+        }
+        try {
+          if (!(await radio.isRadioOn(id))) {
+            return 0;
+          }
+        } catch (_error) {
+          // Ignore when ohos.permission.GET_NETWORK_INFO is not declared.
+        }
+        try {
+          const tech = await radio.getRadioTech(id);
+          const psGen = mapRadioTechnology(tech.psRadioTech);
+          if (psGen > 0) {
+            return psGen;
+          }
+          const csGen = mapRadioTechnology(tech.csRadioTech);
+          if (csGen > 0) {
+            return csGen;
+          }
+        } catch (_error) {
+          // Fall back to zero-permission getSignalInformation below.
         }
         try {
           let generation = 0;
@@ -137,7 +198,7 @@ export class CellularModule extends Module {
           return null;
         }
         try {
-          const code = (await sim.getISOCountryCodeForSim(id)).trim();
+          const code = cleanString(await sim.getISOCountryCodeForSim(id));
           return code.length > 0 ? code : null;
         } catch (_error) {
           return null;
@@ -149,7 +210,7 @@ export class CellularModule extends Module {
           return null;
         }
         try {
-          const opName = (await sim.getOpName(id)).trim();
+          const opName = cleanString(await sim.getOpName(id));
           if (opName.length > 0) {
             return opName;
           }
@@ -157,7 +218,7 @@ export class CellularModule extends Module {
           // Try SPN fallback below.
         }
         try {
-          const spn = (await sim.getSimSpn(id)).trim();
+          const spn = cleanString(await sim.getSimSpn(id));
           if (spn.length > 0) {
             return spn;
           }
@@ -165,7 +226,7 @@ export class CellularModule extends Module {
           // Try radio operator name fallback below.
         }
         try {
-          const radioName = (await radio.getOperatorName(id)).trim();
+          const radioName = cleanString(await radio.getOperatorName(id));
           return radioName.length > 0 ? radioName : null;
         } catch (_error) {
           return null;
@@ -173,14 +234,14 @@ export class CellularModule extends Module {
       });
       AsyncFunction('getMobileCountryCodeAsync', async (): Promise<string | null> => {
         const numeric = await readOperatorNumeric();
-        return numeric.length >= 5 ? numeric.slice(0, 3) : null;
+        return isValidPlmnNumeric(numeric) ? numeric.slice(0, 3) : null;
       });
       AsyncFunction('getMobileNetworkCodeAsync', async (): Promise<string | null> => {
         const numeric = await readOperatorNumeric();
-        return numeric.length >= 5 ? numeric.slice(3) : null;
+        return isValidPlmnNumeric(numeric) ? numeric.slice(3) : null;
       });
-      AsyncFunction('getPermissionsAsync', async (): Promise<ExpoPermission> => new ExpoPermission(true, false));
-      AsyncFunction('requestPermissionsAsync', async (): Promise<ExpoPermission> => new ExpoPermission(true, false));
+      AsyncFunction('getPermissionsAsync', async (): Promise<ExpoPermission> => new ExpoPermission(true, true));
+      AsyncFunction('requestPermissionsAsync', async (): Promise<ExpoPermission> => new ExpoPermission(true, true));
     });
   }
 }

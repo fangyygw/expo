@@ -94,17 +94,23 @@ export default function TestCase() {
     const customDir = baseDir + '/expo-sqlite-asset-dir';
     const dbName = temporaryName();
 
+    let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
     const probePromise = new Promise<string>((resolve, reject) => {
       resolveRef.current = resolve;
       rejectRef.current = reject;
-      setTimeout(() => reject(new Error('assetSource SQLiteProvider 初始化超时')), 8000);
+      timeoutTimer = setTimeout(() => reject(new Error('assetSource SQLiteProvider 初始化超时')), 8000);
     });
 
     setSession({ dbName, customDir });
     let summary = '';
+    let hasPrimaryError = false;
     try {
       summary = await probePromise;
+    } catch (error) {
+      hasPrimaryError = true;
+      throw error;
     } finally {
+      if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
       resolveRef.current = null;
       rejectRef.current = null;
       setSession(null);
@@ -120,7 +126,9 @@ export default function TestCase() {
         }
       }
       if (!deleted) {
-        summary += '\n5. 提示：临时库清理重试超时（' + dbName + '）';
+        if (!hasPrimaryError) {
+          throw new Error('临时库清理重试超时（' + dbName + '）');
+        }
       } else {
         summary += '\n5. 卸载后已删除临时库：' + dbName;
       }

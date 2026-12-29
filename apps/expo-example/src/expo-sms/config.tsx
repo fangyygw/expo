@@ -6,7 +6,7 @@ export const sections: CaseSection[] = [
     title: 'F-01 短信可用性与草稿',
     data: [
       { id: 'F-01-001', title: '检查短信服务', desc: '返回布尔值，false 表示当前环境没有短信界面。' },
-      { id: 'F-01-002', title: '打开固定样本短信草稿', desc: '短信面板能预填指定测试内容，取消返回 cancelled 或 unknown。' },
+      { id: 'F-01-002', title: '打开固定样本短信草稿', desc: '验证非法收件人拦截、单号码及国际号+多收件人数组草稿预填，并等待返回应用后结算。' },
     ],
   },
   {

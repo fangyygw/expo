@@ -11,7 +11,8 @@ export default function TestCase() {
   const { result, show, observe, previewState } = usePickerPreview();
   async function capture(
     withMeta: boolean,
-    cameraType: ImagePicker.CameraType = ImagePicker.CameraType.back
+    cameraType: ImagePicker.CameraType = ImagePicker.CameraType.back,
+    recordVideo = false
   ) {
     show(undefined);
     let permission: ImagePicker.CameraPermissionResponse;
@@ -27,8 +28,9 @@ export default function TestCase() {
     let next: ImagePicker.ImagePickerResult;
     try {
       next = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
+        mediaTypes: [recordVideo ? 'videos' : 'images'],
         cameraType,
+        ...(recordVideo ? { videoMaxDuration: 10 } : {}),
         ...(withMeta ? { quality: 0.7, base64: true, exif: true } : {}),
       });
     } catch (error) {
@@ -43,6 +45,9 @@ export default function TestCase() {
     }
     const summary = describePickerResult(next);
     show(next);
+    if (recordVideo && !next.canceled && next.assets[0]?.type !== 'video') {
+      throw new Error(`录制视频后 type 应为 video，实际为 ${String(next.assets[0]?.type)}。`);
+    }
     if (withMeta && !next.canceled) {
       const asset = next.assets[0];
       if (!asset?.base64?.length) {
@@ -67,12 +72,13 @@ export default function TestCase() {
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>{'1. 点击「打开相机」，首次使用时按需授予相机权限。'}</Text>
           <Text style={styles.text}>{'2. 拍一张测试照片并确认，检查预览、尺寸和 URI。'}</Text>
-          <Text style={styles.text}>{'3. 再次点击「打开相机」，这次直接取消。'}</Text>
+          <Text style={styles.text}>{'3. 可选测试「拍照并读取 Base64 / EXIF」「前置镜头拍照」「录制视频（最长 10 秒）」。'}</Text>
+          <Text style={styles.text}>{'4. 再次点击「打开相机」，这次直接取消。'}</Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>
-            {'• 成功拍摄后显示一张可预览照片，宽高大于 0，URI 非空。'}
+            {'• 成功拍摄照片后显示一张可预览照片，宽高大于 0，URI 非空；录制视频返回 type=video、有效宽高与时长。'}
           </Text>
           <Text style={styles.text}>
             {'• 取消后 Result 显示 canceled=true、assets=null，之前的预览清空。'}
@@ -94,6 +100,11 @@ export default function TestCase() {
           label="前置镜头拍照"
           disabled={state.phase === 'running'}
           onPress={() => void run(() => capture(false, ImagePicker.CameraType.front))}
+        />
+        <ActionButton
+          label="录制视频（最长 10 秒）"
+          disabled={state.phase === 'running'}
+          onPress={() => void run(() => capture(false, ImagePicker.CameraType.back, true))}
         />
         {result && !result.canceled && <AssetPreview assets={result.assets} onPreview={observe} />}
       </Panel>

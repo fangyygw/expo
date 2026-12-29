@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as Brightness from 'expo-brightness';
 import { CaseResult, useCaseResult } from '../../registry';
 import { ActionButton, Panel, palette } from '../../ui';
@@ -10,7 +10,7 @@ export default function TestCase() {
   async function verify() {
     const available = await Brightness.isAvailableAsync();
     if (typeof available !== 'boolean') throw new Error('未返回布尔值。');
-    if (!available) throw new Error('当前设备返回 isAvailableAsync() === false，预期为 true。');
+    if (Platform.OS !== 'web' && !available) throw new Error('当前设备返回 isAvailableAsync() === false，预期为 true。');
     return `isAvailableAsync() → ${available}`;
   }
 
@@ -25,7 +25,7 @@ export default function TestCase() {
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>{'1. 点击「查询亮度能力」。'}</Text>
           <Text style={styles.text}>
-            {'2. 在 Result 找到「亮度模块可用」，记录返回的 true 或 false。'}
+            {'2. 在 Result 查看 isAvailableAsync() 返回的 true 或 false。'}
           </Text>
         </View>
         <View style={styles.specBlock}>

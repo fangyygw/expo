@@ -55,7 +55,7 @@ const withHarmonyContacts = (config, { contactsPermission }) => {
     return config;
   }
   const appName = config.name || 'App';
-  const reasonText = (contactsPermission || CONTACTS_USAGE).replace('$(PRODUCT_NAME)', appName);
+  const reasonText = (contactsPermission || CONTACTS_USAGE).replace(/\$\(PRODUCT_NAME\)/g, appName);
   config = withHarmonyModuleJson5(config, (modConfig) => {
     const moduleConfig = (modConfig.modResults.module ??= {});
     const abilities = (moduleConfig.abilities ??= []);

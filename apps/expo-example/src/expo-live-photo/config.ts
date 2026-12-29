@@ -66,22 +66,22 @@ export const livePhotoCases = {
   'F-03-003': {
     id: 'F-03-003',
     title: 'isMuted 静音与默认长按手势',
-    desc: '切换 isMuted 与 useDefaultGestureRecognizer，验证长按手势播放及属性变更打断播放。',
+    desc: '切换 isMuted 与 useDefaultGestureRecognizer，验证长按手势播放及播放中实时静音切换。',
     action: '加载样例',
     steps:
-      '1. 点击「加载样例」，待状态变为「可播放」。\n2. 长按预览画面观察开始播放，再切换「长按手势：关」后长按确认不再触发播放。\n3. 播放过程中切换「静音：开/关」或「长按手势」，确认当前播放停止并触发 onPlaybackStop。',
+      '1. 点击「加载样例」，待状态变为「可播放」。\n2. 长按预览画面观察开始播放与松手停止，再切换「长按手势：关」后长按确认不再触发播放。\n3. 点击「开始播放」后切换「静音：开/关」，确认播放持续不中断且静音状态实时生效。',
     expected:
-      '默认静音且启用长按手势，长按视图开始播放；关闭手势后长按不触发；播放中修改 isMuted 或 useDefaultGestureRecognizer 会停止当前播放。',
+      '默认静音且启用长按手势，长按视图开始播放、松手停止；关闭手势后长按不触发；播放中修改 isMuted 实时切换静音而不中断当前播放。',
   },
   'F-04-001': {
     id: 'F-04-001',
     title: '非法资源校验与 onLoadError 回调',
-    desc: '验证空字段、网络 URI、带查询参数/片段的文件 URI、不存在的本地文件均触发 onLoadError。',
-    action: '准备基准有效样例',
+    desc: '自动验证空字段、网络 URI、带查询参数/片段的文件 URI、不存在的本地文件均触发 onLoadError。',
+    action: '一键验证全部 6 种非法输入',
     steps:
-      '1. 先点击「准备基准有效样例」填充本地路径，或直接点击下方各类非法资源测试按钮。\n2. 依次触发「空图片 URI」「空视频 URI」「网络 URI」「带查询参数」「带片段 #」「不存在的文件」，观察 onLoadError 文案与计数。',
+      '1. 点击「一键验证全部 6 种非法输入」，依次校验 6 类非法资源并自动判定 Result。\n2. 如需单项复测，可先点「准备基准有效样例」再点击下方单项按钮或自定义输入。',
     expected:
-      '所有非法输入均触发 onLoadError 并返回可读的 error.message，且不触发 onLoadComplete。',
+      '6 类非法输入均触发 onLoadError 并返回非空 error.message，且 onLoadComplete 始终为 0，Result 自动判定 PASS。',
   },
   'F-04-002': {
     id: 'F-04-002',

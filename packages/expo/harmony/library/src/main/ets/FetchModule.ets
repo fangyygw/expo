@@ -5,12 +5,19 @@ import {
   AsyncFunction,
   Class,
   Constructor,
+  EXPO_APP_METRICS_SKIP_HEADER,
   ExpoError,
+  ExpoNetworkRedirect,
+  ExpoNetworkRequestCompleted,
+  ExpoNetworkRequestStarted,
   Function,
+  hasNetworkRequestListeners,
   Module,
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
+  notifyNetworkRequestCompleted,
+  notifyNetworkRequestStarted,
   OnDestroy,
   Property,
   requireBytes,
@@ -403,7 +410,51 @@ export class ExpoFetchResponse extends SharedObject {
   }
 }
 
+function estimateRequestHeaderBytes(method: string, url: string, headers: Record<string, string>): number {
+  const schemeEnd = url.indexOf('://');
+  const pathStart = schemeEnd >= 0 ? url.indexOf('/', schemeEnd + 3) : -1;
+  let pathAndQuery = pathStart >= 0 ? url.substring(pathStart) : '/';
+  const hashIndex = pathAndQuery.indexOf('#');
+  if (hashIndex >= 0) {
+    pathAndQuery = pathAndQuery.substring(0, hashIndex);
+  }
+  let total = method.length + 1 + pathAndQuery.length + 1 + 8 + 2 + 2;
+  const keys = Object.keys(headers);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    total += key.length + 2 + headers[key].length + 2;
+  }
+  return total;
+}
+
+function estimateResponseHeaderBytes(statusLine: string, headers: string[][]): number {
+  let total = statusLine.length + 2 + 2;
+  for (let i = 0; i < headers.length; i++) {
+    const pair = headers[i];
+    total += pair[0].length + 2 + pair[1].length + 2;
+  }
+  return total;
+}
+
+function parseNetworkProtocol(statusLine: string): string | null {
+  const trimmed = statusLine.trim().toUpperCase();
+  if (trimmed.startsWith('HTTP/3')) {
+    return 'h3';
+  }
+  if (trimmed.startsWith('HTTP/2')) {
+    return 'h2';
+  }
+  if (trimmed.startsWith('HTTP/1.1')) {
+    return 'http/1.1';
+  }
+  if (trimmed.startsWith('HTTP/1.0')) {
+    return 'http/1.0';
+  }
+  return null;
+}
+
 export class ExpoFetchRequest extends SharedObject {
+  private static nextObservationSeq: number = 0;
   private readonly response: ExpoFetchResponse;
   private readonly activeSet: Set<ExpoFetchRequest>;
   private client: http.HttpRequest | null = null;
@@ -423,6 +474,14 @@ export class ExpoFetchRequest extends SharedObject {
   private finished: boolean = false;
   private canceled: boolean = false;
   private silent: boolean = false;
+  private observationId: string = '';
+  private observedUrl: string = '';
+  private observedMethod: string = '';
+  private observedStartMs: number = 0;
+  private observedRequestBytes: number = 0;
+  private observedResponseHeaderBytes: number = 0;
+  private observedProtocol: string | null = null;
+  private observedRedirects: ExpoNetworkRedirect[] = [];
   private endTimer: number = -1;
   private resolveHeaders: ((res: ExpoFetchResponse) => void) | null = null;
   private rejectHeaders: ((err: Object) => void) | null = null;
@@ -465,8 +524,23 @@ export class ExpoFetchRequest extends SharedObject {
       return Promise.reject(new ExpoError('ERR_FETCH_REDIRECT', 'Invalid redirect mode: ' + redirect));
     }
 
+    const builtHeaders = buildRequestHeaders(rawHeaders);
+    const skipHeaderLower = EXPO_APP_METRICS_SKIP_HEADER.toLowerCase();
+    let shouldSkipObservation = false;
+    const filteredHeaders: Record<string, string> = {};
+    const headerKeys = Object.keys(builtHeaders);
+    for (let i = 0; i < headerKeys.length; i++) {
+      const key = headerKeys[i];
+      if (key.toLowerCase() === skipHeaderLower) {
+        shouldSkipObservation = true;
+      } else {
+        filteredHeaders[key] = builtHeaders[key];
+      }
+    }
+    const finalHeaders = shouldSkipObservation ? filteredHeaders : builtHeaders;
+
     const options: http.HttpRequestOptions = {
-      header: buildRequestHeaders(rawHeaders),
+      header: finalHeaders,
       usingCache: false,
       connectTimeout: 60000,
       readTimeout: 0,
@@ -488,9 +562,11 @@ export class ExpoFetchRequest extends SharedObject {
       options.maxRedirects = 0;
     }
 
+    let requestBodyBytes = 0;
     if (requestBody !== null && requestBody !== undefined && method !== 'GET' && method !== 'HEAD') {
       const bodyBytes = requireBytes([requestBody], 0, 'requestBody');
       if (bodyBytes.byteLength > 0) {
+        requestBodyBytes = bodyBytes.byteLength;
         const bodyCopy = new Uint8Array(bodyBytes.byteLength);
         bodyCopy.set(bodyBytes);
         options.extraData = bodyCopy.buffer as ArrayBuffer;
@@ -500,6 +576,26 @@ export class ExpoFetchRequest extends SharedObject {
     this.method = method;
     this.redirect = redirect;
     this.currentUrl = url;
+    this.observationId = '';
+    this.observedRedirects = [];
+    this.observedProtocol = null;
+    this.observedResponseHeaderBytes = 0;
+    if (!shouldSkipObservation && hasNetworkRequestListeners()) {
+      ExpoFetchRequest.nextObservationSeq += 1;
+      this.observationId = 'fetch-' + String(ExpoFetchRequest.nextObservationSeq);
+      this.observedUrl = url;
+      this.observedMethod = method;
+      this.observedStartMs = Date.now();
+      this.observedRequestBytes = estimateRequestHeaderBytes(method, url, finalHeaders) + requestBodyBytes;
+      notifyNetworkRequestStarted(
+        new ExpoNetworkRequestStarted(
+          this.observationId,
+          this.observedUrl,
+          this.observedMethod,
+          this.observedStartMs
+        )
+      );
+    }
     this.response.bindRequest(url, () => {
       this.cancel();
     });
@@ -645,6 +741,14 @@ export class ExpoFetchRequest extends SharedObject {
     }
     const reason = match.length > 2 && match[2] ? match[2].trim() : defaultStatusText(code);
 
+    if (this.observationId.length > 0) {
+      const parsedProtocol = parseNetworkProtocol(statusLine);
+      if (parsedProtocol !== null) {
+        this.observedProtocol = parsedProtocol;
+      }
+      this.observedResponseHeaderBytes = estimateResponseHeaderBytes(statusLine, parsedHeaders);
+    }
+
     if (isRedirectStatus(code)) {
       if (this.redirect === 'error') {
         this.abortRequest('Redirect mode is set to error');
@@ -659,8 +763,12 @@ export class ExpoFetchRequest extends SharedObject {
         return;
       }
       if (location.length > 0) {
+        const nextUrl = resolveRedirectUrl(this.currentUrl, location);
+        if (this.observationId.length > 0) {
+          this.observedRedirects.push(new ExpoNetworkRedirect(this.currentUrl, nextUrl, code));
+        }
         this.redirected = true;
-        this.currentUrl = resolveRedirectUrl(this.currentUrl, location);
+        this.currentUrl = nextUrl;
         this.statusCode = 0;
         this.statusText = '';
         this.rawHeaders = [];
@@ -826,6 +934,35 @@ export class ExpoFetchRequest extends SharedObject {
     this.finished = true;
     this.activeSet.delete(this);
     this.cleanupClient();
+    if (this.observationId.length > 0) {
+      const obsId = this.observationId;
+      this.observationId = '';
+      const completedAtMs = Date.now();
+      const totalDuration = Math.max(0, completedAtMs - this.observedStartMs) / 1000.0;
+      const obsStatus = this.statusCode > 0 ? this.statusCode : null;
+      const obsResponseBytes = success
+        ? (this.observedResponseHeaderBytes + this.bytesReceived)
+        : (this.bytesReceived > 0 ? this.observedResponseHeaderBytes + this.bytesReceived : null);
+      const obsError = success
+        ? null
+        : (errorMessage.length > 0 ? errorMessage : 'HTTP request failed');
+      notifyNetworkRequestCompleted(
+        new ExpoNetworkRequestCompleted(
+          obsId,
+          this.observedUrl,
+          this.observedMethod,
+          obsStatus,
+          this.observedProtocol,
+          this.observedRequestBytes,
+          obsResponseBytes,
+          obsError,
+          this.observedStartMs,
+          completedAtMs,
+          totalDuration,
+          this.observedRedirects
+        )
+      );
+    }
     if (success) {
       this.response.handleComplete(
         this.statusCode,

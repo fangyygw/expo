@@ -41,11 +41,8 @@ const withSQLiteHarmonyProps = (config, props) => {
         WarningAggregator.addWarningForPlatform(
           'harmony',
           'expo-sqlite',
-          'withSQLiteVecExtension is not supported on HarmonyOS (SQLITE_OMIT_LOAD_EXTENSION is enabled) and will be ignored.'
+          'withSQLiteVecExtension is not bundled for HarmonyOS yet and will be ignored. Custom HarmonyOS SQLite extensions can still be loaded via loadExtensionAsync / loadExtensionSync.'
         );
-      }
-      if (enableFTS === undefined && customBuildFlags === undefined) {
-        return modConfig;
       }
       const cmakePath = path.join(
         modConfig.modRequest.platformProjectRoot,
@@ -59,6 +56,13 @@ const withSQLiteHarmonyProps = (config, props) => {
           return modConfig;
         }
         throw error;
+      }
+      if (
+        enableFTS === undefined &&
+        customBuildFlags === undefined &&
+        !contents.includes(HARMONY_PLUGIN_BLOCK_START)
+      ) {
+        return modConfig;
       }
       const updated = applyHarmonySQLiteCMakeFlags(contents, {
         enableFTS,

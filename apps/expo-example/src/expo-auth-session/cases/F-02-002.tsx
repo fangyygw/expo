@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import * as AuthSession from 'expo-auth-session';
 import * as Facebook from 'expo-auth-session/providers/facebook';
 import * as Google from 'expo-auth-session/providers/google';
@@ -8,7 +9,7 @@ import { ActionButton, DataRow, Panel, palette } from '../../ui';
 import { assertResult } from '../../validation/publicTypes';
 
 const expected =
-  'useAuthRequest 成功初始化 AuthRequest，Google / Facebook Provider discovery 端点完整且相关 Hooks / dismiss 已导出。';
+  '全部基础 Hooks（useAuthRequest/useAutoDiscovery/useLoadedAuthRequest/useAuthRequestResult）与 Google/Facebook Provider Hooks 均完成真实挂载初始化并生成正确的授权 URL。';
 
 const LOCAL_DISCOVERY: AuthSession.DiscoveryDocument = {
   authorizationEndpoint: 'https://auth.example.com/authorize',
@@ -16,38 +17,89 @@ const LOCAL_DISCOVERY: AuthSession.DiscoveryDocument = {
 };
 
 export default function TestCase() {
-  const redirectUri = AuthSession.makeRedirectUri({ scheme: 'expoexample', path: 'hook' });
-  const [request, response, promptAsync] = AuthSession.useAuthRequest(
-    { clientId: 'demo-client', redirectUri },
+  const redirectUri = useMemo(
+    () => AuthSession.makeRedirectUri({ scheme: 'expoexample', path: 'hook' }),
+    []
+  );
+  const baseConfig = useMemo(
+    () => ({ clientId: 'demo-client', redirectUri }),
+    [redirectUri]
+  );
+  const googleConfig = useMemo(
+    () => ({ clientId: 'demo-google-client', redirectUri }),
+    [redirectUri]
+  );
+  const googleIdConfig = useMemo(
+    () => ({ clientId: 'demo-google-id-client', redirectUri }),
+    [redirectUri]
+  );
+  const facebookConfig = useMemo(
+    () => ({ clientId: '1234567890', redirectUri }),
+    [redirectUri]
+  );
+
+  const [request, response, promptAsync] = AuthSession.useAuthRequest(baseConfig, LOCAL_DISCOVERY);
+  const autoDiscovery = AuthSession.useAutoDiscovery(LOCAL_DISCOVERY);
+  const loadedReq = AuthSession.useLoadedAuthRequest(
+    baseConfig,
+    LOCAL_DISCOVERY,
+    AuthSession.AuthRequest
+  );
+  const [loadedResult, loadedPromptAsync] = AuthSession.useAuthRequestResult(
+    loadedReq,
     LOCAL_DISCOVERY
   );
+  const [googleReq, , googlePromptAsync] = Google.useAuthRequest(googleConfig);
+  const [googleIdReq, , googleIdPromptAsync] = Google.useIdTokenAuthRequest(googleIdConfig);
+  const [facebookReq, , facebookPromptAsync] = Facebook.useAuthRequest(facebookConfig);
+
   const { state, run } = useCaseResult();
 
   async function verify() {
+    assertResult(
+      request !== null && typeof request.url === 'string' && request.url.includes('client_id=demo-client'),
+      `useAuthRequest 未初始化或 URL 异常：${String(request?.url)}`
+    );
     assertResult(typeof promptAsync === 'function', 'promptAsync 不是函数。');
-    assertResult(typeof AuthSession.dismiss === 'function', 'dismiss 未导出。');
     assertResult(
-      typeof AuthSession.useLoadedAuthRequest === 'function' &&
-        typeof AuthSession.useAuthRequestResult === 'function' &&
-        typeof AuthSession.useAutoDiscovery === 'function',
-      '基础 AuthSession Hooks 缺失。'
+      autoDiscovery?.authorizationEndpoint === LOCAL_DISCOVERY.authorizationEndpoint,
+      `useAutoDiscovery 返回异常：${JSON.stringify(autoDiscovery)}`
     );
     assertResult(
-      typeof Google.useAuthRequest === 'function' &&
-        typeof Google.useIdTokenAuthRequest === 'function' &&
-        typeof Google.discovery.authorizationEndpoint === 'string',
-      'Google Provider 导出不完整。'
+      loadedReq !== null && typeof loadedReq.url === 'string' && typeof loadedPromptAsync === 'function',
+      'useLoadedAuthRequest / useAuthRequestResult 未就绪。'
     );
     assertResult(
-      typeof Facebook.useAuthRequest === 'function' &&
-        typeof Facebook.discovery.authorizationEndpoint === 'string',
-      'Facebook Provider 导出不完整。'
+      googleReq !== null &&
+        typeof googleReq.url === 'string' &&
+        googleReq.url.includes('client_id=demo-google-client') &&
+        typeof googlePromptAsync === 'function',
+      `Google.useAuthRequest 初始化异常（检查 clientId overlay）：${String(googleReq?.url)}`
     );
+    assertResult(
+      googleIdReq !== null &&
+        typeof googleIdReq.url === 'string' &&
+        googleIdReq.url.includes('client_id=demo-google-id-client') &&
+        typeof googleIdPromptAsync === 'function',
+      `Google.useIdTokenAuthRequest 初始化异常：${String(googleIdReq?.url)}`
+    );
+    assertResult(
+      facebookReq !== null &&
+        typeof facebookReq.url === 'string' &&
+        facebookReq.url.includes('client_id=1234567890') &&
+        facebookReq.url.includes('auth_nonce=') &&
+        typeof facebookPromptAsync === 'function',
+      `Facebook.useAuthRequest 初始化异常（检查 clientId overlay / auth_nonce）：${String(facebookReq?.url)}`
+    );
+
     return [
-      `requestReady=${String(request !== null)}`,
+      `useAuthRequest=${request.url.slice(0, 72)}...`,
+      `useAutoDiscovery=${autoDiscovery?.authorizationEndpoint}`,
+      `useLoadedAuthRequest=ready, loadedResult=${loadedResult ? loadedResult.type : 'null'}`,
+      `google.clientId=${googleReq.clientId}, responseType=${googleReq.responseType}`,
+      `googleId.clientId=${googleIdReq.clientId}`,
+      `facebook.clientId=${facebookReq.clientId}, hasAuthNonce=${String(facebookReq.url.includes('auth_nonce='))}`,
       `response=${response ? response.type : 'null'}`,
-      `googleEndpoint=${Google.discovery.authorizationEndpoint}`,
-      `facebookEndpoint=${Facebook.discovery.authorizationEndpoint}`,
     ].join('\n');
   }
 
@@ -57,13 +109,13 @@ export default function TestCase() {
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
           <Text style={styles.text}>
-            {'iOS / Android / HarmonyOS 三端通用；仅验证 Hook 状态就绪与 Provider 端点配置，不会发起第三方登录。'}
+            {'iOS / Android / HarmonyOS 三端通用；真实挂载全部基础 Hooks 与 Google / Facebook Provider Hooks（含鸿蒙 clientId overlay），不会拉起第三方登录。'}
           </Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>{'1. 观察上方 Hook 就绪状态。'}</Text>
-          <Text style={styles.text}>{'2. 点击「验证 Hooks 与 Provider 导出」。'}</Text>
+          <Text style={styles.text}>{'1. 等待上方所有 Hook 状态变为「已就绪」。'}</Text>
+          <Text style={styles.text}>{'2. 点击「验证 Hooks 与 Provider 初始化结果」。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
@@ -71,9 +123,14 @@ export default function TestCase() {
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title="Auth Hooks 与 Google / Facebook Provider">
-        <DataRow label="useAuthRequest 就绪" value={request ? '已就绪' : '初始化中'} />
+        <DataRow label="useAuthRequest" value={request ? '已就绪' : '初始化中'} />
+        <DataRow label="useAutoDiscovery" value={autoDiscovery ? '已就绪' : '初始化中'} />
+        <DataRow label="useLoadedAuthRequest" value={loadedReq ? '已就绪' : '初始化中'} />
+        <DataRow label="Google.useAuthRequest" value={googleReq ? '已就绪' : '初始化中'} />
+        <DataRow label="Google.useIdTokenAuthRequest" value={googleIdReq ? '已就绪' : '初始化中'} />
+        <DataRow label="Facebook.useAuthRequest" value={facebookReq ? '已就绪' : '初始化中'} />
         <ActionButton
-          label="验证 Hooks 与 Provider 导出"
+          label="验证 Hooks 与 Provider 初始化结果"
           disabled={state.phase === 'running'}
           onPress={() => void run(verify)}
         />

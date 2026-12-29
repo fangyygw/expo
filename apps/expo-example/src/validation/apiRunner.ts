@@ -361,7 +361,15 @@ export async function runPublic(
   if (!ctx.active()) throw new CaseConditionError('测试已停止');
   if (item.entry === 'expo-brightness' && k === 'setBrightnessAsync') {
     const old = await api.getBrightnessAsync();
-    ctx.dispose(() => api.setBrightnessAsync(old));
+    const follow =
+      typeof api.isUsingSystemBrightnessAsync === 'function'
+        ? await api.isUsingSystemBrightnessAsync()
+        : false;
+    ctx.dispose(() =>
+      follow && typeof api.restoreSystemBrightnessAsync === 'function'
+        ? api.restoreSystemBrightnessAsync()
+        : api.setBrightnessAsync(old)
+    );
   }
   if (item.entry === 'expo-system-ui' && k === 'setBackgroundColorAsync') {
     const old = await api.getBackgroundColorAsync();
@@ -371,7 +379,7 @@ export async function runPublic(
     const old = await api.getOrientationLockAsync();
     ctx.dispose(() => (old === 0 ? api.unlockAsync() : api.lockAsync(old)));
   }
-  if (k === 'activateKeepAwakeAsync') ctx.dispose(() => api.deactivateKeepAwake(...args));
+  if (k === 'activateKeepAwakeAsync' || k === 'activateKeepAwake') ctx.dispose(() => api.deactivateKeepAwake(...args));
   if (k === 'preventScreenCaptureAsync') ctx.dispose(() => api.allowScreenCaptureAsync(...args));
   if (k === 'speak') ctx.dispose(() => api.stop());
   if (k === 'setNotificationHandler') ctx.dispose(() => api.setNotificationHandler(null));

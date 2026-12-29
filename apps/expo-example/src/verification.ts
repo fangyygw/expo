@@ -50,7 +50,7 @@ export const probes = [
     code: 'F-04-001',
     item: {
       name: '分块截图',
-      expected: '256 KiB 双色帧跨块像素与参考色一致',
+      expected: '300×300 双色帧跨块像素与参考色一致',
       run: () => require('./validation/glChecks').verifyChunkedSnapshot(),
     },
   },
@@ -70,6 +70,11 @@ export const probes = [
       expected: '原生像素、尺寸与异常断言',
       run: async () => {
         const { imageLoaderProbe } = require('../modules/image-loader-probe');
+        if (!imageLoaderProbe) {
+          throw new CaseConditionError(
+            'ExpoExampleImageLoaderProbe 原生探针仅在 HarmonyOS 宿主提供，当前平台不适用。'
+          );
+        }
         const result = JSON.parse(await imageLoaderProbe.runCase(code));
         if (!result.message) throw new Error('缺少图片校验结果');
         return String(result.message);

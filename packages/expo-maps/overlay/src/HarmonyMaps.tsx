@@ -102,9 +102,11 @@ export const View = forwardRef<MapView, MapProps>((props, ref) => {
       onMapError={event(props.onMapError)}
       onMapClick={point(props.onMapClick)}
       onMapLongClick={point(props.onMapLongClick)}
-      onPOIClick={event<{ name: string; position: Coordinates }>((value) =>
-        props.onPOIClick?.({ name: value.name, coordinates: value.position })
-      )}
+      onPOIClick={event<{ name: string; position?: Coordinates }>((value) => {
+        if (value?.position) {
+          props.onPOIClick?.({ name: value.name, coordinates: value.position });
+        }
+      })}
       onMarkerClick={event(props.onMarkerClick)}
       onCircleClick={event(props.onCircleClick)}
       onPolylineClick={event(props.onPolylineClick)}

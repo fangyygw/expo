@@ -1,8 +1,10 @@
-import { RNOHErrorDialog } from '@rnoh/react-native-openharmony';
+import { ExpoLogBoxOverlay } from '@expo-rnoh/log-box';
 
 @Component
 export struct ExpoErrors {
+  @Prop devServerOrigin: string = '';
+
   build() {
-    RNOHErrorDialog()
+    ExpoLogBoxOverlay({ devServerOrigin: this.devServerOrigin })
   }
 }

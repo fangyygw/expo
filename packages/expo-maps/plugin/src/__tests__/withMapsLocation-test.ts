@@ -70,6 +70,53 @@ describe('withMapsLocation (HarmonyOS)', () => {
         usedScene: { abilities: ['MainAbility'], when: 'inuse' },
       },
     ]);
+
+    const stringJsonPath = path.join(
+      tempRoot,
+      'harmony/entry/src/main/resources/base/element/string.json'
+    );
+    const strings = JSON.parse(await fs.readFile(stringJsonPath, 'utf8'));
+    expect(strings.string).toEqual(
+      expect.arrayContaining([
+        { name: 'expo_approximately_location', value: 'Allow maps-test to access your location' },
+        { name: 'expo_location', value: 'Allow maps-test to access your location' },
+      ])
+    );
+  });
+
+  it('honors custom locationPermission with global $(PRODUCT_NAME) replacement', async () => {
+    let config: ExpoConfig = {
+      name: 'GeoApp',
+      slug: 'geo-app',
+      _internal: { projectRoot: tempRoot },
+    };
+
+    config = withMapsLocation(config, {
+      requestLocationPermission: true,
+      locationPermission: '$(PRODUCT_NAME) uses location for $(PRODUCT_NAME) maps',
+    });
+    await compileModsAsync(config, {
+      projectRoot: tempRoot,
+      platforms: ['harmony'],
+    });
+
+    const stringJsonPath = path.join(
+      tempRoot,
+      'harmony/entry/src/main/resources/base/element/string.json'
+    );
+    const strings = JSON.parse(await fs.readFile(stringJsonPath, 'utf8'));
+    expect(strings.string).toEqual(
+      expect.arrayContaining([
+        {
+          name: 'expo_approximately_location',
+          value: 'GeoApp uses location for GeoApp maps',
+        },
+        {
+          name: 'expo_location',
+          value: 'GeoApp uses location for GeoApp maps',
+        },
+      ])
+    );
   });
 
   it('does not add HarmonyOS location permissions when requestLocationPermission is false or omitted', async () => {

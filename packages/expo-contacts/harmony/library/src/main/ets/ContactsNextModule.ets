@@ -555,7 +555,7 @@ export class ContactsNextModule extends ContactsModule {
             return [] as ExpoContactObject[];
           }
           const page = await this.queryContactsPage(q);
-          return page.data.map((row: Person) => ExpoContactObject.fromRecord(row));
+          return page.data.map((row: Person) => new ExpoContactObject(row.id));
         });
 
         StaticAsyncFunction('getAllDetails', async (args: Object[]) => {

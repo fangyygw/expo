@@ -1,6 +1,6 @@
-const sdk=require('../../../../../tools/harmony/companion/test-paths.cjs');
-// Exercise the Harmony entry, actual SharedObject and React hooks with RNOH-style
-// lifecycle events. No transport, real URL, or socket is involved.
+const sdk = require('../../../../../tools/harmony/companion/test-paths.cjs');
+// Exercise the Harmony entry, native-shaped NetworkRequestObserver bridge, SharedObject
+// and React hooks with RNOH-style lifecycle events. No transport, real URL, or socket is involved.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -11,7 +11,7 @@ const ts = require('typescript');
 const React = sdk.fromApp('react');
 
 function load(file, imports = {}) {
-  const filename=sdk.file(path.posix.normalize('expo-app-metrics/src/__tests__/'+file));
+  const filename = sdk.file(path.posix.normalize('expo-app-metrics/src/__tests__/' + file));
   const { outputText } = ts.transpileModule(readFileSync(filename, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
@@ -23,7 +23,120 @@ function load(file, imports = {}) {
   return result;
 }
 
-function setup(t) {
+function createNativeMock(SharedObjectBase) {
+  const observers = new Set();
+  const inFlight = new Map();
+  const moduleListeners = new Set();
+  const emitActive = () => {
+    const active = observers.size > 0;
+    for (const listener of moduleListeners) {
+      listener({ active });
+    }
+  };
+  const isoSec = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const parseFilter = (raw) => {
+    if (!raw || typeof raw !== 'object') return null;
+    return {
+      hosts: Array.isArray(raw.hosts) ? new Set(raw.hosts.map((h) => h.toLowerCase())) : null,
+      methods: Array.isArray(raw.methods) ? new Set(raw.methods.map((m) => m.toUpperCase())) : null,
+    };
+  };
+  const matches = (filter, url, method) => {
+    if (!filter) return true;
+    const host = new URL(url).hostname.toLowerCase();
+    if (filter.hosts && !filter.hosts.has(host)) return false;
+    if (filter.methods && !filter.methods.has(method.toUpperCase())) return false;
+    return true;
+  };
+
+  class NativeNetworkRequestObserver extends SharedObjectBase {
+    constructor(filter = null) {
+      super();
+      this._filter = parseFilter(filter);
+    }
+    setFilter(filter) {
+      this._filter = parseFilter(filter);
+    }
+    startObserving() {
+      const wasEmpty = observers.size === 0;
+      observers.add(this);
+      if (wasEmpty) emitActive();
+    }
+    stopObserving() {
+      if (this.listenerCount('requestStarted') || this.listenerCount('requestCompleted')) return;
+      if (observers.delete(this) && observers.size === 0) {
+        inFlight.clear();
+        emitActive();
+      }
+    }
+    release() {
+      this.removeAllListeners('requestStarted');
+      this.removeAllListeners('requestCompleted');
+      if (observers.delete(this) && observers.size === 0) {
+        inFlight.clear();
+        emitActive();
+      }
+      super.release();
+    }
+  }
+
+  return {
+    NetworkRequestObserver: NativeNetworkRequestObserver,
+    addListener(eventName, listener) {
+      if (eventName === '__networkObserversChanged') {
+        moduleListeners.add(listener);
+        return { remove: () => moduleListeners.delete(listener) };
+      }
+      return { remove: () => {} };
+    },
+    __hasActiveNetworkObservers() {
+      return observers.size > 0;
+    },
+    __reportXhrRequestStarted(id, url, method, startedAtMs) {
+      const matched = [];
+      for (const observer of observers) {
+        if (matches(observer._filter, url, method)) matched.push(observer);
+      }
+      if (!matched.length) return;
+      inFlight.set(id, matched);
+      const payload = { id, url, method: method.toUpperCase(), startedAt: isoSec(startedAtMs) };
+      for (const observer of matched) observer.emit('requestStarted', { ...payload });
+    },
+    __reportXhrRequestCompleted(
+      id,
+      url,
+      method,
+      statusCode,
+      errorDescription,
+      startedAtMs,
+      completedAtMs,
+      totalDuration
+    ) {
+      const matched = inFlight.get(id);
+      inFlight.delete(id);
+      if (!matched) return;
+      const payload = {
+        id,
+        url,
+        method: method.toUpperCase(),
+        statusCode,
+        networkProtocol: null,
+        requestBytesSent: null,
+        responseBytesReceived: null,
+        errorDescription,
+        startedAt: isoSec(startedAtMs),
+        completedAt: isoSec(completedAtMs),
+        totalDuration,
+        redirects: [],
+      };
+      for (const observer of matched) {
+        if (observers.has(observer)) observer.emit('requestCompleted', { ...payload, redirects: [] });
+      }
+    },
+  };
+}
+
+function setup(t, { withNativeClass = true } = {}) {
   const initial = Object.getOwnPropertyDescriptor(globalThis, 'XMLHttpRequest');
   let forbiddenReads = 0;
   class Request extends EventTarget {
@@ -64,20 +177,22 @@ function setup(t) {
   const hooks = load('../../../expo-modules-core/src/hooks/useReleasingSharedObject.ts', {
     './useReleasingSharedObjectWithLifecycle': lifecycle,
   });
+  const nativeModule = withNativeClass
+    ? createNativeMock(core.SharedObject)
+    : { sessionId: 'test', startDate: new Date().toISOString() };
   const expo = {
     EventEmitter: core.EventEmitter,
     SharedObject: core.SharedObject,
     SharedRef: core.SharedRef,
     ...load('../../../expo/src/hooks/useEvent.ts', { react: React }),
-    requireNativeModule: () => ({ sessionId: 'test', startDate: new Date().toISOString() }),
+    requireNativeModule: () => nativeModule,
   };
   const observer = load('../NetworkRequestObserver.harmony.ts', { expo });
-  const bridge = { './NetworkRequestObserver.harmony': observer };
   const module = load('../module.harmony.ts', {
-    ...bridge,
+    './NetworkRequestObserver.harmony': observer,
     expo,
-    'react-native': { AppState: { addEventListener() {} } },
   });
+  const types = load('../types.harmony.ts', { './module.harmony': module });
   const hook = load('../useNetworkRequestObserver.ts', {
     expo,
     react: React,
@@ -89,38 +204,41 @@ function setup(t) {
     './installErrorHandler': { installErrorHandler() {} },
     './AppMetricsRoot': {},
     './AppMetricsErrorBoundary': {},
-    './types': load('../types.harmony.ts', bridge),
+    './types': types,
     './useNetworkRequestObserver': hook,
   });
   assert.equal(api.default.NetworkRequestObserver, api.NetworkRequestObserver);
+  if (withNativeClass) {
+    assert.equal(api.NetworkRequestObserver, nativeModule.NetworkRequestObserver);
+  }
   return { Request, original, ...api };
 }
 
-test('one matching request produces a redacted, correlated pair even if the filter changes', (t) => {
-  const { Request, original, NetworkRequestObserver } = setup(t);
+test('native XHR bridge preserves full path/query while stripping credentials and surviving filter updates', (t) => {
+  const { Request, original, NetworkRequestObserver } = setup(t, { withNativeClass: true });
   const filter = { hosts: ['TEST.invalid'], methods: ['PoSt'] };
   const observer = new NetworkRequestObserver(filter);
   assert.equal(Request.prototype.__didCreateRequest, original);
-  const starts = [],
-    finishes = [];
+  const starts = [];
+  const finishes = [];
   observer.addListener('requestStarted', (e) => starts.push(e));
   observer.addListener('requestCompleted', (e) => finishes.push(e));
   filter.hosts.length = 0;
-  new Request('https://sub.test.invalid', 'POST').__didCreateRequest(1);
-  new Request('https://test.invalid', 'GET').__didCreateRequest(2);
+  new Request('https://sub.test.invalid/a', 'POST').__didCreateRequest(1);
+  new Request('https://test.invalid/b', 'GET').__didCreateRequest(2);
   new Request('bad URL', 'POST').__didCreateRequest(3);
   const request = new Request(
-    'https://user:pass@test.invalid:8443/private?hidden=yes#token',
+    'https://user:pass@test.invalid:8443/private?foo=bar#frag',
     'post'
   );
   request.__didCreateRequest(4);
   assert.equal(request.requestId, 4);
   assert.equal(starts.length, 1);
-  assert.equal(starts[0].url, 'https://test.invalid:8443');
+  assert.equal(starts[0].url, 'https://test.invalid:8443/private?foo=bar#frag');
   assert.equal(starts[0].method, 'POST');
   assert.match(starts[0].startedAt, /T\d\d:\d\d:\d\dZ$/);
   observer.setFilter({ methods: [] });
-  new Request('https://test.invalid', 'POST').__didCreateRequest(5);
+  new Request('https://test.invalid/c', 'POST').__didCreateRequest(5);
   request.finish('load', 404);
   request.finish('error');
   assert.equal(starts.length, 1);
@@ -142,11 +260,11 @@ test('one matching request produces a redacted, correlated pair even if the filt
 });
 
 test('independent observers, abort, failure, timeout and empty host allowlist', (t) => {
-  const { Request, NetworkRequestObserver } = setup(t);
+  const { Request, NetworkRequestObserver } = setup(t, { withNativeClass: true });
   const a = new NetworkRequestObserver({ hosts: [] });
   const b = new NetworkRequestObserver();
-  const first = [],
-    second = [];
+  const first = [];
+  const second = [];
   a.addListener('requestCompleted', (e) => first.push(e));
   const sub = b.addListener('requestCompleted', (e) => second.push(e));
   for (const [i, name] of ['abort', 'error', 'timeout'].entries()) {
@@ -169,15 +287,16 @@ test('independent observers, abort, failure, timeout and empty host allowlist', 
   a.release();
   assert.equal(getEventListeners(req, 'load').length, 1);
   sub.remove();
-  for (const type of ['load', 'error', 'abort', 'timeout'])
+  for (const type of ['load', 'error', 'abort', 'timeout']) {
     assert.equal(getEventListeners(req, type).length, 0);
+  }
   req.finish('load', 200);
   assert.equal(second.length, 3);
   b.release();
 });
 
 test('last release leaves instrumentation installed later by another tool intact', (t) => {
-  const { Request, NetworkRequestObserver } = setup(t);
+  const { Request, NetworkRequestObserver } = setup(t, { withNativeClass: true });
   const a = new NetworkRequestObserver();
   a.addListener('requestStarted', () => {});
   const first = Request.prototype.__didCreateRequest;
@@ -197,14 +316,17 @@ test('last release leaves instrumentation installed later by another tool intact
 });
 
 test('the public hook updates filters and callbacks without replacing its observer and cleans up on unmount', async (t) => {
-  const { Request, original, useNetworkRequestObserver, NetworkRequestObserver } = setup(t);
-  const Renderer=sdk.renderer;
+  const { Request, original, useNetworkRequestObserver, NetworkRequestObserver } = setup(t, {
+    withNativeClass: true,
+  });
+  const Renderer = sdk.renderer;
   const oldAct = globalThis.IS_REACT_ACT_ENVIRONMENT;
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   t.after(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = oldAct;
   });
-  let current, root;
+  let current;
+  let root;
   const events = [];
   function Probe({ method }) {
     current = useNetworkRequestObserver({
@@ -238,4 +360,16 @@ test('the public hook updates filters and callbacks without replacing its observ
   assert.deepEqual(events, ['GET GET', 201, 'POST POST']);
   assert.equal(Request.prototype.__didCreateRequest, original);
   assert.equal(first.listenerCount('requestCompleted'), 0);
+});
+
+test('fallback JS observer still works when native class is absent', (t) => {
+  const { Request, original, NetworkRequestObserver } = setup(t, { withNativeClass: false });
+  const observer = new NetworkRequestObserver({ hosts: ['fallback.invalid'], methods: ['GET'] });
+  const starts = [];
+  observer.addListener('requestStarted', (e) => starts.push(e));
+  new Request('https://user:secret@fallback.invalid/path?a=1', 'GET').__didCreateRequest(7);
+  assert.equal(starts.length, 1);
+  assert.equal(starts[0].url, 'https://fallback.invalid/path?a=1');
+  observer.release();
+  assert.equal(Request.prototype.__didCreateRequest, original);
 });

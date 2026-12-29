@@ -34,7 +34,7 @@ describe('withLocalAuthentication (HarmonyOS)', () => {
     expect(names).toContain('ohos.permission.ACCESS_BIOMETRIC');
   });
 
-  it('skips ACCESS_BIOMETRIC when faceIDPermission is false', async () => {
+  it('keeps ACCESS_BIOMETRIC even when faceIDPermission is false', async () => {
     const harmonyRoot = path.join(tempRoot, 'harmony');
     const moduleJsonPath = path.join(harmonyRoot, 'entry/src/main/module.json5');
     await fs.mkdir(path.dirname(moduleJsonPath), { recursive: true });
@@ -51,7 +51,8 @@ describe('withLocalAuthentication (HarmonyOS)', () => {
     });
 
     const result = JSON.parse(await fs.readFile(moduleJsonPath, 'utf8'));
-    expect(result.module.requestPermissions).toEqual([]);
+    const names = result.module.requestPermissions.map((p: { name: string }) => p.name);
+    expect(names).toContain('ohos.permission.ACCESS_BIOMETRIC');
   });
 
   it('adds ACCESS_BIOMETRIC when faceIDPermission is a custom string', async () => {

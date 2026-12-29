@@ -35,7 +35,7 @@ export const GoogleMapsView = forwardRef<GoogleMapsViewType, GoogleMapsViewProps
       async selectMarker(id, options) {
         await map.current?.selectMarker(id, options);
       },
-    }));
+    }), []);
     const type = properties?.mapType;
     return (
       <Harmony.View

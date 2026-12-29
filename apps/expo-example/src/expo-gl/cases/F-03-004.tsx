@@ -1,7 +1,7 @@
 import { Camera, CameraView } from 'expo-camera';
 import { GLView } from 'expo-gl';
 import { useEffect, useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { CaseConditionError, useCaseResult } from '../../registry';
 import { ActionButton, Note } from '../../ui';
 import { GLCaseLayout } from '../GLCase';
@@ -45,6 +45,9 @@ export default function CameraTextureCase() {
   function verify() {
     void run(async () => {
       assertHarmonyGL();
+      if (Platform.OS === 'android') {
+        throw new CaseConditionError('当前示例的相机预览帧上传通道仅在 HarmonyOS / iOS 上实现。');
+      }
       const target = view.current;
       if (!target || !camera.current) throw new Error('等待相机和 GL 视图就绪');
       try {

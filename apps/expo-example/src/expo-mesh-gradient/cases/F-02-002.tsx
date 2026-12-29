@@ -1,6 +1,6 @@
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { CaseConditionError, useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, Note, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
@@ -32,16 +32,17 @@ export default function MeshGradientPlatformPropsCase() {
   }
 
   return (
-    <MeshGradientCaseLayout spec={spec} state={state} manual={false}>
-      <MeshGradientView
-        columns={2}
-        rows={2}
-        points={GRID_2X2_POINTS}
-        colors={GRID_2X2_COLORS}
-        ignoresSafeArea={ignoresSafeArea}
-        mask={mask}
-        style={styles.preview}
-      >
+    <MeshGradientCaseLayout spec={spec} state={state} manual={Platform.OS === 'ios'}>
+      <View style={styles.preview}>
+        <MeshGradientView
+          columns={2}
+          rows={2}
+          points={GRID_2X2_POINTS}
+          colors={GRID_2X2_COLORS}
+          ignoresSafeArea={ignoresSafeArea}
+          mask={mask}
+          style={StyleSheet.absoluteFill}
+        />
         <Text style={styles.caption}>
           {`ignoresSafeArea=${String(ignoresSafeArea)} · mask=${String(mask)}`}
         </Text>
@@ -51,7 +52,7 @@ export default function MeshGradientPlatformPropsCase() {
             setChildPressCount(prev => prev + 1);
           }}
         />
-      </MeshGradientView>
+      </View>
 
       <DataRow label="ignoresSafeArea (@platform ios)" value={String(ignoresSafeArea)} />
       <DataRow label="mask (@platform ios)" value={String(mask)} />
@@ -80,7 +81,7 @@ export default function MeshGradientPlatformPropsCase() {
       />
 
       <Note>
-        ignoresSafeArea 与 mask 为 iOS（SwiftUI）平台特有属性（@platform ios）：HarmonyOS 与 Android 均不支持 SwiftUI 安全区扩展及子视图 alpha 蒙版裁剪，传参会安全忽略不崩溃，本用例在 HarmonyOS 上预期进入「条件不满足」。
+        ignoresSafeArea 与 mask 为 iOS（SwiftUI）平台特有属性（@platform ios）：Android 与 HarmonyOS 均不支持 SwiftUI 安全区扩展及子视图 alpha 蒙版裁剪，传参会安全忽略不崩溃，本用例在非 iOS 平台上预期进入「条件不满足」。
       </Note>
     </MeshGradientCaseLayout>
   );

@@ -13,8 +13,12 @@ export default function TestCase() {
       manual={Platform.OS === 'android'}
       execute={async () => {
         if (Platform.OS !== 'android') {
+          const supportedAlternatives =
+            Platform.OS === 'ios'
+              ? 'promptMessage、cancelLabel、disableDeviceFallback 与 fallbackLabel'
+              : 'promptMessage、cancelLabel、disableDeviceFallback 与 biometricsSecurityLevel';
           throw new CaseConditionError(
-            `当前平台为 ${Platform.OS}：promptSubtitle、promptDescription、requireConfirmation 与 AuthenticationType.IRIS 为 Android 平台特有 API，不适用于 ${Platform.OS}。在 iOS / HarmonyOS 上请使用 promptMessage、cancelLabel、disableDeviceFallback 与 biometricsSecurityLevel。`
+            `当前平台为 ${Platform.OS}：promptSubtitle、promptDescription、requireConfirmation 与 AuthenticationType.IRIS 为 Android 平台特有 API，不适用于 ${Platform.OS}。请使用 ${supportedAlternatives}。`
           );
         }
 

@@ -148,7 +148,7 @@ const fixed: Record<string, unknown[]> = {
   setNotificationChannelGroupAsync: ['$key', { name: '测试分组' }],
   setNotificationHandler: [{ handleNotification: '$notificationHandler' }],
   setMinimumIntervalAsync: [900],
-  registerTaskAsync: ['$task', { minimumInterval: 900 }],
+  registerTaskAsync: ['$task'],
   unregisterTaskAsync: ['$task'],
   defineTask: ['$task', '$event'],
   startLocationUpdatesAsync: ['$task', { accuracy: 3 }],

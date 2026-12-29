@@ -17,6 +17,7 @@ const presets: { label: string; options?: VideoThumbnailsOptions }[] = [
   { label: '默认取帧' },
   { label: '取 1500 ms', options: { time: 1500 } },
   { label: '首帧质量 0.3', options: { time: 0, quality: 0.3 } },
+  { label: '超时长(999999ms)', options: { time: 999999 } },
 ];
 const expected = '返回可预览的缩略图 URI，宽高为正，文件有内容，预览尺寸与返回值一致。';
 
@@ -80,6 +81,38 @@ export default function VideoThumbnailScenario() {
     });
   }
 
+  function verifyInvalidOptions() {
+    if (busy.current) return;
+    busy.current = true;
+    setPreview(undefined);
+    setImageResult(undefined);
+    removeThumbnail(fileRef.current);
+    fileRef.current = null;
+
+    void run(async () => {
+      try {
+        const { localUri } = await Asset.fromModule(video).downloadAsync();
+        if (!localUri) throw new Error('内置视频未返回本地 URI。');
+        const checkCase = async (name: string, options: VideoThumbnailsOptions) => {
+          try {
+            const res = await getThumbnailAsync(localUri, options);
+            removeThumbnail(new File(res.uri));
+            return `${name}=安全钳位(${res.width}×${res.height})`;
+          } catch (err) {
+            return `${name}=预期拒绝(${err instanceof Error ? err.message : String(err)})`;
+          }
+        };
+        const results = await Promise.all([
+          checkCase('time:-1', { time: -1 }),
+          checkCase('quality:1.5', { quality: 1.5 }),
+        ]);
+        return results.join(' · ');
+      } finally {
+        busy.current = false;
+      }
+    });
+  }
+
   const thumbnail = preview?.thumbnail;
   const result =
     state.phase === 'success' && thumbnail
@@ -95,7 +128,9 @@ export default function VideoThumbnailScenario() {
       <Panel eyebrow="用例说明">
         <View style={styles.specBlock}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'使用示例内置的 3 秒视频，无需联网。'}</Text>
+          <Text style={styles.text}>
+            {'iOS / Android / HarmonyOS 三端通用；使用示例内置的 3 秒视频，无需联网。'}
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>测试步骤</Text>
@@ -108,17 +143,23 @@ export default function VideoThumbnailScenario() {
           <Text style={styles.text}>
             {'3. 点击「首帧质量 0.3」，比较与默认首帧的画面尺寸、文件大小和清晰度。'}
           </Text>
+          <Text style={styles.text}>
+            {'4. 点击「超时长(999999ms)」，确认取帧时间超过视频总时长时仍能安全钳位并输出有效缩略图。'}
+          </Text>
+          <Text style={styles.text}>
+            {'5. 点击「边界参数校验(-1/1.5)」，确认非法 time / quality 均被安全拒绝或钳位而不崩溃。'}
+          </Text>
         </View>
         <View style={styles.specBlock}>
           <Text style={styles.heading}>预期结果</Text>
           <Text style={styles.text}>
-            {'• 三个操作都返回非空的缩略图 URI 和正数宽高，文件大小大于 0。'}
+            {'• 前四个取帧操作均返回非空缩略图 URI、正数宽高与非零字节文件，且预览尺寸与返回值一致。'}
           </Text>
-          <Text style={styles.text}>{'• 预览能打开，尺寸与返回值一致，Result 显示当前操作。'}</Text>
           <Text style={styles.text}>
-            {
-              '• 低质量选项仍应有可用首帧，可记录文件大小变化；不以不同时间点的画面必须不同作为通过条件。'
-            }
+            {'• 低质量选项仍输出可用首帧，文件大小通常小于默认质量；不以不同时间点画面必须不同作为通过条件。'}
+          </Text>
+          <Text style={styles.text}>
+            {'• 边界参数校验在三端均能返回明确拒绝或安全钳位结果，Result 自动判定 PASS。'}
           </Text>
         </View>
       </Panel>
@@ -132,6 +173,12 @@ export default function VideoThumbnailScenario() {
               onPress={() => verify(preset)}
             />
           ))}
+          <ActionButton
+            label="边界参数校验(-1/1.5)"
+            tone="secondary"
+            disabled={state.phase === 'running'}
+            onPress={verifyInvalidOptions}
+          />
         </ActionRow>
         {preview && (
           <>

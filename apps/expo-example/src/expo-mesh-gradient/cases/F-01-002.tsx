@@ -1,13 +1,13 @@
 import { MeshGradientView } from 'expo-mesh-gradient';
 import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useCaseResult } from '../../registry';
 import { ActionButton, ActionRow, DataRow, palette } from '../../ui';
 import { MeshGradientCaseLayout } from '../MeshGradientCase';
 import { meshGradientCases } from '../config';
 import {
   assertCondition,
-  assertHarmonyMeshGradient,
+  assertMeshGradientSupported,
   GRID_3X3_COLORS,
   GRID_3X3_POINTS,
   GRID_3X3_REVERSED_COLORS,
@@ -37,7 +37,7 @@ export default function MeshGradientDynamicUpdateCase() {
 
   function recordStatus(summary: string) {
     void run(() => {
-      assertHarmonyMeshGradient();
+      assertMeshGradientSupported();
       assertCondition(
         layout.width > 0 && layout.height > 0,
         `3×3 MeshGradientView 尚未完成有效布局（${layout.width}×${layout.height}）。`
@@ -52,15 +52,15 @@ export default function MeshGradientDynamicUpdateCase() {
 
   return (
     <MeshGradientCaseLayout spec={spec} state={state} manual>
-      <MeshGradientView
-        columns={3}
-        rows={3}
-        points={points}
-        colors={colors}
-        resolution={{ x: resolution, y: resolution }}
-        onLayout={handleLayout}
-        style={styles.hero}
-      >
+      <View style={styles.hero} onLayout={handleLayout}>
+        <MeshGradientView
+          columns={3}
+          rows={3}
+          points={points}
+          colors={colors}
+          resolution={{ x: resolution, y: resolution }}
+          style={StyleSheet.absoluteFill}
+        />
         <Text style={styles.heroTitle}>MESH GRADIENT 3×3</Text>
         {showChildText
           ? <Text style={styles.heroCopy}>移动顶点、反转配色并切换采样段数，子视图应保持清晰可点。</Text>
@@ -73,7 +73,7 @@ export default function MeshGradientDynamicUpdateCase() {
             recordStatus(`子视图按钮触发成功（累计 ${next} 次），当前中心点 ${shifted ? '(0.25, 0.7)' : '(0.5, 0.5)'}，采样 ${resolution}×${resolution}。`);
           }}
         />
-      </MeshGradientView>
+      </View>
 
       <DataRow label="中心点坐标" value={shifted ? '(0.25, 0.7)' : '(0.5, 0.5)'} />
       <DataRow label="配色方向" value={reversed ? '已反转' : '默认顺序'} />

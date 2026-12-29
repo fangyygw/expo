@@ -540,6 +540,29 @@ test('prepare creates a repeatable native project including autolinking without 
   assert.throws(() => invoke('--prepare-only', '--sign'), /cannot use --sign/);
 });
 
+test('prepare mounts ExpoErrors and copies ExpoLogBox.bundle in debug, removes them in release', (t) => {
+  const { project, host, invoke } = hostFixture(t, { dev: true });
+  const bundleIndex = path.join(project, 'node_modules/@expo/log-box/dist/ExpoLogBox.bundle/index.html');
+  write(bundleIndex, '<!doctype html><div id="root"></div>');
+  const page = path.join(host, 'entry/src/main/ets/pages/Index.ets');
+  const copiedErrors = path.join(host, 'entry/src/main/ets/ExpoErrors.ets');
+  const copiedBundle = path.join(host, 'entry/src/main/resources/rawfile/ExpoLogBox.bundle/index.html');
+
+  invoke('--prepare-only');
+  const debugPage = fs.readFileSync(page, 'utf8');
+  assert.match(debugPage, /import \{ ExpoErrors \} from '\.\.\/ExpoErrors';/);
+  assert.match(debugPage, /ExpoErrors\(\{ devServerOrigin: '' \}\)/);
+  assert.doesNotMatch(debugPage, /LauncherView/);
+  assert.ok(fs.existsSync(copiedErrors));
+  assert.ok(fs.existsSync(copiedBundle));
+
+  invoke('--prepare-only', '--variant=release');
+  const releasePage = fs.readFileSync(page, 'utf8');
+  assert.doesNotMatch(releasePage, /ExpoErrors/);
+  assert.ok(!fs.existsSync(copiedErrors));
+  assert.ok(!fs.existsSync(copiedBundle));
+});
+
 test('prepare --bundle exports JS and installs OHPM dependencies in the selected host only', (t) => {
   for (const managed of [true, false]) {
     const { project, host, calls, invoke } = hostFixture(t, { managed });

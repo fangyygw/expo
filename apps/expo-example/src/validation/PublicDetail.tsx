@@ -76,7 +76,7 @@ function contextText(item: PublicItem) {
     return '使用示例 HTML 生成缓存 PDF，无需打印机。鸿蒙实现当前未返回页数。';
   if (item.entry === 'expo-system-ui') return '保持示例在前台，观察窗口背景色。';
   if (item.entry === 'expo-video-thumbnails')
-    return '默认使用内置 video.mp4。鸿蒙真机可修改 time（毫秒）和 quality（0–1），运行后查看缩略图。';
+    return '默认使用内置 video.mp4。可修改 time（毫秒）和 quality（0–1），运行后查看缩略图。';
   if (item.entry === 'expo-video')
     return '使用内置 video.mp4。等播放器就绪后操作并检查画面、状态、播放进度及资源释放。';
   if (item.entry.startsWith('expo-router'))

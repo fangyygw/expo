@@ -169,8 +169,8 @@ function parseHslTint(raw: string, hasAlpha: boolean): ResourceColor | null {
   return formatRgba(r * 255, g * 255, b * 255, a);
 }
 
-function normalizeTint(raw: string | null | undefined): ResourceColor {
-  if (raw === undefined || raw === null) {
+function normalizeTint(raw: Object | null | undefined): ResourceColor {
+  if (typeof raw !== 'string') {
     return Color.Transparent;
   }
   const trimmed = raw.trim();
@@ -239,6 +239,7 @@ export struct GlassSurface {
   @State private effectBrightness: number = 1.0;
   @State private effectColor: ResourceColor = Color.Transparent;
   private initialized: boolean = false;
+  private lastStyleName: string = 'regular';
 
   aboutToAppear(): void {
     this.update();
@@ -284,7 +285,10 @@ export struct GlassSurface {
       ? Color.Transparent
       : normalizeTint(options.tintColor);
 
-    if (this.initialized && animate) {
+    const styleChanged = styleName !== this.lastStyleName;
+    const tintChanged = tint !== this.effectColor;
+    this.lastStyleName = styleName;
+    if (this.initialized && animate && (styleChanged || tintChanged)) {
       try {
         const animParam: AnimateParam = {
           duration: durationMs,

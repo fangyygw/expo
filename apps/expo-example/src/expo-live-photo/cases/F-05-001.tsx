@@ -45,7 +45,7 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'需使用支持实况照片的设备；样例内置，无需访问相册。'}</Text>
+          <Text style={styles.text}>{'需使用支持实况照片的设备；HarmonyOS 使用内置样例，iOS 需提前在系统相册保存至少一张实况照片并授予相册权限。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>

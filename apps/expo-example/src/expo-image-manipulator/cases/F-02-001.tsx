@@ -13,6 +13,8 @@ export default function TestCase() {
       const image = await context.rotate(90).renderAsync();
       try {
         if (image.nativeRefType !== 'image') throw new Error('未返回图片引用。');
+        if (image.width !== 96 || image.height !== 160)
+          throw new Error(`ImageRef 尺寸为 ${image.width}×${image.height}，预期 96×160。`);
         return await savePreview(image, [96, 160], setPreview);
       } finally {
         image.release();

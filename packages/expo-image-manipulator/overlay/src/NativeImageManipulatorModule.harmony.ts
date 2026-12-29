@@ -19,12 +19,26 @@ const native = requireNativeModule<{
 class Context extends SharedObject {
   private actions: object[] = [];
   private source: Source | null;
+  private released = false;
+  private retained?: Promise<NativeImageRef>;
   constructor(source: Source) {
     super();
     this.source = source;
+    if (
+      source !== null &&
+      typeof source === 'object' &&
+      source.nativeRefType === 'image' &&
+      typeof source.__expo_shared_object_id__ === 'number'
+    ) {
+      this.retained = native.renderAsync(source, []);
+      this.retained.catch(() => {});
+    }
+  }
+  private ensureAlive() {
+    if (this.released) throw new Error('Context has been released');
   }
   private add(action: object) {
-    if (!this.source) throw new Error('Context has been released');
+    this.ensureAlive();
     this.actions.push(action);
     return this;
   }
@@ -41,12 +55,21 @@ class Context extends SharedObject {
     return this.add({ direction, kind: 'flip' });
   }
   reset() {
+    this.ensureAlive();
     this.actions = [];
     return this;
   }
   async renderAsync(): Promise<NativeImageRef> {
+    this.ensureAlive();
     const source = this.source;
-    if (!source) throw new Error('Context has been released');
+    if (source === null || source === undefined || (typeof source !== 'string' && typeof source !== 'object')) {
+      throw new Error('Invalid image reference');
+    }
+    if (this.retained) {
+      const retainedRef = await this.retained;
+      this.ensureAlive();
+      return await native.renderAsync(retainedRef, [...this.actions]);
+    }
     if (
       typeof source !== 'string' &&
       (source.nativeRefType !== 'image' || !source.__expo_shared_object_id__)
@@ -56,6 +79,22 @@ class Context extends SharedObject {
     return await native.renderAsync(input, [...this.actions]);
   }
   override release() {
+    if (this.released) return;
+    this.released = true;
+    const retained = this.retained;
+    this.retained = undefined;
+    if (retained) {
+      retained.then(
+        (ref) => {
+          try {
+            ref.release();
+          } catch {
+            // ignore already released
+          }
+        },
+        () => {}
+      );
+    }
     this.source = null;
     this.actions = [];
     super.release();

@@ -57,13 +57,15 @@ export default function TestCase() {
 
   async function verify() {
     errorHandledRef.current = false;
+    let suspenseTimer: ReturnType<typeof setTimeout> | undefined;
+    let errorTimer: ReturnType<typeof setTimeout> | undefined;
     const suspensePromise = new Promise<number>((resolve, reject) => {
       suspenseResolverRef.current = resolve;
-      setTimeout(() => reject(new Error('Suspense SQLiteProvider 初始化超时')), 5000);
+      suspenseTimer = setTimeout(() => reject(new Error('Suspense SQLiteProvider 初始化超时')), 5000);
     });
     const errorPromise = new Promise<string>((resolve, reject) => {
       errorResolverRef.current = resolve;
-      setTimeout(() => reject(new Error('onError 回调未在预期时间内触发')), 5000);
+      errorTimer = setTimeout(() => reject(new Error('onError 回调未在预期时间内触发')), 5000);
     });
 
     setRunId((n) => n + 1);
@@ -82,6 +84,8 @@ export default function TestCase() {
         errorMessage
       );
     } finally {
+      if (suspenseTimer !== undefined) clearTimeout(suspenseTimer);
+      if (errorTimer !== undefined) clearTimeout(errorTimer);
       suspenseResolverRef.current = null;
       errorResolverRef.current = null;
       setActive(false);
