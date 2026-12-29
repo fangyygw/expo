@@ -59,6 +59,7 @@
         }
       ],
       "expo-file-system",
+      "expo-clipboard",
       [
         "expo-build-properties",
         {

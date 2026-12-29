@@ -427,3 +427,77 @@ test('HarmonyOS runtime.native.ts patches broken Hermes Date locale stubs withou
     }
   }
 });
+
+test('Harmony-only companion plugins (e.g. expo-clipboard) resolve to no-op on non-Harmony platforms and run companion plugin on Harmony', (t) => {
+  const os = require('node:os');
+  const { resolveConfigPluginFunctionWithInfo } = require(
+    path.join(root, 'packages/@expo/config-plugins/build/utils/plugin-resolver.js')
+  );
+  const { PluginError } = require(
+    path.join(root, 'packages/@expo/config-plugins/build/utils/errors.js')
+  );
+
+  const appRoot = fs.realpathSync(path.join(root, 'apps/expo-example'));
+  const prevRoot = process.env.EXPO_HARMONY_PLUGIN_ROOT;
+  const tmpApp = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-harmony-only-plugin-'));
+  t.after(() => fs.rmSync(tmpApp, { recursive: true, force: true }));
+
+  try {
+    // 1. Non-Harmony platform against workspace expo-example: no-op
+    delete process.env.EXPO_HARMONY_PLUGIN_ROOT;
+    const nonHarmony = resolveConfigPluginFunctionWithInfo(appRoot, 'expo-clipboard');
+    assert.equal(nonHarmony.isPluginFile, false);
+    assert.equal(typeof nonHarmony.plugin, 'function');
+    const sampleConfig = { name: 'Demo', slug: 'demo' };
+    assert.equal(nonHarmony.plugin(sampleConfig), sampleConfig);
+
+    // 2. Harmony platform against workspace expo-example: companion app.plugin.js
+    process.env.EXPO_HARMONY_PLUGIN_ROOT = appRoot;
+    const harmony = resolveConfigPluginFunctionWithInfo(appRoot, 'expo-clipboard');
+    assert.equal(harmony.isPluginFile, true);
+    assert.match(harmony.pluginFile, /packages[\\/]expo-clipboard[\\/]app\.plugin\.js$/);
+
+    // 3. Simulated published create-expo-oh project (catalog.json present, no resolution.json)
+    delete process.env.EXPO_HARMONY_PLUGIN_ROOT;
+    fs.mkdirSync(path.join(tmpApp, 'node_modules/expo/harmony'), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpApp, 'node_modules/expo/package.json'),
+      JSON.stringify({ name: 'expo', version: '57.0.34-oh.14' })
+    );
+    fs.writeFileSync(
+      path.join(tmpApp, 'node_modules/expo/harmony/catalog.json'),
+      JSON.stringify({ modules: { 'expo-clipboard': { plugin: true } } })
+    );
+    fs.mkdirSync(path.join(tmpApp, 'node_modules/expo-clipboard'), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpApp, 'node_modules/expo-clipboard/package.json'),
+      JSON.stringify({ name: 'expo-clipboard', version: '57.0.2', main: 'index.js' })
+    );
+    fs.writeFileSync(
+      path.join(tmpApp, 'node_modules/expo-clipboard/index.js'),
+      'module.exports = {};\n'
+    );
+    const simulated = resolveConfigPluginFunctionWithInfo(tmpApp, 'expo-clipboard');
+    assert.equal(simulated.isPluginFile, false);
+    assert.equal(typeof simulated.plugin, 'function');
+    assert.equal(simulated.plugin(sampleConfig), sampleConfig);
+
+    // 4. Unrelated non-plugin module NOT in catalog still throws INVALID_PLUGIN_TYPE
+    fs.mkdirSync(path.join(tmpApp, 'node_modules/not-a-plugin'), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpApp, 'node_modules/not-a-plugin/package.json'),
+      JSON.stringify({ name: 'not-a-plugin', version: '1.0.0', main: 'index.js' })
+    );
+    fs.writeFileSync(
+      path.join(tmpApp, 'node_modules/not-a-plugin/index.js'),
+      'module.exports = {};\n'
+    );
+    assert.throws(
+      () => resolveConfigPluginFunctionWithInfo(tmpApp, 'not-a-plugin'),
+      (err) => err instanceof PluginError && err.code === 'INVALID_PLUGIN_TYPE'
+    );
+  } finally {
+    if (prevRoot === undefined) delete process.env.EXPO_HARMONY_PLUGIN_ROOT;
+    else process.env.EXPO_HARMONY_PLUGIN_ROOT = prevRoot;
+  }
+});

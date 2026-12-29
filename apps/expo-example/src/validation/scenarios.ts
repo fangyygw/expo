@@ -198,7 +198,6 @@ const safeQueries: Record<string, Scenario[]> = {
       )
     ),
   ],
-  'expo-sharing': [bool('expo-sharing', 'isAvailableAsync', '系统分享服务')],
   'expo-sms': [bool('expo-sms', 'isAvailableAsync', '短信功能检测')],
   'expo-speech': [bool('expo-speech', 'isSpeakingAsync', '语音播放状态')],
   'expo-task-manager': [bool('expo-task-manager', 'isAvailableAsync', '任务管理能力')],
@@ -733,7 +732,6 @@ export const scenarioCaseIds: Readonly<Record<string, readonly string[]>> = {
     'F-11-007',
     'F-11-008',
   ],
-  'expo-sharing': ['F-03-001'],
   'expo-sms': ['F-02-001'],
   'expo-speech': ['F-02-003'],
   'expo-sqlite': [

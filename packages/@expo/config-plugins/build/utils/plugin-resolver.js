@@ -133,6 +133,27 @@ function resolveConfigPluginFunction(projectRoot, pluginReference) {
   } = resolveConfigPluginFunctionWithInfo(projectRoot, pluginReference);
   return plugin;
 }
+function hasHarmonyOnlyCompanionPlugin(projectRoot, pluginReference) {
+  try {
+    const catalogPath = (0, _requireUtils().resolveFrom)(projectRoot, 'expo/harmony/catalog.json');
+    if (catalogPath) {
+      const catalog = JSON.parse(require('node:fs').readFileSync(catalogPath, 'utf8'));
+      if (catalog?.modules?.[pluginReference]?.plugin) {
+        return true;
+      }
+    }
+    const companion = (0, _requireUtils().resolveFrom)(projectRoot, 'expo/harmony/companion-index.cjs');
+    if (companion) {
+      const index = require(companion)(projectRoot);
+      if (index?.modules?.[pluginReference]?.plugin) {
+        return true;
+      }
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
 
 // Resolve the module function and assert type
 function resolveConfigPluginFunctionWithInfo(projectRoot, pluginReference) {
@@ -140,6 +161,15 @@ function resolveConfigPluginFunctionWithInfo(projectRoot, pluginReference) {
     filePath: pluginFile,
     isPluginFile
   } = resolvePluginForModule(projectRoot, pluginReference);
+  if (!isPluginFile && moduleNameIsPackageReference(pluginReference) && process.env.EXPO_HARMONY_PLUGIN_ROOT !== projectRoot && hasHarmonyOnlyCompanionPlugin(projectRoot, pluginReference)) {
+    const noopPlugin = config => config;
+    return {
+      plugin: noopPlugin,
+      pluginFile,
+      pluginReference,
+      isPluginFile
+    };
+  }
   let result;
   try {
     result = (0, _requireUtils().loadModuleSync)(pluginFile);

@@ -1,5 +1,5 @@
 import { util } from '@kit.ArkTS';
-import { pasteboard } from '@kit.BasicServicesKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import {
   AsyncFunction,
@@ -11,6 +11,8 @@ import {
   ModuleDefinition,
   ModuleDefinitionData,
   Name,
+  OnAppEntersBackground,
+  OnAppEntersForeground,
   OnDestroy,
   OnStartObserving,
   OnStopObserving,
@@ -39,20 +41,25 @@ export class ClipboardModule extends Module {
   private board: pasteboard.SystemPasteboard = pasteboard.getSystemPasteboard();
   private permissions: ExpoPermissions;
   private subscribed: boolean = false;
+  private isForeground: boolean = true;
 
   constructor(context: ExpoModuleContext) {
     super(context);
     this.permissions = new ExpoPermissions(context);
   }
+
   private changed = (): void => {
+    if (!this.isForeground) {
+      return;
+    }
     const change = new Change();
-    if (this.board.hasDataType(pasteboard.MIMETYPE_TEXT_PLAIN)) {
+    if (this.safeHasDataType(pasteboard.MIMETYPE_TEXT_PLAIN)) {
       change.contentTypes.push('plain-text');
     }
-    if (this.board.hasDataType(pasteboard.MIMETYPE_TEXT_HTML)) {
+    if (this.safeHasDataType(pasteboard.MIMETYPE_TEXT_HTML)) {
       change.contentTypes.push('html');
     }
-    if (this.board.hasDataType(pasteboard.MIMETYPE_PIXELMAP)) {
+    if (this.safeHasDataType(pasteboard.MIMETYPE_PIXELMAP)) {
       change.contentTypes.push('image');
     }
     this.sendEvent('onClipboardChanged', change);
@@ -72,39 +79,96 @@ export class ClipboardModule extends Module {
       OnStopObserving('onClipboardChanged', () => {
         this.stopObserver();
       });
+      OnAppEntersBackground(() => {
+        this.isForeground = false;
+      });
+      OnAppEntersForeground(() => {
+        this.isForeground = true;
+      });
       OnDestroy(() => {
         this.stopObserver();
       });
       AsyncFunction('hasStringAsync', async (): Promise<boolean> => {
-        return this.board.hasDataType(pasteboard.MIMETYPE_TEXT_PLAIN) ||
-          this.board.hasDataType(pasteboard.MIMETYPE_TEXT_HTML);
+        return this.safeHasDataType(pasteboard.MIMETYPE_TEXT_PLAIN) ||
+          this.safeHasDataType(pasteboard.MIMETYPE_TEXT_HTML);
       });
       AsyncFunction('getStringAsync', async (args: Object[]): Promise<string> => {
-        const hasString = this.board.hasDataType(pasteboard.MIMETYPE_TEXT_PLAIN) ||
-          this.board.hasDataType(pasteboard.MIMETYPE_TEXT_HTML);
+        const hasString = this.safeHasDataType(pasteboard.MIMETYPE_TEXT_PLAIN) ||
+          this.safeHasDataType(pasteboard.MIMETYPE_TEXT_HTML);
         if (!hasString) {
           return '';
         }
-        await this.ensureReadAccess();
-        const options = args[0] as Record<string, string>;
-        const data = await this.board.getData();
-        if (options?.['preferredFormat'] === 'html') {
-          return data.getPrimaryHtml() ?? '';
+        const options = args[0] as Record<string, string> | undefined;
+        const data = await this.safeGetData();
+        if (!data) {
+          return '';
         }
-        return data.getPrimaryText() ?? '';
+        if (options?.['preferredFormat'] === 'html') {
+          return data.getPrimaryHtml() ?? data.getPrimaryText() ?? '';
+        }
+        const primaryText = data.getPrimaryText();
+        if (primaryText !== undefined && primaryText !== null && primaryText.length > 0) {
+          return primaryText;
+        }
+        const html = data.getPrimaryHtml();
+        if (html !== undefined && html !== null && html.length > 0) {
+          return this.stripHtml(html);
+        }
+        return '';
       });
       AsyncFunction('setStringAsync', async (args: Object[]): Promise<boolean> => {
-        const options = args[1] as Record<string, string>;
-        const type = options?.['inputFormat'] === 'html' ? pasteboard.MIMETYPE_TEXT_HTML : pasteboard.MIMETYPE_TEXT_PLAIN;
-        await this.board.setData(pasteboard.createData(type, args[0] as string));
+        const text = args[0] as string;
+        const options = args[1] as Record<string, string> | undefined;
+        if (options?.['inputFormat'] === 'html') {
+          const pasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_HTML, text);
+          const plainText = this.stripHtml(text);
+          if (plainText.length > 0) {
+            pasteData.addRecord(pasteboard.MIMETYPE_TEXT_PLAIN, plainText);
+          }
+          await this.board.setData(pasteData);
+          return true;
+        }
+        await this.board.setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text));
         return true;
       });
       AsyncFunction('hasImageAsync', async (): Promise<boolean> => {
-        return this.board.hasDataType(pasteboard.MIMETYPE_PIXELMAP);
+        return this.safeHasDataType(pasteboard.MIMETYPE_PIXELMAP);
       });
       AsyncFunction('getImageAsync', (args: Object[]) => this.getImage(args[0] as ImageOptions));
       AsyncFunction('setImageAsync', (args: Object[]) => this.setImage(args[0] as string));
     });
+  }
+
+  private isPermissionDenied(error: Object): boolean {
+    const biz = error as BusinessError;
+    return biz?.code === 201;
+  }
+
+  private safeHasDataType(mimeType: string): boolean {
+    if (!canIUse('SystemCapability.MiscServices.Pasteboard')) {
+      return false;
+    }
+    try {
+      return this.board.hasDataType(mimeType);
+    } catch {
+      return false;
+    }
+  }
+
+  private stripHtml(html: string): string {
+    return html.replace(new RegExp('<[^>]*>', 'g'), '').trim();
+  }
+
+  private async safeGetData(): Promise<pasteboard.PasteData | null> {
+    await this.ensureReadAccess();
+    try {
+      return await this.board.getData();
+    } catch (error) {
+      if (this.isPermissionDenied(error as Object)) {
+        return null;
+      }
+      throw error as Error;
+    }
   }
 
   private async ensureReadAccess(): Promise<void> {
@@ -118,14 +182,17 @@ export class ClipboardModule extends Module {
   }
 
   private async getImage(options: ImageOptions): Promise<ClipboardImage | null> {
-    if (!this.board.hasDataType(pasteboard.MIMETYPE_PIXELMAP)) {
+    if (!this.safeHasDataType(pasteboard.MIMETYPE_PIXELMAP)) {
       return null;
     }
     if (options.format !== 'png' && options.format !== 'jpeg') {
       throw new ExpoError('ERR_CLIPBOARD_IMAGE_FORMAT', 'Expected png or jpeg');
     }
-    await this.ensureReadAccess();
-    const pixel = (await this.board.getData()).getPrimaryPixelMap();
+    const dataObj = await this.safeGetData();
+    if (!dataObj) {
+      return null;
+    }
+    const pixel = dataObj.getPrimaryPixelMap();
     if (!pixel) {
       return null;
     }
@@ -133,7 +200,8 @@ export class ClipboardModule extends Module {
     try {
       const mime = 'image/' + options.format;
       const quality = Math.round(Math.max(0, Math.min(1, options.jpegQuality ?? 1)) * 100);
-      const data = await packer.packToData(pixel, { format: mime, quality: quality });
+      const packingOpts: image.PackingOption = { format: mime, quality: quality };
+      const data = await packer.packToData(pixel, packingOpts);
       const base64 = await new util.Base64Helper().encodeToString(new Uint8Array(data));
       return new ClipboardImage('data:' + mime + ';base64,' + base64, (await pixel.getImageInfo()).size);
     } finally {
@@ -143,7 +211,10 @@ export class ClipboardModule extends Module {
   }
 
   private async setImage(base64: string): Promise<null> {
-    const bytes = await new util.Base64Helper().decode(base64);
+    const cleaned = base64
+      .replace(new RegExp('^data:image/[^;]+;base64,', 'i'), '')
+      .replace(new RegExp('\\s+', 'g'), '');
+    const bytes = await new util.Base64Helper().decode(cleaned);
     const source = image.createImageSource(bytes.buffer as ArrayBuffer);
     try {
       const pixel = await source.createPixelMap();

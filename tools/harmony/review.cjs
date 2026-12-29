@@ -247,6 +247,12 @@ const decisions = [
     '设备条件',
     '受保护项需要已录入的生物识别方式',
   ],
+  [
+    'SharingModule.ets',
+    /ERR_SHARING_UNAVAILABLE/,
+    '设备条件',
+    '系统分享需要设备支持 SystemCapability.Collaboration.SystemShare',
+  ],
   ['SMSModule.ets', /ERR_SMS_ATTACHMENT/, '功能受限', '不支持彩信附件'],
   ['ExpoSQLite.cpp', /Unsupported SQLite operation/, '参数校验', '本地数据库分发器拒绝未知命令'],
   ['ExpoSQLite.harmony.ts', /local SQLite database/, '功能受限', '原生句柄操作需要本地连接'],
