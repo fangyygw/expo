@@ -45,16 +45,14 @@ export default function TestCase() {
       <Panel eyebrow="用例说明">
         <View style={styles.block}>
           <Text style={styles.heading}>前置条件</Text>
-          <Text style={styles.text}>{'使用本页内置样本，可在真机反复测试。'}</Text>
+          <Text style={styles.text}>
+            {'仅支持 iOS 18+ 与 HarmonyOS（其他平台提示条件不满足）。'}
+          </Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>测试步骤</Text>
-          <Text style={styles.text}>
-            {'1. 在 iOS 18+ 或 HarmonyOS 上，将输入框保留为 ABCDE，并点击输入框使它获得焦点。'}
-          </Text>
-          <Text style={styles.text}>
-            {'2. 点击「选中固定文本区间」，观察第 2、第 3 个字符是否高亮；Android 与 iOS 18 以下将提示条件不满足。'}
-          </Text>
+          <Text style={styles.text}>{'1. 保持文本 ABCDE，点击输入框获得焦点。'}</Text>
+          <Text style={styles.text}>{'2. 点击「选中固定文本区间」，核对 BC 高亮。'}</Text>
         </View>
         <View style={styles.block}>
           <Text style={styles.heading}>预期结果</Text>
@@ -62,22 +60,26 @@ export default function TestCase() {
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title={'选中固定文本区间'}>
-        <Host matchContents style={{ width: '100%' }}>
-          <TextInput
-            ref={ref}
-            value={value}
-            selection={selection}
-            placeholder="输入测试文本"
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+        <View style={styles.inputRow}>
+          <View style={styles.inputWrap}>
+            <Host matchContents style={{ width: '100%' }}>
+              <TextInput
+                ref={ref}
+                value={value}
+                selection={selection}
+                placeholder="输入测试文本"
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+              />
+            </Host>
+          </View>
+          <ActionButton
+            label={'选中固定文本区间'}
+            disabled={state.phase === 'running'}
+            onPress={() => void run(verify)}
           />
-        </Host>
+        </View>
         <DataRow label="焦点状态" value={focused ? '有焦点' : '无焦点'} />
-        <ActionButton
-          label={'选中固定文本区间'}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected={expected} state={state} />
@@ -88,5 +90,7 @@ export default function TestCase() {
 const styles = StyleSheet.create({
   block: { gap: 4 },
   heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
+  inputRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+  inputWrap: { flex: 1 },
   text: { color: palette.text, fontSize: 13, lineHeight: 20 },
 });

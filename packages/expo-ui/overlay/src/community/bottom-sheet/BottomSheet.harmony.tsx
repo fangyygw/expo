@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { BottomSheetContext, BottomSheetInternalContext } from './context';
+import { SheetScrollContextReset } from './scrollContextReset';
 import { parseSnapPoint, type BottomSheetMethods, type BottomSheetProps } from './types';
 
 export { useBottomSheet } from './context';
@@ -68,7 +69,16 @@ export function BottomSheet({
     return Number.isFinite(frac) ? Math.min(1, Math.max(0.05, frac)) : 0.5;
   };
   const dynamic = enableDynamicSizing && !snapPoints?.length;
-  const detents = snapPoints?.length ? snapPoints.map(toFraction).slice(0, 3) : [];
+  const allFractions = snapPoints?.length ? snapPoints.map(toFraction) : [];
+  // HarmonyOS bindSheet supports up to 3 detents; when >3 snapPoints are passed, keep [first, middle, last].
+  const detents =
+    allFractions.length > 3
+      ? [
+          allFractions[0]!,
+          allFractions[Math.floor(allFractions.length / 2)]!,
+          allFractions[allFractions.length - 1]!,
+        ]
+      : allFractions;
   const stopCount = detents.length || 1;
   const clamp = (n: number) => Math.max(-1, Math.min(stopCount - 1, Math.trunc(n)));
 
@@ -152,7 +162,16 @@ export function BottomSheet({
 
   const flatBg = StyleSheet.flatten(backgroundStyle);
   const containerBg = toArgbHex(flatBg?.backgroundColor);
-  const maxHeight = detents.length ? Math.round(Math.max(...detents) * height) : undefined;
+  const activeFrac =
+    detents.length > 0 && selected >= 0
+      ? (detents[Math.min(selected, detents.length - 1)] ?? detents[0]!)
+      : detents.length > 0
+        ? Math.max(...detents)
+        : undefined;
+  const sheetHeight =
+    activeFrac != null
+      ? Math.max(80, Math.round(activeFrac * height) - (Handle !== null ? 24 : 0))
+      : undefined;
   const Surface = getExpoSurface();
   return (
     <BottomSheetInternalContext.Provider value={{ fitToContents: dynamic }}>
@@ -168,12 +187,14 @@ export function BottomSheet({
             left: 0,
             top: 0,
             width,
-            height: maxHeight,
+            height: sheetHeight,
           }}>
-          <View style={[!dynamic && { flex: 1 }, style]}>
-            {children}
-            {Footer && <Footer animatedFooterPosition={{ value: 0 }} />}
-          </View>
+          <SheetScrollContextReset>
+            <View style={[!dynamic && { flex: 1 }, style]}>
+              {children}
+              {Footer && <Footer animatedFooterPosition={{ value: 0 }} />}
+            </View>
+          </SheetScrollContextReset>
         </Surface>
         <Control
           kind="sheet"

@@ -1,42 +1,23 @@
-import { StyleSheet, View } from 'react-native';
-
+import { RNHostView as ArkRNHostView } from '../../ark-ui';
+import { defineArkComposite } from '../../ark-ui/runtime';
 import { resolveMatchContents } from '../../utils/matchContents';
-import { useUniversalLifecycle } from '../hooks';
+import { transformUniversalModifiers } from '../HarmonyControls';
 import type { RNHostViewProps } from './types';
 
-const styles = StyleSheet.create({
-  fillWidth: { width: '100%' },
-  fillHeight: { height: '100%' },
-  fitHorizontal: { alignSelf: 'flex-start' },
-  hidden: { display: 'none' },
-});
-
-export function RNHostView({
-  children,
-  style,
-  onAppear,
-  onDisappear,
-  hidden = false,
-  testID,
-  matchContents = false,
-  onLayout,
-}: RNHostViewProps) {
-  useUniversalLifecycle(onAppear, onDisappear);
-  const { horizontal, vertical } = resolveMatchContents(matchContents);
+export const RNHostView = defineArkComposite<RNHostViewProps>('Universal.RNHostView', (props) => {
+  if (props.hidden) return null;
+  const { vertical, horizontal } = resolveMatchContents(props.matchContents ?? false);
+  const mods = transformUniversalModifiers(undefined, props, props.modifiers);
 
   return (
-    <View
-      testID={testID}
-      onLayout={onLayout}
-      style={[
-        horizontal ? styles.fitHorizontal : styles.fillWidth,
-        vertical ? undefined : styles.fillHeight,
-        style,
-        hidden && styles.hidden,
-      ]}>
-      {children}
-    </View>
+    <ArkRNHostView
+      matchContents={{ horizontal, vertical }}
+      style={props.style}
+      onLayout={props.onLayout}
+      modifiers={mods}>
+      {props.children}
+    </ArkRNHostView>
   );
-}
+});
 
 export * from './types';

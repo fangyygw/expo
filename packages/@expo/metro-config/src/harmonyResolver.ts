@@ -127,7 +127,10 @@ export function createHarmonyResolver(
 
 type CompanionIndex = {
   root: string;
-  modules: Record<string, { source?: string; dir: string; files: string[] }>;
+  modules: Record<
+    string,
+    { source?: string; dir: string; files: string[]; exports?: Record<string, string> }
+  >;
 };
 
 // Resolve relative imports as if they originated in the official package. Only the
@@ -140,8 +143,9 @@ export function withCompanionFiles(
   const virtual = new Map<string, string>();
   const original = new Map<string, string>();
   const platformFiles = new Map<string, string>();
+  const subpathExports = new Map<string, string>();
   const extension = /(?:\.(?:ios|android|native))?\.[cm]?[jt]sx?$/;
-  for (const item of Object.values(index.modules)) {
+  for (const [pkgName, item] of Object.entries(index.modules)) {
     if (!item.source) continue;
     for (const relative of item.files) {
       const file = path.join(item.dir, 'overlay', relative);
@@ -150,6 +154,13 @@ export function withCompanionFiles(
       virtual.set(key, file);
       if (/\.harmony\.[cm]?[jt]sx?$/.test(key)) {
         platformFiles.set(key.replace(/\.harmony\.[cm]?[jt]sx?$/, ''), file);
+      }
+    }
+    if (item.exports) {
+      for (const [subpath, relative] of Object.entries(item.exports)) {
+        if (!subpath.startsWith('./')) continue;
+        const target = path.join(item.dir, 'overlay', relative);
+        subpathExports.set(pkgName + '/' + subpath.slice(2), target);
       }
     }
   }
@@ -209,8 +220,13 @@ export function withCompanionFiles(
         virtual.get(key + '.tsx') ??
         virtual.get(key + '.js') ??
         virtual.get(path.join(key, 'index.ts')) ??
+        virtual.get(path.join(key, 'index.tsx')) ??
         virtual.get(path.join(key, 'index.js'));
       if (file) return { type: 'sourceFile', filePath: file };
+    }
+    const exported = subpathExports.get(name);
+    if (exported) {
+      return { type: 'sourceFile', filePath: exported };
     }
     // Additional imports such as expo-modules-core/src/HarmonyPlayer don't
     // exist in the upstream package. Expose only files named by the catalog.

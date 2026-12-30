@@ -3,11 +3,13 @@ import {
   ColorMetrics,
   SegmentButtonV2ItemOptions,
   SegmentButtonV2Items,
+  SymbolGlyphModifier,
   TabSegmentButtonV2
 } from '@kit.ArkUI';
 import { resourceManager } from '@kit.LocalizationKit';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
 import { emitExpoViewEvent } from '@expo-rnoh/expo-modules-core';
+import { resolveSymbolResource } from './arkui/components/ArkDisplay';
 
 class ControlOptions {
   public kind: string = '';
@@ -15,6 +17,8 @@ class ControlOptions {
   public min: number = 0;
   public max: number = 1;
   public step?: number;
+  public reverse?: boolean;
+  public syncGeneration?: number;
   public label?: string;
   public glyph?: string;
   public tint?: string;
@@ -95,55 +99,101 @@ struct SegmentedControlHost {
   @Param isDark: boolean = false;
   @Param disabled: boolean = false;
   @Event onSelect: (index: number) => void = (_index: number): void => {};
+  private lastEmitted: number = -1;
 
   @Computed
-  private get segmentItems(): SegmentButtonV2Items {
-    let labels: string[] = [];
+  private get labels(): string[] {
     try {
       const parsed = JSON.parse(this.choicesJson) as string[];
       if (Array.isArray(parsed)) {
-        labels = parsed;
+        return parsed;
       }
     } catch (_error) {
-      labels = [];
+      // Fallback empty.
     }
+    return [];
+  }
+
+  @Computed
+  private get segmentItems(): SegmentButtonV2Items {
     const enabled = !this.disabled;
-    const opts: SegmentButtonV2ItemOptions[] = labels.map((label: string): SegmentButtonV2ItemOptions => {
+    const opts: SegmentButtonV2ItemOptions[] = this.labels.map((label: string): SegmentButtonV2ItemOptions => {
       const item: SegmentButtonV2ItemOptions = { text: label, enabled: enabled };
       return item;
     });
     return new SegmentButtonV2Items(opts);
   }
 
+  private emitSelection(index: number): void {
+    if (this.disabled || index < 0) {
+      return;
+    }
+    if (index === this.selectedIndex && index === this.lastEmitted) {
+      return;
+    }
+    this.lastEmitted = index;
+    this.onSelect(index);
+  }
+
   build() {
-    if (this.tint.length > 0) {
+    if (this.labels.length < 2 || this.labels.length > 5) {
+      Row({ space: 4 }) {
+        ForEach(this.labels, (label: string, idx: number) => {
+          Button(label, { type: ButtonType.Normal, stateEffect: true })
+            .layoutWeight(1)
+            .height(34)
+            .borderRadius(8)
+            .fontSize(13)
+            .fontColor(
+              idx === this.selectedIndex
+                ? (this.tint.length > 0 ? '#ffffff' : (this.isDark ? '#ffffff' : '#111827'))
+                : (this.isDark ? '#f3f4f6' : '#1f2937')
+            )
+            .backgroundColor(
+              idx === this.selectedIndex
+                ? (this.tint.length > 0 ? this.tint : (this.isDark ? '#48484a' : '#ffffff'))
+                : Color.Transparent
+            )
+            .enabled(!this.disabled)
+            .onClick(() => {
+              this.emitSelection(idx);
+            })
+        }, (label: string, idx: number) => String(idx) + ':' + label)
+      }
+      .width('100%')
+      .padding(3)
+      .borderRadius(10)
+      .backgroundColor(this.isDark ? '#2c2c2e' : '#e5e7eb')
+    } else if (this.tint.length > 0) {
       CapsuleSegmentButtonV2({
         items: this.segmentItems,
         selectedIndex: this.selectedIndex >= 0 ? this.selectedIndex : undefined,
+        $selectedIndex: (index: number) => {
+          this.emitSelection(index);
+        },
         buttonBackgroundBlurStyle: BlurStyle.NONE,
         buttonBackgroundColor: safeResourceColor(this.isDark ? '#ff2c2c2e' : '#ffe5e7eb', '#ffe5e7eb'),
         itemFontColor: safeResourceColor(this.isDark ? '#fff3f4f6' : '#ff1f2937', '#ff1f2937'),
         itemSelectedFontColor: safeResourceColor('#ffffffff', '#ffffffff'),
         itemSelectedBackgroundColor: safeResourceColor(this.tint, '#ff007aff'),
         onItemClicked: (index: number) => {
-          if (!this.disabled) {
-            this.onSelect(index);
-          }
+          this.emitSelection(index);
         }
       })
     } else {
       TabSegmentButtonV2({
         items: this.segmentItems,
         selectedIndex: this.selectedIndex >= 0 ? this.selectedIndex : undefined,
+        $selectedIndex: (index: number) => {
+          this.emitSelection(index);
+        },
         buttonBackgroundBlurStyle: BlurStyle.NONE,
         buttonBackgroundColor: safeResourceColor(this.isDark ? '#ff2c2c2e' : '#ffe5e7eb', '#ffe5e7eb'),
         itemFontColor: safeResourceColor(this.isDark ? '#fff3f4f6' : '#ff1f2937', '#ff1f2937'),
         itemSelectedFontColor: safeResourceColor(this.isDark ? '#ffffffff' : '#ff111827', '#ff111827'),
         itemSelectedBackgroundColor: safeResourceColor(this.isDark ? '#ff48484a' : '#ffffffff', '#ffffffff'),
         onItemClicked: (index: number) => {
-          if (!this.disabled) {
-            this.onSelect(index);
-          }
+          this.emitSelection(index);
         }
       })
     }
@@ -172,6 +222,8 @@ export struct ControlSurface {
   @State private pageTags: number[] = [];
   @State private pageKeys: string[] = [];
   @State private containerWidthVp: number = 0;
+  @State private lastPageIndex: number = 0;
+  @State private resyncTick: number = 0;
 
   private swiperController: SwiperController = new SwiperController();
   private hostMounted: boolean = false;
@@ -179,12 +231,12 @@ export struct ControlSurface {
   private programmaticSheetClose: boolean = false;
   private lastOpenGen: number = 0;
   private lastCloseGen: number = 0;
+  private lastSyncGen: number = 0;
   private dialogActive: boolean = false;
   private menuReportedOpen: boolean = false;
   private lastDetentIndex: number = -1;
   private lastDetentOpenGen: number = -1;
   private activeDetent: SheetSize | Length | undefined = undefined;
-  private lastPageIndex: number = 0;
   private lastPagerOpenGen: number = -1;
   private isDraggingPage: boolean = false;
   private slotRetryTimer: number = -1;
@@ -403,13 +455,17 @@ export struct ControlSurface {
       this.slotRetryCount = 0;
     }
     const gen = this.options.openGeneration ?? 0;
-    if (this.hostMounted && nextTags.length > 0 && gen !== this.lastPagerOpenGen) {
-      const isInitial = this.lastPagerOpenGen === -1;
-      this.lastPagerOpenGen = gen;
+    if (nextTags.length > 0) {
       const target = this.safeIndex(nextTags.length);
-      this.lastPageIndex = target;
-      if (!isInitial) {
-        this.swiperController.changeIndex(target, this.options.pageAnimated === true);
+      if (!this.hostMounted && this.lastPagerOpenGen === -1) {
+        this.lastPageIndex = target;
+      } else if (this.hostMounted && gen !== this.lastPagerOpenGen) {
+        const isInitial = this.lastPagerOpenGen === -1;
+        this.lastPagerOpenGen = gen;
+        this.lastPageIndex = target;
+        if (!isInitial || target !== 0) {
+          this.swiperController.changeIndex(target, !isInitial && this.options.pageAnimated === true);
+        }
       }
     }
   }
@@ -731,12 +787,29 @@ export struct ControlSurface {
       });
       const openGen = this.options.openGeneration ?? 0;
       const closeGen = this.options.closeGeneration ?? 0;
+      const syncGen = this.options.syncGeneration ?? 0;
       if (this.hostMounted && openGen > this.lastOpenGen) {
         this.lastOpenGen = openGen;
         this.openTextPickerDialog();
       }
       if (closeGen > this.lastCloseGen) {
         this.lastCloseGen = closeGen;
+        try {
+          this.getUIContext().getFocusController().clearFocus();
+        } catch (_error) {
+          // Ignore if focus controller unavailable.
+        }
+        this.resyncTick += 1;
+      }
+      if (syncGen !== this.lastSyncGen) {
+        this.lastSyncGen = syncGen;
+        this.resyncTick += 1;
+      }
+    } else if (kind === 'slider') {
+      const syncGen = this.options.syncGeneration ?? 0;
+      if (syncGen !== this.lastSyncGen) {
+        this.lastSyncGen = syncGen;
+        this.resyncTick += 1;
       }
     } else if (kind === 'icon') {
       this.character = this.resolveSymbol(this.options.glyph ?? '');
@@ -804,44 +877,87 @@ export struct ControlSurface {
     return this.options.appearance === 'dark' ? '#f5f5f7' : '#171717';
   }
 
+  private menuEntryKey(item: MenuNode, index: number): string {
+    const subLen = item.subactions ? item.subactions.length : 0;
+    return (
+      (item.id.length > 0 ? item.id : item.title) +
+      '_' +
+      String(index) +
+      '|' +
+      item.title +
+      '|' +
+      (item.glyph ?? '') +
+      '|' +
+      (item.checked === true ? '1' : '0') +
+      '|' +
+      (item.destructive === true ? '1' : '0') +
+      '|' +
+      (item.disabled === true ? '1' : '0') +
+      '|' +
+      (item.displayInline === true ? '1' : '0') +
+      '|' +
+      String(subLen)
+    );
+  }
+
+  private buildCommunityMenuItemOpts(item: MenuNode, withSubmenu: boolean): MenuItemOptions {
+    const opts: MenuItemOptions = { content: item.title };
+    if (item.glyph !== undefined && item.glyph.length > 0) {
+      const symRes = resolveSymbolResource(item.glyph);
+      if (symRes !== undefined) {
+        const mod = new SymbolGlyphModifier(symRes);
+        const iconColor =
+          item.imageColor !== undefined && item.imageColor.length > 0
+            ? item.imageColor
+            : this.menuItemColor(item);
+        mod.fontColor([iconColor]);
+        mod.fontSize(18);
+        opts.symbolStartIcon = mod;
+      } else {
+        opts.startIcon = item.glyph;
+      }
+    }
+    if (withSubmenu) {
+      opts.builder = () => {
+        this.buildSubmenu(item.subactions ?? []);
+      };
+    }
+    return opts;
+  }
+
   @Builder
-  private buildMenuItemLeaf(item: MenuNode) {
+  private buildMenuItemLeaf(item: MenuNode, parentDisabled: boolean = false) {
     if (item.subactions && item.subactions.length > 0) {
-      MenuItem({
-        content: item.title,
-        builder: () => {
-          this.buildSubmenu(item.subactions ?? []);
-        }
-      })
+      MenuItem(this.buildCommunityMenuItemOpts(item, true))
         .selected(item.checked === true)
         .selectIcon(item.checked === true)
         .contentFontColor(this.menuItemColor(item))
-        .enabled(item.disabled !== true)
+        .enabled(!parentDisabled && item.disabled !== true)
     } else {
-      MenuItem({ content: item.title })
+      MenuItem(this.buildCommunityMenuItemOpts(item, false))
         .selected(item.checked === true)
         .selectIcon(item.checked === true)
         .contentFontColor(this.menuItemColor(item))
-        .enabled(item.disabled !== true)
+        .enabled(!parentDisabled && item.disabled !== true)
         .onClick(() => {
-          this.handleMenuItemClick(item);
+          if (!parentDisabled) {
+            this.handleMenuItemClick(item);
+          }
         })
     }
   }
 
   @Builder
-  private buildMenuEntries(nodes: MenuNode[]) {
-    ForEach(nodes, (item: MenuNode, index: number) => {
-      if (item.subactions && item.subactions.length > 0 && item.displayInline === true && item.disabled !== true) {
-        MenuItemGroup({ header: item.title }) {
-          ForEach(item.subactions, (sub: MenuNode, subIndex: number) => {
-            this.buildMenuItemLeaf(sub)
-          }, (sub: MenuNode, subIndex: number) => (sub.id.length > 0 ? sub.id : sub.title) + '_' + subIndex)
+  private buildMenuEntries(nodes: MenuNode[], parentDisabled: boolean = false) {
+    ForEach(nodes, (item: MenuNode) => {
+      if (item.subactions && item.subactions.length > 0 && item.displayInline === true) {
+        MenuItemGroup({ header: item.title.length > 0 ? item.title : undefined }) {
+          this.buildMenuEntries(item.subactions, parentDisabled || item.disabled === true)
         }
       } else {
-        this.buildMenuItemLeaf(item)
+        this.buildMenuItemLeaf(item, parentDisabled)
       }
-    }, (item: MenuNode, index: number) => (item.id.length > 0 ? item.id : item.title) + '_' + index)
+    }, (item: MenuNode, index: number) => this.menuEntryKey(item, index))
   }
 
   @Builder
@@ -849,6 +965,7 @@ export struct ControlSurface {
     Menu() {
       this.buildMenuEntries(nodes)
     }
+    .backgroundColor(this.options.appearance === 'dark' ? '#1c1c1e' : '#ffffff')
   }
 
   @Builder
@@ -862,6 +979,7 @@ export struct ControlSurface {
         this.buildMenuEntries(this.menuItems)
       }
     }
+    .backgroundColor(this.options.appearance === 'dark' ? '#1c1c1e' : '#ffffff')
   }
 
   private buildMenuOptions(): MenuOptions {
@@ -997,7 +1115,9 @@ export struct ControlSurface {
               this.ctx.rnInstance.postTouchEventMessageToCpp(pageTag, event);
             }
           })
-        }, (_pageTag: number, index: number) => (index < this.pageKeys.length ? this.pageKeys[index] : String(index)))
+        }, (pageTag: number, index: number) =>
+          (index < this.pageKeys.length ? this.pageKeys[index] : String(index)) + '_' + String(pageTag)
+        )
       }
       .index(this.lastPageIndex)
       .loop(false)
@@ -1028,6 +1148,17 @@ export struct ControlSurface {
         const pos = Math.floor(clamped);
         this.emit('onPageScroll', new PageScrollPayload(pos, clamped - pos));
       })
+      .onContentDidScroll((selectedIndex: number, index: number, position: number, _mainAxisLength: number) => {
+        if (index !== selectedIndex) {
+          return;
+        }
+        const signedPos = this.options.mode === 'rtl' ? -position : position;
+        const rawProgress = selectedIndex - signedPos;
+        const maxIdx = Math.max(0, this.pageTags.length - 1);
+        const clamped = Math.max(0, Math.min(maxIdx, rawProgress));
+        const pos = Math.floor(clamped);
+        this.emit('onPageScroll', new PageScrollPayload(pos, clamped - pos));
+      })
       .onAnimationStart((_index: number, _targetIndex: number, _extraInfo: SwiperAnimationEvent) => {
         this.isDraggingPage = false;
         this.emit('onPageScrollStateChanged', 'settling');
@@ -1035,6 +1166,7 @@ export struct ControlSurface {
       .onAnimationEnd((index: number, _extraInfo: SwiperAnimationEvent) => {
         this.isDraggingPage = false;
         this.lastPageIndex = index;
+        this.emit('onPageScroll', new PageScrollPayload(index, 0));
         this.emit('onPageScrollStateChanged', 'idle');
       })
       .onChange((index: number) => {
@@ -1065,16 +1197,22 @@ export struct ControlSurface {
             .layoutWeight(1)
             .height('100%')
         } else if (this.options.kind === 'picker') {
-          Select(this.items)
-            .selected(this.safeIndex(this.items.length))
-            .value(this.options.label ?? '')
-            .onSelect((index: number) => {
-              if (!this.isDisabledIndex(index)) {
+          ForEach([this.resyncTick], (_t: number) => {
+            Select(this.items)
+              .selected(this.safeIndex(this.items.length))
+              .value(this.options.label ?? '')
+              .fontColor(this.options.appearance === 'dark' ? '#f5f5f7' : '#182431')
+              .optionFontColor(this.options.appearance === 'dark' ? '#f5f5f7' : '#182431')
+              .onSelect((index: number) => {
+                if (this.isDisabledIndex(index)) {
+                  this.resyncTick += 1;
+                  return;
+                }
                 this.emit('onValueChange', index);
-              }
-            })
-            .onAppear(() => this.handleHostAppear())
-            .layoutWeight(1)
+              })
+              .onAppear(() => this.handleHostAppear())
+              .layoutWeight(1)
+          }, (t: number) => 'p_' + String(t))
         } else if (this.options.kind === 'segmented') {
           if (this.segChoicesJson !== '[]') {
             SegmentedControlHost({
@@ -1096,12 +1234,30 @@ export struct ControlSurface {
             end: this.safeDate(this.options.max, 2100),
             selected: this.safeDate(this.options.value, 2026)
           })
+            .selectedTextStyle({
+              color:
+                this.options.tint !== undefined && this.options.tint.length > 0
+                  ? this.options.tint
+                  : (this.options.appearance === 'dark' ? '#60a5fa' : '#007aff')
+            })
+            .textStyle({
+              color: this.options.appearance === 'dark' ? '#e5e7eb' : '#182431'
+            })
             .onDateChange((date: Date) => this.emit('onValueChange', date.getTime()))
             .width('100%')
             .height('100%')
         } else if (this.options.kind === 'time') {
           TimePicker({ selected: this.safeDate(this.options.value, 2026) })
             .useMilitaryTime(this.options.is24Hour ?? true)
+            .selectedTextStyle({
+              color:
+                this.options.tint !== undefined && this.options.tint.length > 0
+                  ? this.options.tint
+                  : (this.options.appearance === 'dark' ? '#60a5fa' : '#007aff')
+            })
+            .textStyle({
+              color: this.options.appearance === 'dark' ? '#e5e7eb' : '#182431'
+            })
             .onChange((time: TimePickerResult) => {
               const date = this.safeDate(this.options.value, 2026);
               date.setHours(time.hour ?? date.getHours(), time.minute ?? date.getMinutes());
@@ -1112,17 +1268,20 @@ export struct ControlSurface {
         } else if (this.options.kind === 'button') {
           this.buildButtonBody()
         } else if (this.options.kind === 'slider') {
-          Slider({
-            value: this.safeSliderValue(),
-            min: this.safeSliderMin(),
-            max: this.safeSliderMax(),
-            step: this.options.step
-          })
-            .selectedColor(this.options.tint)
-            .trackColor(this.options.trackTint)
-            .blockColor(this.options.thumbTint)
-            .onChange((value: number) => this.emit('onValueChange', value))
-            .layoutWeight(1)
+          ForEach([this.resyncTick], (_t: number) => {
+            Slider({
+              value: this.safeSliderValue(),
+              min: this.safeSliderMin(),
+              max: this.safeSliderMax(),
+              step: this.options.step,
+              reverse: this.options.reverse === true
+            })
+              .selectedColor(this.options.tint)
+              .trackColor(this.options.trackTint)
+              .blockColor(this.options.thumbTint)
+              .onChange((value: number) => this.emit('onValueChange', value))
+              .layoutWeight(1)
+          }, (t: number) => 's_' + String(t))
         } else if (this.options.kind === 'switch' || this.options.kind === 'checkbox') {
           if (this.options.kind === 'switch') {
             if (this.options.tint !== undefined && this.options.tint.length > 0) {

@@ -17,7 +17,8 @@ function toArgbHex(color?: ColorValue): string | undefined {
 export function DateTimePicker({
   value,
   mode = 'date',
-  presentation = 'dialog',
+  presentation,
+  display,
   minimumDate,
   maximumDate,
   testID,
@@ -32,7 +33,7 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
   const scheme = useColorScheme();
   const effectiveScheme = themeVariant ?? scheme ?? undefined;
-  const inline = presentation === 'inline';
+  const inline = presentation === 'inline' || (presentation === undefined && display === 'inline');
   const min = minimumDate?.getTime() ?? new Date(1900, 0, 1).getTime();
   const max = Math.max(
     min,
@@ -62,6 +63,8 @@ export function DateTimePicker({
         style={{ height: 176, width: '100%' }}
         disabled={disabled}
         is24Hour={is24Hour}
+        tint={toArgbHex(accentColor)}
+        appearance={effectiveScheme}
         min={min}
         max={max}
         value={clamp(draft)}

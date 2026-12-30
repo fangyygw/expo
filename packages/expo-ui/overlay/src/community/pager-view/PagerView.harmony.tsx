@@ -66,6 +66,13 @@ export function PagerView({
 
   useEffect(() => setEnabled(scrollEnabled), [scrollEnabled]);
 
+  useEffect(() => {
+    if (pages.length > 0 && page > max) {
+      report(max);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [max, pages.length]);
+
   const report = (n: number) => {
     const clamped = Math.max(0, Math.min(max, n));
     setPage(clamped);
@@ -105,7 +112,7 @@ export function PagerView({
   return (
     <View
       {...props}
-      style={[{ overflow: 'hidden' }, style]}
+      style={[{ overflow: 'hidden' }, style ?? { flex: 1 }]}
       onLayout={(event) => {
         const layout = event.nativeEvent.layout;
         setSize((prev) =>

@@ -1,6 +1,14 @@
 import { requireNativeView } from 'expo';
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { Pressable, processColor, StyleSheet, useColorScheme, type ColorValue } from 'react-native';
+import {
+  Image,
+  Pressable,
+  processColor,
+  StyleSheet,
+  useColorScheme,
+  type ColorValue,
+  type ImageSourcePropType,
+} from 'react-native';
 
 import type { MenuAction, MenuComponentProps, MenuComponentRef } from './types';
 
@@ -27,6 +35,18 @@ type SerializedMenuNode = {
   subactions?: SerializedMenuNode[];
 };
 
+function serializeImage(image: unknown): string | undefined {
+  if (typeof image === 'string' && image.length > 0) {
+    if (/^(https?:|file:|data:|\/)/.test(image)) return image;
+    return image.replace(/\./g, '_');
+  }
+  if (typeof image === 'number' || (image && typeof image === 'object')) {
+    const resolved = Image.resolveAssetSource(image as ImageSourcePropType);
+    if (resolved?.uri) return resolved.uri;
+  }
+  return undefined;
+}
+
 function serializeActions(list: MenuAction[]): SerializedMenuNode[] {
   const result: SerializedMenuNode[] = [];
   for (const action of list) {
@@ -35,7 +55,7 @@ function serializeActions(list: MenuAction[]): SerializedMenuNode[] {
       id: action.id ?? action.title,
       title: action.title,
       titleColor: toArgbHex(action.titleColor),
-      glyph: typeof action.image === 'string' ? action.image.replace(/\./g, '_') : undefined,
+      glyph: serializeImage(action.image),
       imageColor: toArgbHex(action.imageColor),
       checked: action.state === 'on',
       destructive: action.attributes?.destructive === true,
@@ -84,7 +104,6 @@ export function MenuView({
         label={title ?? ''}
         menuJson={menuJson}
         openGeneration={openGen}
-        longPress={shouldOpenOnLongPress === true}
         appearance={effectiveScheme}
         style={StyleSheet.absoluteFill}
         onOpen={() => {

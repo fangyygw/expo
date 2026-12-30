@@ -112,8 +112,9 @@ function withCompanionFiles(resolve, index, appRoot = path_1.default.dirname(ind
     const virtual = new Map();
     const original = new Map();
     const platformFiles = new Map();
+    const subpathExports = new Map();
     const extension = /(?:\.(?:ios|android|native))?\.[cm]?[jt]sx?$/;
-    for (const item of Object.values(index.modules)) {
+    for (const [pkgName, item] of Object.entries(index.modules)) {
         if (!item.source)
             continue;
         for (const relative of item.files) {
@@ -123,6 +124,14 @@ function withCompanionFiles(resolve, index, appRoot = path_1.default.dirname(ind
             virtual.set(key, file);
             if (/\.harmony\.[cm]?[jt]sx?$/.test(key)) {
                 platformFiles.set(key.replace(/\.harmony\.[cm]?[jt]sx?$/, ''), file);
+            }
+        }
+        if (item.exports) {
+            for (const [subpath, relative] of Object.entries(item.exports)) {
+                if (!subpath.startsWith('./'))
+                    continue;
+                const target = path_1.default.join(item.dir, 'overlay', relative);
+                subpathExports.set(pkgName + '/' + subpath.slice(2), target);
             }
         }
     }
@@ -174,9 +183,14 @@ function withCompanionFiles(resolve, index, appRoot = path_1.default.dirname(ind
                 virtual.get(key + '.tsx') ??
                 virtual.get(key + '.js') ??
                 virtual.get(path_1.default.join(key, 'index.ts')) ??
+                virtual.get(path_1.default.join(key, 'index.tsx')) ??
                 virtual.get(path_1.default.join(key, 'index.js'));
             if (file)
                 return { type: 'sourceFile', filePath: file };
+        }
+        const exported = subpathExports.get(name);
+        if (exported) {
+            return { type: 'sourceFile', filePath: exported };
         }
         // Additional imports such as expo-modules-core/src/HarmonyPlayer don't
         // exist in the upstream package. Expose only files named by the catalog.

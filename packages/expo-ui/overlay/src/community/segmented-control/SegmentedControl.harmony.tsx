@@ -1,5 +1,5 @@
 import { requireNativeView } from 'expo';
-import { processColor, type ColorValue } from 'react-native';
+import { processColor, useColorScheme, type ColorValue } from 'react-native';
 
 import { buildChangeEvent, type SegmentedControlProps } from './types';
 
@@ -24,13 +24,15 @@ export function SegmentedControl({
   style,
   testID,
 }: SegmentedControlProps) {
+  const systemScheme = useColorScheme();
+  const effectiveAppearance = appearance ?? (systemScheme === 'dark' ? 'dark' : 'light');
   return (
     <Control
       kind="segmented"
       choices={values}
       value={selectedIndex}
       tint={toArgbHex(tintColor)}
-      appearance={appearance}
+      appearance={effectiveAppearance}
       disabled={!enabled}
       testID={testID}
       style={[{ width: '100%', height: 40 }, style]}

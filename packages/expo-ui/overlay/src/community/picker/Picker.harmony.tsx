@@ -25,6 +25,7 @@ export function Picker<T extends PickerItemValue>({
   const items = extractPickerItems<T>(children);
   const [openGen, setOpenGen] = useState(0);
   const [closeGen, setCloseGen] = useState(0);
+  const [syncGen, setSyncGen] = useState(0);
   const selected = items.findIndex((item) => Object.is(item.value, selectedValue));
   const disabled = !enabled || !items.length;
   const disabledIndices = items
@@ -43,15 +44,19 @@ export function Picker<T extends PickerItemValue>({
       choices={items.map((item) => item.label)}
       disabledIndices={disabledIndices}
       value={selected >= 0 ? selected : 0}
-      label={items[selected]?.label ?? items[0]?.label ?? ''}
+      label={items[selected]?.label ?? (selectedValue === undefined ? (items[0]?.label ?? '') : '')}
       openGeneration={openGen}
       closeGeneration={closeGen}
+      syncGeneration={syncGen}
       appearance={scheme ?? undefined}
       style={[{ minHeight: 44, width: '100%' }, style]}
       onValueChange={({ nativeEvent }: { nativeEvent: number }) => {
         if (disabled || !Number.isInteger(nativeEvent)) return;
         const item = items[nativeEvent];
-        if (!item || item.enabled === false) return;
+        if (!item || item.enabled === false) {
+          setSyncGen((g) => g + 1);
+          return;
+        }
         if (nativeEvent !== selected) onValueChange?.(item.value, nativeEvent);
       }}
     />

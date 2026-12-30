@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/ui",
-  "version": "57.0.26-oh.8",
+  "version": "57.0.26-oh.9",
   "description": "HarmonyOS companion for @expo/ui",
   "keywords": [
     "react-native",
@@ -37,8 +37,17 @@
     "harmony/library/oh-package.json5",
     "harmony/library/src",
     "harmony.d.ts",
+    "harmony-modules.d.ts",
     "plugin/build/babel-plugin.js",
-    "overlay/src/community/ChoiceList.harmony.tsx",
+    "overlay/src/ark-ui/components.tsx",
+    "overlay/src/ark-ui/index.tsx",
+    "overlay/src/ark-ui/modifiers/appearance.ts",
+    "overlay/src/ark-ui/modifiers/index.ts",
+    "overlay/src/ark-ui/modifiers/interaction.ts",
+    "overlay/src/ark-ui/modifiers/layout.ts",
+    "overlay/src/ark-ui/modifiers/types.ts",
+    "overlay/src/ark-ui/runtime.tsx",
+    "overlay/src/ark-ui/types.ts",
     "overlay/src/community/bottom-sheet/BottomSheet.harmony.tsx",
     "overlay/src/community/datetime-picker/DateTimePicker.harmony.tsx",
     "overlay/src/community/masked-view/MaskedView.harmony.tsx",
@@ -65,6 +74,7 @@
     "overlay/src/universal/Row/index.harmony.tsx",
     "overlay/src/universal/ScrollView/index.harmony.tsx",
     "overlay/src/universal/Slider/index.harmony.tsx",
+    "overlay/src/universal/Spacer/index.harmony.tsx",
     "overlay/src/universal/Switch/index.harmony.tsx",
     "overlay/src/universal/Text/index.harmony.tsx",
     "overlay/src/universal/TextInput/index.harmony.tsx"
@@ -74,7 +84,7 @@
     "harmony:build": "node ../../tools/harmony/companion/prepare.cjs build",
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack",
     "test:plugin": "jest --config ../../tools/harmony/companion/jest.config.cjs plugin/src/__tests__/babel-plugin-test.ts --runInBand --no-cache",
-    "test:harmony": "jest --config ../../tools/harmony/companion/jest.config.cjs overlay/src/universal/__tests__/controls.harmony.test.js --runInBand --no-cache"
+    "test:harmony": "jest --config ../../tools/harmony/companion/jest.config.cjs overlay/src/universal/__tests__/controls.harmony.test.js overlay/src/ark-ui/__tests__/ark-ui.harmony.test.js --runInBand --no-cache"
   },
   "peerDependencies": {
     "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
@@ -101,8 +111,20 @@
     "upstream": "@expo/ui",
     "version": "57.0.26",
     "native": true,
+    "exports": {
+      "./ark-ui": "src/ark-ui/index.tsx",
+      "./ark-ui/modifiers": "src/ark-ui/modifiers/index.ts"
+    },
     "overlay": [
-      "src/community/ChoiceList.harmony.tsx",
+      "src/ark-ui/components.tsx",
+      "src/ark-ui/index.tsx",
+      "src/ark-ui/modifiers/appearance.ts",
+      "src/ark-ui/modifiers/index.ts",
+      "src/ark-ui/modifiers/interaction.ts",
+      "src/ark-ui/modifiers/layout.ts",
+      "src/ark-ui/modifiers/types.ts",
+      "src/ark-ui/runtime.tsx",
+      "src/ark-ui/types.ts",
       "src/community/bottom-sheet/BottomSheet.harmony.tsx",
       "src/community/datetime-picker/DateTimePicker.harmony.tsx",
       "src/community/masked-view/MaskedView.harmony.tsx",
@@ -129,11 +151,13 @@
       "src/universal/Row/index.harmony.tsx",
       "src/universal/ScrollView/index.harmony.tsx",
       "src/universal/Slider/index.harmony.tsx",
+      "src/universal/Spacer/index.harmony.tsx",
       "src/universal/Switch/index.harmony.tsx",
       "src/universal/Text/index.harmony.tsx",
       "src/universal/TextInput/index.harmony.tsx"
     ],
     "babelPlugin": true,
-    "types": true
+    "types": true,
+    "moduleTypes": true
   }
 }

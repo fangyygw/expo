@@ -853,3 +853,122 @@ test('autolinking prefers outer @expo-rnoh companion without duplicating the ind
   assert.equal(found['@expo-rnoh/expo-blur'], undefined);
   assert.equal(Object.keys(found).filter((k) => k.includes('blur')).length, 1);
 });
+
+test('harmony.exports resolves Harmony-only subpaths without affecting iOS or Android', (t) => {
+  const { root } = fixture(t);
+  const upstream = path.join(root, 'upstream-ui');
+  const companion = path.join(root, 'companion-ui');
+  const arkIndex = path.join(companion, 'overlay/src/ark-ui/index.tsx');
+  const arkMods = path.join(companion, 'overlay/src/ark-ui/modifiers/index.ts');
+  const arkBtn = path.join(companion, 'overlay/src/ark-ui/components/Button/index.tsx');
+  for (const file of [arkIndex, arkMods, arkBtn]) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'export {};\n');
+  }
+  fs.mkdirSync(upstream, { recursive: true });
+  const fallbackCalls = [];
+  const baseResolve = (context, name, platform) => {
+    fallbackCalls.push({ name, platform });
+    return { type: 'sourceFile', filePath: '/upstream/' + name + '.' + platform };
+  };
+  const resolver = withCompanionFiles(baseResolve, {
+    root,
+    modules: {
+      '@expo/ui': {
+        source: upstream,
+        dir: companion,
+        files: [
+          'src/ark-ui/index.tsx',
+          'src/ark-ui/modifiers/index.ts',
+          'src/ark-ui/components/Button/index.tsx',
+        ],
+        exports: {
+          './ark-ui': 'src/ark-ui/index.tsx',
+          './ark-ui/modifiers': 'src/ark-ui/modifiers/index.ts',
+        },
+      },
+    },
+  });
+  assert.equal(
+    resolver({ originModulePath: path.join(root, 'App.tsx') }, '@expo/ui/ark-ui', 'harmony').filePath,
+    arkIndex
+  );
+  assert.equal(
+    resolver({ originModulePath: path.join(root, 'App.tsx') }, '@expo/ui/ark-ui/modifiers', 'harmony')
+      .filePath,
+    arkMods
+  );
+  assert.equal(
+    resolver({ originModulePath: arkIndex }, './components/Button', 'harmony').filePath,
+    arkBtn
+  );
+  for (const platform of ['ios', 'android', 'web']) {
+    assert.equal(
+      resolver({ originModulePath: path.join(root, 'App.tsx') }, '@expo/ui/ark-ui', platform).filePath,
+      '/upstream/@expo/ui/ark-ui.' + platform
+    );
+  }
+  assert.equal(fallbackCalls.length, 3);
+});
+
+test('writeTypes emits both augmentation and ambient module declarations for one companion', (t) => {
+  const { root, app } = fixture(t);
+  const { writeTypes } = require('../../packages/@expo/cli/src/run/harmony/companion.cjs');
+  const { validatePackage } = require('./companion/modules.cjs');
+  const pkgDir = path.join(root, 'ui-companion');
+  const overlayFile = path.join(pkgDir, 'overlay/src/ark-ui/index.tsx');
+  fs.mkdirSync(path.dirname(overlayFile), { recursive: true });
+  fs.writeFileSync(overlayFile, 'export const Host = () => null;\n');
+  fs.writeFileSync(
+    path.join(pkgDir, 'harmony.d.ts'),
+    "import '@expo/ui';\ndeclare module '@expo/ui' { interface Extra { harmony?: string; } }\n"
+  );
+  fs.writeFileSync(
+    path.join(pkgDir, 'harmony-modules.d.ts'),
+    "declare module '@expo/ui/ark-ui' { export const Host: () => null; }\n"
+  );
+  const pkg = {
+    name: '@expo-rnoh/ui',
+    version: '57.0.26-oh.8',
+    publishConfig: { access: 'public' },
+    files: ['harmony.d.ts', 'harmony-modules.d.ts', 'overlay/src/ark-ui/index.tsx'],
+    peerDependencies: { '@expo/ui': '57.0.26' },
+    harmony: {
+      companion: 1,
+      upstream: '@expo/ui',
+      version: '57.0.26',
+      overlay: ['src/ark-ui/index.tsx'],
+      exports: { './ark-ui': 'src/ark-ui/index.tsx' },
+      types: true,
+      moduleTypes: true,
+    },
+  };
+  validatePackage({ dir: pkgDir, pkg, h: pkg.harmony }, '@expo/ui', '@expo-rnoh');
+  assert.throws(
+    () =>
+      validatePackage(
+        {
+          dir: pkgDir,
+          pkg,
+          h: { ...pkg.harmony, exports: { './ark-ui': 'src/missing.tsx' } },
+        },
+        '@expo/ui',
+        '@expo-rnoh'
+      ),
+    /Invalid companion export/
+  );
+  writeTypes(
+    app,
+    null,
+    { '@expo/ui': { types: 'harmony.d.ts', moduleTypes: 'harmony-modules.d.ts', dir: pkgDir } },
+    (item) => item.dir
+  );
+  assert.match(
+    fs.readFileSync(path.join(app, '.expo/types/expo-harmony.d.ts'), 'utf8'),
+    /interface Extra/
+  );
+  assert.match(
+    fs.readFileSync(path.join(app, '.expo/types/expo-harmony-modules.d.ts'), 'utf8'),
+    /declare module '@expo\/ui\/ark-ui'/
+  );
+});

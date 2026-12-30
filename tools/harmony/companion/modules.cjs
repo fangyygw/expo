@@ -71,8 +71,25 @@ function validatePackage({ dir, pkg, h }, name = h.upstream, scope=scopeOf(pkg.n
     throw Error('Missing or undeclared plugin: ' + name);
   if (!!h.types !== fs.existsSync(path.join(dir, 'harmony.d.ts')))
     throw Error('Missing or undeclared types: ' + name);
+  if (!!h.moduleTypes !== fs.existsSync(path.join(dir, 'harmony-modules.d.ts')))
+    throw Error('Missing or undeclared moduleTypes: ' + name);
   if (fs.lstatSync(dir).isSymbolicLink()) throw Error('Linked companion directory: ' + name);
   for (const f of h.overlay ?? []) input(dir, 'overlay/' + f);
+  if (h.exports !== undefined) {
+    if (typeof h.exports !== 'object' || h.exports === null || Array.isArray(h.exports))
+      throw Error('Invalid companion exports: ' + name);
+    const overlaySet = new Set(h.overlay ?? []);
+    for (const [subpath, target] of Object.entries(h.exports)) {
+      if (
+        !/^\.\/[a-z0-9][a-z0-9/-]*$/.test(subpath) ||
+        subpath.endsWith('/') ||
+        subpath.includes('//') ||
+        typeof target !== 'string' ||
+        !overlaySet.has(target)
+      )
+        throw Error('Invalid companion export ' + subpath + ' in ' + name);
+    }
+  }
   if (h.native) {
     const config = read(input(dir, 'expo-module.config.json'));
     if (
@@ -252,9 +269,18 @@ function buildModule(def, out) {
       compile(src, path.join(out, 'plugin/build', helper.replace(/\.ts$/, '.js')), 'commonjs');
     }
   }
+  if (h.exports) {
+    record.exports = Object.fromEntries(
+      Object.entries(h.exports).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    );
+  }
   if (h.types) {
     record.types = 'harmony.d.ts';
     input(dir, record.types);
+  }
+  if (h.moduleTypes) {
+    record.moduleTypes = 'harmony-modules.d.ts';
+    input(dir, record.moduleTypes);
   }
   return record;
 }

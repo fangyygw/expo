@@ -1,211 +1,106 @@
-# babel-preset-expo
+# @expo-rnoh/babel-preset-expo
 
-This preset extends the default React Native preset (`@react-native/babel-preset`) and adds support for tree shaking, bundle splitting, React Server Components, Hermes compilation, advanced dead-code elimination, reanimated, Expo DOM components, server-side rendering, and more...
+[**GitCode 仓库**](https://gitcode.com/fangyygw/expo-rnoh/tree/rnoh/expo-57/packages/babel-preset-expo) | [官方文档](https://docs.expo.dev/versions/v57.0.0/sdk/babel-preset-expo/)
 
-You can use this preset in any React Native project as a drop-in replacement for `@react-native/babel-preset`.
+Expo SDK 57 HarmonyOS 适配版 Babel 预设。在完整支持 TypeScript / Flow、React JSX、React Compiler、Hermes 编译优化、Expo Router、React Server Components、DOM 组件、Reanimated 与 Worklets 等上游能力的基础上，针对 `platform === 'harmony'` 新增 RNOH Worklets 插件解析、`@expo/ui` 伴生插件解析、`expo-widgets` 鸿蒙运行时兼容以及 `Platform.OS` / `Platform.select` 静态优化（配对上游 `babel-preset-expo@57.0.17`，当前版本 `57.0.17-oh.4`）。
 
-If you have problems with the code in this repository, please file issues & bug reports
-at https://github.com/expo/expo.
+## 安装与使用
 
-## Expo Bundler Spec Compliance
+`@expo-rnoh/babel-preset-expo` 是由 `@expo-rnoh/expo` 通过 npm 别名依赖自动引入的 8 个核心工具链包之一。
 
-A bundler must follow these requirements if they are to be considered spec compliant for use with a **universal React** (Expo) project.
-
-## Options
-
-### `react-compiler`
-
-Settings to pass to `babel-plugin-react-compiler`. Set as `false` to disable the plugin. As of SDK 51, you must also enable `experiments.reactCompiler: true` in the `app.json`.
+- **业务应用项目**：只需通过 `npx create-expo-oh@latest my-app` 创建项目，或在现有项目的 `package.json` 中将 `"expo"` 替换为 `@expo-rnoh/expo`，即可自动生效，无需手工单独安装。
+- **配置 `babel.config.js`**：直接引用标准名称 `babel-preset-expo`：
 
 ```js
-[
-  'babel-preset-expo',
-  {
-    'react-compiler': {
-      sources: (filename) => {
-        // Match file names to include in the React Compiler.
-        return filename.includes('src/path/to/dir');
-      },
-    },
-  },
-];
+module.exports = function (api) {
+  api.cache(true);
+  return {
+    presets: ['babel-preset-expo'],
+  };
+};
 ```
 
-### `minifyTypeofWindow`
-
-Set `minifyTypeofWindow: true` to transform `typeof window` checks in your code, e.g. `if (typeof window === 'object')` -> `if (true)` in clients. This is useful when you're using libraries that mock the window object on native or in the server.
+- **按平台覆写选项**：`native` 与 `web` 分组选项优先级高于顶层选项。HarmonyOS 构建（`platform: 'harmony'`）会自动命中 `native` 分组：
 
 ```js
-[
-  'babel-preset-expo',
-  {
-    // If your native app doesn't polyfill `window` then setting this to `false` can reduce bundle size.
-    native: {
-      minifyTypeofWindow: true,
-    },
-  },
-];
+module.exports = function (api) {
+  api.cache(true);
+  return {
+    presets: [
+      [
+        'babel-preset-expo',
+        {
+          jsxRuntime: 'automatic',
+          native: {
+            minifyTypeofWindow: false,
+          },
+          web: {
+            disableImportExportTransform: true,
+          },
+        },
+      ],
+    ],
+  };
+};
 ```
 
-Defaults to `true` for server environments, and `false` for client environments to support legacy browser polyfills and web workers.
+- **独立安装使用**：在 `package.json` 中通过 npm 别名声明：
 
-### `reanimated`
-
-`boolean`, defaults to `true`. Set `reanimated: false` to disable adding the `react-native-reanimated/plugin` when `react-native-reanimated` is installed.
-
-### `worklets`
-
-`boolean`, `boolean`, defaults to `true`. Set `worklets: false` to disable adding the `react-native-worklets/plugin` when `react-native-worklets` is installed. Applies only when using standalone `react-native-worklets` or `react-native-reanimated 4`.
-
-### [`jsxRuntime`](https://babeljs.io/docs/en/babel-plugin-transform-react-jsx#runtime)
-
-`classic | automatic`, defaults to `automatic`
-
-- `automatic` automatically convert JSX to JS without the need to `import React from 'react'` in every file. Be sure to follow the rest of the [setup guide](https://reactjs.org/blog/2020/09/22/introducing-the-new-jsx-transform.html#how-to-upgrade-to-the-new-jsx-transform) after enabling this, otherwise ESLint and other tools will throw warnings.
-- `classic` does not automatically import anything, React must imported into every file that uses JSX syntax.
-
-```js
-[
-  'babel-preset-expo',
-  {
-    jsxRuntime: 'classic',
-  },
-];
+```json
+{
+  "devDependencies": {
+    "babel-preset-expo": "npm:@expo-rnoh/babel-preset-expo@57.0.17-oh.4"
+  }
+}
 ```
 
-This property is passed down to [`@babel/plugin-transform-react-jsx`](https://babeljs.io/docs/en/babel-plugin-transform-react-jsx).
+## HarmonyOS 专项适配行为
 
-### [`jsxImportSource`](https://babeljs.io/docs/en/babel-plugin-transform-react-jsx#importsource)
+| 适配点 | 触发条件 | 实际行为与与上游对比 |
+| --- | --- | --- |
+| 平台分支与常量内联 | `caller.platform === 'harmony'` | 命中 `options.native` 分组；编译期将 `process.env.EXPO_OS` 内联为 `'harmony'`；生产构建时将 `Platform.OS` 内联为 `'harmony'`，并通过 `minify-platform-select-plugin` 对静态 `Platform.select({ harmony, native, default })` 按 `harmony` → `native` → `default` 顺序直接折叠 |
+| `expo-widgets` 转换跳过 | `platform === 'harmony'` | HarmonyOS 桌面卡片在应用运行时渲染并将序列化视图树发送至 FormKit，因此鸿蒙侧不加载面向 iOS SwiftUI 的 `widgetsPlugin`，保留组件闭包与模块导入不被函数序列化改写 |
+| RNOH Worklets 插件精确匹配 | `platform === 'harmony'` 且 `worklets !== false`、`reanimated !== false` | 优先解析 `@react-native-ohos/react-native-worklets/package.json`（先在项目目录查找，缺失时再通过 `expo/harmony/companion-index.cjs` 获取伴生运行时根目录查找），并从该适配器上下文解析 `react-native-worklets/plugin`，确保 Worklets 编译插件与 RNOH 运行时版本严格匹配 |
+| `@expo/ui` 伴生 Babel 插件 | `platform === 'harmony'` 且 `expoUi !== false` | 优先读取 `expo/harmony/companion-index.cjs` 中 `@expo/ui` 伴生包声明的 `babelPlugin` 路径；未命中时回退至常规 `@expo/ui/babel-plugin` |
 
-`string`, defaults to `react`
+## 配置项与 Caller 对照表
 
-This option allows specifying a custom import source for importing functions.
+### 预设配置项（`BabelPresetExpoOptions`）
 
-```js
-[
-  'babel-preset-expo',
-  {
-    jsxRuntime: 'automatic',
-    jsxImportSource: 'react',
-  },
-];
-```
+所有顶层选项均可放入 `native`（覆盖 `ios`、`android`、`harmony` 等原生平台）或 `web` 对象中进行分平台覆写。
 
-This property is passed down to [`@babel/plugin-transform-react-jsx`](https://babeljs.io/docs/en/babel-plugin-transform-react-jsx). This options does nothing when `jsxRuntime` is not set to `automatic`.
+| 配置项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `jsxRuntime` | `'automatic' \| 'classic'` | `'automatic'` | 透传至 `@babel/plugin-transform-react-jsx`，`automatic` 无需手动 `import React` |
+| `jsxImportSource` | `string` | `'react'` | 自定义自动 JSX 转换的导入源，仅 `jsxRuntime: 'automatic'` 时生效 |
+| `reanimated` | `boolean` | `true` | 是否在检测到 `react-native-reanimated` 时自动加载 Reanimated / Worklets 插件；设为 `false` 可关闭 |
+| `worklets` | `boolean` | `true` | 是否自动加载 `react-native-worklets/plugin`（适用于独立 `react-native-worklets` 或 Reanimated 4）；HarmonyOS 下优先使用 RNOH 适配器配对版本 |
+| `expoUi` | `boolean` | `true` | 是否自动加载 `@expo/ui` 的 Babel 插件（用于按当前平台重写 `Icon.select(...)`）；HarmonyOS 下优先读取伴生包提供的插件 |
+| `react-compiler` | `false \| ReactCompilerOptions` | 跟随 `caller.supportsReactCompiler` | 透传给 `babel-plugin-react-compiler`（需在 `app.json` 开启 `experiments.reactCompiler: true`），设为 `false` 可禁用；内置保留 `'widget'`、`'use no memo'`、`'use no forget'` 跳过指令 |
+| `decorators` | `false \| { legacy?: boolean; version?: number }` | `undefined` | 禁用或自定义 `@babel/plugin-proposal-decorators` 选项 |
+| `lazyImports` | `boolean` | `undefined` | 开启 CommonJS 模块懒加载初始化（仅当 `disableImportExportTransform` 为 `false` 时生效）；内部自动排除本地相对导入与有副作用的 Expo 包（`expo`、`expo-asset`、`expo-task-manager`） |
+| `disableImportExportTransform` | `boolean` | 由 `caller.supportsStaticESM` 决定 | 禁用 ES Module 到 CommonJS 的转换；使用 Metro 时建议通过 `metro.config.js` 的 `experimentalImportSupport: true` 控制，而非直接手动设置 |
+| `unstable_transformProfile` | `'default' \| 'hermes-v0' \| 'hermes-stable' \| 'hermes-canary'` | `engine === 'hermes'` 时为 `'hermes-stable'`，否则 `'default'` | 切换目标 JS 引擎预设（`hermes-v0` / `hermes-v1`）；DOM 组件自动使用兼容性更强的 `webview` 预设 |
+| `transformImportMeta` | `boolean` | `true` | 将 `import.meta` 转换为 `globalThis.__ExpoImportMetaRegistry` |
+| `minifyTypeofWindow` | `boolean` | 服务端 `true`，客户端 `false` | 将 `typeof window` 内联为 `'undefined'`（服务端）或 `'object'`（客户端） |
+| `enableBabelRuntime` | `boolean \| string` | 跟随 `caller.babelRuntimeVersion` 或 `@babel/runtime` 版本 | 控制 `@babel/plugin-transform-runtime`；当 `metroSourceType === 'script'` 时自动强制禁用 |
+| `enableReactFastRefresh` | `boolean` | 跟随 `caller.isHMREnabled` 与开发态 | 设为 `false` 可强制关闭 `react-refresh/babel`，设为 `true` 可强制开启 |
+| `disableDeepImportWarnings` | `boolean` | `false` | 开发模式下默认对业务源码中的 React Native 深层路径导入输出告警，设为 `true` 可关闭 |
+| `native` / `web` | `BabelPresetExpoPlatformOptions` | `undefined` | 平台专属配置分组，优先级高于顶层选项（HarmonyOS 归属 `native`） |
 
-### [`lazyImports`](https://babeljs.io/docs/en/babel-plugin-transform-modules-commonjs#lazy)
+### Babel Caller 规范
 
-Changes Babel's compiled `import` statements to be lazily evaluated when their imported bindings are used for the first time.
+打包器调用本预设时，应在 `caller` 对象上提供以下核心字段（由 `@expo-rnoh/metro-config/babel-transformer` 自动注入）：
 
-_Note:_ this option has an effect only when the `disableImportExportTransform` option is set to `false`. On Android and iOS, `disableImportExportTransform` defaults to `false`, and on web it defaults to `true` to allow for tree shaking.
+| Caller 字段 | 可选值 | 说明 |
+| --- | --- | --- |
+| `platform` | `'ios'` \| `'android'` \| `'harmony'` \| `'web'` | 目标运行平台；Webpack 未显式指定时默认回退为 `'web'` |
+| `bundler` | `'metro'` \| `'webpack'` \| `'jest'` | 当前打包器名称；若 caller 名称为 `babel-loader` 或 `next-babel-turbo-loader` 则识别为 `'webpack'`，其余默认 `'metro'` |
+| `engine` | `'hermes'` \| `'default'` | 目标 JS 引擎，用于自动选择 `hermes-stable` 或 `default` 转换预设 |
+| `projectRoot` | `string` | 项目根目录路径，供 Expo Router 与 HarmonyOS 伴生索引定位使用（缺失时回退 `EXPO_PROJECT_ROOT`） |
 
-This can improve the initial load time of your app because evaluating dependencies up front is sometimes entirely un-necessary, particularly when the dependencies have no side effects.
+## 版权信息
 
-The value of `lazyImports` has a few possible effects:
+**expo-rnoh** 基于 [Expo SDK 57](https://github.com/expo/expo) 进行 HarmonyOS 适配，在 [MIT](../../LICENSE) 协议下开放源代码。
 
-- `null` - [@react-native/babel-preset](https://github.com/facebook/react-native/tree/main/packages/react-native-babel-preset) will handle it. (Learn more about it here: https://github.com/facebook/metro/commit/23e3503dde5f914f3e642ef214f508d0a699851d)
-- `false` - No lazy initialization of any imported module.
-- `true` - Lazy-init all imported modules except local imports (e.g., `./foo`), certain Expo packages that have side effects, and the two cases mentioned [here](https://babeljs.io/docs/en/babel-plugin-transform-modules-commonjs#lazy).
-- `Array<string>` - [babel-plugin-transform-modules-commonjs](https://babeljs.io/docs/en/babel-plugin-transform-modules-commonjs#lazy) will handle it.
-- `(string) => boolean` - [babel-plugin-transform-modules-commonjs](https://babeljs.io/docs/en/babel-plugin-transform-modules-commonjs#lazy) will handle it.
-
-  If you choose to do this, you can also access the list of Expo packages that have side effects by using `const lazyImportsBlacklist = require('babel-preset-expo/lazy-imports-blacklist');` which returns a `Set`.
-
-**default:** `null`
-
-```js
-[
-    'babel-preset-expo',
-    {
-        lazyImports: true
-    }
-],
-```
-
-### `disableImportExportTransform`
-
-Pass `true` to disable the transform that converts import/export to `module.exports`. Avoid setting this property directly. If you're using Metro, set `experimentalImportSupport: true` instead to ensure the entire pipeline is configured correctly.
-
-```js
-// metro.config.js
-
-config.transformer.getTransformOptions = async () => ({
-  transform: {
-    // Setting this to `true` will automatically toggle `disableImportExportTransform` in `babel-preset-expo`.
-    experimentalImportSupport: true,
-  },
-});
-```
-
-If `undefined` (default), this will be set automatically via `caller.supportsStaticESM` which is set by the bundler.
-
-```js
-[
-    'babel-preset-expo',
-    {
-        disableImportExportTransform: true
-    }
-],
-```
-
-### `unstable_transformProfile`
-
-Changes the engine preset in `@react-native/babel-preset` based on the JavaScript engine that is being targeted. In Expo SDK 50 and greater, this is automatically set based on the [`jsEngine`](https://docs.expo.dev/versions/latest/config/app/#jsengine) option in your `app.json`.
-
-### `transformImportMeta`
-
-Enable transform that converts `import.meta` to `globalThis.__ExpoImportMetaRegistry`. Defaults to `true`.
-
-> **Note:** If the JavaScript engine supports `import.meta` natively, this transformation may interfere with the native implementation.
-
-### `enableBabelRuntime`
-
-Passed to `@react-native/babel-preset`.
-
-## Platform-specific options
-
-All options can be passed in the platform-specific objects `native` and `web` to provide different settings on different platforms. For example, if you'd like to only apply `disableImportExportTransform` on web, use the following:
-
-```js
-[
-  'babel-preset-expo',
-  {
-    // Default value:
-    disableImportExportTransform: false,
-
-    web: {
-      // Web-specific value:
-      disableImportExportTransform: true,
-    },
-  },
-];
-```
-
-Platform-specific options have higher priority over top-level options.
-
-### Babel Loader
-
-The Babel loading mechanism must include the following properties on its `caller`.
-
-#### platform
-
-A `platform` property denoting the target platform. If the `platform` is not defined, it will default to using `web` when the `bundler` is `webpack` -- this is temporary and will throw an error in the future.
-
-| Value     | Description             |
-| --------- | ----------------------- |
-| `ios`     | Runs on iOS devices     |
-| `android` | Runs on Android devices |
-| `web`     | Runs in web browsers    |
-
-#### bundler
-
-A `bundler` property denoting the name of the bundler that is being used to create the JavaScript bundle.
-If the `bundler` is not defined, it will default to checking if a `babel-loader` is used, if so then `webpack` will be used, otherwise it will default to `metro`.
-
-| Value     | Description                      |
-| --------- | -------------------------------- |
-| `metro`   | Bundling with [Metro][metro]     |
-| `webpack` | Bundling with [Webpack][webpack] |
-
-[metro]: https://facebook.github.io/metro/
-[webpack]: https://webpack.js.org/
+维护者与联系方式：fangzhen ([fyygw@126.com](mailto:fyygw@126.com))

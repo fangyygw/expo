@@ -904,8 +904,17 @@ export const checks: Record<string, Probe[]> = {
     check('原生控件配置', '检查原生 UI 模块注册与控件配置。', () => {
       if (String(Platform.OS) === 'harmony') {
         const cfg = globalThis.expo.getViewConfig('ExpoUI', 'Control');
-        assert(cfg?.validAttributes.value && cfg.directEventTypes.topValueChange, '控件配置缺失');
-        return '属性与事件已注册';
+        assert(cfg?.validAttributes.value && cfg.directEventTypes.topValueChange, 'Control 控件配置缺失');
+        const arkCfg = globalThis.expo.getViewConfig('ExpoUI', 'ArkHost');
+        assert(
+          arkCfg?.validAttributes.treeJson &&
+            arkCfg.directEventTypes.topArkEvent &&
+            arkCfg.directEventTypes.topLayoutContent,
+          'ArkHost 原生视图配置缺失'
+        );
+        const mod = requireNativeModule<{ showToast?: unknown }>('ExpoUI');
+        assert(typeof mod.showToast === 'function', 'ExpoUI.showToast 未注册');
+        return 'Control / ArkHost 原生视图与 ExpoUI.showToast 均已注册';
       }
       const mod = requireNativeModule<{ ObservableState?: unknown }>('ExpoUI');
       assert(typeof mod.ObservableState === 'function', 'ExpoUI ObservableState 未注册');

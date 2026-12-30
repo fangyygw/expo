@@ -1,40 +1,55 @@
-import { requireNativeView } from 'expo';
-import { createContext, useContext, useEffect, useRef, type ComponentType } from 'react';
+import { createContext, isValidElement, useContext, type ReactNode } from 'react';
 import {
-  Pressable,
+  I18nManager,
   processColor,
-  requireNativeComponent,
-  ScrollView as RNScrollView,
   StyleSheet,
-  Text as RNText,
   useColorScheme,
   useWindowDimensions,
-  View,
   type ColorSchemeName,
   type ColorValue,
-  type ViewProps,
+  type StyleProp,
+  type TextStyle,
 } from 'react-native';
-import type { UniversalBaseProps, UniversalAlignment } from './types';
-import type { ColumnProps } from './Column/types';
-import type { RowProps } from './Row/types';
-import type { TextProps } from './Text/types';
+
+import {
+  Button as ArkButton,
+  Checkbox as ArkCheckbox,
+  Column as ArkColumn,
+  Host as ArkHost,
+  Row as ArkRow,
+  Scroll as ArkScroll,
+  Slider as ArkSlider,
+  Text as ArkText,
+  Toggle as ArkToggle,
+} from '../ark-ui';
+import * as ArkModifiers from '../ark-ui/modifiers';
+import type { ArkModifier } from '../ark-ui/modifiers/types';
+import {
+  ArkThemeScope,
+  defineArkComposite,
+  type ArkExpandContext,
+} from '../ark-ui/runtime';
 import type { ButtonProps } from './Button/types';
+import type { CheckboxProps } from './Checkbox/types';
+import type { ColumnProps } from './Column/types';
+import type { UniversalHostProps } from './Host/types';
+import type { RowProps } from './Row/types';
+import type { ScrollViewProps } from './ScrollView/types';
 import type { SliderProps } from './Slider/types';
 import type { SwitchProps } from './Switch/types';
-import type { CheckboxProps } from './Checkbox/types';
-import type { ScrollViewProps } from './ScrollView/types';
-import type { UniversalHostProps } from './Host/types';
+import type { TextProps } from './Text/types';
+import type { UniversalAlignment, UniversalBaseProps, UniversalStyle } from './types';
 
 export type HostThemeValue = {
   colorScheme?: ColorSchemeName;
   isDark: boolean;
   tint?: string;
   rawTint?: ColorValue;
+  contentColor?: ColorValue;
+  contentFontWeight?: 'lighter' | 'normal' | 'regular' | 'medium' | 'bold' | 'bolder' | number;
 };
 
 export const HostThemeContext = createContext<HostThemeValue | null>(null);
-
-const ButtonContentColorContext = createContext<ColorValue | undefined>(undefined);
 
 export function useHarmonyHostTheme(): HostThemeValue | null {
   return useContext(HostThemeContext);
@@ -48,289 +63,552 @@ export function toArgbHex(color?: ColorValue): string | undefined {
     : undefined;
 }
 
-type ExpoSurfaceProps = ViewProps & {
-  expoName: string;
-  expoProps: Record<string, unknown>;
-  expoViewId: string;
-};
+export function readArkTheme(ctx: ArkExpandContext): HostThemeValue {
+  const raw = (ctx.theme ?? {}) as Partial<HostThemeValue>;
+  return {
+    colorScheme: raw.colorScheme ?? (ctx.isDark ? 'dark' : 'light'),
+    isDark: raw.isDark ?? ctx.isDark,
+    tint: raw.tint,
+    rawTint: raw.rawTint,
+    contentColor: raw.contentColor,
+    contentFontWeight: raw.contentFontWeight,
+  };
+}
 
-let slotCounter = 0;
+function isArkModifier(mod: unknown): mod is ArkModifier {
+  return Boolean(
+    mod && typeof mod === 'object' && (mod as { __arkModifier?: boolean }).__arkModifier === true
+  );
+}
 
-function getExpoSurface(): ComponentType<ExpoSurfaceProps> {
-  const g = globalThis as { __expoSurfaceComp?: ComponentType<ExpoSurfaceProps> };
-  if (!g.__expoSurfaceComp) {
-    g.__expoSurfaceComp = requireNativeComponent<ExpoSurfaceProps>('ExpoSurface');
+function hasRenderableElement(node: ReactNode): boolean {
+  if (node == null || typeof node === 'boolean' || typeof node === 'string' || typeof node === 'number') {
+    return false;
   }
-  return g.__expoSurfaceComp;
+  if (Array.isArray(node)) {
+    return node.some(hasRenderableElement);
+  }
+  return isValidElement(node);
 }
 
-const Control = requireNativeView<Record<string, unknown>>('ExpoUI', 'Control');
-function useLifecycle({ onAppear, onDisappear }: UniversalBaseProps) {
-  useEffect(() => {
-    onAppear?.();
-    return () => onDisappear?.();
-  }, []);
+function flattenPureText(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(flattenPureText).join('');
+  return '';
 }
-function alignment(value?: UniversalAlignment): 'flex-start' | 'flex-end' | 'center' {
-  return value === 'center' ? 'center' : value === 'end' ? 'flex-end' : 'flex-start';
+
+function roundToStep(value: number, step: number): number {
+  const decimals = String(step).includes('.') ? String(step).split('.')[1]!.length : 0;
+  return decimals > 0 ? Number(value.toFixed(Math.min(decimals, 8))) : Math.round(value);
 }
+
+export function transformUniversalModifiers(
+  style: UniversalStyle | StyleProp<UniversalStyle> | undefined,
+  props: Partial<
+    Pick<
+      UniversalBaseProps,
+      'onPress' | 'onAppear' | 'onDisappear' | 'disabled' | 'hidden' | 'testID'
+    >
+  >,
+  extraModifiers?: unknown[],
+  options?: { skipOnPress?: boolean }
+): ArkModifier[] {
+  const mods: ArkModifier[] = [];
+  const flat = (style ? StyleSheet.flatten(style as StyleProp<UniversalStyle>) : undefined) as
+    | UniversalStyle
+    | undefined;
+
+  if (flat) {
+    if (flat.width != null && flat.height != null) {
+      mods.push(
+        ArkModifiers.size({
+          width: flat.width as number | string,
+          height: flat.height as number | string,
+        })
+      );
+    } else if (flat.width != null) {
+      mods.push(ArkModifiers.width(flat.width as number | string));
+    } else if (flat.height != null) {
+      mods.push(ArkModifiers.height(flat.height as number | string));
+    }
+
+    const all = typeof flat.padding === 'number' ? flat.padding : undefined;
+    const top =
+      typeof flat.paddingTop === 'number'
+        ? flat.paddingTop
+        : typeof flat.paddingVertical === 'number'
+          ? flat.paddingVertical
+          : all;
+    const bottom =
+      typeof flat.paddingBottom === 'number'
+        ? flat.paddingBottom
+        : typeof flat.paddingVertical === 'number'
+          ? flat.paddingVertical
+          : all;
+    const left =
+      typeof flat.paddingLeft === 'number'
+        ? flat.paddingLeft
+        : typeof flat.paddingHorizontal === 'number'
+          ? flat.paddingHorizontal
+          : all;
+    const right =
+      typeof flat.paddingRight === 'number'
+        ? flat.paddingRight
+        : typeof flat.paddingHorizontal === 'number'
+          ? flat.paddingHorizontal
+          : all;
+    if (top != null || bottom != null || left != null || right != null) {
+      mods.push(
+        ArkModifiers.padding({
+          top: top ?? 0,
+          right: right ?? 0,
+          bottom: bottom ?? 0,
+          left: left ?? 0,
+        })
+      );
+    }
+
+    if (flat.backgroundColor != null) {
+      mods.push(ArkModifiers.backgroundColor(flat.backgroundColor));
+    }
+    if (typeof flat.borderRadius === 'number') {
+      mods.push(ArkModifiers.borderRadius(flat.borderRadius));
+      mods.push(ArkModifiers.clip(true));
+    }
+    if (typeof flat.borderWidth === 'number' && flat.borderWidth > 0 && flat.borderColor != null) {
+      mods.push(
+        ArkModifiers.border({
+          width: flat.borderWidth,
+          color: flat.borderColor,
+          radius: typeof flat.borderRadius === 'number' ? flat.borderRadius : undefined,
+        })
+      );
+    }
+    if (typeof flat.opacity === 'number') {
+      mods.push(ArkModifiers.opacity(flat.opacity));
+    }
+  }
+
+  if (props.disabled) {
+    mods.push(ArkModifiers.enabled(false));
+    if (flat?.opacity == null) {
+      mods.push(ArkModifiers.opacity(0.5));
+    }
+  }
+  if (props.hidden) {
+    mods.push(ArkModifiers.visibility('none'));
+  }
+  if (props.testID) {
+    mods.push(ArkModifiers.id(props.testID));
+  }
+  if (props.onPress && !options?.skipOnPress && !props.disabled) {
+    mods.push(ArkModifiers.onClick(props.onPress));
+  }
+  if (props.onAppear) {
+    mods.push(ArkModifiers.onAppear(props.onAppear));
+  }
+  if (props.onDisappear) {
+    mods.push(ArkModifiers.onDisappear(props.onDisappear));
+  }
+
+  if (Array.isArray(extraModifiers)) {
+    for (const m of extraModifiers) {
+      if (isArkModifier(m)) {
+        mods.push(m);
+      }
+    }
+  }
+
+  return mods;
+}
+
+export function mapUniversalTextStyle(textStyle?: StyleProp<TextStyle>): {
+  fontSize?: number;
+  fontColor?: ColorValue;
+  fontWeight?: 'lighter' | 'normal' | 'regular' | 'medium' | 'bold' | 'bolder' | number;
+  fontStyle?: 'normal' | 'italic';
+  fontFamily?: string;
+  textAlign?: 'start' | 'center' | 'end' | 'justify';
+  lineHeight?: number;
+  letterSpacing?: number;
+} {
+  const flat = textStyle ? StyleSheet.flatten(textStyle) : undefined;
+  if (!flat) return {};
+  const out: {
+    fontSize?: number;
+    fontColor?: ColorValue;
+    fontWeight?: 'lighter' | 'normal' | 'regular' | 'medium' | 'bold' | 'bolder' | number;
+    fontStyle?: 'normal' | 'italic';
+    fontFamily?: string;
+    textAlign?: 'start' | 'center' | 'end' | 'justify';
+    lineHeight?: number;
+    letterSpacing?: number;
+  } = {};
+  if (typeof flat.fontSize === 'number') out.fontSize = flat.fontSize;
+  if (flat.color != null) out.fontColor = flat.color;
+  if (flat.fontWeight != null) {
+    const fw = String(flat.fontWeight);
+    const num = Number(fw);
+    if (!Number.isNaN(num) && num > 0) {
+      out.fontWeight = num;
+    } else if (fw === 'bold' || fw === 'normal') {
+      out.fontWeight = fw;
+    }
+  }
+  if (flat.fontStyle === 'italic' || flat.fontStyle === 'normal') {
+    out.fontStyle = flat.fontStyle;
+  }
+  if (typeof flat.fontFamily === 'string' && flat.fontFamily.length > 0) {
+    out.fontFamily = flat.fontFamily;
+  }
+  if (flat.textAlign === 'center') out.textAlign = 'center';
+  else if (flat.textAlign === 'right') out.textAlign = 'end';
+  else if (flat.textAlign === 'left') out.textAlign = 'start';
+  else if (flat.textAlign === 'justify') out.textAlign = 'justify';
+  if (typeof flat.lineHeight === 'number') out.lineHeight = flat.lineHeight;
+  if (typeof flat.letterSpacing === 'number') out.letterSpacing = flat.letterSpacing;
+  return out;
+}
+
+function mapRowAlign(value?: UniversalAlignment): 'top' | 'center' | 'bottom' {
+  if (value === 'center') return 'center';
+  if (value === 'end') return 'bottom';
+  return 'top';
+}
+
 export function Host({
   children,
   style,
-  onLayout,
   onLayoutContent,
   layoutDirection,
   testID,
   matchContents = false,
   colorScheme,
   seedColor,
-  ignoreSafeArea: _ignoreSafeArea,
   useViewportSizeMeasurement = false,
-  ...rest
+  accessible,
+  accessibilityLabel,
+  pointerEvents,
+  onLayout,
 }: UniversalHostProps) {
   const systemScheme = useColorScheme();
-  const effectiveScheme =
-    colorScheme && (colorScheme as string) !== 'unspecified' ? colorScheme : systemScheme;
+  const effectiveScheme: 'light' | 'dark' =
+    colorScheme && (colorScheme as string) !== 'unspecified'
+      ? (colorScheme as 'light' | 'dark')
+      : systemScheme === 'dark'
+        ? 'dark'
+        : 'light';
+  const effectiveDir: 'ltr' | 'rtl' =
+    layoutDirection === 'rightToLeft'
+      ? 'rtl'
+      : layoutDirection === 'leftToRight'
+        ? 'ltr'
+        : I18nManager?.isRTL
+          ? 'rtl'
+          : 'ltr';
   const isDark = effectiveScheme === 'dark';
   const tint = toArgbHex(seedColor);
-  const matchHorizontal =
-    typeof matchContents === 'object' ? Boolean(matchContents.horizontal) : Boolean(matchContents);
   const windowDims = useWindowDimensions?.() ?? { width: 400, height: 800 };
+  const flatStyle = style ? StyleSheet.flatten(style) : undefined;
+
+  const theme: HostThemeValue = {
+    colorScheme: effectiveScheme,
+    isDark,
+    tint,
+    rawTint: seedColor,
+  };
 
   return (
-    <HostThemeContext.Provider
-      value={{
-        colorScheme: effectiveScheme,
-        isDark,
-        tint,
-        rawTint: seedColor,
-      }}>
-      <View
-        {...rest}
+    <HostThemeContext.Provider value={theme}>
+      <ArkHost
+        colorScheme={effectiveScheme}
+        layoutDirection={effectiveDir}
+        matchContents={matchContents}
         testID={testID}
+        accessible={accessible}
+        accessibilityLabel={accessibilityLabel}
+        pointerEvents={pointerEvents}
+        onLayout={onLayout}
+        hostTheme={theme}
         style={[
-          layoutDirection
-            ? { direction: layoutDirection === 'rightToLeft' ? 'rtl' : 'ltr' }
+          useViewportSizeMeasurement
+            ? {
+                width: windowDims.width,
+                ...(flatStyle?.height == null && !matchContents ? { flex: 1 } : {}),
+              }
             : undefined,
-          matchHorizontal ? { alignSelf: 'flex-start' } : undefined,
-          useViewportSizeMeasurement ? { width: windowDims.width } : undefined,
           style,
         ]}
-        onLayout={(e) => {
-          onLayout?.(e);
-          onLayoutContent?.({
-            nativeEvent: {
-              width: e.nativeEvent.layout.width,
-              height: e.nativeEvent.layout.height,
-            },
-          });
-        }}>
+        onLayoutContent={
+          onLayoutContent
+            ? (e) => onLayoutContent({ nativeEvent: { width: e.width, height: e.height } })
+            : undefined
+        }>
         {children}
-      </View>
+      </ArkHost>
     </HostThemeContext.Provider>
   );
 }
-function Group(props: (ColumnProps | RowProps) & { row?: boolean }) {
-  useLifecycle(props);
+
+export const Column = defineArkComposite<ColumnProps>('Universal.Column', (props, ctx) => {
   if (props.hidden) return null;
-  const style = [
-    {
-      flexDirection: props.row ? ('row' as const) : ('column' as const),
-      alignItems: alignment(props.alignment),
-      gap: props.spacing ?? 0,
-    },
-    props.disabled ? { opacity: 0.5 } : undefined,
-    props.style,
-  ];
-  return props.onPress ? (
-    <Pressable
-      testID={props.testID}
-      disabled={props.disabled}
-      style={style}
-      onPress={props.onPress}>
-      {props.children}
-    </Pressable>
-  ) : (
-    <View
-      testID={props.testID}
-      pointerEvents={props.disabled ? 'none' : undefined}
-      style={style}>
-      {props.children}
-    </View>
-  );
-}
-export function Column(props: ColumnProps) {
-  return <Group {...props} />;
-}
-export function Row(props: RowProps) {
-  return <Group {...props} row />;
-}
-export function Text(props: TextProps) {
-  useLifecycle(props);
-  const hostTheme = useHarmonyHostTheme();
-  const buttonColor = useContext(ButtonContentColorContext);
-  if (props.hidden) return null;
+  const flat = props.style ? (StyleSheet.flatten(props.style) as UniversalStyle) : undefined;
+  const mods = transformUniversalModifiers(props.style, props, props.modifiers);
+  const defaultWidth =
+    ctx.matchHorizontal || flat?.width != null ? [] : [ArkModifiers.width('100%')];
   return (
-    <RNText
-      testID={props.testID}
-      numberOfLines={props.numberOfLines}
-      onPress={props.onPress}
-      disabled={props.disabled}
-      style={[
-        buttonColor != null
-          ? { color: buttonColor, fontWeight: '500' as const }
-          : hostTheme?.colorScheme
-            ? { color: hostTheme.isDark ? '#ffffff' : '#1d1d1f' }
-            : undefined,
-        props.style,
-        props.textStyle,
-      ]}>
+    <ArkColumn
+      space={props.spacing ?? 0}
+      alignItems={props.alignment ?? 'start'}
+      modifiers={[...defaultWidth, ...mods]}>
       {props.children}
-    </RNText>
+    </ArkColumn>
   );
-}
-export function Button(props: ButtonProps) {
-  useLifecycle(props);
-  const hostTheme = useHarmonyHostTheme();
-  const slotIdRef = useRef('');
-  if (!slotIdRef.current) slotIdRef.current = 'expo_ui_btn_' + ++slotCounter;
+});
+
+export const Row = defineArkComposite<RowProps>('Universal.Row', (props) => {
   if (props.hidden) return null;
+  const mods = transformUniversalModifiers(props.style, props, props.modifiers);
+  return (
+    <ArkRow space={props.spacing ?? 0} alignItems={mapRowAlign(props.alignment)} modifiers={mods}>
+      {props.children}
+    </ArkRow>
+  );
+});
+
+export const Text = defineArkComposite<TextProps>('Universal.Text', (props, ctx) => {
+  if (props.hidden) return null;
+  const theme = readArkTheme(ctx);
+  const mapped = mapUniversalTextStyle(props.textStyle);
+  const defaultColor = theme.contentColor ?? (theme.isDark ? '#ffffff' : '#1d1d1f');
+  const mods = transformUniversalModifiers(props.style, props, props.modifiers);
+  return (
+    <ArkText
+      fontSize={mapped.fontSize ?? 14}
+      fontColor={mapped.fontColor ?? defaultColor}
+      fontWeight={mapped.fontWeight ?? theme.contentFontWeight ?? 'normal'}
+      fontStyle={mapped.fontStyle}
+      fontFamily={mapped.fontFamily}
+      textAlign={mapped.textAlign}
+      maxLines={props.numberOfLines}
+      textOverflow={props.numberOfLines != null ? 'ellipsis' : undefined}
+      lineHeight={mapped.lineHeight}
+      letterSpacing={mapped.letterSpacing}
+      modifiers={mods}>
+      {props.children}
+    </ArkText>
+  );
+});
+
+export const Button = defineArkComposite<ButtonProps>('Universal.Button', (props, ctx) => {
+  if (props.hidden) return null;
+  const theme = readArkTheme(ctx);
   const variant = props.variant ?? 'filled';
-  const hasCustomChildren = props.children != null && typeof props.children !== 'string';
-  const label = typeof props.children === 'string' ? props.children : props.label;
-  if (hasCustomChildren) {
-    const Surface = getExpoSurface();
-    const contentColor =
-      variant === 'filled'
-        ? '#ffffff'
-        : (hostTheme?.rawTint ?? (hostTheme?.isDark ? '#60a5fa' : '#007aff'));
-    return (
-      <View style={[{ width: 144, height: 44 }, props.style]}>
-        <Surface
-          nativeID={slotIdRef.current}
-          expoName="ExpoUI_Control"
-          expoViewId=""
-          expoProps={{ kind: 'slot' }}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}>
-          <ButtonContentColorContext.Provider value={contentColor}>
-            <View
-              style={{
-                flex: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingHorizontal: 12,
-              }}>
-              {props.children}
-            </View>
-          </ButtonContentColorContext.Provider>
-        </Surface>
-        <Control
-          kind="button"
-          variant={variant}
-          slotId={slotIdRef.current}
-          testID={props.testID}
-          tint={hostTheme?.tint}
-          appearance={hostTheme?.colorScheme ?? undefined}
-          disabled={props.disabled}
-          style={{ width: '100%', height: '100%' }}
-          onPress={props.onPress}
-        />
-      </View>
+  const accent = theme.rawTint ?? '#0a59f7';
+  const flatStyle = props.style ? (StyleSheet.flatten(props.style) as UniversalStyle) : undefined;
+  const hasCustomChildren = hasRenderableElement(props.children);
+  const textChildren = flattenPureText(props.children);
+  const label = textChildren.length > 0 ? textChildren : (props.label ?? '');
+
+  const buttonStyle =
+    variant === 'outlined' ? 'normal' : variant === 'text' ? 'textual' : 'emphasized';
+  const contentColor: ColorValue = variant === 'filled' ? '#ffffff' : accent;
+  const hasCustomRadius = typeof flatStyle?.borderRadius === 'number';
+  const hasCustomHeight = flatStyle?.height != null;
+
+  const variantMods: ArkModifier[] = [
+    ...(!hasCustomChildren && !hasCustomHeight ? [ArkModifiers.height(40)] : []),
+    ArkModifiers.padding({
+      horizontal: 16,
+      vertical: hasCustomChildren ? 8 : 0,
+    }),
+  ];
+  if (variant === 'filled' && theme.rawTint != null) {
+    variantMods.push(ArkModifiers.backgroundColor(accent));
+  } else if (variant === 'outlined') {
+    variantMods.push(ArkModifiers.backgroundColor('transparent'));
+    variantMods.push(
+      ArkModifiers.border({
+        width: 1,
+        color: accent,
+        radius: hasCustomRadius ? flatStyle.borderRadius : 20,
+      })
     );
   }
+
+  const userMods = transformUniversalModifiers(props.style, props, props.modifiers, {
+    skipOnPress: true,
+  });
+
+  if (hasCustomChildren) {
+    return (
+      <ArkButton
+        type={hasCustomRadius ? 'normal' : 'capsule'}
+        buttonStyle={buttonStyle}
+        fontColor={contentColor}
+        onClick={props.disabled ? undefined : props.onPress}
+        modifiers={[...variantMods, ...userMods]}>
+        <ArkThemeScope theme={{ contentColor, contentFontWeight: 'medium' }}>
+          {props.children as ReactNode}
+        </ArkThemeScope>
+      </ArkButton>
+    );
+  }
+
   return (
-    <Control
-      kind="button"
-      variant={variant}
-      testID={props.testID}
+    <ArkButton
       label={label}
-      tint={hostTheme?.tint}
-      appearance={hostTheme?.colorScheme ?? undefined}
-      disabled={props.disabled}
-      style={[{ width: 144, height: 44 }, props.style]}
-      onPress={props.onPress}
+      type={hasCustomRadius ? 'normal' : 'capsule'}
+      buttonStyle={buttonStyle}
+      fontColor={contentColor}
+      onClick={props.disabled ? undefined : props.onPress}
+      modifiers={[...variantMods, ...userMods]}
     />
   );
-}
-export function Slider({
-  value,
-  min = 0,
-  max = 1,
-  step,
-  disabled,
-  testID,
-  onValueChange,
-}: SliderProps) {
-  const hostTheme = useHarmonyHostTheme();
-  const safeMax = max > min ? max : min + 1;
+});
+
+export const Slider = defineArkComposite<SliderProps>('Universal.Slider', (props, ctx) => {
+  const anyProps = props as SliderProps & Partial<UniversalBaseProps>;
+  if (anyProps.hidden) return null;
+  const theme = readArkTheme(ctx);
+  const min = props.min ?? 0;
+  const max = props.max ?? 1;
+  const span = max > min ? max - min : 1;
+  const hasDiscreteStep =
+    typeof props.step === 'number' && Number.isFinite(props.step) && props.step > 0;
+  // Normalize to integer [0, scale] with step=1 so ArkUI SliderOptions.step never violates [0.01, max - min].
+  const scale = hasDiscreteStep ? Math.max(1, Math.round(span / props.step!)) : 1000;
+  const clampedValue = Math.max(min, Math.min(min + span, props.value));
+  const normalizedValue = Math.round(((clampedValue - min) / span) * scale);
+
+  const flat = anyProps.style ? (StyleSheet.flatten(anyProps.style) as UniversalStyle) : undefined;
+  const mods = transformUniversalModifiers(anyProps.style, anyProps, props.modifiers, {
+    skipOnPress: true,
+  });
+  const defaultWidth =
+    ctx.matchHorizontal || flat?.width != null ? [] : [ArkModifiers.width('100%')];
+
   return (
-    <Control
-      kind="slider"
-      value={value}
-      min={min}
-      max={safeMax}
-      step={step !== undefined && step > 0 ? step : Math.max(safeMax - min, 1) / 1000}
-      tint={hostTheme?.tint}
-      appearance={hostTheme?.colorScheme ?? undefined}
-      testID={testID}
-      style={{ width: '100%', height: 44 }}
-      disabled={disabled}
-      onValueChange={({ nativeEvent }: { nativeEvent: number }) => {
-        if (!disabled) onValueChange(nativeEvent);
+    <ArkSlider
+      value={normalizedValue}
+      min={0}
+      max={scale}
+      step={1}
+      selectedColor={theme.rawTint ?? '#0a59f7'}
+      onChange={(nextNorm) => {
+        if (props.disabled) return;
+        const raw = min + (nextNorm / scale) * span;
+        const nextVal = hasDiscreteStep
+          ? roundToStep(min + Math.round((raw - min) / props.step!) * props.step!, props.step!)
+          : raw;
+        props.onValueChange(Math.max(min, Math.min(min + span, nextVal)));
       }}
+      modifiers={[...defaultWidth, ...mods]}
     />
   );
-}
-function Toggle({
-  kind,
-  value,
-  label,
-  disabled,
-  testID,
-  onValueChange,
-}: SwitchProps & { kind: string }) {
-  const hostTheme = useHarmonyHostTheme();
-  const labelTint = hostTheme?.colorScheme
-    ? hostTheme.isDark
-      ? '#ffffff'
-      : '#1d1d1f'
-    : undefined;
-  return (
-    <Control
-      kind={kind}
-      label={label}
-      disabled={disabled}
-      tint={hostTheme?.tint}
-      trackTint={labelTint}
-      appearance={hostTheme?.colorScheme ?? undefined}
-      testID={testID}
-      value={Number(value)}
-      style={{ width: label ? 200 : 60, height: 44 }}
-      onValueChange={({ nativeEvent }: { nativeEvent: boolean }) => onValueChange(nativeEvent)}
+});
+
+export const Switch = defineArkComposite<SwitchProps>('Universal.Switch', (props, ctx) => {
+  const anyProps = props as SwitchProps & Partial<UniversalBaseProps>;
+  if (anyProps.hidden) return null;
+  const theme = readArkTheme(ctx);
+  const mods = transformUniversalModifiers(anyProps.style, anyProps, props.modifiers, {
+    skipOnPress: true,
+  });
+  const toggleEl = (
+    <ArkToggle
+      type="switch"
+      isOn={Boolean(props.value)}
+      selectedColor={theme.rawTint ?? '#0a59f7'}
+      onChange={(isOn) => {
+        if (!props.disabled) {
+          props.onValueChange(isOn);
+        }
+      }}
+      modifiers={props.label ? (props.disabled ? [ArkModifiers.enabled(false)] : undefined) : mods}
     />
   );
-}
-export function Switch(props: SwitchProps) {
-  return <Toggle {...props} kind="switch" />;
-}
-export function Checkbox(props: CheckboxProps) {
-  return <Toggle {...props} kind="checkbox" />;
-}
-export function ScrollView(props: ScrollViewProps) {
-  useLifecycle(props);
-  if (props.hidden) return null;
-  const { direction, children, style, showsIndicators = true, disabled, testID } = props;
+  if (!props.label) {
+    return toggleEl;
+  }
+  const defaultWidth = ctx.matchHorizontal ? [] : [ArkModifiers.width('100%')];
   return (
-    <RNScrollView
-      testID={testID}
-      horizontal={direction === 'horizontal'}
-      scrollEnabled={!disabled}
-      style={[disabled ? { opacity: 0.5 } : undefined, style]}
-      showsHorizontalScrollIndicator={showsIndicators}
-      showsVerticalScrollIndicator={showsIndicators}>
-      {children}
-    </RNScrollView>
+    <ArkRow space={10} alignItems="center" modifiers={[...defaultWidth, ...mods]}>
+      <ArkText
+        fontSize={15}
+        fontColor={theme.isDark ? '#ffffff' : '#1d1d1f'}
+        modifiers={[
+          ArkModifiers.layoutWeight(1),
+          ...(props.disabled
+            ? []
+            : [ArkModifiers.onClick(() => props.onValueChange(!props.value))]),
+        ]}>
+        {props.label}
+      </ArkText>
+      {toggleEl}
+    </ArkRow>
   );
-}
+});
+
+export const Checkbox = defineArkComposite<CheckboxProps>('Universal.Checkbox', (props, ctx) => {
+  const anyProps = props as CheckboxProps & Partial<UniversalBaseProps>;
+  if (anyProps.hidden) return null;
+  const theme = readArkTheme(ctx);
+  const mods = transformUniversalModifiers(anyProps.style, anyProps, props.modifiers, {
+    skipOnPress: true,
+  });
+  const boxEl = (
+    <ArkCheckbox
+      select={Boolean(props.value)}
+      selectedColor={theme.rawTint ?? '#0a59f7'}
+      shape="roundedSquare"
+      onChange={(selected) => {
+        if (!props.disabled) {
+          props.onValueChange(selected);
+        }
+      }}
+      modifiers={props.label ? (props.disabled ? [ArkModifiers.enabled(false)] : undefined) : mods}
+    />
+  );
+  if (!props.label) {
+    return boxEl;
+  }
+  // Attach onClick ONLY on the label Text so tapping the native Checkbox never double-fires onValueChange.
+  return (
+    <ArkRow space={8} alignItems="center" modifiers={mods}>
+      {boxEl}
+      <ArkText
+        fontSize={15}
+        fontColor={theme.isDark ? '#ffffff' : '#1d1d1f'}
+        modifiers={
+          props.disabled
+            ? undefined
+            : [ArkModifiers.onClick(() => props.onValueChange(!props.value))]
+        }>
+        {props.label}
+      </ArkText>
+    </ArkRow>
+  );
+});
+
+export const ScrollView = defineArkComposite<ScrollViewProps>(
+  'Universal.ScrollView',
+  (props, ctx) => {
+    if (props.hidden) return null;
+    const { direction, children, style, showsIndicators = true, disabled } = props;
+    const flat = style ? (StyleSheet.flatten(style) as UniversalStyle) : undefined;
+    const mods = transformUniversalModifiers(style, props, props.modifiers);
+    const defaultWidth =
+      ctx.matchHorizontal || flat?.width != null ? [] : [ArkModifiers.width('100%')];
+    return (
+      <ArkScroll
+        scrollable={direction === 'horizontal' ? 'horizontal' : 'vertical'}
+        scrollBar={showsIndicators ? 'auto' : 'off'}
+        enableScrollInteraction={!disabled}
+        modifiers={[...defaultWidth, ...mods]}>
+        {children}
+      </ArkScroll>
+    );
+  }
+);

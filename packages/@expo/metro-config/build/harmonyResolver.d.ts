@@ -8,6 +8,7 @@ type CompanionIndex = {
         source?: string;
         dir: string;
         files: string[];
+        exports?: Record<string, string>;
     }>;
 };
 export declare function withCompanionFiles(resolve: Resolver, index: CompanionIndex, appRoot?: string): Resolver;

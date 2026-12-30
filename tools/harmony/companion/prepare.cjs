@@ -109,6 +109,7 @@ function prepare(def, action) {
     ...(h.cpp ?? []).map((f) => 'common/' + f),
     spec.babelPlugin,
     spec.types,
+    spec.moduleTypes,
   ].filter(Boolean))
     if (!pkg.files.includes(file))
       throw Error('Undeclared publish file: ' + file + ' in ' + pkg.name);

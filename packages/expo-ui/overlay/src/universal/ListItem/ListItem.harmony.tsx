@@ -1,133 +1,115 @@
 import type { ReactNode } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-  type TextStyle,
-} from 'react-native';
+import type { ColorValue } from 'react-native';
 
-import { useHarmonyHostTheme } from '../HarmonyControls';
+import { Column as ArkColumn, Row as ArkRow, Text as ArkText } from '../../ark-ui';
+import * as ArkModifiers from '../../ark-ui/modifiers';
+import { ArkThemeScope, defineArkComposite } from '../../ark-ui/runtime';
+import { readArkTheme, transformUniversalModifiers } from '../HarmonyControls';
+import type { UniversalBaseProps } from '../types';
 import { extractListItemSlots } from './ListItemSlots';
 import type { ListItemProps } from './types';
 
-function renderNode(node: ReactNode, textStyle?: (TextStyle | false | undefined)[]): ReactNode {
+function renderSlotNode(
+  node: ReactNode,
+  color: ColorValue,
+  fontSize: number
+): ReactNode {
   if (typeof node === 'string' || typeof node === 'number') {
-    return <Text style={textStyle}>{node}</Text>;
-  }
-  if (Array.isArray(node)) {
-    return node.map((child, idx) =>
-      typeof child === 'string' || typeof child === 'number' ? (
-        <Text key={idx} style={textStyle}>
-          {child}
-        </Text>
-      ) : (
-        child
-      )
+    return (
+      <ArkText fontSize={fontSize} fontColor={color}>
+        {String(node)}
+      </ArkText>
     );
   }
-  return node;
+  if (Array.isArray(node)) {
+    // Merge consecutive text/number chunks (e.g. <ListItem>Item {count}</ListItem>) onto a single line.
+    const merged: ReactNode[] = [];
+    let textBuf = '';
+    const flushText = () => {
+      if (textBuf.length > 0) {
+        merged.push(
+          <ArkText key={`t_${merged.length}`} fontSize={fontSize} fontColor={color}>
+            {textBuf}
+          </ArkText>
+        );
+        textBuf = '';
+      }
+    };
+    for (let i = 0; i < node.length; i++) {
+      const child = node[i];
+      if (child == null || typeof child === 'boolean') continue;
+      if (typeof child === 'string' || typeof child === 'number') {
+        textBuf += String(child);
+      } else {
+        flushText();
+        merged.push(
+          <ArkThemeScope key={`e_${i}`} theme={{ contentColor: color }}>
+            {child}
+          </ArkThemeScope>
+        );
+      }
+    }
+    flushText();
+    if (merged.length === 0) return null;
+    if (merged.length === 1) return merged[0];
+    return (
+      <ArkRow space={4} alignItems="center">
+        {merged}
+      </ArkRow>
+    );
+  }
+  return <ArkThemeScope theme={{ contentColor: color }}>{node}</ArkThemeScope>;
 }
 
-export function ListItem(props: ListItemProps) {
-  const {
-    children,
-    onPress,
-    leading: leadingProp,
-    trailing: trailingProp,
-    supportingText,
-    colors,
-    testID,
-  } = props;
+export const ListItem = defineArkComposite<ListItemProps>(
+  'Universal.ListItem',
+  (props, ctx) => {
+    const anyProps = props as ListItemProps & Partial<UniversalBaseProps>;
+    if (anyProps.hidden) return null;
+    const theme = readArkTheme(ctx);
+    const {
+      children,
+      leading: leadingProp,
+      trailing: trailingProp,
+      supportingText,
+      colors,
+    } = props;
 
-  const systemScheme = useColorScheme();
-  const hostTheme = useHarmonyHostTheme();
-  const isDark = hostTheme ? hostTheme.isDark : systemScheme === 'dark';
-  const slots = extractListItemSlots(children);
-  const leading = slots.leading ?? leadingProp;
-  const trailing = slots.trailing ?? trailingProp;
-  const supporting = slots.supporting ?? supportingText;
+    const slots = extractListItemSlots(children);
+    const leading = slots.leading ?? leadingProp;
+    const trailing = slots.trailing ?? trailingProp;
+    const supporting = slots.supporting ?? supportingText;
 
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        colors?.containerColor != null ? { backgroundColor: colors.containerColor } : undefined,
-        pressed && onPress ? styles.pressed : undefined,
-      ]}
-      testID={testID}>
-      {leading != null ? (
-        <View style={styles.slot}>
-          {renderNode(leading, [
-            isDark && styles.darkText,
-            colors?.leadingContentColor != null ? { color: colors.leadingContentColor } : undefined,
-          ])}
-        </View>
-      ) : null}
-      <View style={styles.main}>
-        {renderNode(slots.headline, [
-          isDark && styles.darkText,
-          colors?.contentColor != null ? { color: colors.contentColor } : undefined,
-        ])}
-        {supporting != null
-          ? renderNode(supporting, [
-              styles.supportingText,
-              isDark && styles.darkSupportingText,
-              colors?.supportingContentColor != null
-                ? { color: colors.supportingContentColor }
-                : undefined,
-            ])
-          : null}
-      </View>
-      {trailing != null ? (
-        <View style={styles.slot}>
-          {renderNode(trailing, [
-            isDark && styles.darkText,
-            colors?.trailingContentColor != null
-              ? { color: colors.trailingContentColor }
-              : undefined,
-          ])}
-        </View>
-      ) : null}
-    </Pressable>
-  );
-}
+    const mainColor: ColorValue = colors?.contentColor ?? (theme.isDark ? '#ffffff' : '#1d1d1f');
+    const supportingColor: ColorValue =
+      colors?.supportingContentColor ?? (theme.isDark ? '#a1a1aa' : '#6b7280');
+    const leadingColor: ColorValue = colors?.leadingContentColor ?? mainColor;
+    const trailingColor: ColorValue = colors?.trailingContentColor ?? mainColor;
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    width: '100%',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  main: {
-    flexDirection: 'column',
-    gap: 2,
-    flex: 1,
-    minWidth: 0,
-  },
-  slot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
-  supportingText: {
-    fontSize: 13,
-    color: '#6b7280',
-  },
-  darkSupportingText: {
-    color: '#a1a1aa',
-  },
-  darkText: {
-    color: '#fff',
-  },
-});
+    const baseMods = [
+      ...(ctx.matchHorizontal ? [] : [ArkModifiers.width('100%')]),
+      ArkModifiers.padding({ vertical: 12, horizontal: 16 }),
+      ...(colors?.containerColor != null
+        ? [ArkModifiers.backgroundColor(colors.containerColor)]
+        : []),
+    ];
+    const userMods = transformUniversalModifiers(anyProps.style, anyProps, props.modifiers);
+
+    return (
+      <ArkRow space={12} alignItems="center" modifiers={[...baseMods, ...userMods]}>
+        {leading != null ? (
+          <ArkRow alignItems="center">{renderSlotNode(leading, leadingColor, 15)}</ArkRow>
+        ) : null}
+        <ArkColumn space={2} alignItems="start" modifiers={[ArkModifiers.layoutWeight(1)]}>
+          {renderSlotNode(slots.headline, mainColor, 15)}
+          {supporting != null ? renderSlotNode(supporting, supportingColor, 13) : null}
+        </ArkColumn>
+        {trailing != null ? (
+          <ArkRow alignItems="center">{renderSlotNode(trailing, trailingColor, 14)}</ArkRow>
+        ) : null}
+      </ArkRow>
+    );
+  }
+);
 
 export * from './types';

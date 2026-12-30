@@ -37,21 +37,25 @@ export default function TestCase() {
         </View>
       </Panel>
       <Panel eyebrow="交互测试" title={'查询输入框焦点'}>
-        <Host matchContents style={{ width: '100%' }}>
-          <TextInput
-            ref={ref}
-            value={value}
-            placeholder="输入测试文本"
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+        <View style={styles.inputRow}>
+          <View style={styles.inputWrap}>
+            <Host matchContents style={{ width: '100%' }}>
+              <TextInput
+                ref={ref}
+                value={value}
+                placeholder="输入测试文本"
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+              />
+            </Host>
+          </View>
+          <ActionButton
+            label={'查询输入框焦点'}
+            disabled={state.phase === 'running'}
+            onPress={() => void run(verify)}
           />
-        </Host>
+        </View>
         <DataRow label="焦点状态" value={focused ? '有焦点' : '无焦点'} />
-        <ActionButton
-          label={'查询输入框焦点'}
-          disabled={state.phase === 'running'}
-          onPress={() => void run(verify)}
-        />
       </Panel>
       <Panel eyebrow="Result" title="执行结果">
         <CaseResult expected={expected} state={state} />
@@ -62,5 +66,7 @@ export default function TestCase() {
 const styles = StyleSheet.create({
   block: { gap: 4 },
   heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
+  inputRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+  inputWrap: { flex: 1 },
   text: { color: palette.text, fontSize: 13, lineHeight: 20 },
 });

@@ -1,11 +1,11 @@
-import { requireNativeView } from 'expo';
-import { Image, Pressable, processColor, View, type ImageSourcePropType } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 
-import { useHarmonyHostTheme } from '../HarmonyControls';
-import { useUniversalLifecycle } from '../hooks';
+import { Image as ArkImage, SymbolGlyph as ArkSymbolGlyph } from '../../ark-ui';
+import * as ArkModifiers from '../../ark-ui/modifiers';
+import { defineArkComposite } from '../../ark-ui/runtime';
+import { readArkTheme, transformUniversalModifiers } from '../HarmonyControls';
 import type { IconName, IconProps, IconSelectSpec } from './types';
 
-const NativeControl = requireNativeView<Record<string, unknown>>('ExpoUI', 'Control');
 const aliases: Record<string, string> = {
   home: 'house_fill',
   house: 'house_fill',
@@ -33,71 +33,55 @@ const aliases: Record<string, string> = {
 };
 
 function resolveIcon(source: IconName): string | ImageSourcePropType | undefined {
-  if (source && typeof source === 'object' && ('harmony' in source || 'ios' in source))
-    return source.harmony ?? source.ios;
+  if (source && typeof source === 'object') {
+    if ('harmony' in source || 'ios' in source || 'android' in source) {
+      return (source as { harmony?: string | ImageSourcePropType; ios?: string | ImageSourcePropType }).harmony ??
+        (source as { ios?: string | ImageSourcePropType }).ios;
+    }
+  }
   return source as ImageSourcePropType | string;
 }
 
-export function Icon({
-  name,
-  size = 24,
-  color,
-  style,
-  testID,
-  hidden,
-  disabled,
-  onPress,
-  onAppear,
-  onDisappear,
-  accessibilityLabel,
-}: IconProps) {
-  useUniversalLifecycle(onAppear, onDisappear);
-  const hostTheme = useHarmonyHostTheme();
-  if (hidden) return null;
-  const source = resolveIcon(name);
-  if (source == null) return null;
-  const dimensions = { width: size, height: size };
-  const effectiveColor = color ?? hostTheme?.rawTint;
-  const processed = processColor(effectiveColor);
-  const tint =
-    typeof processed === 'number'
-      ? '#' + (processed >>> 0).toString(16).padStart(8, '0')
-      : undefined;
-  const content =
-    typeof source === 'string' ? (
-      <NativeControl
-        kind="icon"
-        iconSize={size}
-        glyph={aliases[source] ?? source.replace(/\./g, '_')}
-        tint={tint}
-        style={dimensions}
-      />
-    ) : (
-      <Image
-        source={source}
-        resizeMode="contain"
-        style={color != null ? [dimensions, { tintColor: color }] : dimensions}
+const IconBase = defineArkComposite<IconProps>(
+  'Universal.Icon',
+  (props, ctx) => {
+    if (props.hidden) return null;
+    const source = resolveIcon(props.name);
+    if (source == null) return null;
+    const theme = readArkTheme(ctx);
+    const iconSize = props.size ?? 24;
+    const effectiveColor = props.color ?? theme.contentColor;
+    const mods = transformUniversalModifiers(props.style, props, props.modifiers);
+
+    if (typeof source === 'string') {
+      const glyph = aliases[source] ?? source.replace(/\./g, '_');
+      return (
+        <ArkSymbolGlyph
+          name={glyph}
+          fontSize={iconSize}
+          fontColor={effectiveColor ?? (theme.isDark ? '#ffffff' : '#1d1d1f')}
+          accessibilityLabel={props.accessibilityLabel}
+          modifiers={mods}
+        />
+      );
+    }
+
+    return (
+      <ArkImage
+        source={source as string | { uri: string } | number}
+        objectFit="contain"
+        renderMode={effectiveColor != null ? 'template' : 'original'}
+        fillColor={effectiveColor}
+        accessibilityLabel={props.accessibilityLabel}
+        modifiers={[ArkModifiers.size({ width: iconSize, height: iconSize }), ...mods]}
       />
     );
-  return onPress ? (
-    <Pressable
-      testID={testID}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={style}>
-      {content}
-    </Pressable>
-  ) : (
-    <View
-      testID={testID}
-      accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel}
-      style={style}>
-      {content}
-    </View>
-  );
-}
-Icon.select = (spec: IconSelectSpec): string | ImageSourcePropType => spec.harmony ?? spec.ios;
+  },
+  { matchContents: true }
+);
+
+export const Icon = Object.assign(IconBase, {
+  select: (spec: IconSelectSpec): string | ImageSourcePropType => spec.harmony ?? spec.ios,
+});
+
 export * from './types';

@@ -57,7 +57,7 @@ export default function PlatformOnlySubpathsCase() {
       <Panel eyebrow="交互测试" title="平台限定子入口说明">
         <Note>
           {
-            '• @expo/ui/swift-ui & @expo/ui/swift-ui/modifiers：仅 iOS（SwiftUI）\n• @expo/ui/jetpack-compose & @expo/ui/jetpack-compose/modifiers：仅 Android（Jetpack Compose）\n• 跨平台与 HarmonyOS 推荐：@expo/ui（通用控件）与 @expo/ui/community/*'
+            '• @expo/ui/swift-ui & @expo/ui/swift-ui/modifiers：仅 iOS（SwiftUI）\n• @expo/ui/jetpack-compose & @expo/ui/jetpack-compose/modifiers：仅 Android（Jetpack Compose）\n• @expo/ui/ark-ui & @expo/ui/ark-ui/modifiers：仅 HarmonyOS（ArkUI，见下方 F-05 ~ F-13 分组）\n• 跨平台通用推荐：@expo/ui 与 @expo/ui/community/*'
           }
         </Note>
         <ActionButton

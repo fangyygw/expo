@@ -1,175 +1,103 @@
-<!-- Title -->
+# @expo-rnoh/expo
 
-<p align="center">
-  <a href="https://expo.dev/">
-    <img alt="Expo" height="96" src="../../.github/resources/expo.svg">
-  </a>
-</p>
+[**GitCode 仓库**](https://gitcode.com/fangyygw/expo-rnoh/tree/rnoh/expo-57/packages/expo) | [官方文档](https://docs.expo.dev/versions/v57.0.0/sdk/expo/)
 
-<h1 align="center">Expo</h1>
+Expo SDK 57 HarmonyOS 适配的核心入口包（配对上游 `expo@57.0.34`，当前版本 `57.0.34-oh.18`）。本包整合了 Expo 核心 JS 运行时、HarmonyOS 原生宿主与网络能力 HAR（`ExpoAbility`、`ExpoRoot`、`DevMenuOverlay`、`FetchModule`）、93 个官方业务模块的鸿蒙伴生包归档与依赖校验清单，并通过 npm 别名自动拉取全部适配后的 CLI、配置与构建工具链包。
 
-<p align="center">The open-source framework for universal React Native apps — one codebase for Android, iOS, and the web.</p>
+## 安装与使用
 
-<p align="center">
-  <a aria-label="expo documentation" href="https://docs.expo.dev">📚 Documentation</a>
-  &ensp;•&ensp;
-  <a aria-label="expo api reference" href="https://docs.expo.dev/versions/latest/">📖 API Reference</a>
-  &ensp;•&ensp;
-  <a aria-label="expo router" href="https://docs.expo.dev/router/introduction/">🧭 Expo Router</a>
-  &ensp;•&ensp;
-  <a aria-label="eas" href="https://expo.dev/eas">🚀 EAS</a>
-  &ensp;•&ensp;
-  <a aria-label="expo blog" href="https://expo.dev/blog">📝 Blog</a>
-  &ensp;•&ensp;
-  <a aria-label="expo changelog" href="https://expo.dev/changelog">📰 Changelog</a>
-  &ensp;•&ensp;
-  <a aria-label="contribute to expo" href="#contributing">👏 Contribute</a>
-</p>
+### 创建新项目
 
-<p align="center">
-  <a aria-label="npm version" href="https://www.npmjs.com/package/expo" target="_blank">
-    <img alt="npm version" src="https://img.shields.io/npm/v/expo.svg?style=for-the-badge&label=npm&labelColor=000000&color=4630EB" />
-  </a>
-  <a aria-label="npm downloads" href="https://www.npmtrends.com/expo" target="_blank">
-    <img alt="downloads" src="https://img.shields.io/npm/dm/expo.svg?style=for-the-badge&labelColor=000000&color=33CC12&label=downloads" />
-  </a>
-  <a aria-label="License: MIT" href="https://github.com/expo/expo/blob/main/LICENSE" target="_blank">
-    <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-success.svg?style=for-the-badge&labelColor=000000&color=33CC12" />
-  </a>
-  <a aria-label="Join the Expo Discord" href="https://chat.expo.dev" target="_blank">
-    <img alt="Discord" src="https://img.shields.io/discord/695411232856997968.svg?style=for-the-badge&color=5865F2&logo=discord&logoColor=FFFFFF" />
-  </a>
-  <a aria-label="GitHub stars" href="https://github.com/expo/expo/stargazers" target="_blank">
-    <img alt="GitHub stars" src="https://img.shields.io/github/stars/expo/expo.svg?style=for-the-badge&logo=github&label=stars&labelColor=000000&color=FFD700" />
-  </a>
-  <a aria-label="GitHub contributors" href="https://github.com/expo/expo/graphs/contributors" target="_blank">
-    <img alt="GitHub contributors" src="https://img.shields.io/github/contributors-anon/expo/expo.svg?style=for-the-badge&logo=github&label=contributors&labelColor=000000&color=4630EB" />
-  </a>
-</p>
+使用配套脚手架自动创建包含 Android、iOS、Web 与 HarmonyOS 支持的 SDK 57 项目：
 
-<p align="center">
-  <a aria-label="Follow @expo on X" href="https://x.com/intent/follow?screen_name=expo" target="_blank">
-    <img alt="Expo on X" src="https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Follow @expo on GitHub" href="https://github.com/expo" target="_blank">
-    <img alt="Expo on GitHub" src="https://img.shields.io/badge/GitHub-222222?style=for-the-badge&logo=github&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Follow @expo on Reddit" href="https://www.reddit.com/r/expo/" target="_blank">
-    <img alt="Expo on Reddit" src="https://img.shields.io/badge/Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Follow @expo on Bluesky" href="https://bsky.app/profile/expo.dev" target="_blank">
-    <img alt="Expo on Bluesky" src="https://img.shields.io/badge/Bluesky-1DA1F2?style=for-the-badge&logo=bluesky&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Follow @expo on LinkedIn" href="https://www.linkedin.com/company/expo-dev" target="_blank">
-    <img alt="Expo on LinkedIn" src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=LinkedIn&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Subscribe to Expo on YouTube" href="https://www.youtube.com/channel/UCx_YiR733cfqVPRsQ1n8Fag" target="_blank">
-    <img alt="Expo on YouTube" src="https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=YouTube&logoColor=white" target="_blank" />
-  </a>
-
-  <p align="center">⭐️ Be sure to star the Expo GitHub repo if you enjoy using the project! ⭐️</p>
-</p>
-
----
-
-Expo is the [officially recommended](https://reactnative.dev/docs/getting-started) framework for building production React Native apps. It gives you everything you need to design, develop, and ship universal apps for Android, iOS, and the web from a single codebase — the SDK, the router, the build and update infrastructure, and the tooling — all open source and production-tested.
-
-You write your app in React with TypeScript or JavaScript; Expo handles the rest: a Metro-powered dev server with fast refresh, file-based routing that works the same on every platform, and a curated SDK of native modules you can drop in. From there, choose your own path — ship straight to the App Store and Play Store without ever opening Xcode or Android Studio, or reach for development builds and custom native code when your app needs to go further.
-
-Built and maintained in the open by [the Expo team](https://expo.dev/about) and a community of [thousands of contributors](https://github.com/expo/expo/graphs/contributors).
-
-## Quick start
-
-Create a new app and start the dev server:
-
-```
-npx create-expo-app@latest my-app
+```sh
+npx create-expo-oh@latest my-app
 cd my-app
-npx expo start
+npm run harmony
 ```
 
-Then open the app on a simulator, a device with [Expo Go](https://expo.dev/go), or the web. See the [official Quick Start guide](https://docs.expo.dev/get-started/create-a-project/) for a full walkthrough.
+使用 pnpm 时可运行 `pnpm dlx create-expo-oh@latest my-app`。
 
-Already have a React Native app? Add Expo to it with [`install-expo-modules`](https://docs.expo.dev/bare/installing-expo-modules/):
+### 已有 SDK 57 项目接入
 
+在已有官方 Expo SDK 57 项目中，只需将 `package.json` 中的 `expo` 替换为本入口包别名即可接入 HarmonyOS，无需手工逐个替换其他业务模块，也无需修改既有业务导入路径：
+
+```json
+{
+  "dependencies": {
+    "expo": "npm:@expo-rnoh/expo@57.0.34-oh.18"
+  }
+}
 ```
-npx install-expo-modules@latest
+
+随后按原有包管理器重新安装依赖并运行：
+
+```sh
+npm install
+npx expo run:harmony
 ```
 
-## The Expo ecosystem
+### 内置伴生包与工具链说明
 
-Expo is a collection of tools and services that work together, but each piece is independently useful.
+- **内置 93 个伴生包归档与依赖校验清单**：发布包内置全部 93 个官方业务模块的鸿蒙伴生归档（`harmony/companions/`）、兼容索引清单（`harmony/catalog.json`）及版本表（`bundledNativeModules.json`）。执行 `npx expo install`、`npx expo start`、`npx expo prebuild -p harmony`、`npx expo build:harmony` 或 `npx expo run:harmony` 时，CLI 会自动校验版本与 SHA-512 完整性，按需将伴生实现同步至 `.expo/node_modules`，生成类型声明 `.expo/types/expo-harmony*.d.ts` 并维护 `harmony-lock.json`。
+- **自动引入适配工具链**：安装 `@expo-rnoh/expo` 后，会通过 npm 别名自动引入 `@expo/cli`、`@expo/config`、`@expo/config-plugins`、`@expo/config-types`、`@expo/metro-config`、`@expo/prebuild-config`、`babel-preset-expo` 与 `expo-modules-autolinking` 的 HarmonyOS 适配版，业务项目无需单独手工安装。
+- **内置命令行入口**：提供 `expo`（`bin/cli`）、`expo-modules-autolinking`（`bin/autolinking`）与 `fingerprint`（`bin/fingerprint`）。
 
-### Expo SDK
+## API / 导出与 HarmonyOS 行为对照表
 
-A large set of first-party, cross-platform modules covering device APIs, media, storage, and system services — [`expo-camera`](https://docs.expo.dev/versions/latest/sdk/camera/), [`expo-image`](https://docs.expo.dev/versions/latest/sdk/image/), [`expo-notifications`](https://docs.expo.dev/versions/latest/sdk/notifications/), [`expo-file-system`](https://docs.expo.dev/versions/latest/sdk/filesystem/), [`expo-sqlite`](https://docs.expo.dev/versions/latest/sdk/sqlite/), [`expo-sensors`](https://docs.expo.dev/versions/latest/sdk/sensors/), and [many more](https://docs.expo.dev/versions/latest/).
+### 主入口导出（`expo`）
 
-Every module is opt-in, fully typed, and maintained by the Expo team — install only what you need with `npx expo install`, and your bundle stays as small as your app demands.
+| API / 导出 | 类型 | 说明与 HarmonyOS 行为 |
+| --- | --- | --- |
+| `registerRootComponent` | 函数 | 将根组件注册到 `AppRegistry`（`main`）；在 HarmonyOS（`Platform.OS === 'harmony'`）下自动外包 `HarmonyRoot`，组件挂载后若检测到 `ExpoUpdates` 原生模块则自动调用 `markLaunchSuccessful()` |
+| `EventEmitter` | 类 | 转导出自 `expo-modules-core`，支持在 JS 与 HarmonyOS 原生模块间派发与监听事件 |
+| `NativeModule` | 类 | 转导出自 `expo-modules-core`，原生模块基类 |
+| `SharedObject` | 类 | 转导出自 `expo-modules-core`，跨 JS 与 HarmonyOS ArkTS/C++ 的共享对象基类 |
+| `SharedRef` | 类 | 转导出自 `expo-modules-core`，带引用语义的共享对象基类 |
+| `requireNativeModule` | 函数 | 按名称加载已注册的 HarmonyOS 原生模块，不存在时抛出异常 |
+| `requireOptionalNativeModule` | 函数 | 按名称加载可选原生模块，未注册时返回 `null` |
+| `requireNativeView` | 函数 | 按模块名（及可选视图名）加载原生视图组件（映射自 `requireNativeViewManager`） |
+| `registerWebModule` | 函数 | 注册纯 JS / Web 实现的模块类 |
+| `reloadAppAsync` | 函数 | 触发应用重新加载 |
+| `installOnUIRuntime` | 函数 | 将 Expo 运行时桥接安装到 Worklets UI 运行时 |
+| `useEvent` | Hook | 订阅 `EventEmitter` / 原生模块 / `SharedObject` 指定事件并将最新负载作为 React 状态返回 |
+| `useEventListener` | Hook | 订阅指定事件并执行回调，在组件卸载时自动取消订阅 |
+| `createPermissionHook` | 函数 | 封装 `get` / `request` 权限方法为标准 React 权限 Hook |
+| `PermissionStatus` | 枚举 | 权限状态枚举（同时导出 `PermissionExpiration`、`PermissionResponse`、`PermissionHookOptions` 类型） |
+| `isRunningInExpoGo` | 函数 | 检测当前是否运行于 Expo Go；HarmonyOS 独立或开发客户端构建中返回 `false` |
+| `getExpoGoProjectConfig` | 函数 | 获取 Expo Go 清单配置；HarmonyOS 构建中返回 `null` |
+| `disableErrorHandling` | 函数 | 关闭 Expo 默认的全局错误包装处理 |
 
-### Expo Router
+### 子路径导出
 
-A [file-based router](https://docs.expo.dev/router/introduction/) for universal navigation across Android, iOS, and the web. Drop a file into `app/` and you have a route — with typed paths, automatic deep linking, and universal-link config generated for you. Layouts, modals, tabs, and stacks compose as React components and look the same on every platform.
+| 导入路径 | 主要导出 | 说明与 HarmonyOS 行为 |
+| --- | --- | --- |
+| `expo/fetch` | `fetch`、`FetchResponse`、`FetchError`、`FetchRequestInit`、`FetchRequestLike` | 基于 HarmonyOS 原生 `ExpoFetchModule` 实现的流式 Fetch API；响应 `Blob` 在 HarmonyOS 下采用纯 JS `createHarmonyBlob` 实现（支持 `arrayBuffer`、`bytes`、`text`、`slice`、`stream`、`close`） |
+| `expo/dom` | `IS_DOM`、`useDOMImperativeHandle`、`DOMProps`、`DOMImperativeFactory` | 支持 `"use dom"` DOM 组件桥接；HarmonyOS 生产构建下自动从 `resource://rawfile/www.bundle` 加载资源（启用热更新时优先从更新本地目录加载） |
+| `expo/dom/global` | `addGlobalDomEventListener` | 监听全局 DOM 桥接消息，返回取消订阅函数 |
+| `expo/devtools` | `useDevToolsPluginClient`、`getDevToolsPluginClientAsync`、`DevToolsPluginClient`、`setEnableLogging`、`unstable_getConnectionInfo`、`unstable_WebSocketBackingStore` | 转导出 `@expo/devtools`，支持开发期插件双向消息通信 |
+| `expo/config`、`expo/config/paths` | `@expo/config` 与 `@expo/config/paths` 全部导出 | 自动解析至 `@expo-rnoh/config` |
+| `expo/config-plugins` | `@expo/config-plugins` 全部导出（含 `withHarmony*`） | 自动解析至 `@expo-rnoh/config-plugins` |
+| `expo/metro-config` | `@expo/metro-config` 全部导出 | 自动解析至 `@expo-rnoh/metro-config` |
+| `expo/fingerprint` | `@expo/fingerprint` 全部导出 | 项目指纹计算 |
+| `expo/local-build-cache-provider` | `@expo/local-build-cache-provider` 全部导出 | 本地构建缓存提供器（亦供 `build:harmony --build-cache` 复用） |
+| `expo/AppEntry` | 入口脚本 | 默认调用 `registerRootComponent(App)` |
 
-Under the hood it builds on [`react-native-screens`](https://github.com/software-mansion/react-native-screens) for true native navigators on mobile, plus a real router on the web. It also brings a fullstack story to React Native: [API routes](https://docs.expo.dev/router/web/api-routes/) and [static rendering](https://docs.expo.dev/router/web/static-rendering/) for SEO-friendly web builds.
+### HarmonyOS 原生运行时与平台特性
 
-### Expo Modules API
+原生库位于 `harmony/`（OHPM 包名 `@expo-rnoh/expo`，模块配置 `expo-module.config.json` 声明 `modules: ["FetchModule"]`、`sources: ["ExpoRoot"]`、`permissions: ["ohos.permission.INTERNET"]`）：
 
-A modern Swift and Kotlin [API for writing native modules](https://docs.expo.dev/modules/overview/) — and the foundation the entire Expo SDK and a growing ecosystem of third-party libraries are built on.
+| 原生组件 / 机制 | 文件位置 | 功能说明 |
+| --- | --- | --- |
+| `ExpoAbility` | `harmony/library/src/main/ets/ExpoRoot.ets` | 继承自 `@rnoh/react-native-openharmony` 的 `RNAbility`，在 `onCreate` 与 `onNewWant` 中自动调用 `dispatchExpoWant` 与 `dispatchExpoURL` 分发深度链接和系统 Want |
+| `ExpoRoot` | `harmony/library/src/main/ets/ExpoRoot.ets` | ArkUI 根视图组件，封装 CAPI 模式 `RNApp`（`appKey: 'main'`、组件 `ExpoSurface`）、启动屏淡出动画与开发菜单挂载 |
+| `DevMenuOverlay` | `harmony/library/src/main/ets/DevMenuOverlay.ets` | 提供可拖拽吸附的悬浮工具按钮（`Tools`，持久化位置与开关）及开发菜单面板（Reload、Go home、自定义项、Performance Monitor、Element Inspector、Open DevTools、RN Dev Menu、复制服务地址及版本信息） |
+| `FetchModule` | `harmony/library/src/main/ets/FetchModule.ets` | 注册原生模块 `ExpoFetchModule`（含 `NativeRequest` 与 `NativeResponse`），基于 `@kit.NetworkKit` 的 `http.requestInStream` 实现流式收发、重定向控制（`follow` / `error` / `manual`）、请求取消、自定义 HTTP 方法（API 23+）与网络观测事件 |
+| `PackageProvider` | `harmony/library/src/main/cpp/PackageProvider.cpp` | C++ 层向 RNOH 注册 `ExpoPackage` |
+| WinterCG 运行时适配 | `src/winter/runtime.native.ts` | 注入 `TextDecoder`、`TextDecoderStream`、`TextEncoderStream`、`URL`、`URLSearchParams`、`DOMException`、`structuredClone` 等全局对象；HarmonyOS 下保留 React Native 默认 `globalThis.fetch`（需要原生流式 Fetch 时显式导入 `expo/fetch`），并在 ICU 格式化异常时自动为 `Date.prototype.toLocale*` 提供回退实现 |
 
-You describe a module declaratively: functions, properties, native views, and lifecycle events all live in a small Swift or Kotlin DSL. The framework handles type coercion and the calls between JavaScript and native automatically — no Objective-C, no Java, no C++, no JNI, no boilerplate. Scaffold a new module in seconds with `npx create-expo-module@latest`, ship it as a regular npm package, and have it picked up by Expo's autolinking on iOS and Android.
+## 版权信息
 
-### Expo UI
+**expo-rnoh** 基于 [Expo SDK 57](https://github.com/expo/expo) 进行 HarmonyOS 适配，在 [MIT](../../LICENSE) 协议下开放源代码。
 
-[Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/) — a set of truly native UI components backed by SwiftUI on iOS and Jetpack Compose on Android. Use platform controls (pickers, switches, sliders, menus, …) that look and feel exactly like the rest of the OS, from React.
-
-### DOM components
-
-Mark a React component with `"use dom"` and Expo will render it as web content inside your native app — perfect for incrementally migrating web code or reusing a React web component on mobile. [Learn more](https://docs.expo.dev/guides/dom-components/).
-
-### Continuous Native Generation
-
-Your `ios/` and `android/` folders are generated, not maintained. Describe your native config in `app.json` and [config plugins](https://docs.expo.dev/config-plugins/introduction/); run `npx expo prebuild` to materialize the projects on demand. Upgrades, package additions, and native customizations all flow through the same declarative pipeline — no more merge conflicts in native code.
-
-### EAS
-
-[Expo Application Services](https://expo.dev/eas) — hosted infrastructure for shipping React Native apps:
-
-- **[EAS Build](https://docs.expo.dev/build/introduction/)** — cloud builds for iOS and Android, no local Xcode or Android Studio setup required.
-- **[EAS Submit](https://docs.expo.dev/submit/introduction/)** — one command to submit to the App Store and Play Store.
-- **[EAS Update](https://docs.expo.dev/eas-update/introduction/)** — over-the-air JavaScript and asset updates, with channels and rollbacks.
-- **[EAS Workflows](https://docs.expo.dev/eas-workflows/get-started/)** — CI/CD for building, testing, and releasing your app.
-- **[EAS Hosting](https://docs.expo.dev/eas/hosting/introduction/)** — host your web app and API routes on Expo's edge.
-- **[Expo Launch](https://launch.expo.dev/)** — a guided, browser-based path to ship to the web and App Store without touching configuration. Built on top of EAS.
-
-EAS is optional, but the fastest path from `git push` to the store.
-
-### Tooling
-
-- **[Expo CLI](https://docs.expo.dev/more/expo-cli/)** — one interface around Metro and the native toolchain (Xcode, Simulator.app, Android Studio, ADB, …). Keep dependency versions aligned with `npx expo install`.
-- **[Expo Go](https://expo.dev/go)** and **[development builds](https://docs.expo.dev/develop/development-builds/introduction/)** — preview your app on a device in seconds.
-- **[Expo Atlas](https://docs.expo.dev/guides/analyzing-bundles/)** — visual bundle analyzer to inspect what's shipping in your JS.
-- **[Snack](https://snack.expo.dev)** — try Expo right in your browser, no install needed.
-
-## Why Expo
-
-- **Universal by default.** One codebase targets Android, iOS, and the web — with [tvOS and Android TV](https://docs.expo.dev/guides/building-for-tv/) support too.
-- **Production-ready.** Used in tens of thousands of apps on the App Store and Play Store.
-- **Customizable all the way down.** Config plugins and the Expo Modules API let you reach the metal when you need to.
-- **Open source.** MIT-licensed, actively developed in the open.
-
-## Learn more
-
-- [Documentation](https://docs.expo.dev) — guides, tutorials, and the full SDK reference.
-- [Tutorial](https://docs.expo.dev/tutorial/introduction/) — build your first universal app step by step.
-- [Examples](https://github.com/expo/examples) — sample projects you can copy from.
-- [Changelog](https://expo.dev/changelog) and [blog](https://expo.dev/blog).
-- [Discord & Forums](https://chat.expo.dev) — ask questions and chat with the community.
-- [Support](https://expo.dev/support) — community, enterprise, and partner-agency options all in one place.
-
-## Contributing
-
-Bug reports, fixes, and improvements are very welcome. See [CONTRIBUTING](./CONTRIBUTING.md) for how to set up this package locally, and the repo-wide [contributing guide](https://github.com/expo/expo/blob/main/CONTRIBUTING.md) for general guidelines.
-
-## License
-
-The Expo source code is made available under the [MIT License](https://github.com/expo/expo/blob/main/LICENSE).
+维护者与联系方式：fangzhen ([fyygw@126.com](mailto:fyygw@126.com))

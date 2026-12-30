@@ -1,154 +1,105 @@
-<!-- Title -->
+# @expo-rnoh/cli
 
-<p align="center">
-  <a href="https://expo.dev/">
-    <img alt="Expo CLI" src="../../../.github/resources/cli-banner.svg">
-  </a>
-</p>
+[**GitCode 仓库**](https://gitcode.com/fangyygw/expo-rnoh/tree/rnoh/expo-57/packages/@expo/cli) | [官方文档](https://docs.expo.dev/more/expo-cli/)
 
-<p align="center">The fastest way to build and run universal React Native apps for Android, iOS, and the web</p>
+Expo CLI 的 HarmonyOS 适配版（配对上游 `@expo/cli@57.0.35`，当前版本 `57.0.35-oh.16`）。本包在完整保留上游 Android / iOS / Web 开发服务器、预构建、打包导出与依赖管理命令的基础上，新增 `run:harmony` 与 `build:harmony` 命令，扩展 `prebuild`、`start`、`install`、`export`、`export:embed` 支持 HarmonyOS，并内置伴生包同步、设备/模拟器调度、调试签名引导、HDC Metro 端口转发与 HAR 模块构建能力。
 
-<p align="center">
-  <a aria-label="expo documentation" href="https://docs.expo.dev/more/expo-cli/">📚 Read the Documentation</a>
-  &ensp;•&ensp;
-  <a aria-label="expo documentation" href="https://expo.dev/blog">Learn more on our blog</a>
-  &ensp;•&ensp;
-  <a aria-label="Contribute to Expo CLI" href="#contributing">Contribute to Expo CLI</a>
-</p>
+## 安装与使用
 
-<p align="center">
-  <a aria-label="Join the Expo Discord" href="https://discord.gg/4gtbPAdpaE" target="_blank">
-    <img alt="Discord" src="https://img.shields.io/discord/695411232856997968.svg?style=for-the-badge&color=5865F2&logo=discord&logoColor=FFFFFF" />
-  </a>
-</p>
+本包由 `@expo-rnoh/expo` 通过 npm 别名依赖自动引入。业务项目只需将 `package.json` 中的 `expo` 替换为 `npm:@expo-rnoh/expo@<version>` 即可自动生效，**无需单独手动安装本包**。
 
-<p align="center">
-  <a aria-label="Follow @expo on X" href="https://x.com/intent/follow?screen_name=expo" target="_blank">
-    <img alt="Expo on X" src="https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Follow @expo on GitHub" href="https://github.com/expo" target="_blank">
-    <img alt="Expo on GitHub" src="https://img.shields.io/badge/GitHub-222222?style=for-the-badge&logo=github&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Follow @expo on Reddit" href="https://www.reddit.com/r/expo/" target="_blank">
-    <img alt="Expo on Reddit" src="https://img.shields.io/badge/Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Follow @expo on Bluesky" href="https://bsky.app/profile/expo.dev" target="_blank">
-    <img alt="Expo on LinkedIn" src="https://img.shields.io/badge/Bluesky-1DA1F2?style=for-the-badge&logo=bluesky&logoColor=white" target="_blank" />
-  </a>&nbsp;
-  <a aria-label="Follow @expo on LinkedIn" href="https://www.linkedin.com/company/expo-dev" target="_blank">
-    <img alt="Expo on LinkedIn" src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=LinkedIn&logoColor=white" target="_blank" />
-  </a>
+通过本地项目直接执行命令：
 
-  <p align="center">⭐️ Be sure to star the Expo GitHub repo if you enjoy using the project! ⭐️</p>
-</p>
-
----
-
-The `@expo/cli` package is a CLI binary that should be used via the `expo` package, like `npx expo start` (or `npx expo` for short).
-
-```
-npx expo
+```sh
+npx expo prebuild -p harmony
+npx expo build:harmony --sign
+npx expo run:harmony
+npx expo start --harmony
 ```
 
-> ⭐️ Be sure to star the Expo GitHub repo if you enjoy using the project!
+此外，本包通过子路径导出 `@expo/cli/harmony`（对应 `build/src/run/harmony/build-hap.cjs`，导出 `buildHap`、`hostDirectory`、`signedHapPath`），供 `patch-project` 等配套工具集成调用。
 
-## Design
+## 命令与配置对照表
 
-This CLI has the following purposes:
+### 新增与扩展的 HarmonyOS 命令
 
-- Be a minimal interface for starting a local development server that emulates a production EAS Updates server. The development server is the proxy between a native runtime (Expo Go, Dev Client) and a JS Bundler (Metro, Webpack).
-  - To accomplish secure manifest signing for the web, like AsyncStorage or Permissions where both require https/SSL, we need an authenticated Expo account. This is the only reason we include the authentication commands `login`, `logout`, `whoami`, `register`. Standard web CLIs don't have authentication commands because they either don't set up https or they use emulation via packages like `devcert`.
-- Orchestrating various native tools like Xcode, `Simulator.app`, Android Studio, ADB, etc. to make native builds as painless as possible. `run:ios`, `run:android` commands.
-- Implementing a versioned `prebuild` command that can reliably work with a project for long periods of time. Prebuild is like a bundler for native code, it generates the **android** and **ios** folders based on the project Expo config (**app.json**).
-  - `npx expo config` is auxiliary to `npx expo prebuild` and used for debugging/introspection.
-- Installing versioned libraries with `npx expo install` this is a minimal utility born out of pure necessity since versioning in React Native is hard to get right.
+| 命令 | 说明与 HarmonyOS 行为 |
+| --- | --- |
+| `npx expo run:harmony [path]` | 同步伴生依赖、自动识别已连接真机或拉起 DevEco ARM64 模拟器（API ≥ 21），编译/安装 HAP 并启动 `EntryAbility`。默认 `debug` 模式自动启动 HarmonyOS Metro、通过 `hdc rport` 建立反向隧道并保活监听；`release` 或 `--embedded` 模式使用内嵌 JS 包 |
+| `npx expo build:harmony [path]` | 编译 HarmonyOS 应用 HAP（支持签名、构建变体、本地缓存、仅准备宿主）或通过 `--module <name>` 单独编译原生模块的 release HAR |
+| `npx expo prebuild -p harmony` | 在项目根目录 `harmony/` 生成或更新受管 HarmonyOS 原生工程（写入 `.expo-rnoh-generated` 标记）。未显式传入 `-p` 时，若配置包含 `platforms: ['harmony']` 或 `harmony.bundleName` 也会自动执行鸿蒙预构建 |
+| `npx expo start` | 新增 `--harmony` 选项；启动时自动同步伴生包；检测到项目配置了 `harmony.bundleName` 或 `EXPO_METRO_TARGET=harmony` 时自动对已连接设备维护 `hdc rport` 反向隧道；Metro 多平台服务同时支持 `harmony` 平台请求 |
+| `npx expo install` | 伴生模式下按 `@expo-rnoh/expo` 内置的 `harmony/catalog.json` 安装兼容的官方包版本并同步伴生包；`--check` 只读检查依赖与 `harmony-lock.json` 状态，`--fix` 一并修复依赖与伴生缓存；同时兼容旧版 `@expo-rnoh/*` 别名工程的版本更新查询 |
+| `npx expo export -p harmony` | `-p, --platform` 扩展支持 `harmony`（可选 `android` \| `ios` \| `web` \| `harmony` \| `all`），导出目标含 `harmony` 时自动同步伴生包并支持 Hermes 字节码生成 |
+| `npx expo export:embed --platform harmony` | 面向原生构建脚本的内嵌打包命令，`--platform` 新增 `"harmony"` 支持，自动设置 `EXPO_METRO_TARGET=harmony` 并输出可用于宿主 `rawfile/` 的 JS bundle、SourceMap 与静态资源 |
 
-# Contributing
+### `run:harmony` 常用选项
 
-To develop the CLI run (defaults to watch mode):
+| 选项 | 说明 |
+| --- | --- |
+| `--variant <name>` | 构建变体：`debug`（默认）、`debugOptimized` 或 `release`（`release` 不可与 `--dev-client` 同用） |
+| `-d, --device [id]` | 选择目标设备，支持交互式列表、HDC 设备 ID 或 DevEco 模拟器名称 |
+| `--binary <path>` | 直接安装并启动已有 `.hap` 文件，跳过伴生同步与原生编译 |
+| `--app-id <id>` | 指定待启动的应用包名（默认读取 `harmony.bundleName` 或 `android.package`） |
+| `-p, --port <port>` | 指定 Metro 端口（`1–65535`，默认从 `8081` 起选择首个空闲端口；离线内嵌构建不可指定） |
+| `--no-bundler` | 连接已运行的 HarmonyOS Metro 服务，不启动新的 bundler |
+| `--embedded` | 以内嵌离线 bundle 模式构建并运行（不连接 Metro） |
+| `--dev-client` | 包含开发客户端（`expo-dev-launcher` / `expo-dev-client` 等） |
+| `--reset-cache` | 启动 Metro 前重置缓存（不可与 `--no-bundler` 同用） |
+| `--no-build-cache` | 禁用 Hvigor 增量编译（`--no-incremental`） |
+| `--no-install` | 跳过 `ohpm install` |
 
-```
-pnpm build
-```
+### `build:harmony` 常用选项
 
-We highly recommend setting up an alias for the Expo CLI so you can try it in projects all around your computer. Open your **.zshrc** or other config file and add:
+| 选项 | 说明 |
+| --- | --- |
+| `--sign` | 使用项目签名配置生成已签名 HAP（`entry-default-signed.hap`），不可与 `--build-cache` 或 `--prepare-only` 同用 |
+| `--variant <name>` | 构建变体：`debug`（默认）、`debugOptimized` 或 `release` |
+| `--build-cache` | 未签名构建时复用本地 HAP 构建缓存（依赖 `@expo/local-build-cache-provider`） |
+| `--no-build-cache` | 禁用 Hvigor 增量编译 |
+| `--no-install` | 跳过 OHPM 依赖安装 |
+| `--dev-client` | 构建开发客户端宿主 |
+| `--reset-cache` | 重置 Metro 缓存 |
+| `--module <name>` | 单独编译指定原生模块的 release HAR（不可与应用构建选项混用） |
+| `--prepare-only` | 仅准备 HarmonyOS 宿主目录而不调用 Hvigor 编译（仅支持搭配 `--bundle` 与 `--dev-client`） |
+| `--bundle` | 配合 `--prepare-only` 生成内嵌 JS bundle 与资源 |
 
-```
-alias nexpo="/path/to/expo/packages/@expo/cli/build/bin/cli"
-```
+### `prebuild -p harmony` 选项与限制
 
-Then use it with `nexpo` like `nexpo config`. You can also set up a debug version:
+| 选项 | 说明 |
+| --- | --- |
+| `--clean` | 重新生成受管 `harmony/` 工程前自动备份旧工程至 `.expo/harmony-backup-*` 并保留 `signing/` 及内联签名，失败时自动回滚；拒绝清理无 `.expo-rnoh-generated` 标记的非受管目录 |
+| `--no-clean` | 在现有原生目录上就地应用更新 |
+| `--no-install` | 跳过内嵌 JS 打包与 `ohpm install` |
+| `--dev-client` | 生成包含开发客户端的鸿蒙宿主 |
+| 不支持的选项 | `--template`、`--skip-dependency-update`、`--npm`、`--pnpm`、`--yarn`、`--bun` 在鸿蒙预构建中不可用（鸿蒙固定使用已安装 SDK 与 OHPM） |
 
-```
-alias expo-inspect="node --inspect /path/to/expo/packages/@expo/cli/build/bin/cli"
-```
+## 伴生包同步、宿主目录与签名机制
 
-Then you can run it and visit `chrome://inspect/#devices` in Chrome, and press **"Open dedicated DevTools for Node"** to get a debugger attached to your process. When debugging the CLI, you'll want to disable workers whenever possible, this will make all code run on the same thread, this is mostly applicable to the `start` command, i.e. `expo-inspect start --max-workers 0`.
+- **伴生包同步（`src/run/harmony/companion.cjs`）**：
+  - 自动遍历应用可达依赖树并与 `@expo-rnoh/expo` 内置的 `harmony/catalog.json` 配对，校验官方包版本、React Native 版本及伴生归档的 SHA-512 完整性。
+  - 将匹配的伴生包与 `@react-native-oh/react-native-harmony` 同步至应用私有目录 `.expo/node_modules`，写入解析索引 `.expo/harmony/resolution.json`、生成 TypeScript 声明 `.expo/types/expo-harmony.d.ts` / `.expo/types/expo-harmony-modules.d.ts`，并在根目录维护可提交的 `harmony-lock.json`。
+  - 同步过程使用目录锁防并发冲突并原子切换；CI 环境（`CI` 非 `0`/`false`）按 `harmony-lock.json` 执行严格只读冻结校验，漂移时直接报错；离线环境（`EXPO_OFFLINE=1`）走本地离线恢复。
+- **宿主目录保护（`hostDirectory`）**：
+  - 项目不存在 `harmony/`、目录为空或带有 `.expo-rnoh-generated` 标记时，直接在 `harmony/` 生成工程。
+  - 若根目录已有非空且无生成标记的手工 `harmony/` 目录，显式 `prebuild` 会拒绝覆盖；`run:harmony` 与 `build:harmony` 会自动改用隔离宿主 `.expo/harmony-host/` 避免覆盖手工原生代码。
+- **签名查找与引导（`signing.cjs` / `prepareDeviceSigning.ts`）**：
+  - 按优先级查找签名配置：`EXPO_HARMONY_SIGNING_CONFIG_FILE` → 宿主/项目内联 `build-profile.json5` → `harmony/signing/signing-config.json5` / `<host>/signing/signing-config.json5` / `<app>/signing/signing-config.json5` → `.expo/harmony-signing/<bundleName>/build-profile.json5`（仅调试构建）。
+  - 交互式执行 `run:harmony` 连接真机且尚无调试签名时，支持通过 `devecocli` 自动引导生成调试签名（配置保留在 `.expo/`）、切换至免签名模拟器，或输出 DevEco Studio 手动配置说明。
 
-## Format
+### 常用环境变量
 
-- Be sure to update the [`CHANGELOG.md`](./CHANGELOG.md) with changes for every PR. You only need to add the message, our GitHub bot will automatically suggest adding your name and PR number to the diff.
-- End `async` functions with `Async` like `runAsync`. This is just how we format functions at Expo.
-- When throwing errors, always opt for `CommandError` instead of `Error` -- this helps with debugging and making the experience feel more coherent.
-- Utilize the unified `Log` module instead of `console.log`.
-- When logging with variables, utilize the following format `Something happened (foo: bar, baz: foz)`.
-  - Avoid other formats like `Something happened: bar, foz` or `Something happened: foo=bar, baz=foz`.
-- Main UI components like command names (`expo start`), arguments (`--port`), and `--help` messages should be modified internally, by the Expo team to ensure the developer experience is unified across Expo tooling. External contributions modifying these core aspects may be rejected.
-- Use the `profile` utility method with the `EXPO_PROFILE=1` environment variable to measure execution time.
-- Avoid globals and singletons as these make testing harder and less predictable. The only global we have (at the time of writing this) is the `isOffline` boolean.
+| 环境变量 | 说明 |
+| --- | --- |
+| `DEVECO_STUDIO_HOME` / `DEVECO_SDK_HOME` / `HARMONYOS_SDK_HOME` | 指定 DevEco Studio 与 HarmonyOS SDK / 模拟器工具链路径 |
+| `EXPO_HARMONY_SIGNING_CONFIG_FILE` | 显式指定签名配置文件路径（适用于 CI 签名构建） |
+| `EXPO_METRO_TARGET` | 设为 `harmony` 时让 Metro 按 HarmonyOS 平台目标解析模块 |
+| `EXPO_RNOH_ROOT` | 覆盖 `@react-native-oh/react-native-harmony` 目录（用于 `build:harmony --module`） |
+| `EXPO_KEEP_HAR_PROJECT` | 设为非空值时保留模块 HAR 批量编译的临时 Hvigor 工程以便排查 |
+| `EXPO_OFFLINE` / `CI` | 控制离线依赖恢复与 CI 冻结锁校验行为 |
 
-## Environment
+## 版权信息
 
-- Always be cautious of the transitive size of dependencies. [packagephobia](https://packagephobia.now.sh/) is a great resource for determining if a package is lean. Try to minimize adding dependencies to the CLI.
-- We build the CLI using `taskr` + `swc`, this is partially inspired by Next.js' local CLI.
-- The build pipeline will inline the CLI version as an environment variable that is accessible anywhere in the CLI codebase. You can access it via `process.env.__EXPO_VERSION` instead of reading the local `package.json` at runtime.
-- Unlike the legacy global Expo CLI, this CLI is shipped with `expo` meaning the SDK Version is always present.
-  - Reduce SDK specific tasks since only one SDK should be accounted for in a single version of `@expo/cli`.
-  - The `@expo/config` method `getConfig` does not need the `skipSDKVersionRequirement` in any case since `expo` should always be installed. Ex: `getConfig('...', { skipSDKVersionRequirement: true });` shouldn't be used.
-- Also unlike the global Expo CLI we can assume that node modules are always installed since this CLI should be used via a project's local **node_modules** folder.
-  - This means we can't perform operations that upgrade the `expo` package as these may kill the running process. Features that need this pattern (like `expo upgrade`) should live in standalone global tools.
+**expo-rnoh** 基于 [Expo SDK 57](https://github.com/expo/expo) 进行 HarmonyOS 适配，在 [MIT](../../../LICENSE) 协议下开放源代码。
 
-## Testing
-
-There are three testing scripts:
-
-- `pnpm test`: Controlled unit and integration tests
-- `pnpm test:e2e`: End to end testing for CLI commands
-- `pnpm test:playwright`: End to end testing for Expo SDK in general with the CLI
-
----
-
-- You can target a specific set of tests with the `--watch` flag. Example: `pnpm test --watch config`.
-- We use backticks for `it` blocks. Example <code>it(`works`)</code>.
-- If a pull request is fully self-contained to the `packages/@expo/cli/` folder (i.e. no `pnpm-lock.yaml` modifications, etc.) then most native CI tests will be skipped, making CI pass faster in PRs.
-
-### Unit Testing Guidelines
-
-- Use `nock` for network requests.
-- No top level `describe` blocks that wrap all the tests in a file.
-- When testing a function, pass the function to the `describe` block instead of a stringified function name:
-  - `describe(foobar, () => {})` instead of `describe('foobar', () => {})`
-- Use virtual `fs` via `memfs` whenever possible.
-- We have a lot of global module [**mocks**](./e2e/setup.ts) already in place, consider them when writing tests.
-- GitHub Copilot can make writing tests a little less tedious.
-
-### E2E Testing Guidelines
-
-- E2E tests should be resilient and reliable, be sure to give them plenty of time for network requests.
-- When testing locally you had to have [Bun installed](https://bun.sh/docs/installation).
-- When testing locally you should attempt to reuse node modules for faster results. In the `npx expo prebuild` and `npx expo start` commands for instance, we utilize a helper method that will default to reusing a project + **node_modules** when run locally. This can be [toggled off](https://github.com/expo/expo/blob/11a5a4d27b7e1c8e4d6ddf0401397d789d89f52a/packages/%40expo/cli/e2e/__tests__/utils.ts#L174) to bootstrap a fresh project every time.
-- When bootstrapping test projects, utilize the temporary folder `os.tmpdir()` as this folder is automatically cleaned up when the computer restarts.
-
-## Coming from Expo CLI
-
-> TL;DR: `expo-cli` was 'make it work', whereas `@expo/cli` is 'make it right, make it fast'.
-
-The legacy global `expo-cli` package was deprecated in favor of this versioned `@expo/cli` package for the following reasons:
-
-- `expo-cli` was too big and took way too long to install. This made CI frustrating to set up since you needed to also target global node modules for caching.
-- `expo-cli` worked for almost all versions of the `expo` package, meaning it was getting more complex with every release.
-- `expo-cli` combined service commands (like the legacy `build`, `submit`, `publish`) with project-level commands like `expo start`. We've since divided services into `eas-cli` and project commands into `npx expo` (`@expo/cli`). This structure is more optimal/faster for developers since they can install/update commands when they need them.
-- This CLI utilizes more Node.js standard features like `$EDITOR` instead of the custom `$EXPO_EDITOR` environment variable. Also transitioning away from `$EXPO_DEBUG` and more towards `$DEBUG=expo:*`. These types of changes make Expo CLI play nicer with existing tooling.
-- The DevTools UI has been deprecated to reduce the net installation size, minimize complexity, and make room for future debugging UIs (Hermes/v8 Chrome debugger).
-- The `expo start:web` and `expo web` commands have been rolled into `npx expo start` as we now lazily load platforms until the device requests them.
-- Other missing or beta features from `expo-cli` may still be getting migrated over to this new CLI. For a more comprehensive breakdown see the [start command PR](https://github.com/expo/expo/pull/16160).
+维护者与联系方式：fangzhen ([fyygw@126.com](mailto:fyygw@126.com))

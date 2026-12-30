@@ -72,6 +72,7 @@ module.exports = function readLocal(projectRoot) {
       );
     }
     if (h.types) item.types = 'harmony.d.ts';
+    if (h.moduleTypes) item.moduleTypes = 'harmony-modules.d.ts';
     modules[name] = item;
     if (item.node || item.plugin) plugins[name] = item;
   }

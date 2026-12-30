@@ -7,10 +7,12 @@
       "ExpoUIModule"
     ],
     "sources": [
-      "ControlSurface"
+      "ControlSurface",
+      "ArkHostSurface"
     ],
     "views": {
-      "ExpoUI_Control": "ControlSurface"
+      "ExpoUI_Control": "ControlSurface",
+      "ExpoUI_ArkHost": "ArkHostSurface"
     }
   }
 }

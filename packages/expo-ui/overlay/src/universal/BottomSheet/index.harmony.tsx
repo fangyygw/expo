@@ -1,139 +1,215 @@
-import { requireNativeView } from 'expo';
-import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
-  processColor,
-  requireNativeComponent,
-  useColorScheme,
-  useWindowDimensions,
-  View,
-  type ColorValue,
-  type ViewProps,
-} from 'react-native';
+  Children,
+  Fragment,
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Dimensions, StyleSheet, useColorScheme, useWindowDimensions } from 'react-native';
 
+import {
+  Column as ArkColumn,
+  Host as ArkHost,
+  RNHostView as ArkRNHostView,
+  Sheet as ArkSheet,
+  type ArkSheetDetent,
+} from '../../ark-ui';
+import * as ArkModifiers from '../../ark-ui/modifiers';
+import { ArkThemeScope, type ArkExpandContext } from '../../ark-ui/runtime';
+import {
+  readArkTheme,
+  transformUniversalModifiers,
+  useHarmonyHostTheme,
+} from '../HarmonyControls';
 import type { BottomSheetProps, SnapPoint } from './types';
 import { resolveContentPadding } from './utils';
 
-const Control = requireNativeView<Record<string, unknown>>('ExpoUI', 'Control');
-
-type ExpoSurfaceProps = ViewProps & {
-  expoName: string;
-  expoProps: Record<string, unknown>;
-  expoViewId: string;
-};
-
-let slotCounter = 0;
-
-function getExpoSurface(): ComponentType<ExpoSurfaceProps> {
-  const g = globalThis as { __expoSurfaceComp?: ComponentType<ExpoSurfaceProps> };
-  if (!g.__expoSurfaceComp) {
-    g.__expoSurfaceComp = requireNativeComponent<ExpoSurfaceProps>('ExpoSurface');
+function resolveDetent(point: SnapPoint): ArkSheetDetent | null {
+  if (point === 'half') return 'medium';
+  if (point === 'full') return 'large';
+  if ('fraction' in point) {
+    const f = point.fraction;
+    return Number.isFinite(f) && f > 0 ? Math.min(1, f) : null;
   }
-  return g.__expoSurfaceComp;
+  const h = point.height;
+  // ArkSheet treats numbers > 1 directly as vp height.
+  return Number.isFinite(h) && h > 1 ? Math.round(h) : null;
 }
 
-function toArgbHex(color?: ColorValue): string | undefined {
-  if (color == null) return undefined;
-  const processed = processColor(color);
-  return typeof processed === 'number'
-    ? '#' + (processed >>> 0).toString(16).padStart(8, '0')
-    : undefined;
+function shouldRenderAsArkTree(node: ReactNode): boolean {
+  let hasArk = false;
+  let hasNonArkElement = false;
+  const visit = (cur: ReactNode) => {
+    Children.forEach(cur, (child) => {
+      if (hasArk || !isValidElement(child)) return;
+      if (child.type === Fragment) {
+        const frag = child.props as { children?: ReactNode };
+        visit(frag.children);
+        return;
+      }
+      const t = child.type as { $$arkType?: string; $$arkExpand?: unknown; name?: string };
+      if (typeof t === 'function' && (t.$$arkType || t.$$arkExpand || t.name === 'Spacer')) {
+        hasArk = true;
+      } else {
+        hasNonArkElement = true;
+      }
+    });
+  };
+  visit(node);
+  return hasArk || !hasNonArkElement;
 }
 
-function resolveFraction(point: SnapPoint, height: number): number {
-  if (point === 'half') return 0.5;
-  if (point === 'full') return 1;
-  const raw = 'fraction' in point ? point.fraction : height > 0 ? point.height / height : 0;
-  return Math.max(0, Math.min(1, raw));
+function buildSheetElement(props: BottomSheetProps, isDark: boolean) {
+  const {
+    children,
+    isPresented,
+    onDismiss,
+    showDragIndicator = true,
+    snapPoints,
+    testID,
+    contentPadding,
+    containerColor,
+    contentColor,
+    shouldDismissOnBackPress = true,
+    shouldDismissOnClickOutside = true,
+    scrimColor,
+    modifiers,
+  } = props;
+
+  const rawDetents = (snapPoints ?? [])
+    .map(resolveDetent)
+    .filter((d): d is ArkSheetDetent => d !== null);
+  const deduped: ArkSheetDetent[] = [];
+  for (const d of rawDetents) {
+    if (!deduped.includes(d)) deduped.push(d);
+  }
+  const detents: ArkSheetDetent[] =
+    deduped.length > 3
+      ? [deduped[0]!, deduped[Math.floor(deduped.length / 2)]!, deduped[deduped.length - 1]!]
+      : deduped.length > 0
+        ? deduped
+        : ['fitContent'];
+  const pad = resolveContentPadding(contentPadding, { top: 16, left: 16, bottom: 24, right: 16 });
+  const userMods = transformUniversalModifiers(undefined, { testID }, modifiers, {
+    skipOnPress: true,
+  });
+
+  const innerChildren =
+    contentColor != null ? (
+      <ArkThemeScope theme={{ contentColor }}>{children}</ArkThemeScope>
+    ) : (
+      children
+    );
+
+  const contentNode = shouldRenderAsArkTree(children) ? (
+    <ArkColumn
+      modifiers={[
+        ArkModifiers.width('100%'),
+        ArkModifiers.padding({
+          top: pad.top,
+          right: pad.right,
+          bottom: pad.bottom,
+          left: pad.left,
+        }),
+        ...(testID ? [ArkModifiers.id(testID)] : []),
+      ]}>
+      {innerChildren}
+    </ArkColumn>
+  ) : (
+    <ArkRNHostView
+      matchContents={{ vertical: true, horizontal: false }}
+      style={{
+        width: '100%',
+        paddingLeft: pad.left,
+        paddingTop: pad.top,
+        paddingBottom: pad.bottom,
+        paddingRight: pad.right,
+      }}
+      modifiers={testID ? [ArkModifiers.id(testID)] : undefined}>
+      {children}
+    </ArkRNHostView>
+  );
+
+  return (
+    <ArkSheet
+      isPresented={isPresented}
+      detents={detents}
+      dragBar={showDragIndicator}
+      showClose={false}
+      backgroundColor={containerColor ?? (isDark ? '#181818' : '#ffffff')}
+      maskColor={scrimColor ?? '#66000000'}
+      cornerRadius={24}
+      dismissOnBack={shouldDismissOnBackPress}
+      dismissOnOutside={shouldDismissOnClickOutside}
+      onDismiss={() => {
+        if (isPresented) {
+          onDismiss();
+        }
+      }}
+      modifiers={userMods}
+      content={contentNode}
+    />
+  );
 }
 
-export function BottomSheet({
-  children,
-  isPresented,
-  onDismiss,
-  showDragIndicator = true,
-  snapPoints,
-  testID,
-  contentPadding,
-  containerColor,
-  shouldDismissOnBackPress = true,
-  shouldDismissOnClickOutside = true,
-  scrimColor,
-}: BottomSheetProps) {
-  const { width, height } = useWindowDimensions();
-  const dark = useColorScheme() === 'dark';
-  const slotIdRef = useRef('');
-  if (!slotIdRef.current) slotIdRef.current = 'expo_ui_sheet_' + ++slotCounter;
-  const isPresentedRef = useRef(isPresented);
-  isPresentedRef.current = isPresented;
-  const [mounted, setMounted] = useState(isPresented);
+export function BottomSheet(props: BottomSheetProps) {
+  const hostTheme = useHarmonyHostTheme();
+  const systemDark = useColorScheme() === 'dark';
+  const dark = hostTheme ? hostTheme.isDark : systemDark;
+  const windowDims = useWindowDimensions?.() ?? Dimensions.get('window');
+  const isPresentedRef = useRef(props.isPresented);
+  isPresentedRef.current = props.isPresented;
+
+  const [mounted, setMounted] = useState(props.isPresented);
   useEffect(() => {
-    if (isPresented) {
+    if (props.isPresented) {
       setMounted(true);
       return;
     }
     const timer = setTimeout(() => setMounted(false), 350);
     return () => clearTimeout(timer);
-  }, [isPresented]);
-  const detents = [
-    ...new Set(
-      (snapPoints ?? [])
-        .map((p) => resolveFraction(p, height))
-        .filter((f) => Number.isFinite(f) && f > 0)
-    ),
-  ].slice(0, 3);
-  const fitToContents = detents.length === 0;
-  const maxHeight = detents.length ? Math.round(Math.max(...detents) * height) : undefined;
-  const pad = resolveContentPadding(contentPadding, { top: 16, left: 16, bottom: 24, right: 16 });
-  if (!mounted && !isPresented) return null;
-  const Surface = getExpoSurface();
+  }, [props.isPresented]);
+
+  if (!mounted && !props.isPresented) return null;
+
   return (
-    <>
-      <Surface
-        nativeID={slotIdRef.current}
-        expoName="ExpoUI_Control"
-        expoViewId=""
-        expoProps={{ kind: 'slot' }}
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          width,
-          height: maxHeight,
-        }}>
-        <View
-          testID={testID}
-          style={{
-            paddingLeft: pad.left,
-            paddingTop: pad.top,
-            paddingBottom: pad.bottom,
-            paddingRight: pad.right,
-          }}>
-          {children}
-        </View>
-      </Surface>
-      <Control
-        kind="sheet"
-        slotId={slotIdRef.current}
-        value={isPresented ? 1 : 0}
-        detents={detents}
-        fitToContents={fitToContents}
-        showDragBar={showDragIndicator}
-        dismissOnBack={shouldDismissOnBackPress}
-        dismissOnOutside={shouldDismissOnClickOutside}
-        dismissOnSwipe={true}
-        cornerRadius={24}
-        tint={toArgbHex(containerColor)}
-        trackTint={toArgbHex(scrimColor)}
-        appearance={dark ? 'dark' : 'light'}
-        style={{ width: 0, height: 0 }}
-        onDismiss={() => {
-          if (isPresentedRef.current) {
-            onDismiss();
-          }
-        }}
-      />
-    </>
+    <ArkHost
+      colorScheme={dark ? 'dark' : 'light'}
+      pointerEvents="box-none"
+      style={[styles.host, { width: windowDims.width }]}
+      testID={props.testID}>
+      {buildSheetElement(
+        {
+          ...props,
+          onDismiss: () => {
+            if (isPresentedRef.current) {
+              props.onDismiss();
+            }
+          },
+        },
+        dark
+      )}
+    </ArkHost>
   );
 }
+
+// Allow nesting <BottomSheet> inside <Host> directly as a single-tree <ArkSheet> with zero invisible slot gap.
+(BottomSheet as unknown as { $$arkExpand: (p: BottomSheetProps, ctx: ArkExpandContext) => ReactNode }).$$arkExpand =
+  (props: BottomSheetProps, ctx: ArkExpandContext) => {
+    const theme = readArkTheme(ctx);
+    return buildSheetElement(props, theme.isDark);
+  };
+BottomSheet.displayName = 'Universal.BottomSheet';
+
+const styles = StyleSheet.create({
+  host: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    height: 0,
+  },
+});
+
 export * from './types';
