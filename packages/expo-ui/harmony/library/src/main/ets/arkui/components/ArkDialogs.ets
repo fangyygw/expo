@@ -1,4 +1,4 @@
-import { promptAction } from '@kit.ArkUI';
+import { ComponentContent, promptAction } from '@kit.ArkUI';
 import {
   ArkActionSheetItem,
   ArkHostBridge,
@@ -10,6 +10,12 @@ function resolveDialogAlignment(value?: string): DialogAlignment {
   if (value === 'bottom') return DialogAlignment.Bottom;
   if (value === 'center') return DialogAlignment.Center;
   return DialogAlignment.Default;
+}
+
+function resolveActionSheetAlignment(value?: string): DialogAlignment {
+  if (value === 'top') return DialogAlignment.Top;
+  if (value === 'center') return DialogAlignment.Center;
+  return DialogAlignment.Bottom;
 }
 
 @Component
@@ -170,6 +176,184 @@ export struct ArkAlertDialogNode {
   }
 }
 
+class ArkActionSheetParams {
+  public title: string;
+  public subtitle: string;
+  public message: string;
+  public confirmText: string;
+  public sheets: ArkActionSheetItem[];
+  public isDark: boolean;
+  public isRtl: boolean;
+  public onSelectItem: (entry: ArkActionSheetItem) => void;
+  public onCancel: () => void;
+
+  constructor(
+    title: string,
+    subtitle: string,
+    message: string,
+    confirmText: string,
+    sheets: ArkActionSheetItem[],
+    isDark: boolean,
+    isRtl: boolean,
+    onSelectItem: (entry: ArkActionSheetItem) => void,
+    onCancel: () => void
+  ) {
+    this.title = title;
+    this.subtitle = subtitle;
+    this.message = message;
+    this.confirmText = confirmText;
+    this.sheets = sheets;
+    this.isDark = isDark;
+    this.isRtl = isRtl;
+    this.onSelectItem = onSelectItem;
+    this.onCancel = onCancel;
+  }
+}
+
+@Component
+struct ArkActionSheetBody {
+  public params!: ArkActionSheetParams;
+
+  build() {
+    Column() {
+      if (
+        this.params.title.length > 0 ||
+        this.params.subtitle.length > 0 ||
+        this.params.message.length > 0
+      ) {
+        Column() {
+          if (this.params.title.length > 0) {
+            Text(this.params.title)
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(this.params.isDark ? '#ffffff' : '#182431')
+              .textAlign(TextAlign.Center)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          if (this.params.subtitle.length > 0) {
+            Text(this.params.subtitle)
+              .fontSize(14)
+              .fontColor(this.params.isDark ? '#99ffffff' : '#66182431')
+              .textAlign(TextAlign.Center)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .margin({ top: this.params.title.length > 0 ? 4 : 0 })
+          }
+          if (this.params.message.length > 0) {
+            Text(this.params.message)
+              .fontSize(14)
+              .lineHeight(20)
+              .fontColor(this.params.isDark ? '#b3ffffff' : '#99182431')
+              .textAlign(TextAlign.Center)
+              .margin({
+                top: (this.params.title.length > 0 || this.params.subtitle.length > 0) ? 8 : 0
+              })
+          }
+        }
+        .width('100%')
+        .padding({ top: 22, bottom: 14, left: 24, right: 24 })
+        .alignItems(HorizontalAlign.Center)
+      }
+
+      if (
+        (this.params.title.length > 0 ||
+          this.params.subtitle.length > 0 ||
+          this.params.message.length > 0) &&
+        this.params.sheets.length > 0
+      ) {
+        Divider()
+          .color(this.params.isDark ? '#1fffffff' : '#14000000')
+          .strokeWidth(0.5)
+          .margin({ left: 24, right: 24 })
+      }
+
+      if (this.params.sheets.length > 0) {
+        Scroll() {
+          Column() {
+            ForEach(
+              this.params.sheets,
+              (entry: ArkActionSheetItem, idx: number) => {
+                Column() {
+                  if (idx > 0) {
+                    Divider()
+                      .color(this.params.isDark ? '#1fffffff' : '#14000000')
+                      .strokeWidth(0.5)
+                      .margin({ left: 12, right: 12 })
+                  }
+                  Button({ type: ButtonType.Normal, stateEffect: true }) {
+                    Row() {
+                      Text(entry.title)
+                        .fontSize(16)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(this.params.isDark ? '#ffffff' : '#182431')
+                        .maxLines(2)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .layoutWeight(1)
+                    }
+                    .width('100%')
+                    .constraintSize({ minHeight: 52 })
+                    .padding({ top: 14, bottom: 14, left: 12, right: 12 })
+                    .alignItems(VerticalAlign.Center)
+                  }
+                  .width('100%')
+                  .padding(0)
+                  .backgroundColor(Color.Transparent)
+                  .borderRadius(12)
+                  .onClick(() => {
+                    this.params.onSelectItem(entry);
+                  })
+                }
+                .width('100%')
+              },
+              (entry: ArkActionSheetItem, idx: number) => `${idx}_${entry.id}_${entry.title}`
+            )
+          }
+          .width('100%')
+          .padding({ top: 6, bottom: 6, left: 12, right: 12 })
+        }
+        .width('100%')
+        .constraintSize({ maxHeight: 360 })
+        .scrollBar(BarState.Auto)
+      }
+
+      if (this.params.confirmText.length > 0) {
+        Row() {
+          Button(this.params.confirmText, { type: ButtonType.Capsule, stateEffect: true })
+            .width('100%')
+            .height(44)
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#0a59f7')
+            .backgroundColor(this.params.isDark ? '#3a3a3c' : '#f1f3f5')
+            .onClick(() => {
+              this.params.onCancel();
+            })
+        }
+        .width('100%')
+        .padding({ top: 8, bottom: 16, left: 16, right: 16 })
+      }
+    }
+    .width('92%')
+    .constraintSize({ maxWidth: 400 })
+    .direction(this.params.isRtl ? Direction.Rtl : Direction.Ltr)
+    .backgroundColor(this.params.isDark ? '#262629' : '#ffffff')
+    .borderRadius(28)
+    .clip(true)
+    .shadow({
+      radius: 24,
+      color: '#26000000',
+      offsetX: 0,
+      offsetY: 8
+    })
+  }
+}
+
+@Builder
+function buildArkActionSheet(params: ArkActionSheetParams) {
+  ArkActionSheetBody({ params: params })
+}
+
 @Component
 export struct ArkActionSheetNode {
   public nodeId: string = '';
@@ -178,6 +362,9 @@ export struct ArkActionSheetNode {
   private mounted: boolean = false;
   private showing: boolean = false;
   private dismissedByUser: boolean = false;
+  private contentNode?: ComponentContent<ArkActionSheetParams>;
+  private closedByCode: Set<ComponentContent<ArkActionSheetParams>> =
+    new Set<ComponentContent<ArkActionSheetParams>>();
 
   aboutToAppear(): void {
     this.mounted = true;
@@ -186,8 +373,30 @@ export struct ArkActionSheetNode {
 
   aboutToDisappear(): void {
     this.mounted = false;
-    this.showing = false;
     this.dismissedByUser = false;
+    this.closeDialogInternal();
+  }
+
+  private closeDialogInternal(): void {
+    if (this.contentNode !== undefined && this.showing) {
+      const target = this.contentNode;
+      this.closedByCode.add(target);
+      this.showing = false;
+      this.contentNode = undefined;
+      try {
+        this.getUIContext().getPromptAction().closeCustomDialog(target);
+      } catch (_error) {
+        this.closedByCode.delete(target);
+        try {
+          target.dispose();
+        } catch (_disposeErr) {
+          // Ignore dispose failures.
+        }
+      }
+    } else {
+      this.showing = false;
+      this.contentNode = undefined;
+    }
   }
 
   private syncNode(): void {
@@ -202,18 +411,19 @@ export struct ArkActionSheetNode {
       this.showing = true;
       this.present(node);
     } else if (!wantOpen && this.showing) {
-      this.showing = false;
+      this.closeDialogInternal();
     }
   }
 
   private present(node: ArkNode): void {
     const rawSheets: ArkActionSheetItem[] =
       node.props.sheets !== undefined ? node.props.sheets : [];
-    const sheets: SheetInfo[] = [];
+    const sheets: ArkActionSheetItem[] = [];
+    for (let i = 0; i < rawSheets.length; i++) {
+      sheets.push(rawSheets[i]);
+    }
     let settled = false;
-    const emitDismiss = (): void => {
-      this.showing = false;
-      this.dismissedByUser = true;
+    const emitDismissOnce = (): void => {
       if (settled) return;
       settled = true;
       const latest = this.host.getNode(this.nodeId);
@@ -221,45 +431,78 @@ export struct ArkActionSheetNode {
         this.host.emit(this.nodeId, 'onDismiss', true);
       }
     };
-    for (let i = 0; i < rawSheets.length; i++) {
-      const entry = rawSheets[i];
-      const info: SheetInfo = {
-        title: entry.title,
-        action: () => {
-          this.showing = false;
-          this.dismissedByUser = true;
-          const latest = this.host.getNode(this.nodeId);
-          if (latest !== undefined && latest.props.hasOnSelect === true) {
-            this.host.emit(this.nodeId, 'onSelect', entry.id.length > 0 ? entry.id : entry.title);
-          }
-          emitDismiss();
-        }
-      };
-      sheets.push(info);
-    }
 
-    const opts: ActionSheetOptions = {
-      title: node.props.title !== undefined ? node.props.title : '',
-      subtitle: node.props.subtitle !== undefined ? node.props.subtitle : '',
-      message: node.props.message !== undefined ? node.props.message : '',
-      autoCancel: node.props.autoCancel !== false,
-      alignment: resolveDialogAlignment(node.props.dialogAlignment),
-      confirm: {
-        value: node.props.confirmText !== undefined ? node.props.confirmText : '取消',
-        action: () => {
-          emitDismiss();
+    const title = node.props.title !== undefined ? node.props.title : '';
+    const subtitle = node.props.subtitle !== undefined ? node.props.subtitle : '';
+    const message = node.props.message !== undefined ? node.props.message : '';
+    const confirmText = node.props.confirmText !== undefined ? node.props.confirmText : '取消';
+    const alignment = resolveActionSheetAlignment(node.props.dialogAlignment);
+    const dyOffset =
+      alignment === DialogAlignment.Bottom
+        ? -16
+        : (alignment === DialogAlignment.Top ? 16 : 0);
+
+    const params = new ArkActionSheetParams(
+      title,
+      subtitle,
+      message,
+      confirmText,
+      sheets,
+      this.host.isDark,
+      this.host.isRtl,
+      (entry: ArkActionSheetItem) => {
+        this.dismissedByUser = true;
+        this.closeDialogInternal();
+        const latest = this.host.getNode(this.nodeId);
+        if (latest !== undefined && latest.props.hasOnSelect === true) {
+          this.host.emit(this.nodeId, 'onSelect', entry.id.length > 0 ? entry.id : entry.title);
         }
+        emitDismissOnce();
       },
-      cancel: () => {
-        emitDismiss();
-      },
-      sheets: sheets
-    };
+      () => {
+        this.dismissedByUser = true;
+        this.closeDialogInternal();
+        emitDismissOnce();
+      }
+    );
 
     try {
-      this.getUIContext().showActionSheet(opts);
+      const uiContext = this.getUIContext();
+      const content = new ComponentContent<ArkActionSheetParams>(
+        uiContext,
+        wrapBuilder(buildArkActionSheet),
+        params
+      );
+      this.contentNode = content;
+      const opts: promptAction.BaseDialogOptions = {
+        alignment: alignment,
+        offset: { dx: 0, dy: dyOffset },
+        autoCancel: node.props.autoCancel !== false,
+        isModal: true,
+        onDidDisappear: () => {
+          const wasProgrammatic = this.closedByCode.has(content);
+          this.closedByCode.delete(content);
+          if (this.contentNode === content) {
+            this.showing = false;
+            this.contentNode = undefined;
+          }
+          if (!wasProgrammatic) {
+            this.dismissedByUser = true;
+          }
+          try {
+            content.dispose();
+          } catch (_disposeErr) {
+            // Ignore dispose failures.
+          }
+          if (!wasProgrammatic) {
+            emitDismissOnce();
+          }
+        }
+      };
+      uiContext.getPromptAction().openCustomDialog(content, opts);
     } catch (_error) {
       this.showing = false;
+      this.contentNode = undefined;
     }
   }
 
