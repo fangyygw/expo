@@ -109,6 +109,7 @@ export const expoRunHarmony: Command = async (argv) => {
     }
     flags.push('--device=' + device.id);
     if (device.emulator) flags.push('--emulator');
+    if (device.abi && device.abi !== 'arm64-v8a') flags.push('--abi=' + device.abi);
     if (args['--binary']) flags.push('--binary=' + path.resolve(args['--binary']));
     if (args['--app-id']) flags.push('--app-id=' + args['--app-id']);
     if (embedded) return await executeHarmony(root, 'run', flags);

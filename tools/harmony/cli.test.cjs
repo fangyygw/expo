@@ -1272,3 +1272,80 @@ test('rnoh-packages links legacy @react-native-ohos packages and custom harmony.
     assert.match(cmake, /target_link_libraries\(rnoh_app PUBLIC acme_harmony_lib\)/);
   }
 });
+
+test('host and library build-profile templates omit hardcoded targetSdkVersion so local DevEco SDK is used', () => {
+  const repoRoot = path.resolve(__dirname, '../..');
+  for (const rel of [
+    'template-files/harmony-host/build-profile.json5',
+    'packages/@expo/cli/src/run/harmony/library/build-profile.json5',
+    'packages/expo-module-template/harmony/build-profile.json5',
+  ]) {
+    const profile = json(path.join(repoRoot, rel));
+    const product = profile.app.products[0];
+    assert.equal(product.compatibleSdkVersion, '6.0.1(21)', rel);
+    assert.equal(product.targetSdkVersion, undefined, rel);
+  }
+});
+
+test('resolveDevEcoSdkHome prefers sibling sdk paired with hvigorw on PATH over legacy LOCALAPPDATA sdk', (t) => {
+  const { resolveDevEcoSdkHome } = require('../../packages/@expo/cli/src/run/harmony/spawn.cjs');
+  const tmp = tempProject(t);
+  const devEcoRoot = path.join(tmp, 'DevEco Studio');
+  const hvigorBin = path.join(devEcoRoot, 'tools', 'hvigor', 'bin');
+  const devEcoSdk = path.join(devEcoRoot, 'sdk');
+  const legacyLocalAppData = path.join(tmp, 'LocalAppData');
+  const legacySdk = path.join(legacyLocalAppData, 'Huawei', 'Sdk');
+  write(path.join(hvigorBin, 'hvigorw.bat'), '@echo off\n');
+  fs.mkdirSync(path.join(devEcoSdk, 'default'), { recursive: true });
+  fs.mkdirSync(legacySdk, { recursive: true });
+
+  const resolved = resolveDevEcoSdkHome(
+    {
+      PATH: hvigorBin,
+      LOCALAPPDATA: legacyLocalAppData,
+    },
+    'win32'
+  );
+  assert.equal(resolved, devEcoSdk);
+
+  // Without PATH match, ProgramFiles DevEco Studio sdk takes priority over legacy LOCALAPPDATA sdk.
+  const programFiles = path.join(tmp, 'ProgramFiles');
+  const programFilesSdk = path.join(programFiles, 'Huawei', 'DevEco Studio', 'sdk');
+  fs.mkdirSync(programFilesSdk, { recursive: true });
+  const fallback = resolveDevEcoSdkHome(
+    {
+      PATH: '',
+      ProgramFiles: programFiles,
+      LOCALAPPDATA: legacyLocalAppData,
+    },
+    'win32'
+  );
+  assert.equal(fallback, programFilesSdk);
+});
+
+test('cli and buildHap forward --abi=x86_64 into entry/build-profile.json5 for Windows x86_64 emulators', (t) => {
+  const seen = [];
+  const exec = (cmd, args) => {
+    seen.push([cmd, args]);
+    if (cmd === 'hdc' && args[0] === 'list') return '127.0.0.1:12345\n';
+    if (cmd === 'hdc' && args.includes('pidof')) return '';
+    if (cmd === 'hdc' && args.includes('install')) return 'install bundle successfully';
+    if (cmd === 'hdc' && args.includes('start')) return 'start ability successfully';
+    return '';
+  };
+  main(['run', '--emulator', '--device=127.0.0.1:12345', '--abi=x86_64'], {
+    app,
+    exec,
+    getConfig: () => ({ exp: { harmony: { bundleName: 'com.demo.win' } } }),
+  });
+  const buildCall = seen.find(
+    ([cmd, args]) => cmd === process.execPath && args[0].endsWith('build-hap.cjs')
+  );
+  assert.ok(buildCall, 'expected build-hap.cjs invocation');
+  assert.ok(buildCall[1].includes('--abi=x86_64'), 'expected --abi=x86_64 to be forwarded');
+
+  const { project, host, tooling } = hostFixture(t);
+  buildHap(project, ['--prepare-only', '--abi=x86_64'], { tooling });
+  const entryProfile = json(path.join(host, 'entry/build-profile.json5'));
+  assert.deepEqual(entryProfile.buildOption.externalNativeOptions.abiFilters, ['x86_64']);
+});

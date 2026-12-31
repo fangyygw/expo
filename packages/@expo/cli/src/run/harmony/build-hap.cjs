@@ -214,6 +214,11 @@ function buildHap(
   if (variants.length > 1 || !['debug', 'debugOptimized', 'release'].includes(variant)) {
     throw new Error('Expected a single debug, debugOptimized or release variant.');
   }
+  const abis = args.filter((arg) => arg.startsWith('--abi='));
+  const abi = abis[0]?.slice('--abi='.length) ?? 'arm64-v8a';
+  if (abis.length > 1 || !['arm64-v8a', 'x86_64'].includes(abi)) {
+    throw new Error('Expected a single arm64-v8a or x86_64 ABI.');
+  }
   const buildMode = variant === 'release' ? 'release' : 'debug';
   if (buildMode === 'release' && (port || args.includes('--dev-client'))) {
     throw new Error('Release builds cannot load Metro or the development launcher.');
@@ -256,6 +261,7 @@ function buildHap(
       signing,
       port,
       variant,
+      abi,
       buildMode,
       exp,
     })
@@ -275,6 +281,7 @@ function compileHost(
     signing,
     port,
     variant,
+    abi,
     buildMode,
     exp,
   }
@@ -327,17 +334,22 @@ function compileHost(
     nativeNames,
   });
   const read = (file) => JSON.parse(fs.readFileSync(path.join(destination, file), 'utf8'));
-  if (variant === 'debugOptimized') {
+  if (variant === 'debugOptimized' || abi !== 'arm64-v8a') {
     const entry = read('entry/build-profile.json5');
     const native = entry.buildOption.externalNativeOptions;
-    native.arguments += ' -DREACT_NATIVE_DEBUG_OPTIMIZED=ON';
-    // Hvigor appends its debug flags after cppFlags. A directory compile
-    // option comes after -O0 and applies to RNOH and the app's native code.
-    const cmake = path.join(destination, 'entry/src/main/cpp/CMakeLists.txt');
-    const contents = fs.readFileSync(cmake, 'utf8');
-    const before = 'add_subdirectory("${RNOH}" rnoh)';
-    if (!contents.includes(before)) throw new Error('Missing RNOH CMake project');
-    fs.writeFileSync(cmake, contents.replace(before, 'add_compile_options(-O2)\n' + before));
+    if (abi !== 'arm64-v8a') {
+      native.abiFilters = [abi];
+    }
+    if (variant === 'debugOptimized') {
+      native.arguments += ' -DREACT_NATIVE_DEBUG_OPTIMIZED=ON';
+      // Hvigor appends its debug flags after cppFlags. A directory compile
+      // option comes after -O0 and applies to RNOH and the app's native code.
+      const cmake = path.join(destination, 'entry/src/main/cpp/CMakeLists.txt');
+      const contents = fs.readFileSync(cmake, 'utf8');
+      const before = 'add_subdirectory("${RNOH}" rnoh)';
+      if (!contents.includes(before)) throw new Error('Missing RNOH CMake project');
+      fs.writeFileSync(cmake, contents.replace(before, 'add_compile_options(-O2)\n' + before));
+    }
     write('entry/build-profile.json5', entry);
   }
   fs.mkdirSync(raw, { recursive: true });

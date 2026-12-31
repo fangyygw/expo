@@ -14,6 +14,8 @@ const buildFlags = [
   '--variant=debug',
   '--variant=debugOptimized',
   '--variant=release',
+  '--abi=arm64-v8a',
+  '--abi=x86_64',
 ];
 const usage = [
   'Usage: expo build:harmony [--sign | --build-cache] [--reset-cache] [--dev-client]',

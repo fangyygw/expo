@@ -7,57 +7,151 @@ import { getHarmonyPortAsync } from './freePort';
 import { CommandError } from '../../utils/errors';
 import { selectAsync } from '../../utils/prompts';
 
-type Device = { id: string; emulator: boolean };
-type VirtualDevice = { name: string; running: boolean; port?: number; api: number; phone: boolean };
+export type HarmonyAbi = 'arm64-v8a' | 'x86_64';
+type Device = { id: string; emulator: boolean; abi?: HarmonyAbi };
+type VirtualDevice = {
+  name: string;
+  running: boolean;
+  port?: number;
+  api: number;
+  phone: boolean;
+  abi: HarmonyAbi;
+};
 const managerHint =
   'Open DevEco Studio > Device Manager and create or start a HarmonyOS phone emulator.';
 
-function emulatorProgram() {
-  const binary = process.platform === 'win32' ? 'Emulator.exe' : 'Emulator';
-  const homes = [
-    process.env.DEVECO_STUDIO_HOME,
-    process.env.DEVECO_SDK_HOME && path.dirname(process.env.DEVECO_SDK_HOME),
-    process.env.HARMONYOS_SDK_HOME && path.dirname(process.env.HARMONYOS_SDK_HOME),
-    '/Applications/DevEco-Studio.app/Contents',
-    path.join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Huawei', 'DevEco Studio'),
-    '/opt/DevEco-Studio',
-  ];
-  const candidates = homes
-    .filter((home): home is string => !!home)
-    .flatMap((home) =>
-      [home, path.join(home, 'Contents')].map((dir) => path.join(dir, 'tools', 'emulator', binary))
-    );
-  // An Android emulator executable may also be on PATH on case-insensitive systems.
-  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
-    if (path.isAbsolute(dir) && fs.existsSync(path.join(dir, 'emulator.json'))) {
-      candidates.push(path.join(dir, binary));
+export function normalizeHarmonyAbi(value?: string): HarmonyAbi | undefined {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return undefined;
+  if (['arm64', 'aarch64', 'arm64-v8a'].includes(normalized)) return 'arm64-v8a';
+  if (['x86_64', 'x64', 'amd64', 'x86'].includes(normalized)) return 'x86_64';
+  return undefined;
+}
+
+export function hostEmulatorAbi(
+  hostArch: string = process.arch,
+  env: NodeJS.ProcessEnv = process.env
+): HarmonyAbi {
+  const effective =
+    hostArch === 'ia32' && env.PROCESSOR_ARCHITEW6432 ? env.PROCESSOR_ARCHITEW6432 : hostArch;
+  const normalized = effective.trim().toLowerCase();
+  if (['x64', 'x86_64', 'amd64'].includes(normalized)) return 'x86_64';
+  return 'arm64-v8a';
+}
+
+function parseAbiList(output?: string): HarmonyAbi | undefined {
+  if (!output) return undefined;
+  for (const entry of output.split(/[,\s]+/)) {
+    const abi = normalizeHarmonyAbi(entry);
+    if (abi) return abi;
+  }
+  return undefined;
+}
+
+export function emulatorProgram(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform
+) {
+  const binary = platform === 'win32' ? 'Emulator.exe' : 'Emulator';
+  const sep = platform === 'win32' ? ';' : ':';
+  const homes: string[] = [];
+  const addHome = (candidate?: string) => {
+    if (candidate && !homes.includes(candidate)) homes.push(candidate);
+  };
+  addHome(env.DEVECO_STUDIO_HOME);
+  for (const sdkHome of [env.DEVECO_SDK_HOME, env.HARMONYOS_SDK_HOME]) {
+    if (!sdkHome) continue;
+    addHome(path.dirname(sdkHome));
+    addHome(path.resolve(sdkHome, '../..'));
+  }
+
+  const directCandidates: string[] = [];
+  const pathVar = env.PATH ?? env.Path ?? '';
+  const hvigorTools =
+    platform === 'win32'
+      ? ['hvigorw.bat', 'hvigorw.cmd', 'hvigorw', 'ohpm.bat', 'ohpm.cmd', 'ohpm']
+      : ['hvigorw', 'ohpm'];
+  const hdcTools = platform === 'win32' ? ['hdc.exe', 'hdc'] : ['hdc'];
+  for (const rawDir of pathVar.split(sep)) {
+    const dir = rawDir.trim().replace(/^"(.*)"$/, '$1');
+    if (!dir) continue;
+    // An Android emulator executable may also be on PATH on case-insensitive systems.
+    if (fs.existsSync(path.join(dir, 'emulator.json'))) {
+      directCandidates.push(path.join(dir, binary));
+    }
+    if (hvigorTools.some((tool) => fs.existsSync(path.join(dir, tool)))) {
+      addHome(path.resolve(dir, '../../..'));
+      addHome(path.resolve(dir, '../..'));
+    }
+    if (hdcTools.some((tool) => fs.existsSync(path.join(dir, tool)))) {
+      addHome(path.resolve(dir, '../../../..'));
+      addHome(path.resolve(dir, '../../..'));
     }
   }
+
+  if (platform === 'darwin') {
+    addHome('/Applications/DevEco-Studio.app/Contents');
+  } else if (platform === 'win32') {
+    addHome(path.join(env.ProgramFiles ?? 'C:\\Program Files', 'Huawei', 'DevEco Studio'));
+    if (env['ProgramFiles(x86)']) {
+      addHome(path.join(env['ProgramFiles(x86)'], 'Huawei', 'DevEco Studio'));
+    }
+    if (env.LOCALAPPDATA) {
+      addHome(path.join(env.LOCALAPPDATA, 'Huawei', 'DevEco Studio'));
+    }
+  } else {
+    addHome('/opt/DevEco-Studio');
+    addHome('/opt/deveco-studio');
+  }
+
+  const candidates = [
+    ...homes.flatMap((home) =>
+      [home, path.join(home, 'Contents')].map((dir) => path.join(dir, 'tools', 'emulator', binary))
+    ),
+    ...directCandidates,
+  ];
   return candidates.find((candidate) => fs.existsSync(candidate));
 }
 
-export function parseVirtualDevices(output: string): VirtualDevice[] {
+function parseRawVirtualDevices(
+  output: string,
+  expectedAbi: HarmonyAbi
+): { all: (VirtualDevice & { rawArch?: string })[]; compatible: VirtualDevice[] } {
   const devices = JSON.parse(output.trim());
-  return devices
+  const all = (Array.isArray(devices) ? devices : [])
     .filter(
       (device: Record<string, unknown>) =>
-        typeof device.name === 'string' &&
-        device.name.length &&
-        !device.name.startsWith('-') &&
-        (!device['hw.cpu.arch'] ||
-          ['arm64', 'aarch64', 'arm64-v8a'].includes(String(device['hw.cpu.arch'])))
+        typeof device.name === 'string' && device.name.length && !device.name.startsWith('-')
     )
-    .map((device: Record<string, unknown>) => ({
-      name: String(device.name),
-      running: String(device.isRunning) === 'true',
-      port: Number(device['hw.hdc.port']) || undefined,
-      api: Number(device['os.apiVersion']) || 0,
-      phone: device.deviceType === 'phone',
-    }))
-    .filter((device: VirtualDevice) => !device.api || device.api >= 21)
+    .map((device: Record<string, unknown>) => {
+      const rawArch = device['hw.cpu.arch'] ? String(device['hw.cpu.arch']) : undefined;
+      const abi = rawArch ? normalizeHarmonyAbi(rawArch) : expectedAbi;
+      return {
+        name: String(device.name),
+        running: String(device.isRunning) === 'true',
+        port: Number(device['hw.hdc.port']) || undefined,
+        api: Number(device['os.apiVersion']) || 0,
+        phone: device.deviceType === 'phone',
+        abi: abi ?? expectedAbi,
+        rawArch,
+        archMatched: abi === expectedAbi,
+      };
+    });
+  const compatible = all
+    .filter((device) => device.archMatched && (!device.api || device.api >= 21))
+    .map(({ rawArch: _rawArch, archMatched: _archMatched, ...device }) => device)
     .sort(
       (a: VirtualDevice, b: VirtualDevice) => Number(b.phone) - Number(a.phone) || b.api - a.api
     );
+  return { all, compatible };
+}
+
+export function parseVirtualDevices(
+  output: string,
+  hostArch: string = process.arch,
+  env: NodeJS.ProcessEnv = process.env
+): VirtualDevice[] {
+  return parseRawVirtualDevices(output, hostEmulatorAbi(hostArch, env)).compatible;
 }
 
 function devices() {
@@ -84,7 +178,15 @@ function devices() {
         continue;
       }
     }
-    result.push({ id, emulator });
+    let abi: HarmonyAbi | undefined;
+    if (emulator) {
+      try {
+        abi = parseAbiList(query(id, 'const.product.cpu.abilist'));
+      } catch {
+        // Older mocks or transient shell failures fall back to default ABI.
+      }
+    }
+    result.push({ id, emulator, ...(abi && abi !== 'arm64-v8a' ? { abi } : {}) });
   }
   return result;
 }
@@ -122,7 +224,13 @@ async function boot(program: string, device: VirtualDevice): Promise<Device> {
         query(id, 'bootevent.boot.completed') === 'true' &&
         query(id, 'const.product.model').toLowerCase() === 'emulator'
       ) {
-        return { id, emulator: true };
+        let abi: HarmonyAbi = device.abi;
+        try {
+          abi = parseAbiList(query(id, 'const.product.cpu.abilist')) ?? abi;
+        } catch {
+          // Keep the ABI reported by Emulator -list -details.
+        }
+        return { id, emulator: true, ...(abi !== 'arm64-v8a' ? { abi } : {}) };
       }
     } catch {
       // hdc cannot address the new instance until the system services are up.
@@ -148,18 +256,23 @@ export async function resolveDeviceAsync(
       'Several HarmonyOS devices are connected. Select one with --device <hdc ID>.'
     );
   }
+  const expectedAbi = hostEmulatorAbi();
   const program = emulatorProgram();
   let available: VirtualDevice[] = [];
+  let allVirtualDevices: (VirtualDevice & { rawArch?: string })[] = [];
   if (program) {
     try {
-      available = parseVirtualDevices(
+      const parsed = parseRawVirtualDevices(
         execFileSync(program, ['-list', '-details'], {
           cwd: path.dirname(program),
           encoding: 'utf8',
           timeout: 15000,
           stdio: ['ignore', 'pipe', 'pipe'],
-        })
+        }),
+        expectedAbi
       );
+      allVirtualDevices = parsed.all;
+      available = parsed.compatible;
     } catch {
       if (!connected.length)
         throw new CommandError('EMULATOR_LIST', 'Cannot list HarmonyOS emulators. ' + managerHint);
@@ -179,11 +292,29 @@ export async function resolveDeviceAsync(
   });
   for (const d of available.filter((d) => !d.running))
     choices.push({ title: d.name, value: d.name, description: 'Start emulator' });
-  if (!choices.length)
+  if (!choices.length) {
+    if (!program) {
+      throw new CommandError(
+        'NO_DEVICE',
+        'No HarmonyOS device found and DevEco Studio Emulator could not be located. Set DEVECO_STUDIO_HOME or ' +
+          managerHint
+      );
+    }
+    if (allVirtualDevices.length) {
+      const summary = allVirtualDevices
+        .map((d) => `${d.name} (API ${d.api || 'unknown'}, ${d.rawArch ?? d.abi})`)
+        .join(', ');
+      throw new CommandError(
+        'NO_DEVICE',
+        `No compatible HarmonyOS emulator found (requires API 21+ and ${expectedAbi}). Found: ${summary}. ` +
+          managerHint
+      );
+    }
     throw new CommandError(
       'NO_DEVICE',
-      'No HarmonyOS device or compatible ARM64 emulator found. ' + managerHint
+      `No HarmonyOS device or compatible ${expectedAbi} emulator found. ` + managerHint
     );
+  }
   const selected =
     typeof request === 'string'
       ? request

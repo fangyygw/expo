@@ -2,7 +2,11 @@ import { vol } from 'memfs';
 import { execFileSync, spawn } from 'node:child_process';
 
 import { selectAsync } from '../../utils/prompts';
-import { parseVirtualDevices, resolveDeviceAsync } from '../harmony/resolveDevice';
+import {
+  emulatorProgram,
+  parseVirtualDevices,
+  resolveDeviceAsync,
+} from '../harmony/resolveDevice';
 
 jest.mock('node:child_process', () => ({ execFileSync: jest.fn(), spawn: jest.fn() }));
 jest.mock('node:timers/promises', () => ({ setTimeout: jest.fn(async () => {}) }));
@@ -80,4 +84,45 @@ it('will not silently substitute another target', async () => {
 it('directs a user without any virtual devices to Device Manager', async () => {
   simulate('[Empty]', []);
   await expect(resolveDeviceAsync()).rejects.toThrow(/Device Manager/);
+});
+it('selects x86_64 emulators on x64 hosts (e.g. Windows PCs) and detects x86_64 ABI on running emulators', async () => {
+  expect(parseVirtualDevices(JSON.stringify(details), 'x64').map((d) => [d.name, d.abi])).toEqual([
+    ['Intel', 'x86_64'],
+  ]);
+  jest.mocked(execFileSync).mockImplementation(((program: string, args: string[]) => {
+    if (program !== 'hdc') return JSON.stringify(details);
+    if (args[0] === 'list') return virtual;
+    if (args.at(-1) === 'const.product.model') return 'emulator\r\n';
+    if (args.at(-1) === 'const.product.cpu.abilist') return 'x86_64\r\n';
+    throw Error('Unexpected command');
+  }) as typeof execFileSync);
+  await expect(resolveDeviceAsync()).resolves.toEqual({
+    id: '127.0.0.1:12345',
+    emulator: true,
+    abi: 'x86_64',
+  });
+});
+it('locates DevEco Emulator from PATH tool directories such as hvigorw or hdc', () => {
+  vol.fromJSON({
+    '/custom-deveco/tools/hvigor/bin/hvigorw.bat': '',
+    '/custom-deveco/tools/emulator/Emulator.exe': '',
+  });
+  expect(
+    emulatorProgram({ PATH: '"/custom-deveco/tools/hvigor/bin"' }, 'win32')
+  ).toBe('/custom-deveco/tools/emulator/Emulator.exe');
+
+  vol.reset();
+  vol.fromJSON({
+    '/custom-deveco2/sdk/default/openharmony/toolchains/hdc.exe': '',
+    '/custom-deveco2/tools/emulator/Emulator.exe': '',
+  });
+  expect(
+    emulatorProgram({ Path: '/custom-deveco2/sdk/default/openharmony/toolchains' }, 'win32')
+  ).toBe('/custom-deveco2/tools/emulator/Emulator.exe');
+});
+it('reports discovered incompatible emulators when none satisfy API 21+ and host architecture', async () => {
+  simulate('[Empty]', [
+    { name: 'OldPhone', deviceType: 'phone', 'hw.cpu.arch': 'arm64', 'os.apiVersion': '20' },
+  ]);
+  await expect(resolveDeviceAsync()).rejects.toThrow(/OldPhone \(API 20, arm64\)/);
 });

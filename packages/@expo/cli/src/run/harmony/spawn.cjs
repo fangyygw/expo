@@ -33,21 +33,51 @@ function execToolSync(exec, command, args = [], options = {}) {
   });
 }
 
-function resolveDevEcoSdkHome(env = process.env) {
+function findDevEcoSdkFromPath(env = process.env, platform = process.platform) {
+  const pathVar = env.PATH || env.Path || '';
+  if (!pathVar) return undefined;
+  const sep = platform === 'win32' ? ';' : ':';
+  const toolNames =
+    platform === 'win32'
+      ? ['hvigorw.bat', 'hvigorw.cmd', 'hvigorw', 'ohpm.bat', 'ohpm.cmd', 'ohpm']
+      : ['hvigorw', 'ohpm'];
+  for (const rawEntry of pathVar.split(sep)) {
+    const entry = rawEntry.trim().replace(/^"(.*)"$/, '$1');
+    if (!entry) continue;
+    for (const tool of toolNames) {
+      const toolPath = path.join(entry, tool);
+      if (!fs.statSync(toolPath, { throwIfNoEntry: false })?.isFile()) continue;
+      // DevEco Studio bundles tools under <root>/tools/{hvigor,ohpm}/bin and SDK under <root>/sdk.
+      for (const rel of ['../../..', '../..']) {
+        const candidate = path.resolve(entry, rel, 'sdk');
+        if (fs.statSync(path.join(candidate, 'default'), { throwIfNoEntry: false })?.isDirectory()) {
+          return candidate;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+function resolveDevEcoSdkHome(env = process.env, platform = process.platform) {
   if (env.DEVECO_SDK_HOME) return env.DEVECO_SDK_HOME;
   if (env.HARMONYOS_SDK_HOME) return env.HARMONYOS_SDK_HOME;
-  if (process.platform === 'darwin') return '/Applications/DevEco-Studio.app/Contents/sdk';
+  const fromPath = findDevEcoSdkFromPath(env, platform);
+  if (fromPath) return fromPath;
+  if (platform === 'darwin') return '/Applications/DevEco-Studio.app/Contents/sdk';
   const candidates =
-    process.platform === 'win32'
+    platform === 'win32'
       ? [
-          env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Huawei', 'Sdk'),
           env.ProgramFiles && path.join(env.ProgramFiles, 'Huawei', 'DevEco Studio', 'sdk'),
+          env['ProgramFiles(x86)'] &&
+            path.join(env['ProgramFiles(x86)'], 'Huawei', 'DevEco Studio', 'sdk'),
+          env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Huawei', 'Sdk'),
           path.join(os.homedir(), 'Huawei', 'Sdk'),
         ]
       : [
-          path.join(os.homedir(), 'Huawei', 'Sdk'),
           path.join(os.homedir(), 'DevEco-Studio', 'sdk'),
           '/opt/deveco-studio/sdk',
+          path.join(os.homedir(), 'Huawei', 'Sdk'),
         ];
   for (const candidate of candidates) {
     if (candidate && fs.statSync(candidate, { throwIfNoEntry: false })?.isDirectory()) {
