@@ -12,10 +12,14 @@ const debug = require('debug')('expo:init:cli') as typeof console.log;
 
 async function run() {
   const upstream = process.argv.includes('--upstream');
-  const argv = process.argv.slice(2).filter((value) => value !== '--upstream');
-  const example = argv.some(
-    (value) => value === '--example' || value === '-e' || value.startsWith('--example=')
-  );
+  const argv = process.argv
+    .slice(2)
+    .filter((value) => value !== '--upstream')
+    .flatMap((value) => {
+      const match = value.match(/^(--(?:example|template))=(.+)$/);
+      return match ? [match[1]!, match[2]!] : [value];
+    });
+  const example = argv.some((value) => value === '--example' || value === '-e');
   if (!upstream && !example) {
     if (argv.includes('--version') || argv.includes('-v'))
       Log.exit(require('../package.json').version, 0);

@@ -19,8 +19,8 @@ export default function ArkUIRNHostViewCase() {
       componentName="RNHostView"
       title="RNHostView（ArkUI 内嵌 React Native 视图）"
       steps={[
-        '点击上方原生 ArkUI 按钮，确认「ArkUI 按钮点击」递增。',
-        '点击中间蓝色边框卡片内的 React Native 按钮「点我 +1（RN）」及「展开/收起多行文本」，确认 RN 触摸事件与动态高度同步生效。',
+        '点击上方原生 ArkUI 按钮「ArkUI +1」，确认「ArkUI 按钮点击」递增。',
+        '点击中间蓝色边框卡片内的 React Native 按钮「点我 +1（RN: ...）」及「展开多行 / 收起多行」，确认 RN 触摸事件与动态高度同步生效。',
         '点击「记录并校验组件状态」，核对混合渲染与事件响应正常。',
       ]}
       expected={expected}

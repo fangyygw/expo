@@ -31,8 +31,8 @@ export class MapsModule extends Module {
       });
       View('default', () => {
         Props([
-          'initialCamera', 'camera', 'mapType', 'colorScheme', 'contentPadding', 'uiSettings', 'properties', 'command',
-          'markers', 'polygons', 'polylines', 'circles', 'userLocation',
+          'initialCamera', 'camera', 'cameraRevision', 'mapType', 'colorScheme', 'contentPadding', 'uiSettings',
+          'properties', 'command', 'markers', 'polygons', 'polylines', 'circles', 'userLocation',
         ]);
         Events([
           'onMapReady', 'onMapLoaded', 'onMapClick', 'onMapLongClick', 'onMarkerClick', 'onCircleClick',

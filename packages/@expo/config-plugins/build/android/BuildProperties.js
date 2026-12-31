@@ -1,17 +1,10 @@
 "use strict";
-
-exports.__esModule = true;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.withJsEngineGradleProps = void 0;
 exports.createBuildGradlePropsConfigPlugin = createBuildGradlePropsConfigPlugin;
 exports.updateAndroidBuildPropertiesFromConfig = updateAndroidBuildPropertiesFromConfig;
 exports.updateAndroidBuildProperty = updateAndroidBuildProperty;
-exports.withJsEngineGradleProps = void 0;
-function _androidPlugins() {
-  const data = require("../plugins/android-plugins");
-  _androidPlugins = function () {
-    return data;
-  };
-  return data;
-}
+const android_plugins_1 = require("../plugins/android-plugins");
 /**
  * Creates a `withGradleProperties` config-plugin based on given config to property mapping rules.
  *
@@ -28,64 +21,68 @@ function _androidPlugins() {
  * @param name the config plugin name
  */
 function createBuildGradlePropsConfigPlugin(configToPropertyRules, name) {
-  const withUnknown = (config, sourceConfig) => (0, _androidPlugins().withGradleProperties)(config, config => {
-    config.modResults = updateAndroidBuildPropertiesFromConfig(sourceConfig ?? config, config.modResults, configToPropertyRules);
-    return config;
-  });
-  if (name) {
-    Object.defineProperty(withUnknown, 'name', {
-      value: name
+    const withUnknown = (config, sourceConfig) => (0, android_plugins_1.withGradleProperties)(config, (config) => {
+        config.modResults = updateAndroidBuildPropertiesFromConfig((sourceConfig ?? config), config.modResults, configToPropertyRules);
+        return config;
     });
-  }
-  return withUnknown;
+    if (name) {
+        Object.defineProperty(withUnknown, 'name', {
+            value: name,
+        });
+    }
+    return withUnknown;
 }
-
 /**
  * A config-plugin to update `android/gradle.properties` from the `jsEngine` in expo config
  */
-const withJsEngineGradleProps = exports.withJsEngineGradleProps = createBuildGradlePropsConfigPlugin([{
-  propName: 'hermesEnabled',
-  propValueGetter: config => ((config.android?.jsEngine ?? config.jsEngine ?? 'hermes') === 'hermes').toString()
-}], 'withJsEngineGradleProps');
+exports.withJsEngineGradleProps = createBuildGradlePropsConfigPlugin([
+    {
+        propName: 'hermesEnabled',
+        propValueGetter: (config) => ((config.android?.jsEngine ?? config.jsEngine ?? 'hermes') === 'hermes').toString(),
+    },
+], 'withJsEngineGradleProps');
 function updateAndroidBuildPropertiesFromConfig(config, gradleProperties, configToPropertyRules) {
-  for (const configToProperty of configToPropertyRules) {
-    const value = configToProperty.propValueGetter(config);
-    updateAndroidBuildProperty(gradleProperties, configToProperty.propName, value);
-  }
-  return gradleProperties;
+    for (const configToProperty of configToPropertyRules) {
+        const value = configToProperty.propValueGetter(config);
+        updateAndroidBuildProperty(gradleProperties, configToProperty.propName, value);
+    }
+    return gradleProperties;
 }
 function updateAndroidBuildProperty(gradleProperties, name, value, options) {
-  const oldPropIndex = gradleProperties.findIndex(prop => prop.type === 'property' && prop.key === name);
-  const oldProp = oldPropIndex >= 0 ? gradleProperties[oldPropIndex] : null;
-  if (value) {
-    // found the matched value, add or merge new property
-    const newProp = {
-      type: 'property',
-      key: name,
-      value
-    };
-    if (oldProp && oldProp.type === 'property') {
-      try {
-        const prevValue = JSON.parse(oldProp.value);
-        const newValue = JSON.parse(value);
-        if (Array.isArray(prevValue) && Array.isArray(newValue)) {
-          const prevArrayWithStringifiedValues = prevValue.map(v => JSON.stringify(v));
-          const newArrayWithStringifiedValues = newValue.map(v => JSON.stringify(v));
-          const mergedValues = [...new Set([...prevArrayWithStringifiedValues, ...newArrayWithStringifiedValues])].map(v => JSON.parse(v));
-          oldProp.value = JSON.stringify(mergedValues);
-          return gradleProperties;
+    const oldPropIndex = gradleProperties.findIndex((prop) => prop.type === 'property' && prop.key === name);
+    const oldProp = oldPropIndex >= 0 ? gradleProperties[oldPropIndex] : null;
+    if (value) {
+        // found the matched value, add or merge new property
+        const newProp = {
+            type: 'property',
+            key: name,
+            value,
+        };
+        if (oldProp && oldProp.type === 'property') {
+            try {
+                const prevValue = JSON.parse(oldProp.value);
+                const newValue = JSON.parse(value);
+                if (Array.isArray(prevValue) && Array.isArray(newValue)) {
+                    const prevArrayWithStringifiedValues = prevValue.map((v) => JSON.stringify(v));
+                    const newArrayWithStringifiedValues = newValue.map((v) => JSON.stringify(v));
+                    const mergedValues = [
+                        ...new Set([...prevArrayWithStringifiedValues, ...newArrayWithStringifiedValues]),
+                    ].map((v) => JSON.parse(v));
+                    oldProp.value = JSON.stringify(mergedValues);
+                    return gradleProperties;
+                }
+            }
+            catch { }
+            oldProp.value = value;
+            return gradleProperties;
         }
-      } catch {}
-      oldProp.value = value;
-      return gradleProperties;
+        gradleProperties.push(newProp);
+        return gradleProperties;
     }
-    gradleProperties.push(newProp);
+    if (options?.removePropWhenValueIsNull && oldPropIndex >= 0) {
+        gradleProperties.splice(oldPropIndex, 1);
+        return gradleProperties;
+    }
     return gradleProperties;
-  }
-  if (options?.removePropWhenValueIsNull && oldPropIndex >= 0) {
-    gradleProperties.splice(oldPropIndex, 1);
-    return gradleProperties;
-  }
-  return gradleProperties;
 }
 //# sourceMappingURL=BuildProperties.js.map

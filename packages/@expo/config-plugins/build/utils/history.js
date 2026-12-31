@@ -1,22 +1,21 @@
 "use strict";
-
-exports.__esModule = true;
-exports.addHistoryItem = addHistoryItem;
+Object.defineProperty(exports, "__esModule", { value: true });
 exports.getHistoryItem = getHistoryItem;
+exports.addHistoryItem = addHistoryItem;
 function getHistoryItem(config, name) {
-  return config._internal?.pluginHistory?.[name] ?? null;
+    return config._internal?.pluginHistory?.[name] ?? null;
 }
 function addHistoryItem(config, item) {
-  if (!config._internal) {
-    config._internal = {};
-  }
-  if (!config._internal.pluginHistory) {
-    config._internal.pluginHistory = {};
-  }
-  if (!item.version) {
-    item.version = 'UNVERSIONED';
-  }
-  config._internal.pluginHistory[item.name] = item;
-  return config;
+    if (!config._internal) {
+        config._internal = {};
+    }
+    if (!config._internal.pluginHistory) {
+        config._internal.pluginHistory = {};
+    }
+    if (!item.version) {
+        item.version = 'UNVERSIONED';
+    }
+    config._internal.pluginHistory[item.name] = item;
+    return config;
 }
 //# sourceMappingURL=history.js.map

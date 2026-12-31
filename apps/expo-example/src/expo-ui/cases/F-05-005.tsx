@@ -30,8 +30,8 @@ export default function ArkUIStackCase() {
       componentName="Stack"
       title="Stack 层叠布局容器"
       steps={[
-        '点击「切换 alignContent」，观察绿色标签在底层卡片 9 个方位间移动。',
-        '点击「切换 zIndex 置顶」，观察蓝色块与橙色块的遮挡层级互换。',
+        '点击「方位: ...」按钮切换 alignContent，观察绿色标签在底层卡片 9 个方位间移动。',
+        '点击「将橙色层置顶 / 将蓝色层置顶」切换 zIndex，观察蓝色块与橙色块的遮挡层级互换。',
         '点击「记录并校验组件状态」核对层叠关系正确。',
       ]}
       expected={expected}

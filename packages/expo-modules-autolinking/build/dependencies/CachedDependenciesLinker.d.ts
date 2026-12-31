@@ -9,6 +9,7 @@ export interface CachedDependenciesSearchOptions {
 }
 export interface CachedDependenciesLinker {
     memoizer: Memoizer;
+    getAppRoot?(): Promise<string>;
     getOptionsForPlatform(platform: SupportedPlatform, extraInclude?: string[]): Promise<CachedDependenciesSearchOptions>;
     loadReactNativeProjectConfig(): Promise<RNConfigReactNativeProjectConfig | null>;
     scanDependenciesFromRNProjectConfig(): Promise<ResolutionResult>;

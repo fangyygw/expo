@@ -8,6 +8,50 @@ exports.resolveExtraBuildDependenciesAsync = resolveExtraBuildDependenciesAsync;
 exports.generateHarmonyProviderAsync = generateHarmonyProviderAsync;
 const promises_1 = __importDefault(require("fs/promises"));
 const path_1 = __importDefault(require("path"));
+function parseJson5(raw) {
+    let out = '';
+    let inString = null;
+    let escaped = false;
+    for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        const next = raw[i + 1];
+        if (inString) {
+            out += ch;
+            if (escaped) {
+                escaped = false;
+            }
+            else if (ch === '\\') {
+                escaped = true;
+            }
+            else if (ch === inString) {
+                inString = null;
+            }
+            continue;
+        }
+        if (ch === '"' || ch === "'") {
+            inString = ch;
+            out += ch;
+            continue;
+        }
+        if (ch === '/' && next === '/') {
+            i += 2;
+            while (i < raw.length && raw[i] !== '\n')
+                i++;
+            if (i < raw.length)
+                out += '\n';
+            continue;
+        }
+        if (ch === '/' && next === '*') {
+            i += 2;
+            while (i < raw.length && !(raw[i] === '*' && raw[i + 1] === '/'))
+                i++;
+            i += 1;
+            continue;
+        }
+        out += ch;
+    }
+    return JSON.parse(out.replace(/,\s*([}\]])/g, '$1'));
+}
 async function resolveSourceModuleAsync(root) {
     const file = path_1.default.join(root, 'src/main/module.json5');
     let contents;
@@ -19,7 +63,7 @@ async function resolveSourceModuleAsync(root) {
             return undefined;
         throw error;
     }
-    const { module } = JSON.parse(contents);
+    const { module } = parseJson5(contents);
     if (module?.type !== 'har' ||
         typeof module.name !== 'string' ||
         !/^[a-z][a-z0-9_]*$/.test(module.name)) {
@@ -45,8 +89,10 @@ async function resolveModuleAsync(packageName, revision) {
     const sourceModule = await resolveSourceModuleAsync(project);
     const library = sourceModule?.root ?? path_1.default.join(project, 'library');
     const sourceDir = path_1.default.join(library, 'src/main/ets');
-    const ohPackage = JSON.parse(await promises_1.default.readFile(path_1.default.join(library, 'oh-package.json5'), 'utf8'));
-    if (!/^@[a-z0-9-]+\/[a-z0-9-]+$/.test(ohPackage.name) || typeof ohPackage.version !== 'string') {
+    const ohPackage = parseJson5(await promises_1.default.readFile(path_1.default.join(library, 'oh-package.json5'), 'utf8'));
+    if (typeof ohPackage.name !== 'string' ||
+        !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(ohPackage.name) ||
+        typeof ohPackage.version !== 'string') {
         throw new Error('Invalid Harmony package identity in ' + packageName);
     }
     if (!Array.isArray(config.modules))

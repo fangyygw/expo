@@ -18,7 +18,7 @@ export default function ArkUILoadingProgressCase() {
       title="LoadingProgress 原生加载指示器"
       steps={[
         '观察 3 个不同尺寸与配色的鸿蒙原生加载动画顺滑旋转。',
-        '点击「暂停加载动效 / 恢复加载动效」切换 enableLoading，点击「切换主色」观察配色实时变化。',
+        '点击「暂停加载动效 / 恢复加载动效」切换 enableLoading，点击「切换翠绿色 / 切换鸿蒙蓝」观察配色实时变化。',
         '点击「记录并校验组件状态」完成验收。',
       ]}
       expected={expected}

@@ -54,24 +54,32 @@ export async function configAsync(projectRoot: string, options: Options) {
 
   let config: ProjectConfig;
 
+  const resolvedPlatforms: ('ios' | 'android' | 'harmony')[] = ['ios', 'android'];
+  if (options.type === 'prebuild' || options.type === 'introspect') {
+    const baseExp = getConfig(projectRoot, { skipSDKVersionRequirement: true }).exp;
+    if (baseExp.harmony || baseExp.platforms?.includes('harmony')) {
+      resolvedPlatforms.push('harmony');
+    }
+  }
+
   if (options.type === 'prebuild') {
     const { getPrebuildConfigAsync } = await import('@expo/prebuild-config');
 
     config = await profile(getPrebuildConfigAsync)(projectRoot, {
-      platforms: ['ios', 'android'],
+      platforms: resolvedPlatforms,
     });
   } else if (options.type === 'introspect') {
     const { getPrebuildConfigAsync } = await import('@expo/prebuild-config');
     const { compileModsAsync } = await import('@expo/config-plugins/build/plugins/mod-compiler.js');
 
     config = await profile(getPrebuildConfigAsync)(projectRoot, {
-      platforms: ['ios', 'android'],
+      platforms: resolvedPlatforms,
     });
 
     await compileModsAsync(config.exp, {
       projectRoot,
       introspect: true,
-      platforms: ['ios', 'android'],
+      platforms: resolvedPlatforms,
       assertMissingModProviders: false,
     });
     // @ts-ignore

@@ -229,6 +229,7 @@ export struct ControlSurface {
   private hostMounted: boolean = false;
   private disposed: boolean = false;
   private programmaticSheetClose: boolean = false;
+  private sheetDismissedByUser: boolean = false;
   private lastOpenGen: number = 0;
   private lastCloseGen: number = 0;
   private lastSyncGen: number = 0;
@@ -239,6 +240,8 @@ export struct ControlSurface {
   private activeDetent: SheetSize | Length | undefined = undefined;
   private lastPagerOpenGen: number = -1;
   private isDraggingPage: boolean = false;
+  private isAnimatingPage: boolean = false;
+  private pagerAnimTimer: number = -1;
   private slotRetryTimer: number = -1;
   private slotRetryCount: number = 0;
 
@@ -255,7 +258,13 @@ export struct ControlSurface {
     this.dialogActive = false;
     this.menuReportedOpen = false;
     this.isDraggingPage = false;
+    this.isAnimatingPage = false;
     this.programmaticSheetClose = false;
+    this.sheetDismissedByUser = false;
+    if (this.pagerAnimTimer !== -1) {
+      clearTimeout(this.pagerAnimTimer);
+      this.pagerAnimTimer = -1;
+    }
     if (this.slotRetryTimer !== -1) {
       clearTimeout(this.slotRetryTimer);
       this.slotRetryTimer = -1;
@@ -462,9 +471,26 @@ export struct ControlSurface {
       } else if (this.hostMounted && gen !== this.lastPagerOpenGen) {
         const isInitial = this.lastPagerOpenGen === -1;
         this.lastPagerOpenGen = gen;
-        this.lastPageIndex = target;
-        if (!isInitial || target !== 0) {
-          this.swiperController.changeIndex(target, !isInitial && this.options.pageAnimated === true);
+        if (this.pagerAnimTimer !== -1) {
+          clearTimeout(this.pagerAnimTimer);
+          this.pagerAnimTimer = -1;
+        }
+        const animated = !isInitial && this.options.pageAnimated === true;
+        if (animated && target !== this.lastPageIndex) {
+          // Defer animated changeIndex until after the current ArkUI build pass so
+          // Swiper.index(this.lastPageIndex) does not snap ahead of the transition.
+          this.pagerAnimTimer = setTimeout(() => {
+            this.pagerAnimTimer = -1;
+            if (!this.disposed && this.hostMounted) {
+              this.swiperController.changeIndex(target, true);
+            }
+          }, 0);
+        } else {
+          this.isAnimatingPage = false;
+          this.lastPageIndex = target;
+          if (!isInitial || target !== 0) {
+            this.swiperController.changeIndex(target, false);
+          }
         }
       }
     }
@@ -610,8 +636,12 @@ export struct ControlSurface {
     const screenHeightVp = Math.max(1, px2vp(this.ctx.getDisplayMetrics().windowPhysicalPixels.height));
     const rawDetents = this.options.detents ?? [];
     const openGen = this.options.openGeneration ?? 0;
+    if (!shouldOpen) {
+      this.sheetDismissedByUser = false;
+    }
     if (openGen !== this.lastDetentOpenGen) {
       this.lastDetentOpenGen = openGen;
+      this.sheetDismissedByUser = false;
       if (this.options.fitToContents !== true && rawDetents.length > 1) {
         const idx = typeof this.options.step === 'number' && Number.isFinite(this.options.step)
           ? Math.max(0, Math.min(Math.min(3, rawDetents.length) - 1, Math.trunc(this.options.step)))
@@ -621,14 +651,16 @@ export struct ControlSurface {
         this.activeDetent = undefined;
       }
     }
-    if (this.hostMounted && shouldOpen !== this.sheetOpen) {
-      if (shouldOpen) {
-        this.programmaticSheetClose = false;
-        this.lastDetentIndex = -1;
-      } else {
-        this.programmaticSheetClose = true;
-      }
-      this.sheetOpen = shouldOpen;
+    if (!this.hostMounted) {
+      return;
+    }
+    if (shouldOpen && !this.sheetOpen && !this.sheetDismissedByUser) {
+      this.programmaticSheetClose = false;
+      this.lastDetentIndex = -1;
+      this.sheetOpen = true;
+    } else if (!shouldOpen && this.sheetOpen) {
+      this.programmaticSheetClose = true;
+      this.sheetOpen = false;
     }
   }
 
@@ -664,6 +696,7 @@ export struct ControlSurface {
         this.sheetOpen = false;
         this.lastDetentIndex = -1;
         if (!wasProgrammatic) {
+          this.sheetDismissedByUser = true;
           this.emit('onDismiss', true);
         }
       },
@@ -681,7 +714,13 @@ export struct ControlSurface {
         ) {
           return;
         }
+        this.sheetDismissedByUser = true;
         dismissAction.dismiss();
+      },
+      onWillSpringBackWhenDismiss: (springBackAction: SpringBackAction) => {
+        if (this.options.dismissOnSwipe === false) {
+          springBackAction.springBack();
+        }
       },
       onDetentsDidChange: (detentHeight: number) => {
         if (rawDetents.length === 0) {
@@ -768,7 +807,7 @@ export struct ControlSurface {
       }
     } else if (kind === 'sheet') {
       this.syncSingleSlot();
-      this.sheetOpen = this.options.value === 1;
+      this.syncSheet();
     } else if (kind === 'button') {
       this.syncSingleSlot();
     } else if (kind === 'pager') {
@@ -1161,16 +1200,20 @@ export struct ControlSurface {
       })
       .onAnimationStart((_index: number, _targetIndex: number, _extraInfo: SwiperAnimationEvent) => {
         this.isDraggingPage = false;
+        this.isAnimatingPage = true;
         this.emit('onPageScrollStateChanged', 'settling');
       })
       .onAnimationEnd((index: number, _extraInfo: SwiperAnimationEvent) => {
         this.isDraggingPage = false;
+        this.isAnimatingPage = false;
         this.lastPageIndex = index;
         this.emit('onPageScroll', new PageScrollPayload(index, 0));
         this.emit('onPageScrollStateChanged', 'idle');
       })
       .onChange((index: number) => {
-        this.lastPageIndex = index;
+        if (!this.isAnimatingPage) {
+          this.lastPageIndex = index;
+        }
         this.emit('onValueChange', index);
       })
       .onAppear(() => this.handleHostAppear())

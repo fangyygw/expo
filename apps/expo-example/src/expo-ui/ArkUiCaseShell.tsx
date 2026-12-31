@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { CaseConditionError, CaseResult, useCaseResult } from '../registry';
-import { ActionButton, Note, Panel, palette } from '../ui';
+import { ActionButton, ActionRow, Note, Panel, palette } from '../ui';
 import { isArkUIAvailable } from './arkUiLoader';
 
 interface ArkUiCaseShellProps {
@@ -94,12 +94,11 @@ export function ArkUiCaseShell({
 }
 
 export function ChipRow({ children }: { children: ReactNode }) {
-  return <View style={styles.chipRow}>{children}</View>;
+  return <ActionRow>{children}</ActionRow>;
 }
 
 const styles = StyleSheet.create({
   block: { gap: 4 },
   heading: { color: palette.text, fontSize: 13, fontWeight: '700' },
   text: { color: '#4B5563', fontSize: 13, lineHeight: 20 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

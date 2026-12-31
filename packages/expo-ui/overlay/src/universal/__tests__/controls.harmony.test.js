@@ -223,8 +223,8 @@ it('routes BottomSheet through ArkUI Sheet with normalized detents and dismiss c
     })
   );
   const multiSheet = findNodes(getArkTree(multiTree).root, (n) => n.type === 'Sheet')[0];
-  expect(multiSheet.props.detents).toEqual(['medium', 'num', 'num']);
-  expect(multiSheet.props.detentNums).toEqual([0, 0.75, 1000]);
+  expect(multiSheet.props.detents).toEqual(['num', 'num', 'num']);
+  expect(multiSheet.props.detentNums).toEqual([0.5, 0.75, 1000]);
   unmount(multiTree);
 });
 

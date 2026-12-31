@@ -124,7 +124,19 @@ export class DependencyVersionOverrideCheck implements DoctorCheck {
         return;
       }
 
-      if (!semver.satisfies(actualVersion, expectedRange)) {
+      // Normalize npm: alias and workspace: protocols (e.g. @expo-rnoh/* Harmony companions).
+      let normalizedRange = expectedRange;
+      if (normalizedRange.startsWith('workspace:')) {
+        return;
+      }
+      if (normalizedRange.startsWith('npm:')) {
+        const atIdx = normalizedRange.lastIndexOf('@');
+        if (atIdx > 4) {
+          normalizedRange = normalizedRange.slice(atIdx + 1);
+        }
+      }
+
+      if (!semver.satisfies(actualVersion, normalizedRange, { includePrerelease: true })) {
         issues.push(
           `"${parentName}" should install "${dependencyName}@${expectedRange}", but ${actualVersion} is installed.`
         );

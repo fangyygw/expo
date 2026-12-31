@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/local-build-cache-provider",
-  "version": "57.0.10-oh.3",
+  "version": "57.0.10-oh.4",
   "description": "HarmonyOS companion for @expo/local-build-cache-provider",
   "keywords": [
     "react-native",

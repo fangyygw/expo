@@ -80,8 +80,8 @@ export default function TestCase() {
       title="ThemeProvider / LocaleProvider 与内置视图"
       precondition="使用项目 Demo，从「路由导航」模块进入本用例页面。"
       steps={[
-        '1. 点击「切换亮/暗嵌套主题」观察下方预览卡片在 DarkTheme 与 DefaultTheme 之间切换。',
-        '2. 可点击「切换 LTR/RTL 方向」测试 LocaleProvider 包裹无异常。',
+        '1. 点击「切为 DefaultTheme」/「切为 DarkTheme」观察下方预览卡片在 DarkTheme 与 DefaultTheme 之间切换（可点击「记录当前嵌套主题」记录当前主题）。',
+        '2. 可点击「切换方向（当前 LTR）」/「切换方向（当前 RTL）」测试 LocaleProvider 包裹无异常。',
         '3. 点击「校验主题与内置视图导出」，确认 Result 自动判定为 PASS。',
       ]}
       expected={expected}

@@ -20,7 +20,7 @@ export default function ArkUIHostCase() {
       componentName="Host"
       title="Host 宿主容器（主题 / RTL / 自适应尺寸）"
       steps={[
-        '切换「浅色 / 深色」与「LTR / RTL」，观察 ArkUI 文本配色与行排布方向同步变化。',
+        '点击「切至深色主题 / 切至浅色主题」与「切至 RTL / 切至 LTR」，观察 ArkUI 文本配色与行排布方向同步变化。',
         '点击「增加内容行」与「减少内容行」，观察 Host 容器随内容自动增高或缩高，同时 onLayoutContent 高度读数更新。',
         '点击「记录并校验组件状态」，核对 onLayoutContent 尺寸大于 0 且无裁切。',
       ]}

@@ -93,8 +93,7 @@ const defaultExpoMetroAssetExts = [
 ];
 
 const assetNamePattern = `^.+\\.(${defaultExpoMetroAssetExts.join('|')})$`;
-jestPreset.transform[assetNamePattern] =
-  require.resolve('jest-expo/src/preset/assetFileTransformer.js');
+jestPreset.transform[assetNamePattern] = require.resolve('./src/preset/assetFileTransformer.js');
 
 // transformIgnorePatterns
 if (!Array.isArray(jestPreset.transformIgnorePatterns)) {
@@ -111,7 +110,7 @@ if (!Array.isArray(jestPreset.transformIgnorePatterns)) {
 
 // Also please keep `unit-testing.mdx` file up to date
 jestPreset.transformIgnorePatterns = [
-  '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation))',
+  '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|@oh-rn|@rnoh|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation))',
   // Disable transforming the reanimated plugin in multi-platform tests, causing "Reentrant plugin detected trying to load react-native-reanimated/plugin.."
   '/node_modules/react-native-reanimated/plugin/',
   // Disable transforming the react-native babel preset, since it's part of the transformer itself
@@ -122,7 +121,7 @@ jestPreset.transformIgnorePatterns = [
 if (!Array.isArray(jestPreset.setupFiles)) {
   jestPreset.setupFiles = [];
 }
-jestPreset.setupFiles.push(require.resolve('jest-expo/src/preset/setup.js'));
+jestPreset.setupFiles.push(require.resolve('./src/preset/setup.js'));
 
 // Add typescript custom mapping
 module.exports = withTypescriptMapping(jestPreset);

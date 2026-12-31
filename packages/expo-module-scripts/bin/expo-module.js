@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 
-import { spawnSync } from 'node:child_process';
 import { program } from 'commander';
+import { packageManagerExecAsync } from '../utils/commandUtils.js';
 
 program
   .command('harmony <name>')
   .description('Build a local HarmonyOS module in the current Expo app')
-  .action((name) => {
-    const child = spawnSync('expo', ['build:harmony', '--module', name], { stdio: 'inherit' });
-    if (child.error) throw child.error;
-    process.exitCode = child.status ?? 1;
+  .action(async (name) => {
+    await packageManagerExecAsync(['expo', 'build:harmony', '--module', name]);
   });
 
 // Common scripts

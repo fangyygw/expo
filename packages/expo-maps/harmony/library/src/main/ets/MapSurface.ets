@@ -87,6 +87,7 @@ interface MapPropertiesPayload {
 interface MapProps {
   initialCamera?: Camera;
   camera?: Camera;
+  cameraRevision?: number;
   command?: Command;
   markers?: MarkerPayload[];
   circles?: ShapePayload[];
@@ -188,7 +189,9 @@ export struct MapSurface {
   private markers: Map<string, map.Marker> = new Map();
   private overlays: Map<string, Object> = new Map();
   private silentMarkers: Set<string> = new Set();
+  private ownedMarkerIcons: image.PixelMap[] = [];
   private cameraKey: string = '';
+  private cameraRevision: number = 0;
   private shapesKey: string = '';
   private userLocKey: string = '';
   private hasInjectedUserLocation: boolean = false;
@@ -269,10 +272,12 @@ export struct MapSurface {
         // Ignore hide failures during teardown.
       }
     }
+    this.releaseMarkerIcons();
     this.markers.clear();
     this.overlays.clear();
     this.silentMarkers.clear();
     this.cameraKey = '';
+    this.cameraRevision = 0;
     this.shapesKey = '';
     this.userLocKey = '';
     this.hasInjectedUserLocation = false;
@@ -294,6 +299,31 @@ export struct MapSurface {
     }
   }
 
+  private releaseMarkerIcons(): void {
+    const icons = this.ownedMarkerIcons;
+    this.ownedMarkerIcons = [];
+    for (const pixelMap of icons) {
+      try {
+        pixelMap.release().catch(() => {});
+      } catch (_error) {
+        // Ignore cleanup errors for already-released PixelMaps.
+      }
+    }
+  }
+
+  private cloneMarkerPixelMap(source?: image.PixelMap): image.PixelMap | undefined {
+    if (!source) {
+      return undefined;
+    }
+    try {
+      const cloned = source.cloneSync();
+      this.ownedMarkerIcons.push(cloned);
+      return cloned;
+    } catch (_error) {
+      return undefined;
+    }
+  }
+
   private resolveMarkerIcon(icon?: Object): image.PixelMap | string | undefined {
     if (icon === undefined || icon === null) {
       return undefined;
@@ -303,11 +333,11 @@ export struct MapSurface {
         const iconId = icon as number;
         const shared = sharedObjectsByAbility.get(this.ctx.uiAbilityContext)?.getOrNull(iconId);
         if (shared instanceof SharedRef && shared.nativeRefType === 'image') {
-          return (shared as SharedRef<image.PixelMap>).ref;
+          return this.cloneMarkerPixelMap((shared as SharedRef<image.PixelMap>).ref);
         }
         const resources = resourcesByAbility.get(this.ctx.uiAbilityContext);
         if (resources) {
-          return resources.get(iconId, 'image') as image.PixelMap;
+          return this.cloneMarkerPixelMap(resources.get(iconId, 'image') as image.PixelMap);
         }
       } catch (_error) {
         return undefined;
@@ -421,20 +451,26 @@ export struct MapSurface {
     controller.setMyLocationControlsEnabled(ui?.myLocationButtonEnabled ?? false);
 
     const key = JSON.stringify(input.camera ?? null);
-    if (input.camera && key !== this.cameraKey) {
+    const rev = input.cameraRevision ?? 0;
+    const cameraValueChanged = key !== this.cameraKey;
+    const cameraRevisionChanged = rev > 0 && rev !== this.cameraRevision;
+    if (input.camera && (cameraValueChanged || cameraRevisionChanged)) {
       controller.moveCamera(map.newCameraPosition(position(input.camera, controller.getCameraPosition())));
     }
     this.cameraKey = key;
+    this.cameraRevision = rev;
 
     const shapes = JSON.stringify([input.markers, input.circles, input.polygons, input.polylines]);
     if (shapes !== this.shapesKey) {
       controller.clear();
+      this.releaseMarkerIcons();
       this.markers.clear();
       this.overlays.clear();
       this.silentMarkers.clear();
 
       for (const pin of input.markers ?? []) {
         if (this.destroyed || this.controller !== controller) {
+          this.releaseMarkerIcons();
           return;
         }
         if (!isValidLatLng(pin.coordinates)) {

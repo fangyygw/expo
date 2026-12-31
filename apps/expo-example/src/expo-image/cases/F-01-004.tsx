@@ -132,9 +132,9 @@ export default function F01004() {
 
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>1. 在「ImageSource[]（带宽高）」模式下依次切换小/中/大容器。</Text>
+          <Text style={styles.specText}>1. 在「ImageSource[] (带宽高)」模式下依次切换「小容器 (80×60)」「中容器 (180×135)」「大容器 (280×210)」。</Text>
           <Text style={styles.specText}>2. 观察底部 onLoad.source.url 与实际加载尺寸是否随容器尺寸自动选图。</Text>
-          <Text style={styles.specText}>3. 切换到「string[]（纯 URL 数组）」模式并再次切换容器尺寸，核对选图与加载结果。</Text>
+          <Text style={styles.specText}>3. 切换到「string[] (URL 数组)」模式并再次切换容器尺寸，核对选图与加载结果。</Text>
         </View>
 
         <View style={styles.specBlock}>

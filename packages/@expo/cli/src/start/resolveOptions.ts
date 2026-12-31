@@ -12,6 +12,7 @@ export type Options = {
   android: boolean;
   web: boolean;
   ios: boolean;
+  harmony?: boolean;
   offline: boolean;
   clear: boolean;
   dev: boolean;
@@ -66,6 +67,7 @@ export async function resolveOptionsAsync(projectRoot: string, args: any): Promi
     android: !!args['--android'],
     web: !!args['--web'],
     ios: !!args['--ios'],
+    harmony: !!args['--harmony'],
     offline: !!args['--offline'],
 
     clear: !!args['--clear'],

@@ -29,6 +29,9 @@ function isEnableHermesManaged(expoConfig, platform) {
             // NOTE(@kitten): `jsEngine` was deprecated, but we're preserving the check
             return (expoConfig.ios?.jsEngine ?? expoConfig.jsEngine) !== 'jsc';
         }
+        case 'harmony': {
+            return (expoConfig.harmony?.jsEngine ?? expoConfig.jsEngine) !== 'jsc';
+        }
         default:
             return false;
     }

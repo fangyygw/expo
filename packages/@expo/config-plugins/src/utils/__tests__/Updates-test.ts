@@ -203,7 +203,9 @@ describe(getNativeVersion, () => {
     const fakePlatform = 'doesnotexist';
     expect(() => {
       getNativeVersion({ version }, fakePlatform as any);
-    }).toThrow(`"${fakePlatform}" is not a supported platform. Choose either "ios" or "android".`);
+    }).toThrow(
+      `"${fakePlatform}" is not a supported platform. Choose either "ios", "android", or "harmony".`
+    );
   });
   it('uses the default version if the version is missing', () => {
     expect(getNativeVersion({}, 'ios')).toBe('1.0.0(1)');

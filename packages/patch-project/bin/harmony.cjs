@@ -29,16 +29,18 @@ function copySources(root, dest) {
     });
   }
 }
-function generate(project, build) {
-  const source = path.join(project, 'harmony');
-  const patch = path.join(project, 'cng-patches', 'harmony.patch');
-  const stage = fs.mkdtempSync(path.join(project, '.harmony-patch-'));
+function generate(project, build, options = {}) {
+  const projectRoot = path.resolve(project || process.cwd());
+  const patchRoot = options.patchRoot || 'cng-patches';
+  const source = path.join(projectRoot, 'harmony');
+  const patch = path.join(projectRoot, patchRoot, 'harmony.patch');
+  const stage = fs.mkdtempSync(path.join(projectRoot, '.harmony-patch-'));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'expo-patch-'));
   try {
     const prev = process.env.EXPO_HARMONY_PATCH_BASE;
     try {
       process.env.EXPO_HARMONY_PATCH_BASE = stage;
-      build(project, ['--prepare-only'], { destination: stage });
+      build(projectRoot, ['--prepare-only'], { destination: stage });
     } finally {
       if (prev === undefined) delete process.env.EXPO_HARMONY_PATCH_BASE;
       else process.env.EXPO_HARMONY_PATCH_BASE = prev;
@@ -47,11 +49,25 @@ function generate(project, build) {
     copySources(source, path.join(tmp, 'modified'));
     const diff = spawnSync(
       'git',
-      ['diff', '--no-index', '--no-ext-diff', '--binary', 'original', 'modified'],
+      [
+        'diff',
+        '--no-index',
+        '--no-ext-diff',
+        '--no-color',
+        '--src-prefix=a/',
+        '--dst-prefix=b/',
+        '--binary',
+        'original',
+        'modified',
+      ],
       { cwd: tmp, maxBuffer: 32 * 1024 * 1024 }
     );
     if (diff.status !== 0 && diff.status !== 1)
       throw diff.error || new Error(diff.stderr.toString());
+    if (diff.stdout.length === 0) {
+      fs.rmSync(patch, { force: true });
+      return null;
+    }
     fs.mkdirSync(path.dirname(patch), { recursive: true });
     if (
       fs.lstatSync(path.dirname(patch)).isSymbolicLink() ||
@@ -59,6 +75,9 @@ function generate(project, build) {
     )
       throw new Error('Refusing linked patch output');
     fs.writeFileSync(patch, diff.stdout);
+    if (options.clean) {
+      fs.rmSync(source, { recursive: true, force: true });
+    }
     return patch;
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -66,19 +85,23 @@ function generate(project, build) {
   }
 }
 
-function apply(project, host) {
-  const patch = path.join(project, 'cng-patches', 'harmony.patch');
+function apply(project, host, options = {}) {
+  const projectRoot = path.resolve(project || process.cwd());
+  const hostRoot = path.resolve(host);
+  const patchRoot = options.patchRoot || 'cng-patches';
+  const patch = path.join(projectRoot, patchRoot, 'harmony.patch');
   if (
-    process.env.EXPO_HARMONY_PATCH_BASE === host ||
+    (process.env.EXPO_HARMONY_PATCH_BASE &&
+      path.resolve(process.env.EXPO_HARMONY_PATCH_BASE) === hostRoot) ||
     !fs.existsSync(patch) ||
     !fs.statSync(patch).size
   )
     return;
-  const prefix = spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: host, encoding: 'utf8' });
+  const prefix = spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: hostRoot, encoding: 'utf8' });
   const dir = prefix.status === 0 ? prefix.stdout.trim() : '';
   const run = (...args) =>
     spawnSync('git', ['apply', '-p2', ...(dir ? ['--directory=' + dir] : []), ...args, patch], {
-      cwd: host,
+      cwd: hostRoot,
       encoding: 'utf8',
     });
   const check = run('--check');

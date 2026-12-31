@@ -24,9 +24,9 @@ export default function ArkUIButtonCase() {
       componentName="Button"
       title="Button 原生按钮（全形态 / 角色 / 图文子节点）"
       steps={[
-        '依次点击 Capsule / Normal / Circle 形态及 Emphasized / Normal / Textual / Error 角色按钮，确认点击计数递增。',
-        '点击下方「图文组合按钮」，验证 Button 内部直接嵌套 ArkUI SymbolGlyph + Text。',
-        '开启「禁用按钮」后点击主按钮，确认禁用期间不触发回调；关闭后恢复正常。',
+        '依次点击上方各形态与角色按钮（主强调按钮 / 常规按钮 / 文本按钮 / 小号 / 危险 / 圆形 +），确认点击计数递增。',
+        '点击下方「自定义 ArkUI 图文子节点按钮」，验证 Button 内部直接嵌套 ArkUI SymbolGlyph + Text。',
+        '点击「开启禁用态 / 取消禁用」测试主按钮禁用期间不触发回调，关闭后恢复正常。',
       ]}
       expected={expected}
       onVerify={() => {

@@ -47,6 +47,17 @@ const DEFAULT_CHANGED_LINES_LIMIT = 300;
 const withPatchPlugin = (config, props) => {
     config = createPatchPlugin('android', props)(config);
     config = createPatchPlugin('ios', props)(config);
+    config = (0, config_plugins_1.withRunOnce)(config, {
+        name: 'withHarmonyPatchPlugin',
+        plugin: (c) => (0, config_plugins_1.withFinalizedMod)(c, [
+            'harmony',
+            async (mod) => {
+                const { apply } = require('../bin/harmony.cjs');
+                apply(mod.modRequest.projectRoot, mod.modRequest.platformProjectRoot, props);
+                return mod;
+            },
+        ]),
+    });
     return config;
 };
 exports.withPatchPlugin = withPatchPlugin;

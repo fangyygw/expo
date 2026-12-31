@@ -83,8 +83,13 @@ export const expoExport: Command = async (argv) => {
     '--source-maps': parsed.args['--source-maps'],
   }).catch(logCmdError);
 
-  if (options.platforms.some((platform) => String(platform) === 'harmony'))
-    require('../run/harmony/companion.cjs').sync(projectRoot);
+  if (options.platforms.some((platform) => String(platform) === 'harmony')) {
+    try {
+      require('../run/harmony/companion.cjs').sync(projectRoot);
+    } catch (error) {
+      return logCmdError(error);
+    }
+  }
   const { exportAsync } = await import('./exportAsync.js');
   return exportAsync(projectRoot, options).catch(logCmdError);
 };

@@ -22,8 +22,8 @@ export default function ArkUIScrollCase() {
       title="Scroll 原生滚动容器"
       steps={[
         '拖动预览区滚动内容，观察实时滚动偏移量与边缘回调更新。',
-        '点击「滚到 160vp」「相对 +80」「回顶部」「到底部」验证 ScrollRef 命令式控制。',
-        '切换「纵向 / 横向」与滚动条状态，确认切换流畅无崩溃。',
+        '点击「scrollTo(160)」「scrollBy(+80)」「到起始」「到末尾」验证 ScrollRef 命令式控制。',
+        '点击「切为横向 / 切为纵向」与「滚动条」按钮，确认切换流畅无崩溃。',
       ]}
       expected={expected}
       onVerify={() => {

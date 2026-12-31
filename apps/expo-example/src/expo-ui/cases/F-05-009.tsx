@@ -26,8 +26,8 @@ export default function ArkUIListCase() {
       title="List / ListItem / ListItemGroup 原生列表"
       steps={[
         '上下滑动列表，观察吸顶分组头（sticky="header"）和 onScrollIndex 可见索引回显。',
-        '点击任意列表行切换选中高亮，点击「切换 1/2 列」验证 lanes 多列排布。',
-        '点击「跳至第 2 组」与「回顶部」验证 ListRef 命令式滚动。',
+        '点击任意列表行切换选中高亮，点击「列数 lanes: 1/2」验证 lanes 多列排布。',
+        '点击「scrollToIndex(1)」与「回顶部」验证 ListRef 命令式滚动。',
       ]}
       expected={expected}
       onVerify={() => {

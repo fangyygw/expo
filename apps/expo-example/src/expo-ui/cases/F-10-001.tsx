@@ -24,7 +24,7 @@ export default function ArkUIFlexCase() {
       componentName="Flex"
       title="Flex 弹性流式容器（换行 / 方向 / 主交叉轴间距）"
       steps={[
-        '点击「切换 wrap」观察标签在 wrap（自动换行）、wrapReverse（反向换行）、noWrap（单行压缩）间切换。',
+        '点击「wrap: ...」按钮，观察标签在 wrap（自动换行）、wrapReverse（反向换行）、noWrap（单行压缩）间切换。',
         '切换主轴方向（row / rowReverse）、justifyContent 与 main/cross 间距，核对排布实时变化。',
         '点击「记录并校验组件状态」，核对 Flex 状态正常。',
       ]}

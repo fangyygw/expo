@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-test-runner",
-  "version": "0.5.1-oh.4",
+  "version": "0.5.1-oh.5",
   "description": "Script that enchants test experience.",
   "main": "build/index.js",
   "types": "build/index.d.ts",

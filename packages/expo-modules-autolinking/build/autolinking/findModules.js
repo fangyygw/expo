@@ -52,7 +52,8 @@ async function findModulesAsync({ appRoot, autolinkingOptions, }) {
                 entry = require.resolve('expo/harmony/companion-index.cjs', { paths: [appRoot] });
             }
             catch (error) {
-                if (error.code !== 'MODULE_NOT_FOUND')
+                const code = error.code;
+                if (code !== 'MODULE_NOT_FOUND' && code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED')
                     throw error;
             }
             if (entry) {

@@ -26,7 +26,7 @@ export default function ArkUIDatePickerCase() {
       title="DatePicker 原生日期滚轮（公历 / 农历 / 范围）"
       steps={[
         '上下滑动年 / 月 / 日三列滚轮，观察下方所选日期与回调计数实时更新。',
-        '点击「切换为农历」观察滚轮切换为传统农历显示；再切回公历。',
+        '点击「切为农历 / 切为公历」观察滚轮在传统农历与公历间切换。',
         '点击「设为 2026-10-01」验证受控日期跳转。',
       ]}
       expected={expected}

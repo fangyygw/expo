@@ -28,6 +28,16 @@ export default function MapsMarkersSelectCase() {
   const [lastClicked, setLastClicked] = useState('尚未点击标记');
   const [selectStatus, setSelectStatus] = useState('—');
 
+  const mountedRef = useRef(true);
+  const iconLoadSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     return () => {
       iconRef?.release();
@@ -41,23 +51,27 @@ export default function MapsMarkersSelectCase() {
   );
 
   async function applyCustomIcon() {
+    const requestSeq = ++iconLoadSeqRef.current;
     try {
       const loaded = await Image.loadAsync(sampleIconAsset, { maxWidth: 48, maxHeight: 48 });
-      setIconRef((prev) => {
-        prev?.release();
-        return loaded;
-      });
-      setIconStatus(`已加载 ImageRef (${loaded.width}×${loaded.height})`);
+      if (!mountedRef.current || requestSeq !== iconLoadSeqRef.current) {
+        loaded.release();
+        return;
+      }
+      const width = loaded.width;
+      const height = loaded.height;
+      setIconRef(loaded);
+      setIconStatus(`已加载 ImageRef (${width}×${height})`);
     } catch (error) {
-      setIconStatus(`加载失败：${error instanceof Error ? error.message : String(error)}`);
+      if (mountedRef.current && requestSeq === iconLoadSeqRef.current) {
+        setIconStatus(`加载失败：${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 
   function clearCustomIcon() {
-    setIconRef((prev) => {
-      prev?.release();
-      return null;
-    });
+    iconLoadSeqRef.current += 1;
+    setIconRef(null);
     setIconStatus('已恢复默认图标');
   }
 

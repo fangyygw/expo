@@ -28,7 +28,7 @@ import { patchProjectAsync } from './patchProjectAsync';
         chalk`<dir>                                    Directory of the Expo project. {dim Default: Current working directory}`,
         `--clean                                  Delete the native folders after the conversion`,
         `--template <template>                    Project template to clone from. File path pointing to a local tar file or a github repo`,
-        chalk`-p, --platform <all|android|ios>         Platforms to sync: ios, android, all. {dim Default: all}`,
+        chalk`-p, --platform <all|android|ios|harmony> Platforms to sync: ios, android, harmony, all. {dim Default: all}`,
         `-h, --help                               Usage info`,
       ].join('\n')
     );

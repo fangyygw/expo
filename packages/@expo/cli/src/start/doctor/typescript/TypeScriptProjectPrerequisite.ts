@@ -134,7 +134,7 @@ export class TypeScriptProjectPrerequisite extends ProjectPrerequisite<boolean> 
         ignore: [
           '**/@(Carthage|Pods|node_modules)/**',
           '**/*.d.ts',
-          '@(ios|android|web|web-build|dist)/**',
+          '@(ios|android|harmony|web|web-build|dist)/**',
         ],
       });
 

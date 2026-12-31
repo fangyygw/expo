@@ -546,17 +546,19 @@ function compileHost(
         path.relative(fs.realpathSync(base), fs.realpathSync(file)).split(path.sep).join('/'),
       ])
     );
+  const relPosix = (from, to) =>
+    path.relative(fs.realpathSync(from), fs.realpathSync(to)).split(path.sep).join('/');
   write('oh-package.json5', {
     ...read('oh-package.json5'),
     overrides: {
       ...dependenciesAt(destination),
-      [dependency]: path.relative(destination, runtime),
+      [dependency]: relPosix(destination, runtime),
     },
   });
   write('entry/oh-package.json5', {
     ...read('entry/oh-package.json5'),
     dependencies: {
-      [dependency]: path.relative(path.join(destination, 'entry'), runtime),
+      [dependency]: relPosix(path.join(destination, 'entry'), runtime),
       ...dependenciesAt(path.join(destination, 'entry')),
     },
   });
@@ -602,9 +604,15 @@ function compileHost(
         supportDimensions: ['2*2', '2*4', '4*4'],
       };
     });
+    const widgetsDir = packages.get('expo-widgets');
+    if (!widgetsDir) {
+      throw new Error(
+        'harmony.widgets is configured in app.json, but expo-widgets is not installed. Run `npx expo install expo-widgets`.'
+      );
+    }
     for (const file of ['ExpoFormExtension.ets', 'ExpoCard.ets']) {
       copyChanged(
-        path.join(packages.get('expo-widgets'), 'harmony/entry', file),
+        path.join(widgetsDir, 'harmony/entry', file),
         path.join(destination, 'entry/src/main/ets', file)
       );
     }

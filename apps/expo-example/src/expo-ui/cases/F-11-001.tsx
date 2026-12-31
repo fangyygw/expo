@@ -22,9 +22,9 @@ export default function ArkUIBadgeCase() {
       componentName="Badge"
       title="Badge 原生角标（数字 / 99+ / 文本 / 红点）"
       steps={[
-        '点击「+1」「+100」「清零」观察第一个数字角标实时递增、超过 99 显示 99+、归零自动隐藏。',
-        '切换位置（rightTop / right / left），观察三个示例的角标方位变化。',
-        '切换红点开关验证纯红点 Badge 显示与隐藏。',
+        '点击「未读 +1」「未读 +100」「清零」观察第一个数字角标实时递增、超过 99 显示 99+、归零自动隐藏。',
+        '点击「位置: ...」切换方位（rightTop / right / left），观察三个示例的角标方位变化。',
+        '点击「隐藏红点 / 显示红点」验证纯红点 Badge 显示与隐藏。',
       ]}
       expected={expected}
       onVerify={() => {

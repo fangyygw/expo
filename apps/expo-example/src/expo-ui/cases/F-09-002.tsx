@@ -41,7 +41,7 @@ export default function ArkUIMenuCase() {
       componentName="Menu"
       title="Menu 原生菜单（点击 / 长按 / 子菜单 / 受控）"
       steps={[
-        '点击「点击弹出菜单」按钮，展开二级子菜单「排序方式」切换勾选态，或点击复制/删除项核对 onSelect 回显。',
+        '点击「点击弹出菜单 ▾」按钮，展开二级子菜单「排序方式」切换勾选态，或点击复制/删除项核对 onSelect 回显。',
         '长按中间灰色卡片测试 trigger="longPress" 原生上下文菜单。',
         '点击上方「受控弹出菜单」测试 trigger="controlled" 编程打开。',
       ]}

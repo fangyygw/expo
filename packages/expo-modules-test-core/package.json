@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-modules-test-core",
-  "version": "57.0.7-oh.3",
+  "version": "57.0.7-oh.4",
   "main": "./app.plugin.js",
   "description": "Module providing native testing utilities for testing Expo modules",
   "keywords": [

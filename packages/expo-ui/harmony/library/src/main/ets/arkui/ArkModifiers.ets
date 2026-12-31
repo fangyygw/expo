@@ -88,8 +88,10 @@ export function applyArkCommonModifiers<T extends CommonMethod<T>>(
   nodeId: string,
   emit: (nodeId: string, event: string, value: Object) => void,
   allowClick: boolean,
-  allowAppear: boolean = true
+  allowAppear: boolean = true,
+  isRtl: boolean = false
 ): void {
+  instance.direction(isRtl ? Direction.Rtl : Direction.Ltr);
   for (let i = 0; i < modifiers.length; i++) {
     const mod = modifiers[i];
     const kind = mod.type;
@@ -218,19 +220,22 @@ export class ArkNodeModifier<T extends CommonMethod<T>> implements AttributeModi
   private readonly emit: (nodeId: string, event: string, value: Object) => void;
   private readonly allowClick: boolean;
   private readonly allowAppear: boolean;
+  private readonly isRtl: boolean;
 
   constructor(
     modifiers: ArkModifierEntry[],
     nodeId: string,
     emit: (nodeId: string, event: string, value: Object) => void,
     allowClick: boolean = true,
-    allowAppear: boolean = true
+    allowAppear: boolean = true,
+    isRtl: boolean = false
   ) {
     this.modifiers = modifiers;
     this.nodeId = nodeId;
     this.emit = emit;
     this.allowClick = allowClick;
     this.allowAppear = allowAppear;
+    this.isRtl = isRtl;
   }
 
   public applyNormalAttribute(instance: T): void {
@@ -240,7 +245,8 @@ export class ArkNodeModifier<T extends CommonMethod<T>> implements AttributeModi
       this.nodeId,
       this.emit,
       this.allowClick,
-      this.allowAppear
+      this.allowAppear,
+      this.isRtl
     );
   }
 }
@@ -252,6 +258,8 @@ export class ArkButtonModifier implements AttributeModifier<ButtonAttribute> {
   private readonly fontSize?: number;
   private readonly fontColor?: string;
   private readonly fontWeight?: FontWeight | number;
+  private readonly isRtl: boolean;
+  private readonly isCircle: boolean;
 
   constructor(
     modifiers: ArkModifierEntry[],
@@ -259,7 +267,9 @@ export class ArkButtonModifier implements AttributeModifier<ButtonAttribute> {
     emit: (nodeId: string, event: string, value: Object) => void,
     fontSize?: number,
     fontColor?: string,
-    fontWeight?: FontWeight | number
+    fontWeight?: FontWeight | number,
+    isRtl: boolean = false,
+    isCircle: boolean = false
   ) {
     this.modifiers = modifiers;
     this.nodeId = nodeId;
@@ -267,9 +277,14 @@ export class ArkButtonModifier implements AttributeModifier<ButtonAttribute> {
     this.fontSize = fontSize;
     this.fontColor = fontColor;
     this.fontWeight = fontWeight;
+    this.isRtl = isRtl;
+    this.isCircle = isCircle;
   }
 
   public applyNormalAttribute(instance: ButtonAttribute): void {
+    if (this.isCircle && !hasModifier(this.modifiers, 'padding')) {
+      instance.padding(0);
+    }
     if (this.fontSize !== undefined) {
       instance.fontSize(this.fontSize);
     }
@@ -284,7 +299,9 @@ export class ArkButtonModifier implements AttributeModifier<ButtonAttribute> {
       this.modifiers,
       this.nodeId,
       this.emit,
-      false
+      false,
+      true,
+      this.isRtl
     );
   }
 }

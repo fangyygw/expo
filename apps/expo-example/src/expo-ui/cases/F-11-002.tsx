@@ -21,7 +21,7 @@ export default function ArkUIMarqueeCase() {
       title="Marquee 原生跑马灯（启停 / 速度 / 方向 / 事件）"
       steps={[
         '观察公告栏长文本自动横向平滑滚动，并记录 onStart / onBounce 回调计数。',
-        '点击「暂停 / 开始」「正向 / 反向」与「速度切换」，观察跑马灯实时响应。',
+        '点击「暂停滚动 / 开始滚动」「切为反向 / 切为正向」与「速度 step=...」，观察跑马灯实时响应。',
         '点击「记录并校验组件状态」，核对跑马灯配置与回调次数。',
       ]}
       expected={expected}

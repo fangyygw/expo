@@ -14,6 +14,7 @@ import {
   ArkNode,
   ArkScrollIndexPayload,
   ArkScrollPayload,
+  ArkSlotFramePayload,
   parseAlignment,
   parseEdgeEffect,
   parseFlexAlign,
@@ -180,31 +181,27 @@ function resolveScrollDirection(value?: string): ScrollDirection {
   return ScrollDirection.Vertical;
 }
 
-function resolveNestedScroll(value?: string): NestedScrollOptions {
+function resolveNestedScroll(value?: string, insideRefresh: boolean = false): NestedScrollOptions {
+  let forward = NestedScrollMode.SELF_ONLY;
+  let backward = NestedScrollMode.SELF_ONLY;
   if (value === 'selfFirst') {
-    const opts: NestedScrollOptions = {
-      scrollForward: NestedScrollMode.SELF_FIRST,
-      scrollBackward: NestedScrollMode.SELF_FIRST
-    };
-    return opts;
+    forward = NestedScrollMode.SELF_FIRST;
+    backward = NestedScrollMode.SELF_FIRST;
+  } else if (value === 'parentFirst') {
+    forward = NestedScrollMode.PARENT_FIRST;
+    backward = NestedScrollMode.PARENT_FIRST;
+  } else if (value === 'parallel') {
+    forward = NestedScrollMode.PARALLEL;
+    backward = NestedScrollMode.PARALLEL;
   }
-  if (value === 'parentFirst') {
-    const opts: NestedScrollOptions = {
-      scrollForward: NestedScrollMode.PARENT_FIRST,
-      scrollBackward: NestedScrollMode.PARENT_FIRST
-    };
-    return opts;
-  }
-  if (value === 'parallel') {
-    const opts: NestedScrollOptions = {
-      scrollForward: NestedScrollMode.PARALLEL,
-      scrollBackward: NestedScrollMode.PARALLEL
-    };
-    return opts;
+  // Keep pull-down gestures bound to the enclosing Refresh container instead of
+  // chaining backward overscroll out to an outer RN ScrollView.
+  if (insideRefresh) {
+    backward = NestedScrollMode.SELF_ONLY;
   }
   const opts: NestedScrollOptions = {
-    scrollForward: NestedScrollMode.SELF_ONLY,
-    scrollBackward: NestedScrollMode.SELF_ONLY
+    scrollForward: forward,
+    scrollBackward: backward
   };
   return opts;
 }
@@ -433,10 +430,16 @@ function buildGridLayoutOptions(node: ArkNode): GridLayoutOptions | undefined {
 class ArkGridModifier implements AttributeModifier<GridAttribute> {
   private readonly node: ArkNode;
   private readonly emit: (nodeId: string, event: string, value: Object) => void;
+  private readonly isRtl: boolean;
 
-  constructor(node: ArkNode, emit: (nodeId: string, event: string, value: Object) => void) {
+  constructor(
+    node: ArkNode,
+    emit: (nodeId: string, event: string, value: Object) => void,
+    isRtl: boolean = false
+  ) {
     this.node = node;
     this.emit = emit;
+    this.isRtl = isRtl;
   }
 
   public applyNormalAttribute(instance: GridAttribute): void {
@@ -450,13 +453,17 @@ class ArkGridModifier implements AttributeModifier<GridAttribute> {
     instance.rowsGap(this.node.props.rowsGap !== undefined ? this.node.props.rowsGap : 0);
     instance.scrollBar(parseScrollBarState(this.node.props.scrollBar));
     instance.edgeEffect(parseEdgeEffect(this.node.props.edgeEffect));
-    instance.nestedScroll(resolveNestedScroll(this.node.props.nestedScroll));
+    instance.nestedScroll(
+      resolveNestedScroll(this.node.props.nestedScroll, this.node.props.insideRefresh === true)
+    );
     applyArkCommonModifiers<GridAttribute>(
       instance,
       this.node.modifiers,
       this.node.id,
       this.emit,
-      true
+      true,
+      true,
+      this.isRtl
     );
   }
 }
@@ -465,15 +472,18 @@ class ArkGridItemModifier implements AttributeModifier<GridItemAttribute> {
   private readonly node: ArkNode;
   private readonly emit: (nodeId: string, event: string, value: Object) => void;
   private readonly applySpans: boolean;
+  private readonly isRtl: boolean;
 
   constructor(
     node: ArkNode,
     emit: (nodeId: string, event: string, value: Object) => void,
-    applySpans: boolean
+    applySpans: boolean,
+    isRtl: boolean = false
   ) {
     this.node = node;
     this.emit = emit;
     this.applySpans = applySpans;
+    this.isRtl = isRtl;
   }
 
   public applyNormalAttribute(instance: GridItemAttribute): void {
@@ -490,7 +500,9 @@ class ArkGridItemModifier implements AttributeModifier<GridItemAttribute> {
       this.node.modifiers,
       this.node.id,
       this.emit,
-      true
+      true,
+      true,
+      this.isRtl
     );
   }
 }
@@ -502,6 +514,7 @@ struct ArkFlexNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private layoutKeys: string[] = [];
+  @State private isRtl: boolean = false;
 
   aboutToAppear(): void {
     this.syncNode();
@@ -510,6 +523,7 @@ struct ArkFlexNode {
   private syncNode(): void {
     const next = this.host.getNode(this.nodeId);
     this.node = next;
+    this.isRtl = this.host.isRtl;
     if (next !== undefined) {
       const k = flexLayoutKey(next);
       if (this.layoutKeys.length !== 1 || this.layoutKeys[0] !== k) {
@@ -537,7 +551,9 @@ struct ArkFlexNode {
                         child.modifiers,
                         child.id,
                         this.host.emit,
-                        true
+                        true,
+                        true,
+                        this.isRtl
                       )
                     )
                     .animation(extractArkAnimation(child.modifiers))
@@ -559,12 +575,15 @@ struct ArkFlexNode {
                 ? undefined
                 : '100%'
             )
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
             .attributeModifier(
               new ArkNodeModifier<FlexAttribute>(
                 this.node.modifiers,
                 this.node.id,
                 this.host.emit,
-                true
+                true,
+                true,
+                this.isRtl
               )
             )
             .animation(extractArkAnimation(this.node.modifiers))
@@ -572,6 +591,7 @@ struct ArkFlexNode {
         }, (k: string) => k)
       }
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 }
 
@@ -582,6 +602,7 @@ struct ArkGridNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private layoutKeys: string[] = [];
+  @State private isRtl: boolean = false;
 
   aboutToAppear(): void {
     this.syncNode();
@@ -590,6 +611,7 @@ struct ArkGridNode {
   private syncNode(): void {
     const next = this.host.getNode(this.nodeId);
     this.node = next;
+    this.isRtl = this.host.isRtl;
     if (next !== undefined) {
       const k = gridLayoutKey(next);
       if (this.layoutKeys.length !== 1 || this.layoutKeys[0] !== k) {
@@ -617,7 +639,8 @@ struct ArkGridNode {
                         this.node.props.columnsTemplate !== undefined &&
                         this.node.props.columnsTemplate.length > 0 &&
                         this.node.props.rowsTemplate !== undefined &&
-                        this.node.props.rowsTemplate.length > 0
+                        this.node.props.rowsTemplate.length > 0,
+                      this.isRtl
                     )
                   )
                   .animation(extractArkAnimation(child.modifiers))
@@ -625,15 +648,18 @@ struct ArkGridNode {
                   GridItem() {
                     ArkNodeView({ nodeId: child.id, host: this.host })
                   }
+                  .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
                 }
               }, (child: ArkNode) => gridChildKey(child))
             }
-            .attributeModifier(new ArkGridModifier(this.node, this.host.emit))
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
+            .attributeModifier(new ArkGridModifier(this.node, this.host.emit, this.isRtl))
             .animation(extractArkAnimation(this.node.modifiers))
           }
         }, (k: string) => k)
       }
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 }
 
@@ -645,6 +671,7 @@ struct ArkTabsNode {
   @State private node: ArkNode | undefined = undefined;
   @State private posKeys: string[] = [];
   @State private currentIndex: number = 0;
+  @State private isRtl: boolean = false;
   private lastPropIndex: number | undefined = undefined;
 
   aboutToAppear(): void {
@@ -654,6 +681,7 @@ struct ArkTabsNode {
   private syncNode(): void {
     const next = this.host.getNode(this.nodeId);
     this.node = next;
+    this.isRtl = this.host.isRtl;
     if (next !== undefined) {
       const k = next.props.barPosition === 'end' ? 'end' : 'start';
       if (this.posKeys.length !== 1 || this.posKeys[0] !== k) {
@@ -693,7 +721,9 @@ struct ArkTabsNode {
                       child.modifiers,
                       child.id,
                       this.host.emit,
-                      true
+                      true,
+                      true,
+                      this.isRtl
                     )
                   )
                   .animation(extractArkAnimation(child.modifiers))
@@ -707,7 +737,9 @@ struct ArkTabsNode {
                       child.modifiers,
                       child.id,
                       this.host.emit,
-                      true
+                      true,
+                      true,
+                      this.isRtl
                     )
                   )
                   .animation(extractArkAnimation(child.modifiers))
@@ -740,12 +772,15 @@ struct ArkTabsNode {
                 this.host.emit(this.node.id, 'onTabBarClick', index);
               }
             })
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
             .attributeModifier(
               new ArkNodeModifier<TabsAttribute>(
                 this.node.modifiers,
                 this.node.id,
                 this.host.emit,
-                true
+                true,
+                true,
+                this.isRtl
               )
             )
             .animation(extractArkAnimation(this.node.modifiers))
@@ -753,6 +788,7 @@ struct ArkTabsNode {
         }, (pos: string) => pos)
       }
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 }
 
@@ -763,6 +799,7 @@ struct ArkSwiperNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private currentIndex: number = 0;
+  @State private isRtl: boolean = false;
   private lastPropIndex: number | undefined = undefined;
 
   aboutToAppear(): void {
@@ -772,6 +809,7 @@ struct ArkSwiperNode {
   private syncNode(): void {
     const next = this.host.getNode(this.nodeId);
     this.node = next;
+    this.isRtl = this.host.isRtl;
     if (next !== undefined && next.props.selectedIndex !== undefined) {
       if (next.props.selectedIndex !== this.lastPropIndex) {
         this.lastPropIndex = next.props.selectedIndex;
@@ -810,12 +848,15 @@ struct ArkSwiperNode {
           this.host.emit(this.node.id, 'onChange', index);
         }
       })
+      .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
       .attributeModifier(
         new ArkNodeModifier<SwiperAttribute>(
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          true
+          true,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -830,6 +871,8 @@ struct ArkRefreshNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private isRefreshing: boolean = false;
+  @State private isRtl: boolean = false;
+  private lastPropRefreshing: boolean = false;
   private lastRefreshGen: number = -1;
 
   aboutToAppear(): void {
@@ -839,10 +882,12 @@ struct ArkRefreshNode {
   private syncNode(): void {
     const next = this.host.getNode(this.nodeId);
     this.node = next;
+    this.isRtl = this.host.isRtl;
     if (next !== undefined) {
       const want = next.props.refreshing === true;
       const gen = next.props.refreshGen !== undefined ? next.props.refreshGen : 0;
-      if (this.isRefreshing !== want || gen !== this.lastRefreshGen) {
+      if (want !== this.lastPropRefreshing || gen !== this.lastRefreshGen) {
+        this.lastPropRefreshing = want;
         this.lastRefreshGen = gen;
         this.isRefreshing = want;
       }
@@ -855,13 +900,18 @@ struct ArkRefreshNode {
         refreshing: $$this.isRefreshing,
         promptText: this.node.props.promptText !== undefined ? this.node.props.promptText : ''
       }) {
-        Column() {
-          ForEach(this.node.children, (child: ArkNode) => {
-            ArkNodeView({ nodeId: child.id, host: this.host })
-          }, (child: ArkNode) => childForEachKey(child))
+        if (this.node.children.length === 1) {
+          ArkNodeView({ nodeId: this.node.children[0].id, host: this.host })
+        } else {
+          Column() {
+            ForEach(this.node.children, (child: ArkNode) => {
+              ArkNodeView({ nodeId: child.id, host: this.host })
+            }, (child: ArkNode) => childForEachKey(child))
+          }
+          .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
+          .width('100%')
+          .height(this.host.isMatchVertical ? undefined : '100%')
         }
-        .width('100%')
-        .height(this.host.isMatchVertical ? undefined : '100%')
       }
       .pullDownRatio(
         this.node.props.pullDownRatio !== undefined ? this.node.props.pullDownRatio : 0.6
@@ -880,12 +930,15 @@ struct ArkRefreshNode {
           this.host.emit(this.node.id, 'onRefreshing', true);
         }
       })
+      .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
       .attributeModifier(
         new ArkNodeModifier<RefreshAttribute>(
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          true
+          true,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -900,7 +953,9 @@ struct ArkPopupNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private popupOpen: boolean = false;
+  @State private isRtl: boolean = false;
   private mounted: boolean = false;
+  private dismissedByUser: boolean = false;
 
   aboutToAppear(): void {
     this.syncNode();
@@ -908,16 +963,24 @@ struct ArkPopupNode {
 
   aboutToDisappear(): void {
     this.mounted = false;
+    this.dismissedByUser = false;
     this.popupOpen = false;
   }
 
   private syncNode(): void {
     const next = this.host.getNode(this.nodeId);
     this.node = next;
-    if (next === undefined || !this.mounted) return;
+    this.isRtl = this.host.isRtl;
+    if (next === undefined) return;
     const want = next.props.popupOpen === true;
-    if (this.popupOpen !== want) {
-      this.popupOpen = want;
+    if (!want) {
+      this.dismissedByUser = false;
+    }
+    if (!this.mounted) return;
+    if (want && !this.popupOpen && !this.dismissedByUser) {
+      this.popupOpen = true;
+    } else if (!want && this.popupOpen) {
+      this.popupOpen = false;
     }
   }
 
@@ -930,6 +993,7 @@ struct ArkPopupNode {
         }, (child: ArkNode) => childForEachKey(child))
       }
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
     .padding(12)
   }
 
@@ -942,8 +1006,11 @@ struct ArkPopupNode {
       autoCancel: node.props.autoCancel !== false,
       radius: node.props.radiusNum !== undefined ? node.props.radiusNum : 16,
       onStateChange: (event) => {
-        if (!event.isVisible && this.popupOpen) {
-          this.popupOpen = false;
+        if (!event.isVisible) {
+          this.dismissedByUser = true;
+          if (this.popupOpen) {
+            this.popupOpen = false;
+          }
         }
         const latest = this.host.getNode(this.nodeId);
         if (latest !== undefined && latest.props.hasOnStateChange === true) {
@@ -960,6 +1027,7 @@ struct ArkPopupNode {
       opts.primaryButton = {
         value: pBtn.value,
         action: () => {
+          this.dismissedByUser = true;
           this.popupOpen = false;
           const latest = this.host.getNode(this.nodeId);
           if (latest !== undefined && latest.props.hasOnAction === true) {
@@ -977,6 +1045,7 @@ struct ArkPopupNode {
       opts.secondaryButton = {
         value: sBtn.value,
         action: () => {
+          this.dismissedByUser = true;
           this.popupOpen = false;
           const latest = this.host.getNode(this.nodeId);
           if (latest !== undefined && latest.props.hasOnAction === true) {
@@ -1003,8 +1072,11 @@ struct ArkPopupNode {
       autoCancel: node.props.autoCancel !== false,
       radius: node.props.radiusNum !== undefined ? node.props.radiusNum : 16,
       onStateChange: (event) => {
-        if (!event.isVisible && this.popupOpen) {
-          this.popupOpen = false;
+        if (!event.isVisible) {
+          this.dismissedByUser = true;
+          if (this.popupOpen) {
+            this.popupOpen = false;
+          }
         }
         const latest = this.host.getNode(this.nodeId);
         if (latest !== undefined && latest.props.hasOnStateChange === true) {
@@ -1030,7 +1102,7 @@ struct ArkPopupNode {
         .onAppear(() => {
           this.mounted = true;
           const latest = this.host.getNode(this.nodeId);
-          if (latest !== undefined && latest.props.popupOpen === true) {
+          if (latest !== undefined && latest.props.popupOpen === true && !this.dismissedByUser) {
             this.popupOpen = true;
           }
           if (latest !== undefined && hasModifier(latest.modifiers, 'onAppear')) {
@@ -1044,7 +1116,8 @@ struct ArkPopupNode {
             this.node.id,
             this.host.emit,
             true,
-            false
+            false,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -1057,7 +1130,7 @@ struct ArkPopupNode {
         .onAppear(() => {
           this.mounted = true;
           const latest = this.host.getNode(this.nodeId);
-          if (latest !== undefined && latest.props.popupOpen === true) {
+          if (latest !== undefined && latest.props.popupOpen === true && !this.dismissedByUser) {
             this.popupOpen = true;
           }
           if (latest !== undefined && hasModifier(latest.modifiers, 'onAppear')) {
@@ -1071,7 +1144,8 @@ struct ArkPopupNode {
             this.node.id,
             this.host.emit,
             true,
-            false
+            false,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -1101,6 +1175,7 @@ struct ArkCustomDialogBody {
   @State private bgColor: string = '#ffffff';
   @State private widthStr: string = '88%';
   @State private widthNum: number | undefined = undefined;
+  @State private isRtl: boolean = false;
   private unsub?: () => void;
   private unsubSlot?: () => void;
 
@@ -1127,6 +1202,7 @@ struct ArkCustomDialogBody {
 
   private refresh(): void {
     const node = this.host.getNode(this.nodeId);
+    this.isRtl = this.host.isRtl;
     if (node !== undefined) {
       this.contentNodes = node.extraChildren !== undefined ? node.extraChildren : [];
       this.cornerRadius = node.props.cornerRadius !== undefined ? node.props.cornerRadius : 20;
@@ -1156,6 +1232,7 @@ struct ArkCustomDialogBody {
       }, (child: ArkNode) => childForEachKey(child))
     }
     .width(this.widthNum !== undefined ? this.widthNum : this.widthStr)
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
     .backgroundColor(this.bgColor)
     .borderRadius(this.cornerRadius)
     .clip(true)
@@ -1180,6 +1257,7 @@ struct ArkCustomDialogNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   private mounted: boolean = false;
   private showing: boolean = false;
+  private dismissedByUser: boolean = false;
   private contentNode?: ComponentContent<ArkCustomDialogParams>;
   private closedByCode: Set<ComponentContent<ArkCustomDialogParams>> =
     new Set<ComponentContent<ArkCustomDialogParams>>();
@@ -1191,6 +1269,7 @@ struct ArkCustomDialogNode {
 
   aboutToDisappear(): void {
     this.mounted = false;
+    this.dismissedByUser = false;
     this.closeDialog();
   }
 
@@ -1221,7 +1300,10 @@ struct ArkCustomDialogNode {
     const node = this.host.getNode(this.nodeId);
     if (node === undefined) return;
     const want = node.props.isPresented === true;
-    if (want && !this.showing) {
+    if (!want) {
+      this.dismissedByUser = false;
+    }
+    if (want && !this.showing && !this.dismissedByUser) {
       this.showing = true;
       try {
         const uiContext = this.getUIContext();
@@ -1242,6 +1324,9 @@ struct ArkCustomDialogNode {
             if (this.contentNode === content) {
               this.showing = false;
               this.contentNode = undefined;
+            }
+            if (!wasProgrammatic) {
+              this.dismissedByUser = true;
             }
             try {
               content.dispose();
@@ -1276,9 +1361,11 @@ struct ArkSheetNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private sheetOpen: boolean = false;
+  @State private isRtl: boolean = false;
   private mounted: boolean = false;
   private openGen: number = 0;
   private closedGen: number = 0;
+  private dismissedByUserGen: number = -1;
 
   aboutToAppear(): void {
     this.syncNode();
@@ -1288,19 +1375,42 @@ struct ArkSheetNode {
     this.mounted = false;
     this.closedGen = this.openGen;
     this.sheetOpen = false;
+    this.host.activeSheetTopVp = 0;
+  }
+
+  private updateSheetTopFromHeightPx(heightPx: number): void {
+    if (!Number.isFinite(heightPx) || heightPx <= 0) {
+      return;
+    }
+    try {
+      const uiCtx = this.host.getUIContext();
+      const info = display.getDefaultDisplaySync();
+      const topPx = Math.max(0, info.height - heightPx);
+      const topVp = uiCtx.px2vp(topPx);
+      if (Number.isFinite(topVp) && topVp >= 0) {
+        this.host.activeSheetTopVp = topVp;
+        this.host.notifySheetGeometry();
+      }
+    } catch (_error) {
+      // Ignore transient display lookup errors.
+    }
   }
 
   private syncNode(): void {
     const next = this.host.getNode(this.nodeId);
     this.node = next;
+    this.isRtl = this.host.isRtl;
     if (next === undefined) {
       return;
     }
     const wantOpen = next.props.isPresented === true;
+    if (!wantOpen) {
+      this.dismissedByUserGen = -1;
+    }
     if (!this.mounted) {
       return;
     }
-    if (wantOpen && !this.sheetOpen) {
+    if (wantOpen && !this.sheetOpen && this.dismissedByUserGen !== this.openGen) {
       this.openGen += 1;
       this.sheetOpen = true;
     } else if (!wantOpen && this.sheetOpen) {
@@ -1334,6 +1444,7 @@ struct ArkSheetNode {
     } catch (_error) {
       screenHeightVp = 800;
     }
+    const availableSheetHeightVp = Math.max(200, screenHeightVp - this.host.topAvoidVp - 8);
     const detents = node.props.detents;
     const detentNums = node.props.detentNums;
     let resolvedDetents:
@@ -1344,25 +1455,25 @@ struct ArkSheetNode {
       const d0 = this.resolveSingleDetent(
         detents[0],
         detentNums !== undefined && detentNums.length > 0 ? detentNums[0] : 0,
-        screenHeightVp
+        availableSheetHeightVp
       );
       if (detents.length >= 3) {
         const d1 = this.resolveSingleDetent(
           detents[1],
           detentNums !== undefined && detentNums.length > 1 ? detentNums[1] : 0,
-          screenHeightVp
+          availableSheetHeightVp
         );
         const d2 = this.resolveSingleDetent(
           detents[2],
           detentNums !== undefined && detentNums.length > 2 ? detentNums[2] : 0,
-          screenHeightVp
+          availableSheetHeightVp
         );
         resolvedDetents = [d0, d1, d2];
       } else if (detents.length === 2) {
         const d1 = this.resolveSingleDetent(
           detents[1],
           detentNums !== undefined && detentNums.length > 1 ? detentNums[1] : 0,
-          screenHeightVp
+          availableSheetHeightVp
         );
         resolvedDetents = [d0, d1];
       } else {
@@ -1376,12 +1487,23 @@ struct ArkSheetNode {
       showClose: node.props.showClose !== false,
       enableOutsideInteractive: node.props.enableOutsideInteractive === true,
       onAppear: () => {
+        this.host.notifySheetGeometry();
+        setTimeout(() => {
+          this.host.notifySheetGeometry();
+        }, 60);
         const latest = this.host.getNode(this.nodeId);
         if (latest !== undefined && latest.props.hasOnAppear === true) {
           this.host.emit(this.nodeId, 'onAppear', true);
         }
       },
+      onHeightDidChange: (heightPx: number) => {
+        this.updateSheetTopFromHeightPx(heightPx);
+      },
+      onDetentsDidChange: (heightPx: number) => {
+        this.updateSheetTopFromHeightPx(heightPx);
+      },
       onDisappear: () => {
+        this.host.activeSheetTopVp = 0;
         if (capturedGen !== this.openGen) {
           return;
         }
@@ -1404,7 +1526,12 @@ struct ArkSheetNode {
         if (reason === DismissReason.TOUCH_OUTSIDE && props.dismissOnOutside === false) {
           return;
         }
+        this.dismissedByUserGen = capturedGen;
         dismissAction.dismiss();
+      },
+      onWillSpringBackWhenDismiss: (_springBackAction: SpringBackAction) => {
+        // Without this handler, ArkUI springs the sheet back to its detent before
+        // running onWillDismiss when dragging down to dismiss, causing a visible flash.
       }
     };
     if (resolvedDetents !== undefined) {
@@ -1455,6 +1582,7 @@ struct ArkSheetNode {
       }
     }
     .width('100%')
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 
   build() {
@@ -1484,7 +1612,8 @@ struct ArkSheetNode {
           this.node.id,
           this.host.emit,
           true,
-          false
+          false,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -1522,7 +1651,9 @@ struct ArkMenuNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private menuOpen: boolean = false;
+  @State private isRtl: boolean = false;
   private mounted: boolean = false;
+  private dismissedByUser: boolean = false;
 
   aboutToAppear(): void {
     this.syncNode();
@@ -1530,6 +1661,7 @@ struct ArkMenuNode {
 
   aboutToDisappear(): void {
     this.mounted = false;
+    this.dismissedByUser = false;
     this.menuOpen = false;
   }
 
@@ -1543,13 +1675,22 @@ struct ArkMenuNode {
   private syncNode(): void {
     const next = this.host.getNode(this.nodeId);
     this.node = next;
-    if (next === undefined || !this.mounted) {
+    this.isRtl = this.host.isRtl;
+    if (next === undefined) {
       return;
     }
     if (this.isControlled(next)) {
       const wantOpen = next.props.menuOpen === true;
-      if (this.menuOpen !== wantOpen) {
-        this.menuOpen = wantOpen;
+      if (!wantOpen) {
+        this.dismissedByUser = false;
+      }
+      if (!this.mounted) {
+        return;
+      }
+      if (wantOpen && !this.menuOpen && !this.dismissedByUser) {
+        this.menuOpen = true;
+      } else if (!wantOpen && this.menuOpen) {
+        this.menuOpen = false;
       }
     }
   }
@@ -1590,6 +1731,7 @@ struct ArkMenuNode {
     Menu() {
       this.buildItems(items)
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
     .backgroundColor(this.host.isDark ? '#1c1c1e' : '#ffffff')
   }
 
@@ -1610,6 +1752,7 @@ struct ArkMenuNode {
           .enabled(item.disabled !== true)
           .onClick(() => {
             if (item.disabled !== true) {
+              this.dismissedByUser = true;
               this.menuOpen = false;
               const latest = this.host.getNode(this.nodeId);
               if (latest !== undefined && latest.props.hasOnSelect === true) {
@@ -1634,6 +1777,7 @@ struct ArkMenuNode {
         }
       }
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
     .backgroundColor(this.host.isDark ? '#1c1c1e' : '#ffffff')
   }
 
@@ -1647,6 +1791,7 @@ struct ArkMenuNode {
         }
       },
       onDisappear: () => {
+        this.dismissedByUser = true;
         if (this.menuOpen) {
           this.menuOpen = false;
         }
@@ -1695,7 +1840,8 @@ struct ArkMenuNode {
             this.node.id,
             this.host.emit,
             true,
-            false
+            false,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -1708,7 +1854,7 @@ struct ArkMenuNode {
         .onAppear(() => {
           this.mounted = true;
           const latest = this.host.getNode(this.nodeId);
-          if (latest !== undefined && latest.props.menuOpen === true) {
+          if (latest !== undefined && latest.props.menuOpen === true && !this.dismissedByUser) {
             this.menuOpen = true;
           }
           if (latest !== undefined && hasModifier(latest.modifiers, 'onAppear')) {
@@ -1722,7 +1868,8 @@ struct ArkMenuNode {
             this.node.id,
             this.host.emit,
             true,
-            false
+            false,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -1739,14 +1886,23 @@ struct ArkMenuNode {
             this.host.emit(this.nodeId, 'modifier:onAppear', true);
           }
         })
-        .bindMenu(this.buildRootMenu(), this.buildMenuOptions(this.node))
+        .parallelGesture(
+          TapGesture().onAction(() => {
+            if (this.mounted) {
+              this.dismissedByUser = false;
+              this.menuOpen = true;
+            }
+          })
+        )
+        .bindMenu(this.menuOpen, this.buildRootMenu(), this.buildMenuOptions(this.node))
         .attributeModifier(
           new ArkNodeModifier<ColumnAttribute>(
             this.node.modifiers,
             this.node.id,
             this.host.emit,
             false,
-            false
+            false,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -1763,15 +1919,99 @@ struct ArkRNHostNode {
   @Consume('arkSlotVersion') @Watch('syncSlot') slotVersion: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private slotTag: number = 0;
+  @State private isRtl: boolean = false;
   private lastReportedWidth: number = -1;
+  private lastReportedOffsetX: number = Number.NaN;
+  private lastReportedOffsetY: number = Number.NaN;
+  private unsubscribeSheetGeometry?: () => void;
 
   aboutToAppear(): void {
     this.syncNode();
     this.syncSlot();
+    this.unsubscribeSheetGeometry = this.host.subscribeSheetGeometry(() => {
+      this.reportSlotFrame();
+    });
+  }
+
+  aboutToDisappear(): void {
+    if (this.unsubscribeSheetGeometry !== undefined) {
+      this.unsubscribeSheetGeometry();
+      this.unsubscribeSheetGeometry = undefined;
+    }
+  }
+
+  private slotElemId(): string {
+    return 'ark_slot_' + this.host.hostElemId + '_' + this.nodeId;
+  }
+
+  private reportSlotFrame(area?: Area): void {
+    if (this.node === undefined) {
+      return;
+    }
+    try {
+      const uiCtx = this.host.getUIContext();
+      const utils = uiCtx.getComponentUtils();
+      const slotInfo = utils.getRectangleById(this.slotElemId());
+      const hostInfo = utils.getRectangleById(this.host.hostElemId);
+      let w =
+        area !== undefined && typeof area.width === 'number' && Number.isFinite(area.width)
+          ? area.width
+          : uiCtx.px2vp(slotInfo.size.width);
+      if (!Number.isFinite(w) || w < 0) {
+        w = 0;
+      }
+      // Inside bindSheet, ComponentUtils.getRectangleById reports offsets relative to the
+      // SheetPage container (~16vp drag-bar inset) rather than the screen top. Combine with
+      // the live sheet top derived from onHeightDidChange/onDetentsDidChange when present.
+      const slotX = uiCtx.px2vp(slotInfo.screenOffset.x);
+      let slotY = uiCtx.px2vp(slotInfo.screenOffset.y);
+      const sheetTopVp = this.host.activeSheetTopVp;
+      if (sheetTopVp > 0 && slotY < sheetTopVp) {
+        slotY = sheetTopVp + slotY;
+      }
+      const hostX = uiCtx.px2vp(hostInfo.screenOffset.x);
+      const hostY = uiCtx.px2vp(hostInfo.screenOffset.y);
+      if (
+        !Number.isFinite(slotX) ||
+        !Number.isFinite(slotY) ||
+        !Number.isFinite(hostX) ||
+        !Number.isFinite(hostY)
+      ) {
+        return;
+      }
+      const hasValidSize = w > 0 || slotInfo.size.height > 0;
+      if (!hasValidSize) {
+        return;
+      }
+      const dx = slotX - hostX;
+      const dy = slotY - hostY;
+      const wantWidth = this.node.props.matchContentsHorizontal !== true && w > 0;
+      const widthChanged = wantWidth && Math.abs(w - this.lastReportedWidth) >= 0.5;
+      const offsetChanged =
+        Number.isNaN(this.lastReportedOffsetX) ||
+        Number.isNaN(this.lastReportedOffsetY) ||
+        Math.abs(dx - this.lastReportedOffsetX) >= 0.5 ||
+        Math.abs(dy - this.lastReportedOffsetY) >= 0.5;
+      if (widthChanged || offsetChanged) {
+        if (wantWidth) {
+          this.lastReportedWidth = w;
+        }
+        this.lastReportedOffsetX = dx;
+        this.lastReportedOffsetY = dy;
+        this.host.emit(
+          this.node.id,
+          'onSlotFrame',
+          new ArkSlotFramePayload(w, dx, dy, wantWidth)
+        );
+      }
+    } catch (_error) {
+      // Ignore transient lookup failures before layout completes.
+    }
   }
 
   private syncNode(): void {
     this.node = this.host.getNode(this.nodeId);
+    this.isRtl = this.host.isRtl;
     this.syncSlot();
   }
 
@@ -1815,18 +2055,14 @@ struct ArkRNHostNode {
           ContentSlot(this.host.ctx.getContentForTag(this.slotTag))
         }
       }
+      .id(this.slotElemId())
       .width(this.resolveSlotWidth(this.node))
       .height(this.resolveSlotHeight(this.node))
+      .onAppear(() => {
+        this.reportSlotFrame();
+      })
       .onAreaChange((_oldArea: Area, newArea: Area) => {
-        if (this.node === undefined || this.node.props.matchContentsHorizontal === true) {
-          return;
-        }
-        const w =
-          typeof newArea.width === 'number' && Number.isFinite(newArea.width) ? newArea.width : 0;
-        if (w > 0 && Math.abs(w - this.lastReportedWidth) >= 0.5) {
-          this.lastReportedWidth = w;
-          this.host.emit(this.node.id, 'onSlotWidth', w);
-        }
+        this.reportSlotFrame(newArea);
       })
       .onTouch((event: TouchEvent) => {
         if (this.slotTag > 0) {
@@ -1834,7 +2070,14 @@ struct ArkRNHostNode {
         }
       })
       .attributeModifier(
-        new ArkNodeModifier<StackAttribute>(this.node.modifiers, this.node.id, this.host.emit, true)
+        new ArkNodeModifier<StackAttribute>(
+          this.node.modifiers,
+          this.node.id,
+          this.host.emit,
+          true,
+          true,
+          this.isRtl
+        )
       )
       .animation(extractArkAnimation(this.node.modifiers))
     }
@@ -1849,6 +2092,7 @@ export struct ArkNodeView {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   @State private node: ArkNode | undefined = undefined;
   @State private isDark: boolean = false;
+  @State private isRtl: boolean = false;
 
   aboutToAppear(): void {
     this.syncNode();
@@ -1857,6 +2101,7 @@ export struct ArkNodeView {
   private syncNode(): void {
     this.node = this.host.getNode(this.nodeId);
     this.isDark = this.host.isDark;
+    this.isRtl = this.host.isRtl;
   }
 
   @Builder
@@ -1877,7 +2122,14 @@ export struct ArkNodeView {
       }
     })
     .attributeModifier(
-      new ArkNodeModifier<ListItemAttribute>(item.modifiers, item.id, this.host.emit, true)
+      new ArkNodeModifier<ListItemAttribute>(
+        item.modifiers,
+        item.id,
+        this.host.emit,
+        true,
+        true,
+        this.isRtl
+      )
     )
     .animation(extractArkAnimation(item.modifiers))
   }
@@ -1892,7 +2144,14 @@ export struct ArkNodeView {
       )
         .color(child.props.color !== undefined ? child.props.color : Color.Transparent)
         .attributeModifier(
-          new ArkNodeModifier<BlankAttribute>(child.modifiers, child.id, this.host.emit, true)
+          new ArkNodeModifier<BlankAttribute>(
+            child.modifiers,
+            child.id,
+            this.host.emit,
+            true,
+            true,
+            this.isRtl
+          )
         )
         .animation(extractArkAnimation(child.modifiers))
     } else if (getLayoutWeight(child.modifiers) !== undefined) {
@@ -1945,6 +2204,7 @@ export struct ArkNodeView {
         .width('100%')
         .height(this.node.type === 'TabContent' || this.node.type === 'GridItem' ? '100%' : undefined)
         .alignItems(HorizontalAlign.Start)
+        .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
       } else if (this.node.type === 'Column' || this.node.type === 'HostRoot') {
         Column({ space: this.node.props.space !== undefined ? this.node.props.space : 0 }) {
           ForEach(this.node.children, (child: ArkNode) => {
@@ -1954,8 +2214,16 @@ export struct ArkNodeView {
         .alignItems(parseHorizontalAlign(this.node.props.alignItems))
         .justifyContent(parseFlexAlign(this.node.props.justifyContent))
         .reverse(this.node.props.reverse === true)
+        .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
         .attributeModifier(
-          new ArkNodeModifier<ColumnAttribute>(this.node.modifiers, this.node.id, this.host.emit, true)
+          new ArkNodeModifier<ColumnAttribute>(
+            this.node.modifiers,
+            this.node.id,
+            this.host.emit,
+            true,
+            true,
+            this.isRtl
+          )
         )
         .animation(extractArkAnimation(this.node.modifiers))
       } else if (this.node.type === 'Row') {
@@ -1967,8 +2235,16 @@ export struct ArkNodeView {
         .alignItems(parseVerticalAlign(this.node.props.alignItems))
         .justifyContent(parseFlexAlign(this.node.props.justifyContent))
         .reverse(this.node.props.reverse === true)
+        .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
         .attributeModifier(
-          new ArkNodeModifier<RowAttribute>(this.node.modifiers, this.node.id, this.host.emit, true)
+          new ArkNodeModifier<RowAttribute>(
+            this.node.modifiers,
+            this.node.id,
+            this.host.emit,
+            true,
+            true,
+            this.isRtl
+          )
         )
         .animation(extractArkAnimation(this.node.modifiers))
       } else if (this.node.type === 'Stack') {
@@ -1977,8 +2253,16 @@ export struct ArkNodeView {
             this.renderStackChild(child)
           }, (child: ArkNode) => childForEachKey(child))
         }
+        .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
         .attributeModifier(
-          new ArkNodeModifier<StackAttribute>(this.node.modifiers, this.node.id, this.host.emit, true)
+          new ArkNodeModifier<StackAttribute>(
+            this.node.modifiers,
+            this.node.id,
+            this.host.emit,
+            true,
+            true,
+            this.isRtl
+          )
         )
         .animation(extractArkAnimation(this.node.modifiers))
       } else if (this.node.type === 'Scroll') {
@@ -1992,6 +2276,7 @@ export struct ArkNodeView {
               }, (child: ArkNode) => childForEachKey(child))
             }
             .alignItems(VerticalAlign.Top)
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
           } else {
             Column() {
               ForEach(this.node.children, (child: ArkNode) => {
@@ -1999,6 +2284,7 @@ export struct ArkNodeView {
               }, (child: ArkNode) => childForEachKey(child))
             }
             .alignItems(HorizontalAlign.Start)
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
           }
         }
         .scrollable(resolveScrollDirection(this.node.props.scrollable))
@@ -2011,7 +2297,9 @@ export struct ArkNodeView {
         )
         .edgeEffect(parseEdgeEffect(this.node.props.edgeEffect))
         .enableScrollInteraction(this.node.props.enableScrollInteraction !== false)
-        .nestedScroll(resolveNestedScroll(this.node.props.nestedScroll))
+        .nestedScroll(
+          resolveNestedScroll(this.node.props.nestedScroll, this.node.props.insideRefresh === true)
+        )
         .onDidScroll((xOffset: number, yOffset: number) => {
           if (this.node !== undefined && this.node.props.hasOnScroll === true) {
             let absX = xOffset;
@@ -2043,8 +2331,16 @@ export struct ArkNodeView {
             this.host.emit(this.node.id, 'onReachEnd', true);
           }
         })
+        .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
         .attributeModifier(
-          new ArkNodeModifier<ScrollAttribute>(this.node.modifiers, this.node.id, this.host.emit, true)
+          new ArkNodeModifier<ScrollAttribute>(
+            this.node.modifiers,
+            this.node.id,
+            this.host.emit,
+            true,
+            true,
+            this.isRtl
+          )
         )
         .animation(extractArkAnimation(this.node.modifiers))
       } else if (this.node.type === 'List') {
@@ -2086,7 +2382,9 @@ export struct ArkNodeView {
                   child.modifiers,
                   child.id,
                   this.host.emit,
-                  true
+                  true,
+                  true,
+                  this.isRtl
                 )
               )
               .animation(extractArkAnimation(child.modifiers))
@@ -2108,7 +2406,9 @@ export struct ArkNodeView {
         .edgeEffect(parseEdgeEffect(this.node.props.edgeEffect))
         .sticky(resolveStickyStyle(this.node.props.sticky))
         .chainAnimation(this.node.props.chainAnimation === true)
-        .nestedScroll(resolveNestedScroll(this.node.props.nestedScroll))
+        .nestedScroll(
+          resolveNestedScroll(this.node.props.nestedScroll, this.node.props.insideRefresh === true)
+        )
         .onScrollIndex((start: number, end: number, center: number) => {
           if (this.node !== undefined && this.node.props.hasOnScrollIndex === true) {
             this.host.emit(
@@ -2128,8 +2428,16 @@ export struct ArkNodeView {
             this.host.emit(this.node.id, 'onReachEnd', true);
           }
         })
+        .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
         .attributeModifier(
-          new ArkNodeModifier<ListAttribute>(this.node.modifiers, this.node.id, this.host.emit, true)
+          new ArkNodeModifier<ListAttribute>(
+            this.node.modifiers,
+            this.node.id,
+            this.host.emit,
+            true,
+            true,
+            this.isRtl
+          )
         )
         .animation(extractArkAnimation(this.node.modifiers))
       } else if (this.node.type === 'Button') {
@@ -2142,13 +2450,16 @@ export struct ArkNodeView {
               this.node.props.controlSize === 'small' ? ControlSize.SMALL : ControlSize.NORMAL,
             role: resolveButtonRole(this.node.props.role)
           }) {
-            Row({ space: 6 }) {
+            Row({ space: this.node.children.length > 1 ? 6 : 0 }) {
               ForEach(this.node.children, (child: ArkNode) => {
                 this.renderContainerChild(child)
               }, (child: ArkNode) => childForEachKey(child))
             }
+            .width(this.node.props.buttonType === 'circle' ? '100%' : undefined)
+            .height(this.node.props.buttonType === 'circle' ? '100%' : undefined)
             .alignItems(VerticalAlign.Center)
             .justifyContent(FlexAlign.Center)
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
           }
           .onClick(() => {
             if (this.node !== undefined) {
@@ -2164,7 +2475,9 @@ export struct ArkNodeView {
               this.node.props.fontColor,
               this.node.props.fontWeight !== undefined || this.node.props.fontWeightNum !== undefined
                 ? parseFontWeight(this.node.props.fontWeight, this.node.props.fontWeightNum)
-                : undefined
+                : undefined,
+              this.isRtl,
+              this.node.props.buttonType === 'circle'
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
@@ -2191,7 +2504,9 @@ export struct ArkNodeView {
                 this.node.props.fontColor,
                 this.node.props.fontWeight !== undefined || this.node.props.fontWeightNum !== undefined
                   ? parseFontWeight(this.node.props.fontWeight, this.node.props.fontWeightNum)
-                  : undefined
+                  : undefined,
+                this.isRtl,
+                this.node.props.buttonType === 'circle'
               )
             )
             .animation(extractArkAnimation(this.node.modifiers))
@@ -2206,6 +2521,7 @@ export struct ArkNodeView {
             }
             .padding({ left: 10, right: 10 })
             .alignItems(VerticalAlign.Center)
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
           }
           .selectedColor(
             this.node.props.selectedColor !== undefined ? this.node.props.selectedColor : undefined
@@ -2224,21 +2540,23 @@ export struct ArkNodeView {
               this.node.modifiers,
               this.node.id,
               this.host.emit,
-              false
+              false,
+              true,
+              this.isRtl
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
         } else {
-          ArkToggleLeafNode({ node: this.node, host: this.host })
+          ArkToggleLeafNode({ node: this.node, isRtl: this.isRtl, host: this.host })
         }
       } else if (this.node.type === 'Text') {
-        ArkTextNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkTextNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'SymbolGlyph') {
-        ArkSymbolGlyphNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkSymbolGlyphNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Image') {
-        ArkImageNode({ node: this.node, host: this.host })
+        ArkImageNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Divider') {
-        ArkDividerNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkDividerNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Blank') {
         Blank(
           this.node.props.minStr !== undefined
@@ -2251,26 +2569,28 @@ export struct ArkNodeView {
               this.node.modifiers,
               this.node.id,
               this.host.emit,
-              true
+              true,
+              true,
+              this.isRtl
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
       } else if (this.node.type === 'Checkbox') {
-        ArkCheckboxNode({ node: this.node, host: this.host })
+        ArkCheckboxNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Slider') {
-        ArkSliderNode({ node: this.node, host: this.host })
+        ArkSliderNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'SegmentButton') {
-        ArkSegmentButtonNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkSegmentButtonNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Select') {
-        ArkSelectNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkSelectNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'TextInput') {
-        ArkTextInputNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkTextInputNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Search') {
-        ArkSearchNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkSearchNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Progress') {
-        ArkProgressNode({ node: this.node, host: this.host })
+        ArkProgressNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'LoadingProgress') {
-        ArkLoadingProgressNode({ node: this.node, host: this.host })
+        ArkLoadingProgressNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Sheet') {
         ArkSheetNode({ nodeId: this.node.id, host: this.host })
       } else if (this.node.type === 'Menu') {
@@ -2309,7 +2629,9 @@ export struct ArkNodeView {
               this.node.modifiers,
               this.node.id,
               this.host.emit,
-              true
+              true,
+              true,
+              this.isRtl
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
@@ -2328,6 +2650,7 @@ export struct ArkNodeView {
                   this.renderContainerChild(child)
                 }, (child: ArkNode) => childForEachKey(child))
               }
+              .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
             }
           }
           .attributeModifier(
@@ -2335,7 +2658,9 @@ export struct ArkNodeView {
               this.node.modifiers,
               this.node.id,
               this.host.emit,
-              true
+              true,
+              true,
+              this.isRtl
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
@@ -2359,6 +2684,7 @@ export struct ArkNodeView {
                         this.renderContainerChild(child)
                       }, (child: ArkNode) => childForEachKey(child))
                     }
+                    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
                   }
                 }
                 .value(this.node.props.value !== undefined ? this.node.props.value : 0)
@@ -2375,7 +2701,9 @@ export struct ArkNodeView {
                     this.node.modifiers,
                     this.node.id,
                     this.host.emit,
-                    true
+                    true,
+                    true,
+                    this.isRtl
                   )
                 )
                 .animation(extractArkAnimation(this.node.modifiers))
@@ -2394,6 +2722,7 @@ export struct ArkNodeView {
                 this.renderContainerChild(child)
               }, (child: ArkNode) => childForEachKey(child))
             }
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
           }
         }
         .enableInc(this.node.props.enableInc !== false)
@@ -2413,36 +2742,38 @@ export struct ArkNodeView {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            false
+            false,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
       } else if (this.node.type === 'Marquee') {
-        ArkMarqueeNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkMarqueeNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'DataPanel') {
-        ArkDataPanelNode({ node: this.node, host: this.host })
+        ArkDataPanelNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'QRCode') {
-        ArkQRCodeNode({ node: this.node, host: this.host })
+        ArkQRCodeNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'TextArea') {
-        ArkTextAreaNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkTextAreaNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Radio') {
-        ArkRadioNode({ node: this.node, host: this.host })
+        ArkRadioNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'CheckboxGroup') {
-        ArkCheckboxGroupNode({ node: this.node, host: this.host })
+        ArkCheckboxGroupNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Chip') {
-        ArkChipNode({ node: this.node, host: this.host })
+        ArkChipNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'ChipGroup') {
-        ArkChipGroupNode({ node: this.node, host: this.host })
+        ArkChipGroupNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Rating') {
-        ArkRatingNode({ node: this.node, host: this.host })
+        ArkRatingNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'TextPicker') {
-        ArkTextPickerNode({ node: this.node, host: this.host })
+        ArkTextPickerNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'DatePicker') {
-        ArkDatePickerNode({ node: this.node, host: this.host })
+        ArkDatePickerNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'TimePicker') {
-        ArkTimePickerNode({ node: this.node, host: this.host })
+        ArkTimePickerNode({ node: this.node, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'CalendarPicker') {
-        ArkCalendarPickerNode({ node: this.node, isDark: this.isDark, host: this.host })
+        ArkCalendarPickerNode({ node: this.node, isDark: this.isDark, isRtl: this.isRtl, host: this.host })
       } else if (this.node.type === 'Popup') {
         ArkPopupNode({ nodeId: this.node.id, host: this.host })
       } else if (this.node.type === 'AlertDialog') {

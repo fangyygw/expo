@@ -20,9 +20,9 @@ export default function ArkUIAlertDialogCase() {
       componentName="AlertDialog"
       title="AlertDialog 系统原生警告弹窗"
       steps={[
-        '点击「打开双按钮弹窗」，观察鸿蒙系统原生警告对话框弹出，包含标题、副标题、说明文与「取消 / 删除」按钮。',
+        '点击「打开双按钮弹窗」，观察鸿蒙系统原生警告对话框弹出，包含标题、副标题、说明文与「取消 / 立即清理」按钮。',
         '点击任意按钮或点外部蒙层关闭，确认「最近操作」与「onDismiss 次数」同步更新。',
-        '切换为「单按钮确认」或「底部对齐」后再次打开验证样式切换。',
+        '点击「切为单确认按钮」或「对齐: center/bottom」后再次打开验证样式切换。',
       ]}
       expected={expected}
       onVerify={() => {

@@ -1,3 +1,5 @@
+import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { RNComponentContext } from '@rnoh/react-native-openharmony';
 import { emitExpoViewEvent } from '@expo-rnoh/expo-modules-core';
 import {
@@ -5,11 +7,47 @@ import {
   ArkEventPayload,
   ArkHostBridge,
   ArkLayoutPayload,
+  ArkModifierEntry,
   ArkNode
 } from './arkui/ArkTypes';
 import { ArkControllerStore } from './arkui/ArkControllers';
 import { extractModifierId } from './arkui/ArkModifiers';
 import { ArkNodeView } from './arkui/ArkNodeRenderer';
+
+function hasNodeLayoutWeight(modifiers: ArkModifierEntry[]): boolean {
+  for (let i = 0; i < modifiers.length; i++) {
+    if (modifiers[i].type === 'layoutWeight' && modifiers[i].numVal !== undefined) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasNodeExplicitWidth(modifiers: ArkModifierEntry[]): boolean {
+  for (let i = 0; i < modifiers.length; i++) {
+    const mod = modifiers[i];
+    if (mod.type === 'width') {
+      return true;
+    }
+    if (mod.type === 'size' && (mod.widthNum !== undefined || mod.widthStr !== undefined)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasNodeExplicitHeight(modifiers: ArkModifierEntry[]): boolean {
+  for (let i = 0; i < modifiers.length; i++) {
+    const mod = modifiers[i];
+    if (mod.type === 'height') {
+      return true;
+    }
+    if (mod.type === 'size' && (mod.heightNum !== undefined || mod.heightStr !== undefined)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 interface ArkHostSurfaceProps {
   treeJson?: string;
@@ -48,12 +86,43 @@ export struct ArkHostSurface {
   private lastTreeJson: string = '';
   private revisionListeners: Set<() => void> = new Set<() => void>();
   private slotListeners: Set<() => void> = new Set<() => void>();
+  private sheetGeometryListeners: Set<() => void> = new Set<() => void>();
   private bridge?: ArkHostBridge;
 
   aboutToAppear(): void {
     this.disposed = false;
     this.ensureBridge();
+    this.resolveTopAvoidArea();
     this.update();
+  }
+
+  private resolveTopAvoidArea(): void {
+    try {
+      const hostCtx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      if (hostCtx !== undefined && hostCtx !== null) {
+        window.getLastWindow(hostCtx).then((win: window.Window) => {
+          if (this.disposed) {
+            return;
+          }
+          try {
+            const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+            const topPx = area.topRect.height;
+            if (topPx >= 0) {
+              const topVp = this.getUIContext().px2vp(topPx);
+              if (Number.isFinite(topVp) && topVp >= 0) {
+                this.ensureBridge().topAvoidVp = topVp;
+              }
+            }
+          } catch (_error) {
+            // Keep default topAvoidVp fallback.
+          }
+        }).catch(() => {
+          // Keep default topAvoidVp fallback.
+        });
+      }
+    } catch (_error) {
+      // Keep default topAvoidVp fallback.
+    }
   }
 
   aboutToDisappear(): void {
@@ -71,6 +140,7 @@ export struct ArkHostSurface {
     this.slotTagMap.clear();
     this.revisionListeners.clear();
     this.slotListeners.clear();
+    this.sheetGeometryListeners.clear();
   }
 
   private ensureBridge(): ArkHostBridge {
@@ -80,7 +150,11 @@ export struct ArkHostSurface {
     const created: ArkHostBridge = {
       ctx: this.ctx,
       isDark: false,
+      isRtl: false,
       isMatchVertical: false,
+      hostElemId: 'ark_host_' + String(this.tag),
+      topAvoidVp: 38,
+      activeSheetTopVp: 0,
       emit: (nodeId: string, event: string, value: Object): void => {
         this.emitArkEvent(nodeId, event, value);
       },
@@ -132,6 +206,17 @@ export struct ArkHostSurface {
         return (): void => {
           this.slotListeners.delete(listener);
         };
+      },
+      subscribeSheetGeometry: (listener: () => void): (() => void) => {
+        this.sheetGeometryListeners.add(listener);
+        return (): void => {
+          this.sheetGeometryListeners.delete(listener);
+        };
+      },
+      notifySheetGeometry: (): void => {
+        this.sheetGeometryListeners.forEach((listener: () => void) => {
+          listener();
+        });
       }
     };
     this.bridge = created;
@@ -151,25 +236,59 @@ export struct ArkHostSurface {
     );
   }
 
-  private indexTree(node: ArkNode, activeIds: Set<string>, slots: string[]): void {
+  private indexTree(
+    node: ArkNode,
+    activeIds: Set<string>,
+    slots: string[],
+    parentAxis: string = '',
+    insideRefresh: boolean = false
+  ): void {
+    // ArkNodeView wraps non-Blank children inside a custom component; when the parent
+    // Row/Column/Flex allocates main-axis space via .layoutWeight(...) on ArkNodeView,
+    // the inner component must fill 100% along that axis unless an explicit size was given.
+    if (node.type !== 'Blank' && hasNodeLayoutWeight(node.modifiers)) {
+      if (parentAxis === 'row' && !hasNodeExplicitWidth(node.modifiers)) {
+        const fillW: ArkModifierEntry = { type: 'width', widthStr: '100%' };
+        node.modifiers.unshift(fillW);
+      } else if (parentAxis === 'column' && !hasNodeExplicitHeight(node.modifiers)) {
+        const fillH: ArkModifierEntry = { type: 'height', heightStr: '100%' };
+        node.modifiers.unshift(fillH);
+      }
+    }
+    if (
+      insideRefresh &&
+      (node.type === 'List' || node.type === 'Scroll' || node.type === 'Grid')
+    ) {
+      node.props.insideRefresh = true;
+    }
     this.nodeMap.set(node.id, node);
     activeIds.add(node.id);
     if (node.type === 'RNHostView' && node.props.slotId !== undefined && node.props.slotId.length > 0) {
       slots.push(node.props.slotId);
     }
+    let childAxis = '';
+    if (node.type === 'Row') {
+      childAxis = 'row';
+    } else if (node.type === 'Column' || node.type === 'HostRoot') {
+      childAxis = 'column';
+    } else if (node.type === 'Flex') {
+      const dir = node.props.flexDirection;
+      childAxis = dir === 'column' || dir === 'columnReverse' ? 'column' : 'row';
+    }
+    const nextInsideRefresh = insideRefresh || node.type === 'Refresh';
     for (let i = 0; i < node.children.length; i++) {
-      this.indexTree(node.children[i], activeIds, slots);
+      this.indexTree(node.children[i], activeIds, slots, childAxis, nextInsideRefresh);
     }
     if (node.extraChildren !== undefined) {
       for (let i = 0; i < node.extraChildren.length; i++) {
-        this.indexTree(node.extraChildren[i], activeIds, slots);
+        this.indexTree(node.extraChildren[i], activeIds, slots, '', false);
       }
     }
     if (node.headerNode !== undefined) {
-      this.indexTree(node.headerNode, activeIds, slots);
+      this.indexTree(node.headerNode, activeIds, slots, '', false);
     }
     if (node.footerNode !== undefined) {
-      this.indexTree(node.footerNode, activeIds, slots);
+      this.indexTree(node.footerNode, activeIds, slots, '', false);
     }
   }
 
@@ -254,6 +373,8 @@ export struct ArkHostSurface {
     const nextMatchV = options.matchContentsVertical === true;
     const nextMatchH = options.matchContentsHorizontal === true;
     const nextRtl = options.layoutDirection === 'rtl';
+    const dirChanged = bridge.isRtl !== nextRtl;
+    bridge.isRtl = nextRtl;
     bridge.isMatchVertical = nextMatchV;
     if (this.matchVertical !== nextMatchV) this.matchVertical = nextMatchV;
     if (this.matchHorizontal !== nextMatchH) this.matchHorizontal = nextMatchH;
@@ -290,7 +411,7 @@ export struct ArkHostSurface {
       }
     }
 
-    if (treeChanged || themeChanged) {
+    if (treeChanged || themeChanged || dirChanged) {
       this.hostRevision += 1;
       this.revisionListeners.forEach((listener: () => void) => {
         listener();
@@ -363,6 +484,7 @@ export struct ArkHostSurface {
                 }, (id: string) => id)
               }
               .alignItems(HorizontalAlign.Start)
+              .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
               .onAreaChange((_oldArea: Area, newArea: Area) => {
                 this.handleAreaChange(newArea);
               })
@@ -372,6 +494,7 @@ export struct ArkHostSurface {
             .edgeEffect(EdgeEffect.None)
             .enableScrollInteraction(false)
             .align(Alignment.TopStart)
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
             .width('100%')
           }
           .scrollable(ScrollDirection.Vertical)
@@ -379,6 +502,7 @@ export struct ArkHostSurface {
           .edgeEffect(EdgeEffect.None)
           .enableScrollInteraction(false)
           .align(Alignment.TopStart)
+          .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
           .width('100%')
           .height('100%')
         } else if (this.matchVertical || this.matchHorizontal) {
@@ -389,6 +513,7 @@ export struct ArkHostSurface {
               }, (id: string) => id)
             }
             .alignItems(HorizontalAlign.Start)
+            .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
             .width(this.matchHorizontal ? undefined : '100%')
             .onAreaChange((_oldArea: Area, newArea: Area) => {
               this.handleAreaChange(newArea);
@@ -399,6 +524,7 @@ export struct ArkHostSurface {
           .edgeEffect(EdgeEffect.None)
           .enableScrollInteraction(false)
           .align(Alignment.TopStart)
+          .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
           .width('100%')
           .height('100%')
         } else {
@@ -408,6 +534,7 @@ export struct ArkHostSurface {
             }, (id: string) => id)
           }
           .alignItems(HorizontalAlign.Start)
+          .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
           .width('100%')
           .height('100%')
           .onAreaChange((_oldArea: Area, newArea: Area) => {
@@ -416,6 +543,7 @@ export struct ArkHostSurface {
         }
       }
     }
+    .id('ark_host_' + String(this.tag))
     .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
     .width('100%')
     .height('100%')

@@ -46,6 +46,7 @@ function resolveCancelButton(value?: string): CancelButtonOptions {
 export struct ArkTextInputNode {
   @Prop @Watch('syncText') node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private localText: string = '';
   private lastPropText: string | undefined = undefined;
@@ -166,7 +167,9 @@ export struct ArkTextInputNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          false
+          false,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -177,6 +180,7 @@ export struct ArkTextInputNode {
 export struct ArkSearchNode {
   @Prop @Watch('syncText') node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private localText: string = '';
   private lastPropText: string | undefined = undefined;
@@ -260,7 +264,9 @@ export struct ArkSearchNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          false
+          false,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))

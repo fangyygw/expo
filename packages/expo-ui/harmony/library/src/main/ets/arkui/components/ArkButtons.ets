@@ -23,19 +23,22 @@ class ArkCheckboxModifier implements AttributeModifier<CheckboxAttribute> {
   private readonly emit: (nodeId: string, event: string, value: Object) => void;
   private readonly hasSelect: boolean;
   private readonly selectVal: boolean;
+  private readonly isRtl: boolean;
 
   constructor(
     modifiers: ArkModifierEntry[],
     nodeId: string,
     emit: (nodeId: string, event: string, value: Object) => void,
     hasSelect: boolean,
-    selectVal: boolean
+    selectVal: boolean,
+    isRtl: boolean = false
   ) {
     this.modifiers = modifiers;
     this.nodeId = nodeId;
     this.emit = emit;
     this.hasSelect = hasSelect;
     this.selectVal = selectVal;
+    this.isRtl = isRtl;
   }
 
   public applyNormalAttribute(instance: CheckboxAttribute): void {
@@ -47,7 +50,9 @@ class ArkCheckboxModifier implements AttributeModifier<CheckboxAttribute> {
       this.modifiers,
       this.nodeId,
       this.emit,
-      false
+      false,
+      true,
+      this.isRtl
     );
   }
 }
@@ -63,6 +68,7 @@ export struct ArkSegmentButtonView {
   @Param selectedFontColor: string = '';
   @Param selectedBgColor: string = '';
   @Param isDark: boolean = false;
+  @Param isRtl: boolean = false;
   @Param disabled: boolean = false;
   @Event onSelect: (index: number) => void = (_index: number): void => {};
   private lastEmittedIndex: number = -1;
@@ -146,6 +152,7 @@ export struct ArkSegmentButtonView {
       .width('100%')
       .padding(3)
       .borderRadius(this.segmentType === 'capsule' ? 20 : 10)
+      .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
       .backgroundColor(
         this.bgColor.length > 0 ? this.bgColor : (this.isDark ? '#2c2c2e' : '#e5e7eb')
       )
@@ -259,6 +266,7 @@ function buildCheckboxMark(node: ArkNode): MarkStyle | undefined {
 @Component
 export struct ArkToggleLeafNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private resyncTick: number = 0;
   private resyncTimer: number = -1;
@@ -306,18 +314,22 @@ export struct ArkToggleLeafNode {
               this.node.modifiers,
               this.node.id,
               this.host.emit,
-              false
+              false,
+              true,
+              this.isRtl
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
       }, (tick: number) => String(tick))
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 }
 
 @Component
 export struct ArkCheckboxNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -350,7 +362,8 @@ export struct ArkCheckboxNode {
           this.node.id,
           this.host.emit,
           this.node.props.select !== undefined,
-          this.node.props.select === true
+          this.node.props.select === true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -360,6 +373,7 @@ export struct ArkCheckboxNode {
 @Component
 export struct ArkSliderNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -396,7 +410,9 @@ export struct ArkSliderNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          false
+          false,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -407,6 +423,7 @@ export struct ArkSliderNode {
 export struct ArkSegmentButtonNode {
   @Prop node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -429,6 +446,7 @@ export struct ArkSegmentButtonNode {
             ? this.node.props.selectedBackgroundColor
             : '',
         isDark: this.isDark,
+        isRtl: this.isRtl,
         disabled: this.node.props.disabled === true,
         onSelect: (index: number) => {
           if (this.node.props.hasOnChange === true) {
@@ -438,8 +456,16 @@ export struct ArkSegmentButtonNode {
       })
     }
     .opacity(this.node.props.disabled === true ? 0.45 : 1)
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
     .attributeModifier(
-      new ArkNodeModifier<StackAttribute>(this.node.modifiers, this.node.id, this.host.emit, false)
+      new ArkNodeModifier<StackAttribute>(
+        this.node.modifiers,
+        this.node.id,
+        this.host.emit,
+        false,
+        true,
+        this.isRtl
+      )
     )
     .animation(extractArkAnimation(this.node.modifiers))
   }
@@ -449,6 +475,7 @@ export struct ArkSegmentButtonNode {
 export struct ArkSelectNode {
   @Prop node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -490,7 +517,9 @@ export struct ArkSelectNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          false
+          false,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))

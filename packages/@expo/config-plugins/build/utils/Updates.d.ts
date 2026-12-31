@@ -6,20 +6,30 @@ export declare function getUpdateUrl(config: Pick<ExpoConfigUpdates, 'updates'>)
 export declare function getAppVersion(config: Pick<ExpoConfig, 'version'> & {
     android?: Pick<Android, 'version'>;
     ios?: Pick<IOS, 'version'>;
-}, platform?: 'android' | 'ios'): string;
+}, platform?: 'android' | 'ios' | 'harmony'): string;
 export declare function getNativeVersion(config: Pick<ExpoConfig, 'version'> & {
     android?: Pick<Android, 'version' | 'versionCode'>;
     ios?: Pick<IOS, 'version' | 'buildNumber'>;
-}, platform: 'android' | 'ios'): string;
+    harmony?: {
+        versionCode?: number;
+    };
+}, platform: 'android' | 'ios' | 'harmony'): string;
 export declare function getRuntimeVersionNullableAsync(...[projectRoot, config, platform]: Parameters<typeof getRuntimeVersionAsync>): Promise<string | null>;
 export declare function getRuntimeVersionAsync(projectRoot: string, config: Pick<ExpoConfig, 'version' | 'runtimeVersion' | 'sdkVersion'> & {
     android?: Pick<Android, 'version' | 'versionCode' | 'runtimeVersion'>;
     ios?: Pick<IOS, 'version' | 'buildNumber' | 'runtimeVersion'>;
-}, platform: 'android' | 'ios'): Promise<string | null>;
+    harmony?: {
+        versionCode?: number;
+        runtimeVersion?: ExpoConfig['runtimeVersion'];
+    };
+}, platform: 'android' | 'ios' | 'harmony'): Promise<string | null>;
 export declare function resolveRuntimeVersionPolicyAsync(policy: 'appVersion' | 'nativeVersion' | 'sdkVersion', config: Pick<ExpoConfig, 'version' | 'sdkVersion'> & {
     android?: Pick<Android, 'version' | 'versionCode'>;
     ios?: Pick<IOS, 'version' | 'buildNumber'>;
-}, platform: 'android' | 'ios'): Promise<string>;
+    harmony?: {
+        versionCode?: number;
+    };
+}, platform: 'android' | 'ios' | 'harmony'): Promise<string>;
 export declare function getSDKVersion(config: Pick<ExpoConfigUpdates, 'sdkVersion'>): string | null;
 export declare function getUpdatesEnabled(config: Pick<ExpoConfigUpdates, 'updates'>): boolean;
 export declare function getUpdatesUseEmbeddedUpdate(config: Pick<ExpoConfigUpdates, 'updates'>): boolean;

@@ -132,8 +132,9 @@ function getReactNativeHostPathPattern(platform: string | null): RegExp | null {
   let pattern = _reactNativeHostPathPatterns.get(platform);
   if (pattern === undefined) {
     const supportPackage = getReactNativeHostPackage(platform);
-    pattern = supportPackage
-      ? new RegExp(`[\\\\/]node_modules[\\\\/]${supportPackage}[\\\\/]`)
+    const escapedSupport = supportPackage?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\//g, '[\\\\/]');
+    pattern = escapedSupport
+      ? new RegExp(`[\\\\/]node_modules[\\\\/]${escapedSupport}[\\\\/]`)
       : null;
     _reactNativeHostPathPatterns.set(platform, pattern);
   }

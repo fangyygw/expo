@@ -25,8 +25,8 @@ export default function ArkUIRadioCase() {
       title="Radio 原生单选框（分组互斥 / 指示样式）"
       steps={[
         '依次点击三个原生单选框，确认同组仅有一个被选中且「当前选项」实时更新。',
-        '点击「切换指示样式」对比圆点（dot）与勾选（tick）两种原生风格。',
-        '点击「编程切至门店自提」验证受控状态同步。',
+        '点击「样式: dot / tick」对比圆点与勾选两种原生风格。',
+        '点击「切至门店自提」验证受控状态同步。',
       ]}
       expected={expected}
       onVerify={() => {

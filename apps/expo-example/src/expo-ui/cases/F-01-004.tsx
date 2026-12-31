@@ -80,7 +80,7 @@ export default function UniversalControlsCase() {
           <Text style={styles.heading}>测试步骤</Text>
           <Text style={styles.text}>
             {
-              '1. 依次点击填充 / 描边 / 文本 / 自定义子节点 Button、切换 Switch 与 Checkbox、拖动 Slider、折叠/展开 Collapsible 并点击 ListItem。'
+              '1. 依次点击「原生按钮 / 描边按钮 / 文本按钮 / 自定义按钮」、切换 Switch 与 Checkbox、拖动 Slider、折叠/展开 Collapsible 并点击 ListItem。'
             }
           </Text>
           <Text style={styles.text}>

@@ -1,66 +1,43 @@
 "use strict";
-
-exports.__esModule = true;
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
 exports.setProvisioningProfileForPbxproj = setProvisioningProfileForPbxproj;
-function _fs() {
-  const data = _interopRequireDefault(require("fs"));
-  _fs = function () {
-    return data;
-  };
-  return data;
+const fs_1 = __importDefault(require("fs"));
+const Target_1 = require("./Target");
+const Xcodeproj_1 = require("./utils/Xcodeproj");
+const string_1 = require("./utils/string");
+function setProvisioningProfileForPbxproj(projectRoot, { targetName, profileName, appleTeamId, buildConfiguration = 'Release', codeSignIdentity = 'iPhone Distribution', }) {
+    const project = (0, Xcodeproj_1.getPbxproj)(projectRoot);
+    const nativeTargetEntry = targetName
+        ? (0, Target_1.findNativeTargetByName)(project, targetName)
+        : (0, Target_1.findFirstNativeTarget)(project);
+    const [nativeTargetId, nativeTarget] = nativeTargetEntry;
+    const quotedAppleTeamId = ensureQuotes(appleTeamId);
+    (0, Xcodeproj_1.getBuildConfigurationsForListId)(project, nativeTarget.buildConfigurationList)
+        .filter(([, item]) => (0, string_1.trimQuotes)(item.name) === buildConfiguration)
+        .forEach(([, item]) => {
+        item.buildSettings.PROVISIONING_PROFILE_SPECIFIER = `"${profileName}"`;
+        item.buildSettings.DEVELOPMENT_TEAM = quotedAppleTeamId;
+        item.buildSettings.CODE_SIGN_IDENTITY = `"${codeSignIdentity}"`;
+        item.buildSettings.CODE_SIGN_STYLE = 'Manual';
+    });
+    Object.entries((0, Xcodeproj_1.getProjectSection)(project))
+        .filter(Xcodeproj_1.isNotComment)
+        .forEach(([, item]) => {
+        if (!item.attributes.TargetAttributes[nativeTargetId]) {
+            item.attributes.TargetAttributes[nativeTargetId] = {};
+        }
+        item.attributes.TargetAttributes[nativeTargetId].DevelopmentTeam = quotedAppleTeamId;
+        item.attributes.TargetAttributes[nativeTargetId].ProvisioningStyle = 'Manual';
+    });
+    fs_1.default.writeFileSync(project.filepath, project.writeSync());
 }
-function _Target() {
-  const data = require("./Target");
-  _Target = function () {
-    return data;
-  };
-  return data;
-}
-function _Xcodeproj() {
-  const data = require("./utils/Xcodeproj");
-  _Xcodeproj = function () {
-    return data;
-  };
-  return data;
-}
-function _string() {
-  const data = require("./utils/string");
-  _string = function () {
-    return data;
-  };
-  return data;
-}
-function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
-function setProvisioningProfileForPbxproj(projectRoot, {
-  targetName,
-  profileName,
-  appleTeamId,
-  buildConfiguration = 'Release',
-  codeSignIdentity = 'iPhone Distribution'
-}) {
-  const project = (0, _Xcodeproj().getPbxproj)(projectRoot);
-  const nativeTargetEntry = targetName ? (0, _Target().findNativeTargetByName)(project, targetName) : (0, _Target().findFirstNativeTarget)(project);
-  const [nativeTargetId, nativeTarget] = nativeTargetEntry;
-  const quotedAppleTeamId = ensureQuotes(appleTeamId);
-  (0, _Xcodeproj().getBuildConfigurationsForListId)(project, nativeTarget.buildConfigurationList).filter(([, item]) => (0, _string().trimQuotes)(item.name) === buildConfiguration).forEach(([, item]) => {
-    item.buildSettings.PROVISIONING_PROFILE_SPECIFIER = `"${profileName}"`;
-    item.buildSettings.DEVELOPMENT_TEAM = quotedAppleTeamId;
-    item.buildSettings.CODE_SIGN_IDENTITY = `"${codeSignIdentity}"`;
-    item.buildSettings.CODE_SIGN_STYLE = 'Manual';
-  });
-  Object.entries((0, _Xcodeproj().getProjectSection)(project)).filter(_Xcodeproj().isNotComment).forEach(([, item]) => {
-    if (!item.attributes.TargetAttributes[nativeTargetId]) {
-      item.attributes.TargetAttributes[nativeTargetId] = {};
+const ensureQuotes = (value) => {
+    if (!value.match(/^['"]/)) {
+        return `"${value}"`;
     }
-    item.attributes.TargetAttributes[nativeTargetId].DevelopmentTeam = quotedAppleTeamId;
-    item.attributes.TargetAttributes[nativeTargetId].ProvisioningStyle = 'Manual';
-  });
-  _fs().default.writeFileSync(project.filepath, project.writeSync());
-}
-const ensureQuotes = value => {
-  if (!value.match(/^['"]/)) {
-    return `"${value}"`;
-  }
-  return value;
+    return value;
 };
 //# sourceMappingURL=ProvisioningProfile.js.map

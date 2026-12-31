@@ -113,6 +113,8 @@ export function Tag({ children, tone = 'neutral' }: React.PropsWithChildren<{
   );
 }
 
+const InButtonGridContext = React.createContext(false);
+
 type ActionButtonProps = {
   disabled?: boolean;
   label: string;
@@ -123,6 +125,7 @@ type ActionButtonProps = {
 
 export function ActionButton({ disabled, label, onPress, testID, tone = 'primary' }: ActionButtonProps) {
   useCaseAction(label, !!disabled, onPress);
+  const inGrid = React.useContext(InButtonGridContext);
   return (
     <Pressable
       accessibilityRole="button"
@@ -130,6 +133,7 @@ export function ActionButton({ disabled, label, onPress, testID, tone = 'primary
       onPress={onPress}
       style={({ pressed }) => [
         styles.actionButton,
+        inGrid && styles.actionButtonGrid,
         styles[`actionButton_${tone}`],
         pressed && !disabled && styles.actionButtonPressed,
         disabled && styles.actionButtonDisabled,
@@ -143,8 +147,48 @@ export function ActionButton({ disabled, label, onPress, testID, tone = 'primary
   );
 }
 
+function flattenChildren(children: React.ReactNode): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  React.Children.forEach(children, (child) => {
+    if (child === null || child === undefined || typeof child === 'boolean') return;
+    if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment) {
+      out.push(...flattenChildren(child.props.children));
+      return;
+    }
+    out.push(child);
+  });
+  return out;
+}
+
 export function ActionRow({ children }: React.PropsWithChildren) {
-  return <View style={styles.actionRow}>{children}</View>;
+  const items = flattenChildren(children);
+  const allButtons =
+    items.length > 0 &&
+    items.every((child) => React.isValidElement(child) && child.type === ActionButton);
+
+  if (!allButtons) {
+    return <View style={styles.actionRow}>{children}</View>;
+  }
+  if (items.length === 1) {
+    return <View style={styles.actionGrid}>{items[0]}</View>;
+  }
+
+  const rows: React.ReactNode[][] = [];
+  for (let i = 0; i < items.length; i += 2) {
+    rows.push(items.slice(i, i + 2));
+  }
+  return (
+    <InButtonGridContext.Provider value={true}>
+      <View style={styles.actionGrid}>
+        {rows.map((row, idx) => (
+          <View key={idx} style={styles.actionGridRow}>
+            <View style={styles.actionGridCell}>{row[0]}</View>
+            <View style={styles.actionGridCell}>{row[1] ?? null}</View>
+          </View>
+        ))}
+      </View>
+    </InButtonGridContext.Provider>
+  );
 }
 
 export function Field(props: TextInputProps & { label: string }) {
@@ -231,13 +275,17 @@ const styles = StyleSheet.create({
   tagText_success: { color: palette.success },
   tagText_danger: { color: palette.danger },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  actionGrid: { gap: 8 },
+  actionGridRow: { alignItems: 'stretch', flexDirection: 'row', gap: 8 },
+  actionGridCell: { flex: 1, minWidth: 0 },
   actionButton: { alignItems: 'center', borderRadius: 10, justifyContent: 'center', minHeight: 44, paddingHorizontal: 15, paddingVertical: 10 },
+  actionButtonGrid: { flex: 1, paddingHorizontal: 10 },
   actionButton_primary: { backgroundColor: palette.signal },
   actionButton_secondary: { backgroundColor: palette.signalSoft },
   actionButton_danger: { backgroundColor: palette.danger },
   actionButtonPressed: { opacity: 0.88, transform: [{ scale: 0.96 }] },
   actionButtonDisabled: { opacity: 0.42 },
-  actionButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  actionButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', textAlign: 'center' },
   actionButtonTextSecondary: { color: palette.signal },
   field: { gap: 8 },
   fieldLabel: { color: palette.muted, fontSize: 12, fontWeight: '600' },

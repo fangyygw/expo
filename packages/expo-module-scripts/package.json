@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-module-scripts",
-  "version": "56.0.3-oh.3",
+  "version": "56.0.3-oh.4",
   "description": "A private package for various tasks for Expo module packages like compiling and testing",
   "main": "index.js",
   "type": "module",

@@ -21,7 +21,7 @@ export default function ArkUISelectCase() {
       title="Select 原生下拉选择器"
       steps={[
         '点击下方 Select 下拉框，在弹出的系统菜单中任选一个城市，核对标题与回调读数同步。',
-        '点击「切至箭头居左/居右」与「受控选中南京」，验证样式与状态同步更新。',
+        '点击「箭头放左侧 (start) / 箭头放右侧 (end)」与「受控选中南京」，验证样式与状态同步更新。',
         '点击「记录并校验组件状态」完成验收。',
       ]}
       expected={expected}

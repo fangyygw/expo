@@ -41,23 +41,26 @@ async function uploadBuildCacheAsync(
   { projectRoot, platform, fingerprintHash, buildPath, runOptions }: UploadBuildCacheProps,
   options: Options = {}
 ): Promise<string | null> {
-  if (
-    platform === 'harmony' &&
-    (path.extname(buildPath) !== '.hap' || !(await fs.promises.stat(buildPath)).isFile())
-  )
+  if (platform === 'harmony' && path.extname(buildPath) !== '.hap') {
     return null;
+  }
   const cacheDir = resolveCacheDir(projectRoot, options);
 
-  if (!fs.existsSync(cacheDir)) {
-    console.debug(
-      'Build cache directory does not exist, creating build cache folder at:',
-      cacheDir
-    );
-
-    await fs.promises.mkdir(cacheDir, { recursive: true });
-  }
-
   try {
+    const stats = await fs.promises.stat(buildPath);
+    if (platform === 'harmony' && !stats.isFile()) {
+      return null;
+    }
+
+    if (!fs.existsSync(cacheDir)) {
+      console.debug(
+        'Build cache directory does not exist, creating build cache folder at:',
+        cacheDir
+      );
+
+      await fs.promises.mkdir(cacheDir, { recursive: true });
+    }
+
     console.log(chalk`{whiteBright \u203A} {bold Copying build to local cache}`);
     const destFile = `${platform}-${fingerprintHash}-${getBuildVariant(runOptions)}${path.extname(buildPath)}`;
     const destPath = path.join(cacheDir, destFile);
@@ -67,7 +70,6 @@ async function uploadBuildCacheAsync(
       await fs.promises.rm(destPath, { recursive: true, force: true });
     }
 
-    const stats = await fs.promises.stat(buildPath);
     // iOS builds are usually directories, Android builds are usually files.
     if (stats.isDirectory()) {
       await fs.promises.cp(buildPath, destPath, { recursive: true });

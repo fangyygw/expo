@@ -228,7 +228,7 @@ export default function F01003() {
 
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>1. 配置自定义请求头与 cacheKey，点击「应用并加载」加载主图并写入磁盘缓存。</Text>
+          <Text style={styles.specText}>1. 配置自定义请求头与 cacheKey，点击「应用 Headers 与 cacheKey 加载」加载主图并写入磁盘缓存。</Text>
           <Text style={styles.specText}>2. 点击「查询 getCachePathAsync」核对自定义 cacheKey 已命中磁盘路径。</Text>
           <Text style={styles.specText}>3. 点击「换 URL 但复用 cacheKey」，验证相同 cacheKey 直接复用既有缓存（cacheType 为 disk/memory）。</Text>
           <Text style={styles.specText}>4. 点击「清空缓存」后再次查询 getCachePathAsync，验证缓存已被清除。</Text>

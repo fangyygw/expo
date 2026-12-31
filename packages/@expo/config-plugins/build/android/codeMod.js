@@ -1,25 +1,12 @@
 "use strict";
-
-exports.__esModule = true;
-exports.addImports = addImports;
-exports.appendContentsInsideDeclarationBlock = appendContentsInsideDeclarationBlock;
-exports.appendContentsInsideGradlePluginBlock = appendContentsInsideGradlePluginBlock;
-exports.findGradlePluginCodeBlock = findGradlePluginCodeBlock;
+Object.defineProperty(exports, "__esModule", { value: true });
 exports.findNewInstanceCodeBlock = findNewInstanceCodeBlock;
-function _commonCodeMod() {
-  const data = require("../utils/commonCodeMod");
-  _commonCodeMod = function () {
-    return data;
-  };
-  return data;
-}
-function _matchBrackets() {
-  const data = require("../utils/matchBrackets");
-  _matchBrackets = function () {
-    return data;
-  };
-  return data;
-}
+exports.appendContentsInsideDeclarationBlock = appendContentsInsideDeclarationBlock;
+exports.addImports = addImports;
+exports.findGradlePluginCodeBlock = findGradlePluginCodeBlock;
+exports.appendContentsInsideGradlePluginBlock = appendContentsInsideGradlePluginBlock;
+const commonCodeMod_1 = require("../utils/commonCodeMod");
+const matchBrackets_1 = require("../utils/matchBrackets");
 /**
  * Find java or kotlin new class instance code block
  *
@@ -29,40 +16,40 @@ function _matchBrackets() {
  * @returns `CodeBlock` for start/end offset and code block contents
  */
 function findNewInstanceCodeBlock(contents, classDeclaration, language) {
-  const isJava = language === 'java';
-  let start = isJava ? contents.indexOf(` new ${classDeclaration}(`) : contents.search(new RegExp(` (object\\s*:\\s*)?${classDeclaration}\\(`));
-  if (start < 0) {
-    return null;
-  }
-  // `+ 1` for the prefix space
-  start += 1;
-  let end = (0, _matchBrackets().findMatchingBracketPosition)(contents, '(', start);
-
-  // For anonymous class, should search further to the {} block.
-  // ```java
-  // new Foo() {
-  //   @Override
-  //   protected void interfaceMethod {}
-  // };
-  // ```
-  //
-  // ```kotlin
-  // object : Foo() {
-  //   override fun interfaceMethod {}
-  // }
-  // ```
-  const nextBrace = contents.indexOf('{', end + 1);
-  const isAnonymousClass = nextBrace >= end && !!contents.substring(end + 1, nextBrace).match(/^\s*$/);
-  if (isAnonymousClass) {
-    end = (0, _matchBrackets().findMatchingBracketPosition)(contents, '{', end);
-  }
-  return {
-    start,
-    end,
-    code: contents.substring(start, end + 1)
-  };
+    const isJava = language === 'java';
+    let start = isJava
+        ? contents.indexOf(` new ${classDeclaration}(`)
+        : contents.search(new RegExp(` (object\\s*:\\s*)?${classDeclaration}\\(`));
+    if (start < 0) {
+        return null;
+    }
+    // `+ 1` for the prefix space
+    start += 1;
+    let end = (0, matchBrackets_1.findMatchingBracketPosition)(contents, '(', start);
+    // For anonymous class, should search further to the {} block.
+    // ```java
+    // new Foo() {
+    //   @Override
+    //   protected void interfaceMethod {}
+    // };
+    // ```
+    //
+    // ```kotlin
+    // object : Foo() {
+    //   override fun interfaceMethod {}
+    // }
+    // ```
+    const nextBrace = contents.indexOf('{', end + 1);
+    const isAnonymousClass = nextBrace >= end && !!contents.substring(end + 1, nextBrace).match(/^\s*$/);
+    if (isAnonymousClass) {
+        end = (0, matchBrackets_1.findMatchingBracketPosition)(contents, '{', end);
+    }
+    return {
+        start,
+        end,
+        code: contents.substring(start, end + 1),
+    };
 }
-
 /**
  * Append contents to the end of code declaration block, support class or method declarations.
  *
@@ -72,25 +59,24 @@ function findNewInstanceCodeBlock(contents, classDeclaration, language) {
  * @returns updated contents
  */
 function appendContentsInsideDeclarationBlock(srcContents, declaration, insertion) {
-  const start = srcContents.search(new RegExp(`\\s*${declaration}.*?[\\(\\{]`));
-  if (start < 0) {
-    throw new Error(`Unable to find code block - declaration[${declaration}]`);
-  }
-  const end = (0, _matchBrackets().findMatchingBracketPosition)(srcContents, '{', start);
-  return (0, _commonCodeMod().insertContentsAtOffset)(srcContents, insertion, end);
+    const start = srcContents.search(new RegExp(`\\s*${declaration}.*?[\\(\\{]`));
+    if (start < 0) {
+        throw new Error(`Unable to find code block - declaration[${declaration}]`);
+    }
+    const end = (0, matchBrackets_1.findMatchingBracketPosition)(srcContents, '{', start);
+    return (0, commonCodeMod_1.insertContentsAtOffset)(srcContents, insertion, end);
 }
 function addImports(source, imports, isJava) {
-  const lines = source.split('\n');
-  const lineIndexWithPackageDeclaration = lines.findIndex(line => line.match(/^package .*;?$/));
-  for (const javaImport of imports) {
-    if (!source.includes(javaImport)) {
-      const importStatement = `import ${javaImport}${isJava ? ';' : ''}`;
-      lines.splice(lineIndexWithPackageDeclaration + 1, 0, importStatement);
+    const lines = source.split('\n');
+    const lineIndexWithPackageDeclaration = lines.findIndex((line) => line.match(/^package .*;?$/));
+    for (const javaImport of imports) {
+        if (!source.includes(javaImport)) {
+            const importStatement = `import ${javaImport}${isJava ? ';' : ''}`;
+            lines.splice(lineIndexWithPackageDeclaration + 1, 0, importStatement);
+        }
     }
-  }
-  return lines.join('\n');
+    return lines.join('\n');
 }
-
 /**
  * Find code block of Gradle plugin block, will return only {} part
  *
@@ -99,20 +85,19 @@ function addImports(source, imports, isJava) {
  * @returns found CodeBlock, or null if not found.
  */
 function findGradlePluginCodeBlock(contents, plugin) {
-  const pluginStart = contents.search(new RegExp(`${plugin}\\s*\\{`, 'm'));
-  if (pluginStart < 0) {
-    return null;
-  }
-  const codeBlockStart = contents.indexOf('{', pluginStart);
-  const codeBlockEnd = (0, _matchBrackets().findMatchingBracketPosition)(contents, '{', codeBlockStart);
-  const codeBlock = contents.substring(codeBlockStart, codeBlockEnd + 1);
-  return {
-    start: codeBlockStart,
-    end: codeBlockEnd,
-    code: codeBlock
-  };
+    const pluginStart = contents.search(new RegExp(`${plugin}\\s*\\{`, 'm'));
+    if (pluginStart < 0) {
+        return null;
+    }
+    const codeBlockStart = contents.indexOf('{', pluginStart);
+    const codeBlockEnd = (0, matchBrackets_1.findMatchingBracketPosition)(contents, '{', codeBlockStart);
+    const codeBlock = contents.substring(codeBlockStart, codeBlockEnd + 1);
+    return {
+        start: codeBlockStart,
+        end: codeBlockEnd,
+        code: codeBlock,
+    };
 }
-
 /**
  * Append contents to the end of Gradle plugin block
  * @param srcContents source contents
@@ -121,10 +106,10 @@ function findGradlePluginCodeBlock(contents, plugin) {
  * @returns updated contents
  */
 function appendContentsInsideGradlePluginBlock(srcContents, plugin, insertion) {
-  const codeBlock = findGradlePluginCodeBlock(srcContents, plugin);
-  if (!codeBlock) {
-    throw new Error(`Unable to find Gradle plugin block - plugin[${plugin}]`);
-  }
-  return (0, _commonCodeMod().insertContentsAtOffset)(srcContents, insertion, codeBlock.end);
+    const codeBlock = findGradlePluginCodeBlock(srcContents, plugin);
+    if (!codeBlock) {
+        throw new Error(`Unable to find Gradle plugin block - plugin[${plugin}]`);
+    }
+    return (0, commonCodeMod_1.insertContentsAtOffset)(srcContents, insertion, codeBlock.end);
 }
 //# sourceMappingURL=codeMod.js.map

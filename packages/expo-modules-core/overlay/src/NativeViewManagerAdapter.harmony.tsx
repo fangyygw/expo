@@ -40,8 +40,8 @@ export function serializePropValue(value: unknown, seen: WeakSet<object> = new W
     return value;
   }
   const sharedId = (value as { __expo_shared_object_id__?: unknown }).__expo_shared_object_id__;
-  if (typeof sharedId === 'number' && sharedId > 0) {
-    return sharedId;
+  if (typeof sharedId === 'number') {
+    return sharedId > 0 ? sharedId : undefined;
   }
   if (seen.has(value)) {
     return undefined;

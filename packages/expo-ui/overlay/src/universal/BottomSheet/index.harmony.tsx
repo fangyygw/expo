@@ -27,7 +27,7 @@ import type { BottomSheetProps, SnapPoint } from './types';
 import { resolveContentPadding } from './utils';
 
 function resolveDetent(point: SnapPoint): ArkSheetDetent | null {
-  if (point === 'half') return 'medium';
+  if (point === 'half') return 0.5;
   if (point === 'full') return 'large';
   if ('fraction' in point) {
     const f = point.fraction;

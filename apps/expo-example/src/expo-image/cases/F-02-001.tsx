@@ -215,9 +215,9 @@ export default function F02001() {
 
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
-          <Text style={styles.specText}>1. 在 source={'{null}'} 模式下依次切换 BlurHash、ThumbHash、本地 sample.png 与数组源，验证四种占位图均可正常显示。</Text>
-          <Text style={styles.specText}>2. 点击「未缓存远程图 (cachePolicy=none)」，观察加载期间先呈现所选占位图，完成后平滑过渡替换为远程主图。</Text>
-          <Text style={styles.specText}>3. 点击「重新触发未缓存加载」可反复观察占位展示与主图替换全过程。</Text>
+          <Text style={styles.specText}>1. 在「source={'{null}'}（仅占位）」模式下依次点击「BlurHash 对象」「ThumbHash 对象」「本地 sample.png」「数组源 [blurhash, sample]」，验证四种占位图均可正常显示。</Text>
+          <Text style={styles.specText}>2. 点击「未缓存远程图」（cachePolicy=none），观察加载期间先呈现所选占位图，完成后平滑过渡替换为远程主图。</Text>
+          <Text style={styles.specText}>3. 点击「重新触发当前组合」可反复观察占位展示与主图替换全过程。</Text>
         </View>
 
         <View style={styles.specBlock}>

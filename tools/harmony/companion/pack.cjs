@@ -35,7 +35,13 @@ function configureTypes(entry) {
   // Generated Harmony hosts contain ArkTS build scripts that are not application TS.
   const ts = read(path.join(entry, 'tsconfig.base.json'));
   ts.exclude = [
-    ...new Set([...(ts.exclude ?? []), '${configDir}/harmony', '${configDir}/.expo/harmony']),
+    ...new Set([
+      ...(ts.exclude ?? []),
+      '${configDir}/harmony',
+      '${configDir}/.expo/harmony',
+      '${configDir}/.expo/harmony-host',
+      '${configDir}/modules/*/harmony',
+    ]),
   ];
   write(entry, 'tsconfig.base.json', ts);
 }

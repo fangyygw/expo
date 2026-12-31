@@ -36,6 +36,7 @@ export const IGNORES_PATHS = [
   'oh_modules',
   '.hvigor',
   '.deps',
+  '.gradle',
   '.cxx',
   'library.har',
   'oh-package-lock.json5',

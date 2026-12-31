@@ -45,6 +45,7 @@ function resolveSelectStatusName(status: SelectStatus): string {
 export struct ArkTextAreaNode {
   @Prop @Watch('syncText') node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private localText: string = '';
   private lastPropText: string | undefined = undefined;
@@ -166,7 +167,9 @@ export struct ArkTextAreaNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          false
+          false,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -176,6 +179,7 @@ export struct ArkTextAreaNode {
 @Component
 export struct ArkRadioNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   private buildRadioStyle(): RadioStyle | undefined {
@@ -232,18 +236,22 @@ export struct ArkRadioNode {
               this.node.modifiers,
               this.node.id,
               this.host.emit,
-              false
+              false,
+              true,
+              this.isRtl
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
       }, (k: string) => k)
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 }
 
 @Component
 export struct ArkCheckboxGroupNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   private handleGroupChange(event: CheckboxGroupResult): void {
@@ -283,7 +291,9 @@ export struct ArkCheckboxGroupNode {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            false
+            false,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -312,7 +322,9 @@ export struct ArkCheckboxGroupNode {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            false
+            false,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -323,6 +335,7 @@ export struct ArkCheckboxGroupNode {
 @Component
 export struct ArkChipNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   private chipKey(): string {
@@ -384,7 +397,14 @@ export struct ArkChipNode {
       }, (k: string) => k)
     }
     .attributeModifier(
-      new ArkNodeModifier<RowAttribute>(this.node.modifiers, this.node.id, this.host.emit, false)
+      new ArkNodeModifier<RowAttribute>(
+        this.node.modifiers,
+        this.node.id,
+        this.host.emit,
+        false,
+        true,
+        this.isRtl
+      )
     )
     .animation(extractArkAnimation(this.node.modifiers))
   }
@@ -393,6 +413,7 @@ export struct ArkChipNode {
 @Component
 export struct ArkChipGroupNode {
   @Prop @Watch('syncIndexes') node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private localIndexes: number[] = [];
 
@@ -472,7 +493,14 @@ export struct ArkChipGroupNode {
     }
     .width('100%')
     .attributeModifier(
-      new ArkNodeModifier<ColumnAttribute>(this.node.modifiers, this.node.id, this.host.emit, false)
+      new ArkNodeModifier<ColumnAttribute>(
+        this.node.modifiers,
+        this.node.id,
+        this.host.emit,
+        false,
+        true,
+        this.isRtl
+      )
     )
     .animation(extractArkAnimation(this.node.modifiers))
   }
@@ -481,6 +509,7 @@ export struct ArkChipGroupNode {
 @Component
 export struct ArkRatingNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -504,7 +533,9 @@ export struct ArkRatingNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          false
+          false,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))

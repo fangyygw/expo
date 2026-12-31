@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/fingerprint",
-  "version": "0.20.17-oh.3",
+  "version": "0.20.17-oh.4",
   "description": "HarmonyOS companion for @expo/fingerprint",
   "keywords": [
     "react-native",

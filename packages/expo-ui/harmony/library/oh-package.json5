@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/ui",
-  "version": "57.0.26-oh.9",
+  "version": "57.0.26-oh.11",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

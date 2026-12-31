@@ -24,6 +24,18 @@ interface PatchPluginProps {
 export const withPatchPlugin: ConfigPlugin<PatchPluginProps | undefined> = (config, props) => {
   config = createPatchPlugin('android', props)(config);
   config = createPatchPlugin('ios', props)(config);
+  config = withRunOnce(config, {
+    name: 'withHarmonyPatchPlugin',
+    plugin: (c) =>
+      withFinalizedMod(c, [
+        'harmony',
+        async (mod) => {
+          const { apply } = require('../bin/harmony.cjs');
+          apply(mod.modRequest.projectRoot, mod.modRequest.platformProjectRoot, props);
+          return mod;
+        },
+      ]),
+  });
   return config;
 };
 

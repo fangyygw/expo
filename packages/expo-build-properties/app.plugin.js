@@ -16,11 +16,20 @@ function withHarmony(config, props) {
   if (pluginConfig.harmony) {
     const { compatibleSdkVersion, targetSdkVersion } = pluginConfig.harmony;
     config = withHarmonyBuildProfile(config, (mod) => {
-      for (const product of mod.modResults.app.products) {
+      const products = mod.modResults?.app?.products;
+      if (!Array.isArray(products)) return mod;
+      const api = (version) =>
+        typeof version === 'string'
+          ? Number(version.match(/\((\d+)\)$/)?.[1])
+          : typeof version === 'number'
+            ? version
+            : Number.NaN;
+      for (const product of products) {
         if (compatibleSdkVersion) product.compatibleSdkVersion = compatibleSdkVersion;
         if (targetSdkVersion) product.targetSdkVersion = targetSdkVersion;
-        const api = (version) => Number(version?.match(/\((\d+)\)$/)?.[1]);
-        if (api(product.compatibleSdkVersion) > api(product.targetSdkVersion)) {
+        const compatApi = api(product.compatibleSdkVersion);
+        const targetApi = api(product.targetSdkVersion);
+        if (Number.isFinite(compatApi) && Number.isFinite(targetApi) && compatApi > targetApi) {
           throw new Error('HarmonyOS compatibleSdkVersion exceeds targetSdkVersion');
         }
       }

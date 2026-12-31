@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/metro-runtime",
-  "version": "57.0.19-oh.4",
+  "version": "57.0.19-oh.5",
   "description": "HarmonyOS companion for @expo/metro-runtime",
   "keywords": [
     "react-native",
@@ -24,8 +24,7 @@
   "files": [
     "index.js",
     "index.d.ts",
-    "overlay/src/getDevServer.harmony.ts",
-    "overlay/src/index.ts"
+    "overlay/src/getDevServer.harmony.ts"
   ],
   "scripts": {
     "harmony:clean": "node ../../../tools/harmony/companion/prepare.cjs clean",
@@ -53,8 +52,7 @@
     "upstream": "@expo/metro-runtime",
     "version": "57.0.19",
     "overlay": [
-      "src/getDevServer.harmony.ts",
-      "src/index.ts"
+      "src/getDevServer.harmony.ts"
     ]
   }
 }

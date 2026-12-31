@@ -182,11 +182,13 @@ function withCompanionFiles(resolve, index, appRoot = path_1.default.dirname(ind
                 virtual.get(key + '.ts') ??
                 virtual.get(key + '.tsx') ??
                 virtual.get(key + '.js') ??
+                platformFiles.get(path_1.default.join(key, 'index')) ??
                 virtual.get(path_1.default.join(key, 'index.ts')) ??
                 virtual.get(path_1.default.join(key, 'index.tsx')) ??
                 virtual.get(path_1.default.join(key, 'index.js'));
-            if (file)
+            if (file && file !== context.originModulePath) {
                 return { type: 'sourceFile', filePath: file };
+            }
         }
         const exported = subpathExports.get(name);
         if (exported) {

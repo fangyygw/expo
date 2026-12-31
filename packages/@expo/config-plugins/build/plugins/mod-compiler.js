@@ -1,239 +1,203 @@
 "use strict";
-
-exports.__esModule = true;
-exports.compileModsAsync = compileModsAsync;
-exports.evalModsAsync = evalModsAsync;
-exports.sortMods = sortMods;
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
 exports.withDefaultBaseMods = withDefaultBaseMods;
 exports.withIntrospectionBaseMods = withIntrospectionBaseMods;
-function _debug() {
-  const data = _interopRequireDefault(require("debug"));
-  _debug = function () {
-    return data;
-  };
-  return data;
-}
-function _path() {
-  const data = _interopRequireDefault(require("path"));
-  _path = function () {
-    return data;
-  };
-  return data;
-}
-function _createBaseMod() {
-  const data = require("./createBaseMod");
-  _createBaseMod = function () {
-    return data;
-  };
-  return data;
-}
-function _harmonyPlugins() {
-  const data = require("./harmony-plugins");
-  _harmonyPlugins = function () {
-    return data;
-  };
-  return data;
-}
-function _withAndroidBaseMods() {
-  const data = require("./withAndroidBaseMods");
-  _withAndroidBaseMods = function () {
-    return data;
-  };
-  return data;
-}
-function _withIosBaseMods() {
-  const data = require("./withIosBaseMods");
-  _withIosBaseMods = function () {
-    return data;
-  };
-  return data;
-}
-function _Xcodeproj() {
-  const data = require("../ios/utils/Xcodeproj");
-  _Xcodeproj = function () {
-    return data;
-  };
-  return data;
-}
-function _errors() {
-  const data = require("../utils/errors");
-  _errors = function () {
-    return data;
-  };
-  return data;
-}
-function Warnings() {
-  const data = _interopRequireWildcard(require("../utils/warnings"));
-  Warnings = function () {
-    return data;
-  };
-  return data;
-}
-var cache;
-function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var r, c, a = Object.defineProperty, n = { __proto__: null, default: e }; if (Object(e) !== e) return n; if (cache || "function" != typeof WeakMap || (cache = new WeakMap()), cache) { if (cache.has(e)) return cache.get(e); cache.set(e, n); } for (c in e) "default" !== c && {}.hasOwnProperty.call(e, c) && ((r = a && Object.getOwnPropertyDescriptor(e, c)) && (r.get || r.set) ? a(n, c, r) : n[c] = e[c]); return n; }
-function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
-const debug = (0, _debug().default)('expo:config-plugins:mod-compiler');
+exports.compileModsAsync = compileModsAsync;
+exports.sortMods = sortMods;
+exports.evalModsAsync = evalModsAsync;
+const debug_1 = __importDefault(require("debug"));
+const path_1 = __importDefault(require("path"));
+const createBaseMod_1 = require("./createBaseMod");
+const harmony_plugins_1 = require("./harmony-plugins");
+const withAndroidBaseMods_1 = require("./withAndroidBaseMods");
+const withIosBaseMods_1 = require("./withIosBaseMods");
+const Xcodeproj_1 = require("../ios/utils/Xcodeproj");
+const errors_1 = require("../utils/errors");
+const Warnings = __importStar(require("../utils/warnings"));
+const debug = (0, debug_1.default)('expo:config-plugins:mod-compiler');
 function withDefaultBaseMods(config, props = {}) {
-  config = (0, _withIosBaseMods().withIosBaseMods)(config, props);
-  config = (0, _withAndroidBaseMods().withAndroidBaseMods)(config, props);
-  if (config.mods?.harmony) config = (0, _harmonyPlugins().withHarmonyBaseMods)(config, props);
-  return config;
+    config = (0, withIosBaseMods_1.withIosBaseMods)(config, props);
+    config = (0, withAndroidBaseMods_1.withAndroidBaseMods)(config, props);
+    if (config.mods?.harmony)
+        config = (0, harmony_plugins_1.withHarmonyBaseMods)(config, props);
+    return config;
 }
-
 /**
  * Get a prebuild config that safely evaluates mods without persisting any changes to the file system.
  * Currently this only supports infoPlist, entitlements, androidManifest, strings, gradleProperties, and expoPlist mods.
  * This plugin should be evaluated directly:
  */
 function withIntrospectionBaseMods(config, props = {}) {
-  config = (0, _withIosBaseMods().withIosBaseMods)(config, {
-    saveToInternal: true,
-    // This writing optimization can be skipped since we never write in introspection mode.
-    // Including empty mods will ensure that all mods get introspected.
-    skipEmptyMod: false,
-    ...props
-  });
-  config = (0, _withAndroidBaseMods().withAndroidBaseMods)(config, {
-    saveToInternal: true,
-    skipEmptyMod: false,
-    ...props
-  });
-  if (config.mods?.harmony) {
-    config = (0, _harmonyPlugins().withHarmonyBaseMods)(config, {
-      saveToInternal: true,
-      ...props
+    config = (0, withIosBaseMods_1.withIosBaseMods)(config, {
+        saveToInternal: true,
+        // This writing optimization can be skipped since we never write in introspection mode.
+        // Including empty mods will ensure that all mods get introspected.
+        skipEmptyMod: false,
+        ...props,
     });
-  }
-  if (config.mods) {
-    // Remove all mods that don't have an introspection base mod, for instance `dangerous` mods.
-    for (const platform of Object.keys(config.mods)) {
-      // const platformPreserve = preserve[platform];
-      for (const key of Object.keys(config.mods[platform] || {})) {
-        // @ts-ignore
-        if (!config.mods[platform]?.[key]?.isIntrospective) {
-          debug(`removing non-idempotent mod: ${platform}.${key}`);
-          // @ts-ignore
-          delete config.mods[platform]?.[key];
-        }
-      }
+    config = (0, withAndroidBaseMods_1.withAndroidBaseMods)(config, {
+        saveToInternal: true,
+        skipEmptyMod: false,
+        ...props,
+    });
+    if (config.mods?.harmony) {
+        config = (0, harmony_plugins_1.withHarmonyBaseMods)(config, { saveToInternal: true, ...props });
     }
-  }
-  return config;
+    if (config.mods) {
+        // Remove all mods that don't have an introspection base mod, for instance `dangerous` mods.
+        for (const platform of Object.keys(config.mods)) {
+            // const platformPreserve = preserve[platform];
+            for (const key of Object.keys(config.mods[platform] || {})) {
+                // @ts-ignore
+                if (!config.mods[platform]?.[key]?.isIntrospective) {
+                    debug(`removing non-idempotent mod: ${platform}.${key}`);
+                    // @ts-ignore
+                    delete config.mods[platform]?.[key];
+                }
+            }
+        }
+    }
+    return config;
 }
-
 /**
  *
  * @param projectRoot
  * @param config
  */
 async function compileModsAsync(config, props) {
-  if (props.introspect === true) {
-    config = withIntrospectionBaseMods(config);
-  } else {
-    config = withDefaultBaseMods(config);
-  }
-  return await evalModsAsync(config, props);
+    if (props.introspect === true) {
+        config = withIntrospectionBaseMods(config);
+    }
+    else {
+        config = withDefaultBaseMods(config);
+    }
+    return await evalModsAsync(config, props);
 }
 function sortMods(commands, precedences) {
-  const seen = new Set();
-  const dedupedCommands = commands.filter(([key]) => {
-    const duplicate = seen.has(key);
-    seen.add(key);
-    return !duplicate;
-  });
-  return dedupedCommands.sort(([keyA], [keyB]) => {
-    const precedenceA = precedences[keyA] || 0;
-    const precedenceB = precedences[keyB] || 0;
-    return precedenceA - precedenceB;
-  });
+    const seen = new Set();
+    const dedupedCommands = commands.filter(([key]) => {
+        const duplicate = seen.has(key);
+        seen.add(key);
+        return !duplicate;
+    });
+    return dedupedCommands.sort(([keyA], [keyB]) => {
+        const precedenceA = precedences[keyA] || 0;
+        const precedenceB = precedences[keyB] || 0;
+        return precedenceA - precedenceB;
+    });
 }
-function getRawClone({
-  mods,
-  ...config
-}) {
-  // Configs should be fully serializable, so we can clone them without worrying about
-  // the mods.
-  return Object.freeze(JSON.parse(JSON.stringify(config)));
+function getRawClone({ mods, ...config }) {
+    // Configs should be fully serializable, so we can clone them without worrying about
+    // the mods.
+    return Object.freeze(JSON.parse(JSON.stringify(config)));
 }
 const precedences = {
-  ios: {
-    // dangerous runs first
-    dangerous: -2,
-    // run the XcodeProject mod second because many plugins attempt to read from it.
-    xcodeproj: -1,
-    // put the finalized mod at the last
-    finalized: 1
-  }
+    ios: {
+        // dangerous runs first
+        dangerous: -2,
+        // run the XcodeProject mod second because many plugins attempt to read from it.
+        xcodeproj: -1,
+        // put the finalized mod at the last
+        finalized: 1,
+    },
 };
 /**
  * A generic plugin compiler.
  *
  * @param config
  */
-async function evalModsAsync(config, {
-  projectRoot,
-  introspect,
-  platforms,
-  harmonyProjectRoot,
-  assertMissingModProviders,
-  ignoreExistingNativeFiles = false
-}) {
-  const modRawConfig = getRawClone(config);
-  for (const [platformName, platform] of Object.entries(config.mods ?? {})) {
-    if (platforms && !platforms.includes(platformName)) {
-      debug(`skip platform: ${platformName}`);
-      continue;
-    }
-    let entries = Object.entries(platform);
-    if (entries.length) {
-      // Move dangerous item to the first position and finalized item to the last position if it exists.
-      // This ensures that all dangerous code runs first and finalized applies last.
-      entries = sortMods(entries, precedences[platformName] ?? {
-        dangerous: -1,
-        finalized: 1
-      });
-      debug(`run in order: ${entries.map(([name]) => name).join(', ')}`);
-      const platformProjectRoot = platformName === 'harmony' && harmonyProjectRoot ? harmonyProjectRoot : _path().default.join(projectRoot, platformName);
-      const projectName = platformName === 'ios' ? (0, _Xcodeproj().getHackyProjectName)(projectRoot, config) : undefined;
-      for (const [modName, mod] of entries) {
-        const modRequest = {
-          projectRoot,
-          projectName,
-          platformProjectRoot,
-          platform: platformName,
-          modName,
-          introspect: !!introspect,
-          ignoreExistingNativeFiles
-        };
-        if (!mod.isProvider) {
-          // In strict mode, throw an error.
-          const errorMessage = `Initial base modifier for "${platformName}.${modName}" is not a provider and therefore will not provide modResults to child mods`;
-          if (assertMissingModProviders !== false) {
-            throw new (_errors().PluginError)(errorMessage, 'MISSING_PROVIDER');
-          } else {
-            Warnings().addWarningForPlatform(platformName, `${platformName}.${modName}`, `Skipping: Initial base modifier for "${platformName}.${modName}" is not a provider and therefore will not provide modResults to child mods. This may be due to an outdated version of Expo CLI.`);
-            // In loose mode, just skip the mod entirely.
+async function evalModsAsync(config, { projectRoot, introspect, platforms, harmonyProjectRoot, assertMissingModProviders, ignoreExistingNativeFiles = false, }) {
+    const modRawConfig = getRawClone(config);
+    for (const [platformName, platform] of Object.entries(config.mods ?? {})) {
+        if (platforms && !platforms.includes(platformName)) {
+            debug(`skip platform: ${platformName}`);
             continue;
-          }
         }
-        const results = await mod({
-          ...config,
-          modResults: null,
-          modRequest,
-          modRawConfig
-        });
-
-        // Sanity check to help locate non compliant mods.
-        config = (0, _createBaseMod().assertModResults)(results, platformName, modName);
-        // @ts-ignore: `modResults` is added for modifications
-        delete config.modResults;
-        // @ts-ignore: `modRequest` is added for modifications
-        delete config.modRequest;
-        // @ts-ignore: `modRawConfig` is added for modifications
-        delete config.modRawConfig;
-      }
+        let entries = Object.entries(platform);
+        if (entries.length) {
+            // Move dangerous item to the first position and finalized item to the last position if it exists.
+            // This ensures that all dangerous code runs first and finalized applies last.
+            entries = sortMods(entries, precedences[platformName] ?? { dangerous: -1, finalized: 1 });
+            debug(`run in order: ${entries.map(([name]) => name).join(', ')}`);
+            const platformProjectRoot = platformName === 'harmony' && harmonyProjectRoot
+                ? harmonyProjectRoot
+                : path_1.default.join(projectRoot, platformName);
+            const projectName = platformName === 'ios' ? (0, Xcodeproj_1.getHackyProjectName)(projectRoot, config) : undefined;
+            for (const [modName, mod] of entries) {
+                const modRequest = {
+                    projectRoot,
+                    projectName,
+                    platformProjectRoot,
+                    platform: platformName,
+                    modName,
+                    introspect: !!introspect,
+                    ignoreExistingNativeFiles,
+                };
+                if (!mod.isProvider) {
+                    // In strict mode, throw an error.
+                    const errorMessage = `Initial base modifier for "${platformName}.${modName}" is not a provider and therefore will not provide modResults to child mods`;
+                    if (assertMissingModProviders !== false) {
+                        throw new errors_1.PluginError(errorMessage, 'MISSING_PROVIDER');
+                    }
+                    else {
+                        Warnings.addWarningForPlatform(platformName, `${platformName}.${modName}`, `Skipping: Initial base modifier for "${platformName}.${modName}" is not a provider and therefore will not provide modResults to child mods. This may be due to an outdated version of Expo CLI.`);
+                        // In loose mode, just skip the mod entirely.
+                        continue;
+                    }
+                }
+                const results = await mod({
+                    ...config,
+                    modResults: null,
+                    modRequest,
+                    modRawConfig,
+                });
+                // Sanity check to help locate non compliant mods.
+                config = (0, createBaseMod_1.assertModResults)(results, platformName, modName);
+                // @ts-ignore: `modResults` is added for modifications
+                delete config.modResults;
+                // @ts-ignore: `modRequest` is added for modifications
+                delete config.modRequest;
+                // @ts-ignore: `modRawConfig` is added for modifications
+                delete config.modRawConfig;
+            }
+        }
     }
-  }
-  return config;
+    return config;
 }
 //# sourceMappingURL=mod-compiler.js.map

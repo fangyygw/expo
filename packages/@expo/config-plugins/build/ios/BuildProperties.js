@@ -1,17 +1,10 @@
 "use strict";
-
-exports.__esModule = true;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.withJsEnginePodfileProps = void 0;
 exports.createBuildPodfilePropsConfigPlugin = createBuildPodfilePropsConfigPlugin;
 exports.updateIosBuildPropertiesFromConfig = updateIosBuildPropertiesFromConfig;
 exports.updateIosBuildProperty = updateIosBuildProperty;
-exports.withJsEnginePodfileProps = void 0;
-function _iosPlugins() {
-  const data = require("../plugins/ios-plugins");
-  _iosPlugins = function () {
-    return data;
-  };
-  return data;
-}
+const ios_plugins_1 = require("../plugins/ios-plugins");
 /**
  * Creates a `withPodfileProperties` config-plugin based on given config to property mapping rules.
  *
@@ -28,38 +21,40 @@ function _iosPlugins() {
  * @param name the config plugin name
  */
 function createBuildPodfilePropsConfigPlugin(configToPropertyRules, name) {
-  const withUnknown = (config, sourceConfig) => (0, _iosPlugins().withPodfileProperties)(config, config => {
-    config.modResults = updateIosBuildPropertiesFromConfig(sourceConfig ?? config, config.modResults, configToPropertyRules);
-    return config;
-  });
-  if (name) {
-    Object.defineProperty(withUnknown, 'name', {
-      value: name
+    const withUnknown = (config, sourceConfig) => (0, ios_plugins_1.withPodfileProperties)(config, (config) => {
+        config.modResults = updateIosBuildPropertiesFromConfig((sourceConfig ?? config), config.modResults, configToPropertyRules);
+        return config;
     });
-  }
-  return withUnknown;
+    if (name) {
+        Object.defineProperty(withUnknown, 'name', {
+            value: name,
+        });
+    }
+    return withUnknown;
 }
-
 /**
  * A config-plugin to update `ios/Podfile.properties.json` from the `jsEngine` in expo config
  */
-const withJsEnginePodfileProps = exports.withJsEnginePodfileProps = createBuildPodfilePropsConfigPlugin([{
-  propName: 'expo.jsEngine',
-  propValueGetter: config => config.ios?.jsEngine ?? config.jsEngine ?? 'hermes'
-}], 'withJsEnginePodfileProps');
+exports.withJsEnginePodfileProps = createBuildPodfilePropsConfigPlugin([
+    {
+        propName: 'expo.jsEngine',
+        propValueGetter: (config) => config.ios?.jsEngine ?? config.jsEngine ?? 'hermes',
+    },
+], 'withJsEnginePodfileProps');
 function updateIosBuildPropertiesFromConfig(config, podfileProperties, configToPropertyRules) {
-  for (const configToProperty of configToPropertyRules) {
-    const value = configToProperty.propValueGetter(config);
-    updateIosBuildProperty(podfileProperties, configToProperty.propName, value);
-  }
-  return podfileProperties;
+    for (const configToProperty of configToPropertyRules) {
+        const value = configToProperty.propValueGetter(config);
+        updateIosBuildProperty(podfileProperties, configToProperty.propName, value);
+    }
+    return podfileProperties;
 }
 function updateIosBuildProperty(podfileProperties, name, value, options) {
-  if (value) {
-    podfileProperties[name] = value;
-  } else if (options?.removePropWhenValueIsNull) {
-    delete podfileProperties[name];
-  }
-  return podfileProperties;
+    if (value) {
+        podfileProperties[name] = value;
+    }
+    else if (options?.removePropWhenValueIsNull) {
+        delete podfileProperties[name];
+    }
+    return podfileProperties;
 }
 //# sourceMappingURL=BuildProperties.js.map

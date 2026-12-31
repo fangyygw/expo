@@ -19,6 +19,7 @@ export struct ArkAlertDialogNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   private mounted: boolean = false;
   private showing: boolean = false;
+  private dismissedByUser: boolean = false;
 
   aboutToAppear(): void {
     this.mounted = true;
@@ -28,6 +29,7 @@ export struct ArkAlertDialogNode {
   aboutToDisappear(): void {
     this.mounted = false;
     this.showing = false;
+    this.dismissedByUser = false;
   }
 
   private syncNode(): void {
@@ -35,7 +37,10 @@ export struct ArkAlertDialogNode {
     const node = this.host.getNode(this.nodeId);
     if (node === undefined) return;
     const wantOpen = node.props.isPresented === true;
-    if (wantOpen && !this.showing) {
+    if (!wantOpen) {
+      this.dismissedByUser = false;
+    }
+    if (wantOpen && !this.showing && !this.dismissedByUser) {
       this.showing = true;
       this.present(node);
     } else if (!wantOpen && this.showing) {
@@ -53,6 +58,7 @@ export struct ArkAlertDialogNode {
 
     const handleCancel = (): void => {
       this.showing = false;
+      this.dismissedByUser = true;
       if (!settled) {
         settled = true;
         const latest = this.host.getNode(this.nodeId);
@@ -80,6 +86,7 @@ export struct ArkAlertDialogNode {
             backgroundColor: primary.backgroundColor,
             action: () => {
               this.showing = false;
+              this.dismissedByUser = true;
               settled = true;
               const latest = this.host.getNode(this.nodeId);
               if (latest !== undefined && latest.props.hasOnAction === true) {
@@ -100,6 +107,7 @@ export struct ArkAlertDialogNode {
             backgroundColor: secondary.backgroundColor,
             action: () => {
               this.showing = false;
+              this.dismissedByUser = true;
               settled = true;
               const latest = this.host.getNode(this.nodeId);
               if (latest !== undefined && latest.props.hasOnAction === true) {
@@ -133,6 +141,7 @@ export struct ArkAlertDialogNode {
             backgroundColor: btn !== undefined ? btn.backgroundColor : undefined,
             action: () => {
               this.showing = false;
+              this.dismissedByUser = true;
               settled = true;
               const latest = this.host.getNode(this.nodeId);
               if (latest !== undefined && latest.props.hasOnAction === true) {
@@ -168,6 +177,7 @@ export struct ArkActionSheetNode {
   @Consume('arkHostRevision') @Watch('syncNode') revision: number = 0;
   private mounted: boolean = false;
   private showing: boolean = false;
+  private dismissedByUser: boolean = false;
 
   aboutToAppear(): void {
     this.mounted = true;
@@ -177,6 +187,7 @@ export struct ArkActionSheetNode {
   aboutToDisappear(): void {
     this.mounted = false;
     this.showing = false;
+    this.dismissedByUser = false;
   }
 
   private syncNode(): void {
@@ -184,7 +195,10 @@ export struct ArkActionSheetNode {
     const node = this.host.getNode(this.nodeId);
     if (node === undefined) return;
     const wantOpen = node.props.isPresented === true;
-    if (wantOpen && !this.showing) {
+    if (!wantOpen) {
+      this.dismissedByUser = false;
+    }
+    if (wantOpen && !this.showing && !this.dismissedByUser) {
       this.showing = true;
       this.present(node);
     } else if (!wantOpen && this.showing) {
@@ -199,6 +213,7 @@ export struct ArkActionSheetNode {
     let settled = false;
     const emitDismiss = (): void => {
       this.showing = false;
+      this.dismissedByUser = true;
       if (settled) return;
       settled = true;
       const latest = this.host.getNode(this.nodeId);
@@ -211,6 +226,8 @@ export struct ArkActionSheetNode {
       const info: SheetInfo = {
         title: entry.title,
         action: () => {
+          this.showing = false;
+          this.dismissedByUser = true;
           const latest = this.host.getNode(this.nodeId);
           if (latest !== undefined && latest.props.hasOnSelect === true) {
             this.host.emit(this.nodeId, 'onSelect', entry.id.length > 0 ? entry.id : entry.title);

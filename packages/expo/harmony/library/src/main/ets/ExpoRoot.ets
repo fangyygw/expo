@@ -1,15 +1,19 @@
 import { AbilityConstant, Want } from '@kit.AbilityKit';
+import { KeyboardAvoidMode } from '@kit.ArkUI';
 import { dispatchExpoURL, dispatchExpoWant, ExpoPackage } from '@expo-rnoh/expo-modules-core';
 import {
   JSBundleProvider,
   RNAbility,
   RNApp,
   RNInstanceOptions,
+  RNOHCoreContext,
   RNPackage,
   RNPackageContext,
   ResourceJSBundleProvider
 } from '@rnoh/react-native-openharmony';
+import { DevLoadingBanner, formatServerLabel } from './DevLoadingBanner';
 import { DevMenuOverlay } from './DevMenuOverlay';
+import { ExpoMetroBundleProvider } from './ExpoMetroBundleProvider';
 
 export class ExpoAbility extends RNAbility {
   public override onCreate(want: Want, launch?: AbilityConstant.LaunchParam): void {
@@ -46,15 +50,98 @@ export struct ExpoRoot {
   private provider?: ExpoPackage;
   @State private showSplash: boolean = false;
   @State private opacityValue: number = 1;
+  @State private devLoadingMessage: string = '';
+  @State private devLoadingTextColor: number | undefined = undefined;
+  @State private devLoadingBgColor: number | undefined = undefined;
+  private devLoadingCleanups: (() => void)[] = [];
+  private wrappedBundleSource: JSBundleProvider | undefined = undefined;
+  private wrappedBundleProvider: JSBundleProvider | undefined = undefined;
   private generation: number = 0;
   public enableDebugger: boolean = false;
 
   aboutToAppear(): void {
+    // HarmonyOS defaults to KeyboardAvoidMode.OFFSET, which shifts the ArkUI page visually
+    // without updating RNOH C-API touch coordinates (causing taps to miss or hit controls
+    // from pre-keyboard positions). Switch default OFFSET mode to RESIZE so layout and hit
+    // targets stay aligned while preserving any explicit mode chosen by the host app.
+    try {
+      const uiCtx = this.getUIContext();
+      if (uiCtx.getKeyboardAvoidMode() === KeyboardAvoidMode.OFFSET) {
+        uiCtx.setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
+      }
+    } catch (_error) {
+      // Ignore if UIContext is not ready yet.
+    }
     AppStorage.setOrCreate<boolean>('ExpoDevDebugEnabled', this.enableDebugger);
+    if (this.enableDebugger) {
+      const initialUrl = this.hostUrl.length > 0 ? this.hostUrl : (this.bundle?.getURL() ?? '');
+      if (initialUrl.startsWith('http://') || initialUrl.startsWith('https://')) {
+        this.devLoadingMessage = 'Loading from ' + formatServerLabel(initialUrl) + '...';
+      }
+      const rnoh = AppStorage.get<RNOHCoreContext>('RNOHCoreContext');
+      if (rnoh !== undefined) {
+        this.devLoadingCleanups.push(
+          rnoh.devToolsController.eventEmitter.subscribe(
+            'SHOW_DEV_LOADING_VIEW',
+            (_rnInstanceId: number, msg: string, color?: number, backgroundColor?: number) => {
+              this.devLoadingMessage = msg;
+              this.devLoadingTextColor = color;
+              this.devLoadingBgColor = backgroundColor;
+            }
+          )
+        );
+        this.devLoadingCleanups.push(
+          rnoh.devToolsController.eventEmitter.subscribe('HIDE_DEV_LOADING_VIEW', () => {
+            this.devLoadingMessage = '';
+            this.devLoadingTextColor = undefined;
+            this.devLoadingBgColor = undefined;
+          })
+        );
+        this.devLoadingCleanups.push(
+          rnoh.devToolsController.eventEmitter.subscribe('RELOAD', () => {
+            const target = this.hostUrl.length > 0 ? this.hostUrl : (this.bundle?.getURL() ?? '');
+            this.devLoadingMessage =
+              target.startsWith('http://') || target.startsWith('https://')
+                ? 'Reloading from ' + formatServerLabel(target) + '...'
+                : 'Reloading...';
+            this.devLoadingTextColor = undefined;
+            this.devLoadingBgColor = undefined;
+          })
+        );
+        this.devLoadingCleanups.push(
+          rnoh.devToolsController.eventEmitter.subscribe('NEW_ERROR', () => {
+            this.devLoadingMessage = '';
+            this.devLoadingTextColor = undefined;
+            this.devLoadingBgColor = undefined;
+          })
+        );
+      }
+    }
+  }
+
+  aboutToDisappear(): void {
+    for (let i = 0; i < this.devLoadingCleanups.length; i++) {
+      this.devLoadingCleanups[i]();
+    }
+    this.devLoadingCleanups = [];
+    this.devLoadingMessage = '';
   }
 
   private resolveBundleProvider(): JSBundleProvider {
     if (this.bundle) {
+      if (this.enableDebugger) {
+        const url = this.bundle.getURL();
+        const isMetroHttp =
+          this.bundle.getHotReloadConfig() !== null &&
+          (url.startsWith('http://') || url.startsWith('https://'));
+        if (isMetroHttp) {
+          if (this.wrappedBundleSource !== this.bundle || this.wrappedBundleProvider === undefined) {
+            this.wrappedBundleSource = this.bundle;
+            this.wrappedBundleProvider = new ExpoMetroBundleProvider(this.bundle);
+          }
+          return this.wrappedBundleProvider;
+        }
+      }
       return this.bundle;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -146,6 +233,13 @@ export struct ExpoRoot {
         .backgroundColor(Color.White)
         .opacity(this.opacityValue)
         .hitTestBehavior(HitTestMode.Block)
+      }
+      if (this.enableDebugger) {
+        DevLoadingBanner({
+          rawMessage: this.devLoadingMessage,
+          textColorInt: this.devLoadingTextColor,
+          bgColorInt: this.devLoadingBgColor
+        })
       }
     }
     .width('100%')

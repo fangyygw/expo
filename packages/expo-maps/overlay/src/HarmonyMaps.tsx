@@ -64,6 +64,14 @@ const color = (value: unknown) => (typeof value === 'string' ? processColor(valu
 export const View = forwardRef<MapView, MapProps>((props, ref) => {
   const counter = useRef(0);
   const [command, send] = useState<object>();
+  const lastControlledCamera = useRef<Camera | undefined>(undefined);
+  const cameraRevision = useRef(0);
+  if (props.camera !== lastControlledCamera.current) {
+    lastControlledCamera.current = props.camera;
+    if (props.camera !== undefined) {
+      cameraRevision.current += 1;
+    }
+  }
   useImperativeHandle(
     ref,
     () => ({
@@ -84,6 +92,7 @@ export const View = forwardRef<MapView, MapProps>((props, ref) => {
       {...props}
       command={command}
       camera={props.camera ?? props.cameraPosition}
+      cameraRevision={props.camera !== undefined ? cameraRevision.current : 0}
       polylines={props.polylines?.map((item) => ({ ...item, color: color(item.color) }))}
       polygons={props.polygons?.map((item) => ({
         ...item,

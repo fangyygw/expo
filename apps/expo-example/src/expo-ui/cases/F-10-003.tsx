@@ -22,7 +22,7 @@ export default function ArkUITabsCase() {
       steps={[
         '点击页签栏或左右滑动内容区，在「概览 / 组件 / 自定义栏」三页间切换，核对 onChange 索引同步。',
         '观察第 3 个页签使用自定义图标+文字 ArkUI 节点作为 tabBar。',
-        '点击「barPosition 切换」在顶部/底部页签栏间切换；点击「Ref 跳至第 3 页」验证 TabsRef.changeIndex。',
+        '点击「栏位: 顶部 → 底部 / 底部 → 顶部」切换 barPosition；点击「Ref 跳至第 3 页」验证 TabsRef.changeIndex。',
       ]}
       expected={expected}
       onVerify={() => {

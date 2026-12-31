@@ -1,44 +1,32 @@
 "use strict";
-
-exports.__esModule = true;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.withGoogleMapsApiKey = void 0;
 exports.getGoogleMapsApiKey = getGoogleMapsApiKey;
 exports.setGoogleMapsApiKey = setGoogleMapsApiKey;
-exports.withGoogleMapsApiKey = void 0;
-function _Manifest() {
-  const data = require("./Manifest");
-  _Manifest = function () {
-    return data;
-  };
-  return data;
-}
-function _androidPlugins() {
-  const data = require("../plugins/android-plugins");
-  _androidPlugins = function () {
-    return data;
-  };
-  return data;
-}
+const Manifest_1 = require("./Manifest");
+const android_plugins_1 = require("../plugins/android-plugins");
 const META_API_KEY = 'com.google.android.geo.API_KEY';
 const LIB_HTTP = 'org.apache.http.legacy';
-const withGoogleMapsApiKey = exports.withGoogleMapsApiKey = (0, _androidPlugins().createAndroidManifestPlugin)(setGoogleMapsApiKey, 'withGoogleMapsApiKey');
+exports.withGoogleMapsApiKey = (0, android_plugins_1.createAndroidManifestPlugin)(setGoogleMapsApiKey, 'withGoogleMapsApiKey');
 function getGoogleMapsApiKey(config) {
-  return config.android?.config?.googleMaps?.apiKey ?? null;
+    return config.android?.config?.googleMaps?.apiKey ?? null;
 }
 function setGoogleMapsApiKey(config, androidManifest) {
-  const apiKey = getGoogleMapsApiKey(config);
-  const mainApplication = (0, _Manifest().getMainApplicationOrThrow)(androidManifest);
-  if (apiKey) {
-    // If the item exists, add it back
-    (0, _Manifest().addMetaDataItemToMainApplication)(mainApplication, META_API_KEY, apiKey);
-    (0, _Manifest().addUsesLibraryItemToMainApplication)(mainApplication, {
-      name: LIB_HTTP,
-      required: false
-    });
-  } else {
-    // Remove any existing item
-    (0, _Manifest().removeMetaDataItemFromMainApplication)(mainApplication, META_API_KEY);
-    (0, _Manifest().removeUsesLibraryItemFromMainApplication)(mainApplication, LIB_HTTP);
-  }
-  return androidManifest;
+    const apiKey = getGoogleMapsApiKey(config);
+    const mainApplication = (0, Manifest_1.getMainApplicationOrThrow)(androidManifest);
+    if (apiKey) {
+        // If the item exists, add it back
+        (0, Manifest_1.addMetaDataItemToMainApplication)(mainApplication, META_API_KEY, apiKey);
+        (0, Manifest_1.addUsesLibraryItemToMainApplication)(mainApplication, {
+            name: LIB_HTTP,
+            required: false,
+        });
+    }
+    else {
+        // Remove any existing item
+        (0, Manifest_1.removeMetaDataItemFromMainApplication)(mainApplication, META_API_KEY);
+        (0, Manifest_1.removeUsesLibraryItemFromMainApplication)(mainApplication, LIB_HTTP);
+    }
+    return androidManifest;
 }
 //# sourceMappingURL=GoogleMapsApiKey.js.map

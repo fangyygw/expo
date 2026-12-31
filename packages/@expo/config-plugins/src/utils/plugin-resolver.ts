@@ -21,6 +21,18 @@ const pluginExtensions = ['.js', '.cjs', '.mjs', '.ts', '.cts', '.mts'];
  *   3. Does the module have a valid config plugin in the `main` field?
  *     - Resolve the `main` entry point as config plugin
  */
+function isHarmonyPluginRoot(projectRoot: string): boolean {
+  const envRoot = process.env.EXPO_HARMONY_PLUGIN_ROOT;
+  if (!envRoot) return false;
+  if (envRoot === projectRoot) return true;
+  try {
+    const fs = require('node:fs');
+    return fs.realpathSync(envRoot) === fs.realpathSync(projectRoot);
+  } catch {
+    return false;
+  }
+}
+
 export function resolvePluginForModule(
   projectRoot: string,
   pluginReference: string
@@ -34,7 +46,7 @@ export function resolvePluginForModule(
     }
   } else if (moduleNameIsPackageReference(pluginReference)) {
     // Only the isolated Harmony mod compiler can substitute a module's plugin.
-    if (process.env.EXPO_HARMONY_PLUGIN_ROOT === projectRoot) {
+    if (isHarmonyPluginRoot(projectRoot)) {
       const companion = resolveFrom(projectRoot, 'expo/harmony/companion-index.cjs');
       const item = companion && require(companion)(projectRoot)?.modules[pluginReference];
       if (item?.plugin)
@@ -143,7 +155,7 @@ export function resolveConfigPluginFunctionWithInfo(projectRoot: string, pluginR
   if (
     !isPluginFile &&
     moduleNameIsPackageReference(pluginReference) &&
-    process.env.EXPO_HARMONY_PLUGIN_ROOT !== projectRoot &&
+    !isHarmonyPluginRoot(projectRoot) &&
     hasHarmonyOnlyCompanionPlugin(projectRoot, pluginReference)
   ) {
     const noopPlugin: ConfigPlugin<unknown> = (config) => config;

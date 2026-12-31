@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { isPnpmWorkspaceMember, type PackageManagerName } from './packageManager';
+import { findInstalledFile } from './project';
 import type { LocalSubstitutionData, SubstitutionData } from './types';
 
 // Both the normal generator and add-platform-support use this same SDK snapshot.
@@ -75,30 +75,64 @@ export function configureHarmony(dir: string, data: SubstitutionData | LocalSubs
   update(path.join(root, 'src/main/module.json5'), (manifest) => {
     manifest.module.name = nativeName;
   });
+  const sdk = templateMetadata();
   update(path.join(root, 'oh-package.json5'), (library) => {
     library.name = '@local/' + name;
     library.version = version;
     if (data.project.features.includes('View')) {
-      library.dependencies['@rnoh/react-native-openharmony'] =
-        templateMetadata().app.dependencies['@react-native-oh/react-native-harmony'];
+      const rnohVersion =
+        sdk.app.dependencies?.['@react-native-oh/react-native-harmony'] ?? sdk.rnohVersion;
+      if (rnohVersion) {
+        library.dependencies['@rnoh/react-native-openharmony'] = rnohVersion;
+      }
     }
-    const coreSpec = templateMetadata().app.dependencies['expo-modules-core'];
-    const fallbackCore = typeof coreSpec === 'string' && coreSpec.match(/(\d+\.\d+\.\d+-oh\.\d+)/);
+    const coreSpec = sdk.app.dependencies?.['expo-modules-core'];
+    const coreMatch = typeof coreSpec === 'string' ? coreSpec.match(/(\d+\.\d+\.\d+-oh\.\d+)/) : null;
+    const fallbackCore = sdk.coreVersion || coreMatch?.[1];
+    let resolvedCore: string | undefined;
     if (data.type === 'local') {
       // A --no-install app can generate a module before its first installation.
-      const fromModule = createRequire(path.join(dir, 'package.json'));
-      try {
-        const core = fromModule('expo-modules-core/package.json');
-        if (core.name === '@expo-rnoh/expo-modules-core')
-          library.dependencies[core.name] = core.version;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
-        if (fallbackCore) {
-          library.dependencies['@expo-rnoh/expo-modules-core'] = fallbackCore[1];
+      const corePkgPath = findInstalledFile(dir, path.join('expo-modules-core', 'package.json'));
+      if (corePkgPath) {
+        const core = JSON.parse(fs.readFileSync(corePkgPath, 'utf8'));
+        if (core.name === '@expo-rnoh/expo-modules-core' && core.version) {
+          resolvedCore = core.version;
         }
       }
-    } else if (fallbackCore) {
-      library.dependencies['@expo-rnoh/expo-modules-core'] = fallbackCore[1];
+      if (!resolvedCore) {
+        // Companion mode keeps official `expo-modules-core` while `@expo-rnoh/expo`
+        // records the companion Harmony core revision in harmony/catalog.json.
+        const catalogPath = findInstalledFile(dir, path.join('expo', 'harmony', 'catalog.json'));
+        if (catalogPath) {
+          try {
+            const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+            const coreEntry = catalog?.modules?.['expo-modules-core'];
+            if (typeof coreEntry?.revision === 'string') {
+              resolvedCore = coreEntry.revision;
+            } else if (typeof coreEntry?.version === 'string') {
+              resolvedCore = coreEntry.version;
+            }
+          } catch {}
+        }
+      }
+      if (!resolvedCore) {
+        const coreOh = findInstalledFile(
+          dir,
+          path.join('@expo-rnoh', 'expo-modules-core', 'harmony', 'library', 'oh-package.json5')
+        );
+        if (coreOh) {
+          try {
+            const manifest = JSON.parse(fs.readFileSync(coreOh, 'utf8'));
+            if (typeof manifest?.version === 'string') {
+              resolvedCore = manifest.version;
+            }
+          } catch {}
+        }
+      }
+    }
+    const targetCore = resolvedCore || fallbackCore;
+    if (targetCore) {
+      library.dependencies['@expo-rnoh/expo-modules-core'] = targetCore;
     }
   });
   const ets = path.join(dir, root, 'src/main/ets');
@@ -107,18 +141,59 @@ export function configureHarmony(dir: string, data: SubstitutionData | LocalSubs
   }
 }
 
-export function ignoreLocalHarmonyOutputs(dir: string) {
+function appendGitignoreRules(dir: string, rules: string[]) {
   const file = path.join(dir, '.gitignore');
   const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  const rules = [
+  const lines = new Set(existing.split(/\r?\n/));
+  const missing = rules.filter((rule) => !lines.has(rule));
+  if (missing.length) {
+    const prefix = existing.length > 0 && !existing.endsWith('\n') ? '\n' : '';
+    fs.appendFileSync(file, prefix + '\n' + missing.join('\n') + '\n');
+  }
+}
+
+export function ignoreLocalHarmonyOutputs(dir: string) {
+  appendGitignoreRules(dir, [
     'harmony/build/',
     'harmony/oh_modules/',
     'harmony/.hvigor/',
     'harmony/.cxx/',
     'harmony/oh-package-lock.json5',
     'harmony/BuildProfile.ets',
-  ].filter((rule) => !existing.split(/\r?\n/).includes(rule));
-  if (rules.length) fs.appendFileSync(file, '\n' + rules.join('\n') + '\n');
+  ]);
+}
+
+export function ignoreStandaloneHarmonyOutputs(dir: string) {
+  appendGitignoreRules(dir, [
+    'harmony/.deps/',
+    'harmony/.hvigor/',
+    'harmony/**/oh_modules/',
+    'harmony/**/build/',
+    'harmony/**/.cxx/',
+    'harmony/**/oh-package-lock.json5',
+    'harmony/library/BuildProfile.ets',
+    '*.har',
+  ]);
+}
+
+export function configureStandaloneHarmonyPackage(dir: string, templatePath?: string) {
+  const file = path.join(dir, 'package.json');
+  if (fs.existsSync(file)) {
+    const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    pkg.scripts ??= {};
+    pkg.scripts['build:harmony'] ??= 'node internal/module_scripts/build-harmony.js';
+    pkg.scripts.prepack ??= pkg.scripts['build:harmony'];
+    fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
+  }
+  if (templatePath) {
+    const srcScript = path.join(templatePath, 'internal/module_scripts/build-harmony.js');
+    const dstScript = path.join(dir, 'internal/module_scripts/build-harmony.js');
+    if (fs.existsSync(srcScript) && !fs.existsSync(dstScript)) {
+      fs.mkdirSync(path.dirname(dstScript), { recursive: true });
+      fs.copyFileSync(srcScript, dstScript);
+    }
+  }
+  ignoreStandaloneHarmonyOutputs(dir);
 }
 
 export function prepareModulePackage(
@@ -175,10 +250,7 @@ export function prepareModulePackage(
     } else {
       pkg.scripts['build:harmony'] = 'node internal/module_scripts/build-harmony.js';
       pkg.scripts.prepack = pkg.scripts['build:harmony'];
-      fs.appendFileSync(
-        path.join(dir, '.gitignore'),
-        '\nharmony/.deps/\nharmony/.hvigor/\nharmony/**/oh_modules/\nharmony/**/build/\nharmony/**/.cxx/\nharmony/**/oh-package-lock.json5\nharmony/library/BuildProfile.ets\n*.har\n'
-      );
+      ignoreStandaloneHarmonyOutputs(dir);
     }
   }
   fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');

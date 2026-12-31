@@ -26,8 +26,8 @@ export default function ArkUIDataPanelCase() {
       componentName="DataPanel"
       title="DataPanel 原生数据占比面板（环形 / 线形）"
       steps={[
-        '点击「切换形态」在 circle（环形占比）与 line（条形占比）间切换。',
-        '点击「切换数据集」观察各色分段比例平滑重绘；切换「光晕特效」对比视觉效果。',
+        '点击「切为 line 线形 / 切为 circle 环形」在环形占比与条形占比间切换。',
+        '点击「切换数据集」观察各色分段比例平滑重绘；点击「关闭光晕特效 / 开启光晕特效」对比视觉效果。',
         '点击「记录并校验组件状态」，核对 DataPanel 参数正确。',
       ]}
       expected={expected}

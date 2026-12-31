@@ -19,7 +19,7 @@ export default function ArkUIProgressCase() {
       steps={[
         '观察同页展示的 5 种 Progress 形态：Linear 线性、Capsule 胶囊、Ring 环形、ScaleRing 刻度环、Eclipse 圆形。',
         '点击「0%」「35%」「+15%」「100%」，观察全部 5 种进度条同步平滑推进。',
-        '切换平滑动效 enableSmoothEffect 后再次调整进度，核对显示清晰无异常。',
+        '点击「平滑动画: 开/关」切换 enableSmoothEffect 后再次调整进度，核对显示清晰无异常。',
       ]}
       expected={expected}
       onVerify={() => {

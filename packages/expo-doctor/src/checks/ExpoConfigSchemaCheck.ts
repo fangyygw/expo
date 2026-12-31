@@ -27,9 +27,17 @@ export class ExpoConfigSchemaCheck implements DoctorCheck {
 
     // this check can only validate a static config
     if (staticConfigPath) {
+      // Upstream Expo schemas do not define HarmonyOS-specific fields yet; validate common fields without false positives.
+      const sanitizedExp = { ...exp };
+      delete (sanitizedExp as Record<string, unknown>).harmony;
+      if (Array.isArray(sanitizedExp.platforms)) {
+        sanitizedExp.platforms = sanitizedExp.platforms.filter(
+          (p) => (p as string) !== 'harmony'
+        );
+      }
       const { schemaErrorMessage, assetsErrorMessage } = await validateWithSchemaAsync(
         projectRoot,
-        exp,
+        sanitizedExp,
         schema,
         staticConfigPath,
         true

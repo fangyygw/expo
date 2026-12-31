@@ -26,7 +26,7 @@ export default function ArkUISearchCase() {
       steps={[
         '在搜索框内输入关键字（如 Button 或 List），观察下方匹配结果实时过滤。',
         '点击右侧「搜索」按钮或键盘搜索键，确认 onSubmit 回调记录当前查询词。',
-        '点击「focus」「填入 Button」「清空」「blur」验证 SearchRef 控制与清除按钮。',
+        '点击「ref.focus()」「填入 Button」「ref.clear()」「ref.blur()」验证 SearchRef 控制与清除按钮。',
       ]}
       expected={expected}
       onVerify={() => {

@@ -231,12 +231,23 @@ expo::SharedObject::ObjectReleaser makeSharedObjectReleaser(
           });
     }
     if (aliveState->rnContext && aliveState->rnContext->jsInvoker) {
-      auto rnCtx = aliveState->rnContext;
-      rnCtx->jsInvoker->invokeAsync([aliveState, rnCtx, objectId]() {
-        if (aliveState->destroyed.load() || rnCtx->runtime == nullptr) {
+      std::weak_ptr<ExpoJSRuntimeContext> weakRnCtx(aliveState->rnContext);
+      aliveState->rnContext->jsInvoker->invokeAsync([weakState, weakRnCtx, objectId]() {
+        auto stateNow = weakState.lock();
+        auto rnCtx = weakRnCtx.lock();
+        if (!stateNow || stateNow->destroyed.load() || !rnCtx || rnCtx->jsiReleased.load() ||
+            rnCtx->runtime == nullptr) {
           return;
         }
-        rnCtx->sharedObjects.erase(objectId);
+        std::shared_ptr<jsi::WeakObject> removed;
+        {
+          std::lock_guard<std::mutex> lock(rnCtx->jsiMutex);
+          auto it = rnCtx->sharedObjects.find(objectId);
+          if (it != rnCtx->sharedObjects.end()) {
+            removed = std::move(it->second);
+            rnCtx->sharedObjects.erase(it);
+          }
+        }
       });
     }
     std::shared_ptr<ExpoJSRuntimeContext> uiCtx;
@@ -245,11 +256,23 @@ expo::SharedObject::ObjectReleaser makeSharedObjectReleaser(
       uiCtx = aliveState->uiContext;
     }
     if (uiCtx && uiCtx->jsInvoker) {
-      uiCtx->jsInvoker->invokeAsync([aliveState, uiCtx, objectId]() {
-        if (aliveState->destroyed.load() || uiCtx->runtime == nullptr) {
+      std::weak_ptr<ExpoJSRuntimeContext> weakUiCtx(uiCtx);
+      uiCtx->jsInvoker->invokeAsync([weakState, weakUiCtx, objectId]() {
+        auto stateNow = weakState.lock();
+        auto lockedUi = weakUiCtx.lock();
+        if (!stateNow || stateNow->destroyed.load() || !lockedUi || lockedUi->jsiReleased.load() ||
+            lockedUi->runtime == nullptr) {
           return;
         }
-        uiCtx->sharedObjects.erase(objectId);
+        std::shared_ptr<jsi::WeakObject> removed;
+        {
+          std::lock_guard<std::mutex> lock(lockedUi->jsiMutex);
+          auto it = lockedUi->sharedObjects.find(objectId);
+          if (it != lockedUi->sharedObjects.end()) {
+            removed = std::move(it->second);
+            lockedUi->sharedObjects.erase(it);
+          }
+        }
       });
     }
   };
@@ -279,7 +302,16 @@ void bindSharedObjectInstance(
     desc.setProperty(rt, "writable", jsi::Value(false));
     expo::common::defineProperty(rt, &instance, "nativeRefType", std::move(desc));
   }
-  rtCtx->sharedObjects[ref.objectId] = std::make_shared<jsi::WeakObject>(rt, instance);
+  auto weakRef = std::make_shared<jsi::WeakObject>(rt, instance);
+  std::shared_ptr<jsi::WeakObject> replaced;
+  {
+    std::lock_guard<std::mutex> lock(rtCtx->jsiMutex);
+    if (!rtCtx->jsiReleased.load()) {
+      auto& slot = rtCtx->sharedObjects[ref.objectId];
+      replaced = std::move(slot);
+      slot = std::move(weakRef);
+    }
+  }
 }
 
 jsi::Value wrapSharedObjectInstance(
@@ -287,12 +319,19 @@ jsi::Value wrapSharedObjectInstance(
     const std::shared_ptr<ExpoRuntimeState>& state,
     const std::shared_ptr<ExpoJSRuntimeContext>& rtCtx,
     const ExpoSharedObjectRef& ref) {
-  if (!state || !rtCtx || ref.objectId <= 0) {
+  if (!state || !rtCtx || rtCtx->jsiReleased.load() || ref.objectId <= 0) {
     return jsi::Value::undefined();
   }
-  auto existingIt = rtCtx->sharedObjects.find(ref.objectId);
-  if (existingIt != rtCtx->sharedObjects.end() && existingIt->second) {
-    jsi::Value existing = existingIt->second->lock(rt);
+  std::shared_ptr<jsi::WeakObject> existingWeak;
+  {
+    std::lock_guard<std::mutex> lock(rtCtx->jsiMutex);
+    auto existingIt = rtCtx->sharedObjects.find(ref.objectId);
+    if (existingIt != rtCtx->sharedObjects.end()) {
+      existingWeak = existingIt->second;
+    }
+  }
+  if (existingWeak) {
+    jsi::Value existing = existingWeak->lock(rt);
     if (existing.isObject()) {
       return existing;
     }
@@ -301,8 +340,14 @@ jsi::Value wrapSharedObjectInstance(
   std::shared_ptr<jsi::Function> ctorPtr;
   if (!ref.moduleName.empty() && !ref.className.empty()) {
     std::string classKey = ref.moduleName + "." + ref.className;
-    auto ctorIt = rtCtx->classConstructors.find(classKey);
-    if (ctorIt == rtCtx->classConstructors.end()) {
+    {
+      std::lock_guard<std::mutex> lock(rtCtx->jsiMutex);
+      auto ctorIt = rtCtx->classConstructors.find(classKey);
+      if (ctorIt != rtCtx->classConstructors.end()) {
+        ctorPtr = ctorIt->second;
+      }
+    }
+    if (!ctorPtr) {
       auto expoVal = rt.global().getProperty(rt, "expo");
       if (expoVal.isObject()) {
         auto modulesVal = expoVal.asObject(rt).getProperty(rt, "modules");
@@ -313,10 +358,11 @@ jsi::Value wrapSharedObjectInstance(
           }
         }
       }
-      ctorIt = rtCtx->classConstructors.find(classKey);
-    }
-    if (ctorIt != rtCtx->classConstructors.end()) {
-      ctorPtr = ctorIt->second;
+      std::lock_guard<std::mutex> lock(rtCtx->jsiMutex);
+      auto ctorIt = rtCtx->classConstructors.find(classKey);
+      if (ctorIt != rtCtx->classConstructors.end()) {
+        ctorPtr = ctorIt->second;
+      }
     }
   }
 
@@ -380,13 +426,16 @@ struct ExpoPromise final : public facebook::react::LongLivedObject {
 };
 
 void settleExpoPromise(
-    const std::shared_ptr<ExpoRuntimeState>& state,
-    const std::shared_ptr<ExpoJSRuntimeContext>& rtCtx,
+    const std::weak_ptr<ExpoRuntimeState>& weakState,
+    const std::weak_ptr<ExpoJSRuntimeContext>& weakRtCtx,
     const std::weak_ptr<ExpoPromise>& weakPromise,
     const std::shared_ptr<CallbackGuard>& guard,
     const std::function<void(jsi::Runtime&, const std::shared_ptr<ExpoPromise>&)>& fn) {
-  if (!state || state->destroyed.load() || !rtCtx || rtCtx->runtime == nullptr) {
-    guard->release();
+  auto state = weakState.lock();
+  auto rtCtx = weakRtCtx.lock();
+  if (!state || state->destroyed.load() || !rtCtx || rtCtx->jsiReleased.load() ||
+      rtCtx->runtime == nullptr) {
+    guard->abandon();
     return;
   }
   auto promise = weakPromise.lock();
@@ -403,8 +452,8 @@ void settleExpoPromise(
 }
 
 struct AsyncCallbackContext {
-  std::shared_ptr<ExpoRuntimeState> state;
-  std::shared_ptr<ExpoJSRuntimeContext> rtCtx;
+  std::weak_ptr<ExpoRuntimeState> weakState;
+  std::weak_ptr<ExpoJSRuntimeContext> weakRtCtx;
   std::weak_ptr<ExpoPromise> weakPromise;
   std::shared_ptr<CallbackGuard> guard;
   bool isReject = false;
@@ -419,22 +468,32 @@ napi_value onAsyncPromiseCallback(napi_env env, napi_callback_info info) {
   void* rawData = nullptr;
   napi_get_cb_info(env, info, &argc, argv, nullptr, &rawData);
   auto* ctx = static_cast<AsyncCallbackContext*>(rawData);
-  if (ctx == nullptr || !ctx->state || ctx->state->destroyed.load() ||
-      !ctx->rtCtx || !ctx->rtCtx->jsInvoker) {
+  if (ctx == nullptr) {
+    napi_value undef = nullptr;
+    napi_get_undefined(env, &undef);
+    return undef;
+  }
+  auto state = ctx->weakState.lock();
+  auto rtCtx = ctx->weakRtCtx.lock();
+  if (!state || state->destroyed.load() || !rtCtx || rtCtx->jsiReleased.load() ||
+      !rtCtx->jsInvoker) {
+    if (ctx->guard) {
+      ctx->guard->abandon();
+    }
     napi_value undef = nullptr;
     napi_get_undefined(env, &undef);
     return undef;
   }
   if (ctx->isReject) {
     ExpoNativeError err = extractNapiError(env, argc > 0 ? argv[0] : nullptr);
-    ctx->rtCtx->jsInvoker->invokeAsync(
-        [state = ctx->state,
-         rtCtx = ctx->rtCtx,
+    rtCtx->jsInvoker->invokeAsync(
+        [weakState = ctx->weakState,
+         weakRtCtx = ctx->weakRtCtx,
          weakPromise = ctx->weakPromise,
          guard = ctx->guard,
          err = std::move(err)]() {
           settleExpoPromise(
-              state, rtCtx, weakPromise, guard,
+              weakState, weakRtCtx, weakPromise, guard,
               [&err](jsi::Runtime& rt, const std::shared_ptr<ExpoPromise>& p) {
                 p->reject.call(rt, makeJSIError(rt, err.code, err.message));
               });
@@ -442,21 +501,26 @@ napi_value onAsyncPromiseCallback(napi_env env, napi_callback_info info) {
   } else {
     try {
       ExpoNapiBridgeHooks napiHooks =
-          makeNapiHooks(ctx->state, ctx->fallbackModuleName, ctx->fallbackClassName);
+          makeNapiHooks(state, ctx->fallbackModuleName, ctx->fallbackClassName);
       ExpoValue value = argc > 0
           ? napiToExpoValue(env, argv[0], 0, &napiHooks)
           : ExpoValue::undefined();
-      ctx->rtCtx->jsInvoker->invokeAsync(
-          [state = ctx->state,
-           rtCtx = ctx->rtCtx,
+      rtCtx->jsInvoker->invokeAsync(
+          [weakState = ctx->weakState,
+           weakRtCtx = ctx->weakRtCtx,
            weakPromise = ctx->weakPromise,
            guard = ctx->guard,
            value = std::move(value)]() {
             settleExpoPromise(
-                state, rtCtx, weakPromise, guard,
-                [state, rtCtx, &value](jsi::Runtime& rt, const std::shared_ptr<ExpoPromise>& p) {
+                weakState, weakRtCtx, weakPromise, guard,
+                [weakState, weakRtCtx, &value](jsi::Runtime& rt, const std::shared_ptr<ExpoPromise>& p) {
+                  auto s = weakState.lock();
+                  auto c = weakRtCtx.lock();
+                  if (!s || !c) {
+                    return;
+                  }
                   try {
-                    ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(state, rtCtx);
+                    ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(s, c);
                     p->resolve.call(rt, expoValueToJSI(rt, value, &jsiHooks));
                   } catch (const ExpoNativeException& e) {
                     p->reject.call(rt, makeJSIError(rt, e.code, e.what()));
@@ -468,29 +532,29 @@ napi_value onAsyncPromiseCallback(napi_env env, napi_callback_info info) {
     } catch (const ExpoNativeException& e) {
       std::string code = e.code;
       std::string msg = e.what();
-      ctx->rtCtx->jsInvoker->invokeAsync(
-          [state = ctx->state,
-           rtCtx = ctx->rtCtx,
+      rtCtx->jsInvoker->invokeAsync(
+          [weakState = ctx->weakState,
+           weakRtCtx = ctx->weakRtCtx,
            weakPromise = ctx->weakPromise,
            guard = ctx->guard,
            code = std::move(code),
            msg = std::move(msg)]() {
             settleExpoPromise(
-                state, rtCtx, weakPromise, guard,
+                weakState, weakRtCtx, weakPromise, guard,
                 [&code, &msg](jsi::Runtime& rt, const std::shared_ptr<ExpoPromise>& p) {
                   p->reject.call(rt, makeJSIError(rt, code, msg));
                 });
           });
     } catch (const std::exception& e) {
       std::string msg = e.what();
-      ctx->rtCtx->jsInvoker->invokeAsync(
-          [state = ctx->state,
-           rtCtx = ctx->rtCtx,
+      rtCtx->jsInvoker->invokeAsync(
+          [weakState = ctx->weakState,
+           weakRtCtx = ctx->weakRtCtx,
            weakPromise = ctx->weakPromise,
            guard = ctx->guard,
            msg = std::move(msg)]() {
             settleExpoPromise(
-                state, rtCtx, weakPromise, guard,
+                weakState, weakRtCtx, weakPromise, guard,
                 [&msg](jsi::Runtime& rt, const std::shared_ptr<ExpoPromise>& p) {
                   p->reject.call(rt, makeJSIError(rt, "ERR_HARMONY_MODULE", msg));
                 });
@@ -562,23 +626,35 @@ napi_value onNativeModuleEvent(napi_env env, napi_callback_info info) {
         ? napiToExpoValue(env, argv[2], 0, &napiHooks)
         : ExpoValue::undefined();
     auto rnCtx = state->rnContext;
+    std::weak_ptr<ExpoRuntimeState> weakState(state);
+    std::weak_ptr<ExpoJSRuntimeContext> weakRnCtx(rnCtx);
     rnCtx->jsInvoker->invokeAsync(
-        [state,
-         rnCtx,
+        [weakState,
+         weakRnCtx,
          moduleName = std::move(moduleName),
          eventName = std::move(eventName),
          payload = std::move(payload)]() {
-          if (state->destroyed.load() || rnCtx->runtime == nullptr) {
+          auto stateNow = weakState.lock();
+          auto ctxNow = weakRnCtx.lock();
+          if (!stateNow || stateNow->destroyed.load() || !ctxNow || ctxNow->jsiReleased.load() ||
+              ctxNow->runtime == nullptr) {
             return;
           }
-          auto it = rnCtx->moduleInstances.find(moduleName);
-          if (it == rnCtx->moduleInstances.end() || !it->second) {
+          std::shared_ptr<jsi::Object> modObj;
+          {
+            std::lock_guard<std::mutex> lock(ctxNow->jsiMutex);
+            auto it = ctxNow->moduleInstances.find(moduleName);
+            if (it != ctxNow->moduleInstances.end()) {
+              modObj = it->second;
+            }
+          }
+          if (!modObj) {
             return;
           }
-          jsi::Runtime& rt = *rnCtx->runtime;
-          ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(state, rnCtx);
+          jsi::Runtime& rt = *ctxNow->runtime;
+          ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(stateNow, ctxNow);
           jsi::Value jsPayload = expoValueToJSI(rt, payload, &jsiHooks);
-          expo::EventEmitter::emitEvent(rt, *it->second, eventName, &jsPayload, 1);
+          expo::EventEmitter::emitEvent(rt, *modObj, eventName, &jsPayload, 1);
         });
   } catch (const std::exception& e) {
     LOG(WARNING) << "ExpoModulesRuntime event delivery failed: " << e.what();
@@ -631,28 +707,40 @@ napi_value onSharedObjectEvent(napi_env env, napi_callback_info info) {
         ? napiToExpoValue(env, argv[2], 0, &napiHooks)
         : ExpoValue::undefined();
     auto rnCtx = state->rnContext;
+    std::weak_ptr<ExpoRuntimeState> weakState(state);
+    std::weak_ptr<ExpoJSRuntimeContext> weakRnCtx(rnCtx);
     rnCtx->jsInvoker->invokeAsync(
-        [state,
-         rnCtx,
+        [weakState,
+         weakRnCtx,
          objectId,
          eventName = std::move(eventName),
          hasPayload,
          payload = std::move(payload)]() {
-          if (state->destroyed.load() || rnCtx->runtime == nullptr) {
+          auto stateNow = weakState.lock();
+          auto ctxNow = weakRnCtx.lock();
+          if (!stateNow || stateNow->destroyed.load() || !ctxNow || ctxNow->jsiReleased.load() ||
+              ctxNow->runtime == nullptr) {
             return;
           }
-          auto it = rnCtx->sharedObjects.find(objectId);
-          if (it == rnCtx->sharedObjects.end() || !it->second) {
+          std::shared_ptr<jsi::WeakObject> targetWeak;
+          {
+            std::lock_guard<std::mutex> lock(ctxNow->jsiMutex);
+            auto it = ctxNow->sharedObjects.find(objectId);
+            if (it != ctxNow->sharedObjects.end()) {
+              targetWeak = it->second;
+            }
+          }
+          if (!targetWeak) {
             return;
           }
-          jsi::Runtime& rt = *rnCtx->runtime;
-          jsi::Value targetVal = it->second->lock(rt);
+          jsi::Runtime& rt = *ctxNow->runtime;
+          jsi::Value targetVal = targetWeak->lock(rt);
           if (!targetVal.isObject()) {
             return;
           }
           jsi::Object targetObj = targetVal.getObject(rt);
           if (hasPayload) {
-            ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(state, rnCtx);
+            ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(stateNow, ctxNow);
             jsi::Value jsPayload = expoValueToJSI(rt, payload, &jsiHooks);
             expo::EventEmitter::emitEvent(rt, targetObj, eventName, &jsPayload, 1);
           } else {
@@ -770,7 +858,15 @@ jsi::Value resolveSharedObjectInWorklet(
     throw jsi::JSError(callRt, "__resolveInWorklet: runtime has been destroyed");
   }
   if (objectId <= 0 || isObjectReleased(state, objectId)) {
-    rtCtx->sharedObjects.erase(objectId);
+    std::shared_ptr<jsi::WeakObject> removed;
+    {
+      std::lock_guard<std::mutex> lock(rtCtx->jsiMutex);
+      auto it = rtCtx->sharedObjects.find(objectId);
+      if (it != rtCtx->sharedObjects.end()) {
+        removed = std::move(it->second);
+        rtCtx->sharedObjects.erase(it);
+      }
+    }
     throw jsi::JSError(
         callRt,
         "SharedObject with id '" + std::to_string(objectId) + "' not found in the registry");
@@ -803,7 +899,15 @@ jsi::Value resolveSharedObjectInWorklet(
         }
       });
   if (error || !resolvedRef || resolvedRef->objectId <= 0) {
-    rtCtx->sharedObjects.erase(objectId);
+    std::shared_ptr<jsi::WeakObject> removed;
+    {
+      std::lock_guard<std::mutex> lock(rtCtx->jsiMutex);
+      auto it = rtCtx->sharedObjects.find(objectId);
+      if (it != rtCtx->sharedObjects.end()) {
+        removed = std::move(it->second);
+        rtCtx->sharedObjects.erase(it);
+      }
+    }
     throw jsi::JSError(
         callRt,
         "SharedObject with id '" + std::to_string(objectId) + "' not found in the registry");
@@ -891,31 +995,40 @@ jsi::Value runAsyncBridgeCall(
         try {
           facebook::react::LongLivedObjectCollection::get(rt2).add(jsiPromise);
           std::weak_ptr<ExpoPromise> weakPromise(jsiPromise);
+          std::weak_ptr<ExpoRuntimeState> weakState(state);
+          std::weak_ptr<ExpoJSRuntimeContext> weakRtCtx(rtCtx);
           state->taskExecutor->runTask(
               state->turboModuleThread,
-              [state, rtCtx, fallbackModuleName, fallbackClassName, invokePtr, weakPromise, guard]() {
-                if (state->destroyed.load() || !state->arkTSRegistryRef) {
-                  rtCtx->jsInvoker->invokeAsync([state, rtCtx, weakPromise, guard]() {
-                    settleExpoPromise(
-                        state, rtCtx, weakPromise, guard,
-                        [](jsi::Runtime& rt3, const std::shared_ptr<ExpoPromise>& p) {
-                          p->reject.call(
-                              rt3, makeJSIError(rt3, "ERR_MODULE_DESTROYED", "Expo native runtime destroyed"));
-                        });
-                  });
+              [weakState, weakRtCtx, fallbackModuleName, fallbackClassName, invokePtr, weakPromise, guard]() {
+                auto stateNow = weakState.lock();
+                auto rtCtxNow = weakRtCtx.lock();
+                if (!stateNow || stateNow->destroyed.load() || !stateNow->arkTSRegistryRef ||
+                    !rtCtxNow || rtCtxNow->jsiReleased.load() || !rtCtxNow->jsInvoker) {
+                  if (rtCtxNow && rtCtxNow->jsInvoker && !rtCtxNow->jsiReleased.load()) {
+                    rtCtxNow->jsInvoker->invokeAsync([weakState, weakRtCtx, weakPromise, guard]() {
+                      settleExpoPromise(
+                          weakState, weakRtCtx, weakPromise, guard,
+                          [](jsi::Runtime& rt3, const std::shared_ptr<ExpoPromise>& p) {
+                            p->reject.call(
+                                rt3, makeJSIError(rt3, "ERR_MODULE_DESTROYED", "Expo native runtime destroyed"));
+                          });
+                    });
+                  } else {
+                    guard->abandon();
+                  }
                   return;
                 }
-                NapiHandleScope scope(state->env);
+                NapiHandleScope scope(stateNow->env);
                 try {
                   ExpoNapiBridgeHooks napiHooks =
-                      makeNapiHooks(state, fallbackModuleName, fallbackClassName);
+                      makeNapiHooks(stateNow, fallbackModuleName, fallbackClassName);
                   std::optional<ExpoNativeError> error;
-                  napi_value result = (*invokePtr)(state->env, napiHooks, error);
+                  napi_value result = (*invokePtr)(stateNow->env, napiHooks, error);
                   if (error) {
-                    rtCtx->jsInvoker->invokeAsync(
-                        [state, rtCtx, weakPromise, guard, err = *error]() {
+                    rtCtxNow->jsInvoker->invokeAsync(
+                        [weakState, weakRtCtx, weakPromise, guard, err = *error]() {
                           settleExpoPromise(
-                              state, rtCtx, weakPromise, guard,
+                              weakState, weakRtCtx, weakPromise, guard,
                               [&err](jsi::Runtime& rt3, const std::shared_ptr<ExpoPromise>& p) {
                                 p->reject.call(rt3, makeJSIError(rt3, err.code, err.message));
                               });
@@ -924,41 +1037,41 @@ jsi::Value runAsyncBridgeCall(
                   }
                   bool isPromise = false;
                   if (result != nullptr &&
-                      napi_is_promise(state->env, result, &isPromise) == napi_ok &&
+                      napi_is_promise(stateNow->env, result, &isPromise) == napi_ok &&
                       isPromise) {
                     napi_value thenFn = nullptr;
-                    if (napi_get_named_property(state->env, result, "then", &thenFn) != napi_ok ||
+                    if (napi_get_named_property(stateNow->env, result, "then", &thenFn) != napi_ok ||
                         thenFn == nullptr) {
-                      clearPendingNapiException(state->env);
+                      clearPendingNapiException(stateNow->env);
                       throw std::runtime_error("Native Promise missing then()");
                     }
                     napi_value cbArgs[2] = {
                         createManagedNapiCallback(
-                            state->env,
+                            stateNow->env,
                             "expoResolve",
                             AsyncCallbackContext{
-                                state, rtCtx, weakPromise, guard, false, fallbackModuleName, fallbackClassName}),
+                                weakState, weakRtCtx, weakPromise, guard, false, fallbackModuleName, fallbackClassName}),
                         createManagedNapiCallback(
-                            state->env,
+                            stateNow->env,
                             "expoReject",
                             AsyncCallbackContext{
-                                state, rtCtx, weakPromise, guard, true, fallbackModuleName, fallbackClassName}),
+                                weakState, weakRtCtx, weakPromise, guard, true, fallbackModuleName, fallbackClassName}),
                     };
                     napi_value ignored = nullptr;
                     if (napi_call_function(
-                            state->env, result, thenFn, 2, cbArgs, &ignored) != napi_ok) {
+                            stateNow->env, result, thenFn, 2, cbArgs, &ignored) != napi_ok) {
                       bool pending = false;
-                      napi_is_exception_pending(state->env, &pending);
+                      napi_is_exception_pending(stateNow->env, &pending);
                       ExpoNativeError err{"ERR_HARMONY_MODULE", "Failed to attach Promise handlers"};
                       if (pending) {
                         napi_value errVal = nullptr;
-                        napi_get_and_clear_last_exception(state->env, &errVal);
-                        err = extractNapiError(state->env, errVal);
+                        napi_get_and_clear_last_exception(stateNow->env, &errVal);
+                        err = extractNapiError(stateNow->env, errVal);
                       }
-                      rtCtx->jsInvoker->invokeAsync(
-                          [state, rtCtx, weakPromise, guard, err = std::move(err)]() {
+                      rtCtxNow->jsInvoker->invokeAsync(
+                          [weakState, weakRtCtx, weakPromise, guard, err = std::move(err)]() {
                             settleExpoPromise(
-                                state, rtCtx, weakPromise, guard,
+                                weakState, weakRtCtx, weakPromise, guard,
                                 [&err](jsi::Runtime& rt3, const std::shared_ptr<ExpoPromise>& p) {
                                   p->reject.call(rt3, makeJSIError(rt3, err.code, err.message));
                                 });
@@ -967,15 +1080,20 @@ jsi::Value runAsyncBridgeCall(
                     return;
                   }
                   ExpoValue directValue = result != nullptr
-                      ? napiToExpoValue(state->env, result, 0, &napiHooks)
+                      ? napiToExpoValue(stateNow->env, result, 0, &napiHooks)
                       : ExpoValue::undefined();
-                  rtCtx->jsInvoker->invokeAsync(
-                      [state, rtCtx, weakPromise, guard, directValue = std::move(directValue)]() {
+                  rtCtxNow->jsInvoker->invokeAsync(
+                      [weakState, weakRtCtx, weakPromise, guard, directValue = std::move(directValue)]() {
                         settleExpoPromise(
-                            state, rtCtx, weakPromise, guard,
-                            [state, rtCtx, &directValue](jsi::Runtime& rt3, const std::shared_ptr<ExpoPromise>& p) {
+                            weakState, weakRtCtx, weakPromise, guard,
+                            [weakState, weakRtCtx, &directValue](jsi::Runtime& rt3, const std::shared_ptr<ExpoPromise>& p) {
+                              auto s = weakState.lock();
+                              auto c = weakRtCtx.lock();
+                              if (!s || !c) {
+                                return;
+                              }
                               try {
-                                ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(state, rtCtx);
+                                ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(s, c);
                                 p->resolve.call(rt3, expoValueToJSI(rt3, directValue, &jsiHooks));
                               } catch (const ExpoNativeException& e) {
                                 p->reject.call(rt3, makeJSIError(rt3, e.code, e.what()));
@@ -987,20 +1105,20 @@ jsi::Value runAsyncBridgeCall(
                 } catch (const ExpoNativeException& e) {
                   std::string code = e.code;
                   std::string msg = e.what();
-                  rtCtx->jsInvoker->invokeAsync(
-                      [state, rtCtx, weakPromise, guard, code = std::move(code), msg = std::move(msg)]() {
+                  rtCtxNow->jsInvoker->invokeAsync(
+                      [weakState, weakRtCtx, weakPromise, guard, code = std::move(code), msg = std::move(msg)]() {
                         settleExpoPromise(
-                            state, rtCtx, weakPromise, guard,
+                            weakState, weakRtCtx, weakPromise, guard,
                             [&code, &msg](jsi::Runtime& rt3, const std::shared_ptr<ExpoPromise>& p) {
                               p->reject.call(rt3, makeJSIError(rt3, code, msg));
                             });
                       });
                 } catch (const std::exception& e) {
                   std::string msg = e.what();
-                  rtCtx->jsInvoker->invokeAsync(
-                      [state, rtCtx, weakPromise, guard, msg = std::move(msg)]() {
+                  rtCtxNow->jsInvoker->invokeAsync(
+                      [weakState, weakRtCtx, weakPromise, guard, msg = std::move(msg)]() {
                         settleExpoPromise(
-                            state, rtCtx, weakPromise, guard,
+                            weakState, weakRtCtx, weakPromise, guard,
                             [&msg](jsi::Runtime& rt3, const std::shared_ptr<ExpoPromise>& p) {
                               p->reject.call(rt3, makeJSIError(rt3, "ERR_HARMONY_MODULE", msg));
                             });
@@ -1079,6 +1197,28 @@ jsi::Value invokeModuleAsync(
         argv[2] = expoValueToNapi(env, *argsPayload, &hooks);
         return callArkTSMethodRaw(env, state->arkTSRegistryRef, "callAsyncDirect", 3, argv, error);
       });
+}
+
+void defineToStringTag(jsi::Runtime& rt, jsi::Object& prototype, const std::string& tag) {
+  jsi::Value symbolVal = rt.global().getProperty(rt, "Symbol");
+  if (!symbolVal.isObject()) {
+    return;
+  }
+  jsi::Value toStringTag = symbolVal.asObject(rt).getProperty(rt, "toStringTag");
+  if (!toStringTag.isSymbol()) {
+    return;
+  }
+  jsi::Object objectClass = rt.global().getPropertyAsObject(rt, "Object");
+  jsi::Function defineProp = objectClass.getPropertyAsFunction(rt, "defineProperty");
+  jsi::Object descriptor(rt);
+  descriptor.setProperty(rt, "value", jsi::String::createFromUtf8(rt, tag));
+  descriptor.setProperty(rt, "configurable", jsi::Value(true));
+  descriptor.setProperty(rt, "enumerable", jsi::Value(false));
+  descriptor.setProperty(rt, "writable", jsi::Value(false));
+  defineProp.callWithThis(
+      rt,
+      objectClass,
+      {jsi::Value(rt, prototype), std::move(toStringTag), std::move(descriptor)});
 }
 
 void defineManagedProperty(
@@ -1392,6 +1532,7 @@ jsi::Function buildNativeClass(
   }
 
   jsi::Object prototype = klass.getPropertyAsObject(rt, "prototype");
+  defineToStringTag(rt, prototype, className);
   ExpoJSIBridgeHooks jsiHooks = makeJSIHooks(state, rtCtx);
 
   if (cls.constants.isObject()) {
@@ -1758,8 +1899,16 @@ class ExpoModulesHostObject final : public jsi::HostObject {
             claimKey(cls.name);
             auto klassPtr = std::make_shared<jsi::Function>(
                 buildNativeClass(innerRt, state, rtCtx, moduleName, cls));
-            rtCtx->classConstructors[moduleName + "." + cls.name] = klassPtr;
             modObj->setProperty(innerRt, cls.name.c_str(), jsi::Value(innerRt, *klassPtr));
+            std::shared_ptr<jsi::Function> replaced;
+            {
+              std::lock_guard<std::mutex> lock(rtCtx->jsiMutex);
+              if (!rtCtx->jsiReleased.load()) {
+                auto& slot = rtCtx->classConstructors[moduleName + "." + cls.name];
+                replaced = std::move(slot);
+                slot = std::move(klassPtr);
+              }
+            }
           }
 
           if (!modObj->hasProperty(innerRt, "ViewPrototypes")) {
@@ -1855,7 +2004,15 @@ class ExpoModulesHostObject final : public jsi::HostObject {
                     return jsi::Value::undefined();
                   }));
 
-          rtCtx->moduleInstances[moduleName] = modObj;
+          std::shared_ptr<jsi::Object> replacedMod;
+          {
+            std::lock_guard<std::mutex> lock(rtCtx->jsiMutex);
+            if (!rtCtx->jsiReleased.load()) {
+              auto& slot = rtCtx->moduleInstances[moduleName];
+              replacedMod = std::move(slot);
+              slot = modObj;
+            }
+          }
           return modObj;
         });
 
@@ -1889,10 +2046,72 @@ class ExpoModulesHostObject final : public jsi::HostObject {
   std::unordered_map<std::string, std::unique_ptr<jsi::Object>> m_modulesCache;
 };
 
+struct ExpoRuntimeLifecycleGuard final : public facebook::react::LongLivedObject {
+  std::weak_ptr<ExpoJSRuntimeContext> weakRtCtx;
+
+  ExpoRuntimeLifecycleGuard(
+      jsi::Runtime& rt,
+      std::weak_ptr<ExpoJSRuntimeContext> ctx)
+      : LongLivedObject(rt), weakRtCtx(std::move(ctx)) {}
+
+  ~ExpoRuntimeLifecycleGuard() override {
+    if (auto rtCtx = weakRtCtx.lock()) {
+      rtCtx->clearJSIHandles();
+    }
+  }
+};
+
+class ExpoRuntimeTeardownHostObject final : public jsi::HostObject {
+ public:
+  ExpoRuntimeTeardownHostObject(
+      jsi::Runtime& rt,
+      std::weak_ptr<ExpoJSRuntimeContext> ctx,
+      bool clearLongLived)
+      : m_runtime(rt), m_weakRtCtx(std::move(ctx)), m_clearLongLived(clearLongLived) {}
+
+  ~ExpoRuntimeTeardownHostObject() override {
+    if (auto rtCtx = m_weakRtCtx.lock()) {
+      rtCtx->clearJSIHandles();
+    }
+    if (m_clearLongLived) {
+      facebook::react::LongLivedObjectCollection::get(m_runtime).clear();
+    }
+  }
+
+ private:
+  jsi::Runtime& m_runtime;
+  std::weak_ptr<ExpoJSRuntimeContext> m_weakRtCtx;
+  bool m_clearLongLived;
+};
+
+void installRuntimeLifecycleGuards(
+    jsi::Runtime& rt,
+    const std::shared_ptr<ExpoJSRuntimeContext>& rtCtx) {
+  // 1. Register in React Native's LongLivedObjectCollection so TurboModuleBinding teardown
+  //    releases all cached JSI handles on the JS thread before HermesRuntime exits.
+  auto longLivedGuard = std::make_shared<ExpoRuntimeLifecycleGuard>(rt, rtCtx);
+  facebook::react::LongLivedObjectCollection::get(rt).add(std::move(longLivedGuard));
+
+  // 2. Attach a non-configurable hidden HostObject on global so both RN Hermes runtimes
+  //    and Worklets UI runtimes (which do not host TurboModuleBinding) always clear all
+  //    cached JSI handles during Heap::finalizeAll() while the Runtime is still alive.
+  auto teardownHost = std::make_shared<ExpoRuntimeTeardownHostObject>(
+      rt, rtCtx, rtCtx->isWorkletRuntime);
+  jsi::Object globalObj = rt.global();
+  jsi::Object guardDesc(rt);
+  guardDesc.setProperty(rt, "value", jsi::Object::createFromHostObject(rt, std::move(teardownHost)));
+  guardDesc.setProperty(rt, "enumerable", jsi::Value(false));
+  guardDesc.setProperty(rt, "configurable", jsi::Value(false));
+  guardDesc.setProperty(rt, "writable", jsi::Value(false));
+  expo::common::defineProperty(rt, &globalObj, "__expo_runtime_guard__", std::move(guardDesc));
+}
+
 jsi::Object installCoreOnRuntime(
     jsi::Runtime& rt,
     const std::shared_ptr<ExpoRuntimeState>& state,
     const std::shared_ptr<ExpoJSRuntimeContext>& rtCtx) {
+  installRuntimeLifecycleGuards(rt, rtCtx);
+
   jsi::Object expoObj(rt);
   rt.global().setProperty(rt, "expo", expoObj);
 
@@ -1902,6 +2121,10 @@ jsi::Object installCoreOnRuntime(
   expo::NativeModule::installClass(rt);
 
   jsi::Function sharedObjectClass = expo::SharedObject::getBaseClass(rt);
+  jsi::Object sharedObjectProto = sharedObjectClass.getPropertyAsObject(rt, "prototype");
+  defineToStringTag(rt, sharedObjectProto, "SharedObject");
+  jsi::Object sharedRefProto = expo::SharedRef::getBaseClass(rt).getPropertyAsObject(rt, "prototype");
+  defineToStringTag(rt, sharedRefProto, "SharedRef");
   auto resolveProp = jsi::PropNameID::forAscii(rt, "__resolveInWorklet");
   sharedObjectClass.setProperty(
       rt,
@@ -2028,10 +2251,7 @@ jsi::Value installOnUIRuntimeImpl(
       (void)installCoreOnRuntime(uiRt, state, uiCtx);
     } catch (...) {
       uiRt.global().deleteProperty(uiRt, "expo");
-      uiCtx->moduleInstances.clear();
-      uiCtx->sharedObjects.clear();
-      uiCtx->classConstructors.clear();
-      uiCtx->runtime = nullptr;
+      uiCtx->clearJSIHandles();
       throw;
     }
   });
@@ -2047,6 +2267,23 @@ jsi::Value installOnUIRuntimeImpl(
 }
 
 } // namespace
+
+void ExpoJSRuntimeContext::clearJSIHandles() {
+  std::unordered_map<std::string, std::shared_ptr<jsi::Object>> mods;
+  std::unordered_map<long, std::shared_ptr<jsi::WeakObject>> objs;
+  std::unordered_map<std::string, std::shared_ptr<jsi::Function>> ctors;
+  {
+    std::lock_guard<std::mutex> lock(jsiMutex);
+    jsiReleased.store(true);
+    runtime = nullptr;
+    mods.swap(moduleInstances);
+    objs.swap(sharedObjects);
+    ctors.swap(classConstructors);
+  }
+  mods.clear();
+  objs.clear();
+  ctors.clear();
+}
 
 ExpoRuntimeState::ExpoRuntimeState(
     const rnoh::ArkTSTurboModule::Context& ctx,
@@ -2067,12 +2304,11 @@ void destroyRuntimeState(const std::shared_ptr<ExpoRuntimeState>& state) {
   }
   state->destroyed.store(true);
   if (state->rnContext && state->rnContext->jsInvoker) {
-    auto rnCtx = state->rnContext;
-    rnCtx->jsInvoker->invokeAsync([rnCtx]() {
-      rnCtx->moduleInstances.clear();
-      rnCtx->sharedObjects.clear();
-      rnCtx->classConstructors.clear();
-      rnCtx->runtime = nullptr;
+    std::weak_ptr<ExpoJSRuntimeContext> weakRnCtx(state->rnContext);
+    state->rnContext->jsInvoker->invokeAsync([weakRnCtx]() {
+      if (auto rnCtx = weakRnCtx.lock()) {
+        rnCtx->clearJSIHandles();
+      }
     });
   }
   std::shared_ptr<ExpoJSRuntimeContext> uiCtx;
@@ -2083,28 +2319,27 @@ void destroyRuntimeState(const std::shared_ptr<ExpoRuntimeState>& state) {
     state->uiRuntimeInstalled = false;
   }
   if (uiCtx && uiCtx->jsInvoker) {
-    uiCtx->jsInvoker->invokeAsync([uiCtx]() {
-      uiCtx->moduleInstances.clear();
-      uiCtx->sharedObjects.clear();
-      uiCtx->classConstructors.clear();
-      uiCtx->runtime = nullptr;
+    std::weak_ptr<ExpoJSRuntimeContext> weakUiCtx(uiCtx);
+    uiCtx->jsInvoker->invokeAsync([weakUiCtx]() {
+      if (auto lockedUi = weakUiCtx.lock()) {
+        lockedUi->clearJSIHandles();
+      }
     });
   }
   if (state->taskExecutor) {
-    auto ref = std::move(state->arkTSRegistryRef);
-    auto env = state->env;
     state->taskExecutor->runTask(
         state->turboModuleThread,
-        [ref = std::move(ref), env]() {
+        [state]() {
+          NapiRef ref = std::move(state->arkTSRegistryRef);
           if (!ref) {
             return;
           }
-          NapiHandleScope scope(env);
+          NapiHandleScope scope(state->env);
           napi_value nullVal = nullptr;
-          napi_get_null(env, &nullVal);
+          napi_get_null(state->env, &nullVal);
           std::optional<ExpoNativeError> err;
-          callArkTSMethodRaw(env, ref, "setEventEmitter", 1, &nullVal, err);
-          callArkTSMethodRaw(env, ref, "setSharedObjectEventEmitter", 1, &nullVal, err);
+          callArkTSMethodRaw(state->env, ref, "setEventEmitter", 1, &nullVal, err);
+          callArkTSMethodRaw(state->env, ref, "setSharedObjectEventEmitter", 1, &nullVal, err);
         });
   }
 }
@@ -2309,6 +2544,7 @@ jsi::Value installModules(
     return jsi::Value::undefined();
   } catch (...) {
     rt.global().deleteProperty(rt, "expo");
+    state->rnContext->clearJSIHandles();
     throw;
   }
 }

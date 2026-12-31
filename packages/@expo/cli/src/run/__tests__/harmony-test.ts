@@ -54,7 +54,8 @@ it('runs the CLI-owned worker in the requested app', async () => {
 it('keeps Harmony Metro running after installation, on a different port from Android', async () => {
   vol.fromJSON({ '/app/package.json': '{}' });
   const stopAsync = jest.fn();
-  jest.mocked(startBundlerAsync).mockResolvedValueOnce({ stopAsync } as any);
+  const getDefaultDevServer = jest.fn(() => ({ getInstance: () => null }));
+  jest.mocked(startBundlerAsync).mockResolvedValueOnce({ stopAsync, getDefaultDevServer } as any);
   await expoRunHarmony(['/app']);
   expect(process.env.EXPO_METRO_TARGET).toBe('harmony');
   expect(freePortAsync).toHaveBeenCalledWith(8081, ['127.0.0.1', null, 'localhost']);

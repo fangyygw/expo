@@ -57,7 +57,7 @@ export class <%- project.moduleName %> extends Module {
       });
 <% } -%>
 <% if (project.features.includes('View')) { %>
-      View('<%- project.viewName %>', () => {
+      View('default', () => {
 <% if (project.features.includes('ViewEvent')) { -%>
         Events('onTap');
 <% } -%>

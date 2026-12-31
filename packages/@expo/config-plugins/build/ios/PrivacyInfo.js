@@ -1,127 +1,94 @@
 "use strict";
-
-exports.__esModule = true;
-exports.mergePrivacyInfo = mergePrivacyInfo;
-exports.setPrivacyInfo = setPrivacyInfo;
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
 exports.withPrivacyInfo = withPrivacyInfo;
-function _plist() {
-  const data = _interopRequireDefault(require("@expo/plist"));
-  _plist = function () {
-    return data;
-  };
-  return data;
-}
-function _fs() {
-  const data = _interopRequireDefault(require("fs"));
-  _fs = function () {
-    return data;
-  };
-  return data;
-}
-function _path() {
-  const data = _interopRequireDefault(require("path"));
-  _path = function () {
-    return data;
-  };
-  return data;
-}
-function _Xcodeproj() {
-  const data = require("./utils/Xcodeproj");
-  _Xcodeproj = function () {
-    return data;
-  };
-  return data;
-}
-function _iosPlugins() {
-  const data = require("../plugins/ios-plugins");
-  _iosPlugins = function () {
-    return data;
-  };
-  return data;
-}
-function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
+exports.setPrivacyInfo = setPrivacyInfo;
+exports.mergePrivacyInfo = mergePrivacyInfo;
+const plist_1 = __importDefault(require("@expo/plist"));
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
+const Xcodeproj_1 = require("./utils/Xcodeproj");
+const ios_plugins_1 = require("../plugins/ios-plugins");
 function withPrivacyInfo(config) {
-  const privacyManifests = config.ios?.privacyManifests;
-  if (!privacyManifests) {
-    return config;
-  }
-  return (0, _iosPlugins().withXcodeProject)(config, projectConfig => {
-    return setPrivacyInfo(projectConfig, privacyManifests);
-  });
+    const privacyManifests = config.ios?.privacyManifests;
+    if (!privacyManifests) {
+        return config;
+    }
+    return (0, ios_plugins_1.withXcodeProject)(config, (projectConfig) => {
+        return setPrivacyInfo(projectConfig, privacyManifests);
+    });
 }
 function setPrivacyInfo(projectConfig, privacyManifests) {
-  const {
-    projectRoot,
-    platformProjectRoot
-  } = projectConfig.modRequest;
-  const projectName = (0, _Xcodeproj().getProjectName)(projectRoot);
-  const privacyFilePath = _path().default.join(platformProjectRoot, projectName, 'PrivacyInfo.xcprivacy');
-  const existingFileContent = getFileContents(privacyFilePath);
-  const parsedContent = existingFileContent ? _plist().default.parse(existingFileContent) : {};
-  const mergedContent = mergePrivacyInfo(parsedContent, privacyManifests);
-  const contents = _plist().default.build(mergedContent);
-  ensureFileExists(privacyFilePath, contents);
-  if (!projectConfig.modResults.hasFile(privacyFilePath)) {
-    projectConfig.modResults = (0, _Xcodeproj().addResourceFileToGroup)({
-      filepath: _path().default.join(projectName, 'PrivacyInfo.xcprivacy'),
-      groupName: projectName,
-      project: projectConfig.modResults,
-      isBuildFile: true,
-      verbose: true
-    });
-  }
-  return projectConfig;
+    const { projectRoot, platformProjectRoot } = projectConfig.modRequest;
+    const projectName = (0, Xcodeproj_1.getProjectName)(projectRoot);
+    const privacyFilePath = path_1.default.join(platformProjectRoot, projectName, 'PrivacyInfo.xcprivacy');
+    const existingFileContent = getFileContents(privacyFilePath);
+    const parsedContent = existingFileContent ? plist_1.default.parse(existingFileContent) : {};
+    const mergedContent = mergePrivacyInfo(parsedContent, privacyManifests);
+    const contents = plist_1.default.build(mergedContent);
+    ensureFileExists(privacyFilePath, contents);
+    if (!projectConfig.modResults.hasFile(privacyFilePath)) {
+        projectConfig.modResults = (0, Xcodeproj_1.addResourceFileToGroup)({
+            filepath: path_1.default.join(projectName, 'PrivacyInfo.xcprivacy'),
+            groupName: projectName,
+            project: projectConfig.modResults,
+            isBuildFile: true,
+            verbose: true,
+        });
+    }
+    return projectConfig;
 }
 function getFileContents(filePath) {
-  if (!_fs().default.existsSync(filePath)) {
-    return null;
-  }
-  return _fs().default.readFileSync(filePath, {
-    encoding: 'utf8'
-  });
+    if (!fs_1.default.existsSync(filePath)) {
+        return null;
+    }
+    return fs_1.default.readFileSync(filePath, { encoding: 'utf8' });
 }
 function ensureFileExists(filePath, contents) {
-  if (!_fs().default.existsSync(_path().default.dirname(filePath))) {
-    _fs().default.mkdirSync(_path().default.dirname(filePath), {
-      recursive: true
-    });
-  }
-  _fs().default.writeFileSync(filePath, contents);
+    if (!fs_1.default.existsSync(path_1.default.dirname(filePath))) {
+        fs_1.default.mkdirSync(path_1.default.dirname(filePath), { recursive: true });
+    }
+    fs_1.default.writeFileSync(filePath, contents);
 }
 function mergePrivacyInfo(existing, privacyManifests) {
-  let {
-    NSPrivacyAccessedAPITypes = [],
-    NSPrivacyCollectedDataTypes = [],
-    NSPrivacyTracking = false,
-    NSPrivacyTrackingDomains = []
-  } = structuredClone(existing);
-  // tracking is a boolean, so we can just overwrite it
-  NSPrivacyTracking = privacyManifests.NSPrivacyTracking ?? existing.NSPrivacyTracking ?? false;
-  // merge the api types – for each type ensure the key is in the array, and if it is add the reason if it's not there
-  privacyManifests.NSPrivacyAccessedAPITypes?.forEach(newType => {
-    const existingType = NSPrivacyAccessedAPITypes.find(t => t.NSPrivacyAccessedAPIType === newType.NSPrivacyAccessedAPIType);
-    if (!existingType) {
-      NSPrivacyAccessedAPITypes.push(newType);
-    } else {
-      existingType.NSPrivacyAccessedAPITypeReasons = [...new Set(existingType?.NSPrivacyAccessedAPITypeReasons?.concat(...newType.NSPrivacyAccessedAPITypeReasons))];
-    }
-  });
-  // merge the collected data types – for each type ensure the key is in the array, and if it is add the purposes if it's not there
-  privacyManifests.NSPrivacyCollectedDataTypes?.forEach(newType => {
-    const existingType = NSPrivacyCollectedDataTypes.find(t => t.NSPrivacyCollectedDataType === newType.NSPrivacyCollectedDataType);
-    if (!existingType) {
-      NSPrivacyCollectedDataTypes.push(newType);
-    } else {
-      existingType.NSPrivacyCollectedDataTypePurposes = [...new Set(existingType?.NSPrivacyCollectedDataTypePurposes?.concat(...newType.NSPrivacyCollectedDataTypePurposes))];
-    }
-  });
-  // merge the tracking domains
-  NSPrivacyTrackingDomains = [...new Set(NSPrivacyTrackingDomains.concat(privacyManifests.NSPrivacyTrackingDomains ?? []))];
-  return {
-    NSPrivacyAccessedAPITypes,
-    NSPrivacyCollectedDataTypes,
-    NSPrivacyTracking,
-    NSPrivacyTrackingDomains
-  };
+    let { NSPrivacyAccessedAPITypes = [], NSPrivacyCollectedDataTypes = [], NSPrivacyTracking = false, NSPrivacyTrackingDomains = [], } = structuredClone(existing);
+    // tracking is a boolean, so we can just overwrite it
+    NSPrivacyTracking = privacyManifests.NSPrivacyTracking ?? existing.NSPrivacyTracking ?? false;
+    // merge the api types – for each type ensure the key is in the array, and if it is add the reason if it's not there
+    privacyManifests.NSPrivacyAccessedAPITypes?.forEach((newType) => {
+        const existingType = NSPrivacyAccessedAPITypes.find((t) => t.NSPrivacyAccessedAPIType === newType.NSPrivacyAccessedAPIType);
+        if (!existingType) {
+            NSPrivacyAccessedAPITypes.push(newType);
+        }
+        else {
+            existingType.NSPrivacyAccessedAPITypeReasons = [
+                ...new Set(existingType?.NSPrivacyAccessedAPITypeReasons?.concat(...newType.NSPrivacyAccessedAPITypeReasons)),
+            ];
+        }
+    });
+    // merge the collected data types – for each type ensure the key is in the array, and if it is add the purposes if it's not there
+    privacyManifests.NSPrivacyCollectedDataTypes?.forEach((newType) => {
+        const existingType = NSPrivacyCollectedDataTypes.find((t) => t.NSPrivacyCollectedDataType === newType.NSPrivacyCollectedDataType);
+        if (!existingType) {
+            NSPrivacyCollectedDataTypes.push(newType);
+        }
+        else {
+            existingType.NSPrivacyCollectedDataTypePurposes = [
+                ...new Set(existingType?.NSPrivacyCollectedDataTypePurposes?.concat(...newType.NSPrivacyCollectedDataTypePurposes)),
+            ];
+        }
+    });
+    // merge the tracking domains
+    NSPrivacyTrackingDomains = [
+        ...new Set(NSPrivacyTrackingDomains.concat(privacyManifests.NSPrivacyTrackingDomains ?? [])),
+    ];
+    return {
+        NSPrivacyAccessedAPITypes,
+        NSPrivacyCollectedDataTypes,
+        NSPrivacyTracking,
+        NSPrivacyTrackingDomains,
+    };
 }
 //# sourceMappingURL=PrivacyInfo.js.map

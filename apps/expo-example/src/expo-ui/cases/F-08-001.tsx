@@ -27,8 +27,8 @@ export default function ArkUITextInputCase() {
       title="TextInput 原生单行输入框与 Ref 命令"
       steps={[
         '在输入框中键入或点击键盘回车，观察 onChange / onSubmit / onFocus / onBlur 状态更新。',
-        '依次点击「focus」「选区 (1,4)」「光标到 2」「清空」「blur」，验证 TextInputRef 命令式控制。',
-        '切换输入类型（normal / password / email / number / phoneNumber）与下划线样式，确认密码模式带小眼睛图标。',
+        '依次点击「ref.focus()」「选区 (1,4)」「光标到 2」「ref.clear()」「ref.blur()」，验证 TextInputRef 命令式控制。',
+        '点击「类型: ...」与「切为下划线 / 切为圆角框」，切换输入类型与样式，确认密码模式带小眼睛图标。',
       ]}
       expected={expected}
       onVerify={() => {

@@ -25,7 +25,7 @@ export function getPossibleProjectRoot(): string {
   return fs.realpathSync(process.cwd());
 }
 
-const nativePlatforms = ['ios', 'android'];
+const nativePlatforms = ['ios', 'android', 'harmony'];
 
 /** @returns the absolute entry file for an Expo project. */
 export function resolveEntryPoint(

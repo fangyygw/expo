@@ -1,34 +1,23 @@
 "use strict";
-
-exports.__esModule = true;
-var _Config = require("./Config");
-Object.keys(_Config).forEach(function (key) {
-  if (key === "default" || key === "__esModule") return;
-  if (key in exports && exports[key] === _Config[key]) return;
-  exports[key] = _Config[key];
-});
-var _Config2 = require("./Config.types");
-Object.keys(_Config2).forEach(function (key) {
-  if (key === "default" || key === "__esModule") return;
-  if (key in exports && exports[key] === _Config2[key]) return;
-  exports[key] = _Config2[key];
-});
-var _getExpoSDKVersion = require("./getExpoSDKVersion");
-Object.keys(_getExpoSDKVersion).forEach(function (key) {
-  if (key === "default" || key === "__esModule") return;
-  if (key in exports && exports[key] === _getExpoSDKVersion[key]) return;
-  exports[key] = _getExpoSDKVersion[key];
-});
-var _Errors = require("./Errors");
-Object.keys(_Errors).forEach(function (key) {
-  if (key === "default" || key === "__esModule") return;
-  if (key in exports && exports[key] === _Errors[key]) return;
-  exports[key] = _Errors[key];
-});
-var _buildCacheProvider = require("./buildCacheProvider");
-Object.keys(_buildCacheProvider).forEach(function (key) {
-  if (key === "default" || key === "__esModule") return;
-  if (key in exports && exports[key] === _buildCacheProvider[key]) return;
-  exports[key] = _buildCacheProvider[key];
-});
+/* eslint-disable import/export */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+__exportStar(require("./Config"), exports);
+__exportStar(require("./Config.types"), exports);
+__exportStar(require("./getExpoSDKVersion"), exports);
+__exportStar(require("./Errors"), exports);
+__exportStar(require("./buildCacheProvider"), exports);
 //# sourceMappingURL=index.js.map

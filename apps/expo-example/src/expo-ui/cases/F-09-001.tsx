@@ -21,8 +21,8 @@ export default function ArkUISheetCase() {
       title="Sheet 原生半模态弹窗（bindSheet）"
       steps={[
         '点击「打开原生 Sheet」，观察系统底部半模态页带标题、副标题、关闭按钮与拖动条弹出。',
-        '在弹层内点击「弹层内计数 +1」，并上下拖动半模态页在 medium / large 档位间切换。',
-        '下拉或点右上角关闭 Sheet，确认「onDismiss 计数」+1；可切换为 fitContent 自适应高度后再测一次。',
+        '在弹层内点击「弹层内计数 +1 (...)」，并上下拖动半模态页在 medium / large 档位间切换。',
+        '下拉或点右上角关闭 Sheet，确认「onDismiss 计数」+1；可点击「切为 fitContent」后再测一次。',
       ]}
       expected={expected}
       onVerify={() => {

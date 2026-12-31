@@ -250,7 +250,7 @@ export default function F11002() {
             （enableLiveTextInteraction、enforceEarlyResizing、preferHighDynamicRange、useAppleWebpCodec、sfEffect）。
           </Text>
           <Text style={styles.specText}>
-            2. 点击「全开启组合」与「重置默认组合」以及「切换图片源」，观察每次重新挂载与更新后
+            2. 点击「全开启组合」「重置默认组合」以及「切换 app-icon.png」/「切回 sample.png」，观察每次重新挂载与更新后
             onLoad 是否稳定触发。
           </Text>
         </View>

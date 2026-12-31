@@ -43,12 +43,18 @@ struct ExpoModuleDescriptor {
 
 struct ExpoJSRuntimeContext {
   bool isWorkletRuntime = false;
+  std::atomic<bool> jsiReleased{false};
+  std::mutex jsiMutex;
   facebook::jsi::Runtime* runtime = nullptr;
   std::shared_ptr<facebook::react::CallInvoker> jsInvoker;
   // Touched exclusively on this runtime's thread / under its WorkletRuntime mutex.
+  // Always cleared before jsi::Runtime teardown via ExpoRuntimeLifecycleGuard /
+  // ExpoRuntimeTeardownHostObject so JSI handles are never destroyed after the VM exits.
   std::unordered_map<std::string, std::shared_ptr<facebook::jsi::Object>> moduleInstances;
   std::unordered_map<long, std::shared_ptr<facebook::jsi::WeakObject>> sharedObjects;
   std::unordered_map<std::string, std::shared_ptr<facebook::jsi::Function>> classConstructors;
+
+  void clearJSIHandles();
 };
 
 struct ExpoRuntimeState {

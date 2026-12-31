@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/config-types",
-  "version": "57.0.2-oh.3",
+  "version": "57.0.2-oh.4",
   "description": "HarmonyOS port of @expo/config-types",
   "types": "build/ExpoConfig.d.ts",
   "main": "build/ExpoConfig.js",

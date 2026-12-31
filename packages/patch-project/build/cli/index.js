@@ -59,7 +59,7 @@ const patchProjectAsync_1 = require("./patchProjectAsync");
             (0, chalk_1.default) `<dir>                                    Directory of the Expo project. {dim Default: Current working directory}`,
             `--clean                                  Delete the native folders after the conversion`,
             `--template <template>                    Project template to clone from. File path pointing to a local tar file or a github repo`,
-            (0, chalk_1.default) `-p, --platform <all|android|ios>         Platforms to sync: ios, android, all. {dim Default: all}`,
+            (0, chalk_1.default) `-p, --platform <all|android|ios|harmony> Platforms to sync: ios, android, harmony, all. {dim Default: all}`,
             `-h, --help                               Usage info`,
         ].join('\n'));
     }

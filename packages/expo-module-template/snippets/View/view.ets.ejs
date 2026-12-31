@@ -7,7 +7,7 @@ export struct <%- project.viewName %> {
   public ctx!: RNComponentContext;
   @Prop viewId: string = '';
   @Prop tag: number = 0;
-  @Prop payload: string = '{}';
+  @Prop props: Record<string, Object> = {};
   @Prop revision: number = 0;
 
   build() {

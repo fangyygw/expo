@@ -27,8 +27,8 @@ export default function ArkUITextPickerCase() {
       title="TextPicker 原生文本滚轮（单列 / 多列 / 循环）"
       steps={[
         '上下拨动滚轮切换城市，确认下方「当前选中」实时同步文本与索引。',
-        '点击「切为双列滚轮」切换为星期 + 时段两列选择，分别拨动两列核对数组回调。',
-        '切换「循环滚动 canLoop」对比首尾衔接与边界止停效果。',
+        '点击「切为双列滚轮 / 切为单列滚轮」切换为星期 + 时段两列选择，分别拨动两列核对数组回调。',
+        '点击「canLoop: true / false」对比首尾衔接与边界止停效果。',
       ]}
       expected={expected}
       onVerify={() => {

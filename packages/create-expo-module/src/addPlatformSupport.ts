@@ -5,7 +5,11 @@ import prompts from 'prompts';
 
 import { detectFeaturesFromFile, findModuleDefinitionFile } from './featureDetection';
 import { filterFeaturesByPlatforms, resolveFeatures, type Feature } from './features';
-import { bundledTemplate, ignoreLocalHarmonyOutputs } from './harmony';
+import {
+  bundledTemplate,
+  configureStandaloneHarmonyPackage,
+  ignoreLocalHarmonyOutputs,
+} from './harmony';
 import { formatRunCommand, resolvePackageManager } from './packageManager';
 import { checkLocalSdk, findExpoProject } from './project';
 import { ALL_PLATFORMS, type Platform } from './prompts';
@@ -508,8 +512,12 @@ async function addNativePlatformFiles(
       platformsOnly: true,
       moduleType: moduleInfo.isLocal ? 'local' : 'standalone',
     });
-    if (moduleInfo.isLocal && nativePlatforms.includes('harmony')) {
-      ignoreLocalHarmonyOutputs(moduleRoot);
+    if (nativePlatforms.includes('harmony')) {
+      if (moduleInfo.isLocal) {
+        ignoreLocalHarmonyOutputs(moduleRoot);
+      } else {
+        configureStandaloneHarmonyPackage(moduleRoot, templatePath);
+      }
     }
     const dataForNewPlatforms = {
       ...data,

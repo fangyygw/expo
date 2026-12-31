@@ -1897,6 +1897,7 @@ export function Host({
     Record<string, { width: number; height: number }>
   >({});
   const [slotWidths, setSlotWidths] = useState<Record<string, number>>({});
+  const [slotOffsets, setSlotOffsets] = useState<Record<string, { x: number; y: number }>>({});
   const [refreshingMap, setRefreshingMap] = useState<Record<string, boolean>>({});
   const [refreshGenMap, setRefreshGenMap] = useState<Record<string, number>>({});
   const [uncontrolledTexts, setUncontrolledTexts] = useState<Record<string, string>>({});
@@ -2124,6 +2125,34 @@ export function Host({
           setSlotWidths((prev) => (prev[nodeId] === w ? prev : { ...prev, [nodeId]: w }));
         }
         return;
+      } else if (eventName === 'onSlotFrame') {
+        const frame = nativeEvent.value as
+          | { width?: number; offsetX?: number; offsetY?: number; hasWidth?: boolean }
+          | undefined;
+        if (frame && frame.hasWidth && typeof frame.width === 'number') {
+          const w = Math.floor(frame.width);
+          if (w > 0) {
+            setSlotWidths((prev) => (prev[nodeId] === w ? prev : { ...prev, [nodeId]: w }));
+          }
+        }
+        if (
+          frame &&
+          typeof frame.offsetX === 'number' &&
+          Number.isFinite(frame.offsetX) &&
+          typeof frame.offsetY === 'number' &&
+          Number.isFinite(frame.offsetY)
+        ) {
+          const nextX = frame.offsetX;
+          const nextY = frame.offsetY;
+          setSlotOffsets((prev) => {
+            const cur = prev[nodeId];
+            if (cur && Math.abs(cur.x - nextX) < 0.5 && Math.abs(cur.y - nextY) < 0.5) {
+              return prev;
+            }
+            return { ...prev, [nodeId]: { x: nextX, y: nextY } };
+          });
+        }
+        return;
       }
       const activeHandler = handlersRef.current.get(nodeId)?.[eventName];
       if (activeHandler) {
@@ -2177,52 +2206,62 @@ export function Host({
       style={[styles.container, hostDynamicStyle, style]}>
       {Surface &&
         collectCtx.slots.map((slot) => (
-          <Surface
+          <View
             key={slot.slotId}
-            nativeID={slot.slotId}
-            expoName="ExpoUI_Control"
-            expoViewId=""
-            expoProps={{ kind: 'slot' }}
-            pointerEvents="none"
+            collapsable={false}
+            pointerEvents="box-none"
             style={[
-              styles.slotPortal,
-              slot.matchContentsHorizontal
-                ? slotMeasurements[slot.slotId]
-                  ? {
-                      width: slotMeasurements[slot.slotId]!.width,
-                      height: slotMeasurements[slot.slotId]!.height,
-                    }
-                  : styles.slotMeasureAuto
-                : slotWidths[slot.nodeId]
-                  ? {
-                      width: slotWidths[slot.nodeId],
-                      height: slotMeasurements[slot.slotId]?.height,
-                    }
-                  : slotMeasurements[slot.slotId]
+              styles.slotPositioner,
+              slotOffsets[slot.nodeId]
+                ? { left: slotOffsets[slot.nodeId]!.x, top: slotOffsets[slot.nodeId]!.y }
+                : undefined,
+            ]}>
+            <Surface
+              nativeID={slot.slotId}
+              expoName="ExpoUI_Control"
+              expoViewId=""
+              expoProps={{ kind: 'slot' }}
+              pointerEvents="none"
+              style={[
+                styles.slotPortal,
+                slot.matchContentsHorizontal
+                  ? slotMeasurements[slot.slotId]
                     ? {
                         width: slotMeasurements[slot.slotId]!.width,
                         height: slotMeasurements[slot.slotId]!.height,
                       }
-                    : styles.slotMeasureFrame,
-            ]}>
-            <View
-              style={[slot.matchContentsHorizontal ? styles.slotShrinkWrap : undefined, slot.style]}
-              onLayout={(e) => {
-                slot.onLayout?.(e);
-                const { width, height } = e.nativeEvent.layout;
-                const w = Math.ceil(width);
-                const h = Math.ceil(height);
-                setSlotMeasurements((prev) => {
-                  const cur = prev[slot.slotId];
-                  if (cur && Math.abs(cur.width - w) < 1 && Math.abs(cur.height - h) < 1) {
-                    return prev;
-                  }
-                  return { ...prev, [slot.slotId]: { width: Math.max(0, w), height: Math.max(0, h) } };
-                });
-              }}>
-              {slot.content}
-            </View>
-          </Surface>
+                    : styles.slotMeasureAuto
+                  : slotWidths[slot.nodeId]
+                    ? {
+                        width: slotWidths[slot.nodeId],
+                        height: slotMeasurements[slot.slotId]?.height,
+                      }
+                    : slotMeasurements[slot.slotId]
+                      ? {
+                          width: slotMeasurements[slot.slotId]!.width,
+                          height: slotMeasurements[slot.slotId]!.height,
+                        }
+                      : styles.slotMeasureFrame,
+              ]}>
+              <View
+                style={[slot.matchContentsHorizontal ? styles.slotShrinkWrap : undefined, slot.style]}
+                onLayout={(e) => {
+                  slot.onLayout?.(e);
+                  const { width, height } = e.nativeEvent.layout;
+                  const w = Math.ceil(width);
+                  const h = Math.ceil(height);
+                  setSlotMeasurements((prev) => {
+                    const cur = prev[slot.slotId];
+                    if (cur && Math.abs(cur.width - w) < 1 && Math.abs(cur.height - h) < 1) {
+                      return prev;
+                    }
+                    return { ...prev, [slot.slotId]: { width: Math.max(0, w), height: Math.max(0, h) } };
+                  });
+                }}>
+                {slot.content}
+              </View>
+            </Surface>
+          </View>
         ))}
       <ArkHostNative
         treeJson={treeJson}
@@ -2300,6 +2339,12 @@ const styles = StyleSheet.create({
   nativeFill: {
     width: '100%',
     height: '100%',
+  },
+  slotPositioner: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: '100%',
   },
   slotPortal: {
     position: 'absolute',

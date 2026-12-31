@@ -1,13 +1,6 @@
 "use strict";
-
-exports.__esModule = true;
+Object.defineProperty(exports, "__esModule", { value: true });
 exports.XcodeProject = void 0;
-function _xcode() {
-  const data = require("xcode");
-  _xcode = function () {
-    return data;
-  };
-  return data;
-}
-exports.XcodeProject = _xcode().XcodeProject;
+var xcode_1 = require("xcode");
+Object.defineProperty(exports, "XcodeProject", { enumerable: true, get: function () { return xcode_1.XcodeProject; } });
 //# sourceMappingURL=Plugin.types.js.map

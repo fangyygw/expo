@@ -74,11 +74,18 @@ for (const parent of ['packages', 'packages/@expo']) {
     add(dir);
   }
 }
-const standaloneTools = new Set([
+const nccCliPackages = new Set([
+  'create-expo',
+  'create-expo-module',
   'install-expo-modules',
+  'uri-scheme',
   'expo-doctor',
   'expo-env-info',
+]);
+const manifestFilteredPackages = new Set([
+  ...nccCliPackages,
   'create-expo-nightly',
+  'jest-expo',
 ]);
 function sha(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -125,13 +132,6 @@ function prepare(pkg) {
   copy.name = pkg.name;
   // Templates are runnable apps. Preserve their build scripts and TypeScript tools.
   if (pkg.template) return copy;
-  if (standaloneTools.has(pkg.upstream)) {
-    const executable = pkg.upstream === 'create-expo-nightly' ? 'harmony.cjs' : 'bin/harmony.cjs';
-    copy.main = executable;
-    copy.bin = { [pkg.upstream === 'create-expo-nightly' ? pkg.name : pkg.upstream]: executable };
-    copy.dependencies = {};
-  }
-  if (pkg.upstream === 'expo-doctor') copy.dependencies['expo-env-info'] = '*';
   if (pkg.upstream === 'expo-test-runner') copy.dependencies['expo-modules-test-core'] = '*';
   if (pkg.upstream === 'submit-expo-feedback') {
     copy.dependencies = Object.fromEntries(
@@ -198,7 +198,7 @@ function pack(entry) {
     if (entry.upstream === '@expo/cli') {
       execFileSync('npm', ['run', 'build:harmony'], { cwd: dir, stdio: 'inherit' });
     }
-    if (['create-expo', 'create-expo-module', 'uri-scheme'].includes(entry.upstream)) {
+    if (nccCliPackages.has(entry.upstream)) {
       execFileSync('npm', ['run', 'build:prod'], {
         cwd: dir,
         stdio: 'inherit',
@@ -217,22 +217,9 @@ function pack(entry) {
         )
           return fs.lstatSync(file).isFile();
         if (
+          manifestFilteredPackages.has(entry.upstream) &&
           relative &&
-          standaloneTools.has(entry.upstream) &&
-          ![
-            'bin',
-            'bin/harmony.cjs',
-            'harmony.cjs',
-            'package.json',
-            'README.md',
-            'LICENSE',
-          ].includes(relative)
-        )
-          return false;
-        if (
-          ['create-expo', 'create-expo-module', 'uri-scheme'].includes(entry.upstream) &&
-          relative &&
-          !['package.json', 'README.md', 'CHANGELOG.md', 'LICENSE', ...manifest.files].includes(
+          !['package.json', 'README.md', 'CHANGELOG.md', 'LICENSE', ...(manifest.files || [])].includes(
             relative.split(path.sep)[0]
           )
         )

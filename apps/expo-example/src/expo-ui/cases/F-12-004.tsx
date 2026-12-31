@@ -22,8 +22,8 @@ export default function ArkUIChipCase() {
       componentName="Chip"
       title="Chip / ChipGroup 原生操作块（点击 / 关闭 / 多选分组）"
       steps={[
-        '点击上方「可激活 Chip」切换高亮激活状态；点击「可关闭 Chip」右侧 × 号触发 onClose 并隐藏。',
-        '点击下方 ChipGroup 标签切换筛选选中项；切换「单选 / 多选」模式验证 multiple 行为。',
+        '点击上方「已激活 Chip / 点击激活」切换高亮激活状态；点击「可关闭标签」右侧 × 号触发 onClose 并隐藏。',
+        '点击下方 ChipGroup 标签切换筛选选中项；点击「ChipGroup: 多选 → 单选 / 单选 → 多选」验证 multiple 行为。',
         '点击「记录并校验组件状态」，核对选中索引与事件计数。',
       ]}
       expected={expected}

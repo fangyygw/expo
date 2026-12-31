@@ -41,6 +41,7 @@ function sameNumberArray(a: number[], b: number[]): boolean {
 @Component
 export struct ArkTextPickerNode {
   @Prop @Watch('syncSelected') node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private localSingle: number = 0;
   @State private localMulti: number[] = [];
@@ -113,7 +114,9 @@ export struct ArkTextPickerNode {
                 this.node.modifiers,
                 this.node.id,
                 this.host.emit,
-                false
+                false,
+                true,
+                this.isRtl
               )
             )
             .animation(extractArkAnimation(this.node.modifiers))
@@ -154,7 +157,9 @@ export struct ArkTextPickerNode {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            false
+            false,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -167,6 +172,7 @@ export struct ArkTextPickerNode {
 @Component
 export struct ArkDatePickerNode {
   @Prop @Watch('syncDate') node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private localTs: number = Date.now();
 
@@ -207,7 +213,9 @@ export struct ArkDatePickerNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          false
+          false,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -217,6 +225,7 @@ export struct ArkDatePickerNode {
 @Component
 export struct ArkTimePickerNode {
   @Prop @Watch('syncTime') node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private localTs: number = Date.now();
 
@@ -275,12 +284,15 @@ export struct ArkTimePickerNode {
               this.node.modifiers,
               this.node.id,
               this.host.emit,
-              false
+              false,
+              true,
+              this.isRtl
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
       }, (k: string) => k)
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 }
 
@@ -288,6 +300,7 @@ export struct ArkTimePickerNode {
 export struct ArkCalendarPickerNode {
   @Prop @Watch('syncDate') node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
   @State private localTs: number = Date.now();
 
@@ -337,7 +350,9 @@ export struct ArkCalendarPickerNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          false
+          false,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))

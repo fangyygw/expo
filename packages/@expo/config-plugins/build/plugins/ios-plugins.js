@@ -1,66 +1,50 @@
 "use strict";
-
-exports.__esModule = true;
-exports.createEntitlementsPlugin = createEntitlementsPlugin;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.withPodfileProperties = exports.withPodfile = exports.withXcodeProject = exports.withExpoPlist = exports.withEntitlementsPlist = exports.withInfoPlist = exports.withAppDelegate = void 0;
 exports.createInfoPlistPlugin = createInfoPlistPlugin;
 exports.createInfoPlistPluginWithPropertyGuard = createInfoPlistPluginWithPropertyGuard;
-exports.withXcodeProject = exports.withPodfileProperties = exports.withPodfile = exports.withInfoPlist = exports.withExpoPlist = exports.withEntitlementsPlist = exports.withAppDelegate = void 0;
-function _withMod() {
-  const data = require("./withMod");
-  _withMod = function () {
-    return data;
-  };
-  return data;
-}
-function _obj() {
-  const data = require("../utils/obj");
-  _obj = function () {
-    return data;
-  };
-  return data;
-}
-function _warnings() {
-  const data = require("../utils/warnings");
-  _warnings = function () {
-    return data;
-  };
-  return data;
-}
+exports.createEntitlementsPlugin = createEntitlementsPlugin;
+const withMod_1 = require("./withMod");
+const obj_1 = require("../utils/obj");
+const warnings_1 = require("../utils/warnings");
 /**
  * Helper method for creating mods from existing config functions.
  *
  * @param action
  */
 function createInfoPlistPlugin(action, name) {
-  const withUnknown = config => withInfoPlist(config, async config => {
-    config.modResults = await action(config, config.modResults);
-    return config;
-  });
-  if (name) {
-    Object.defineProperty(withUnknown, 'name', {
-      value: name
+    const withUnknown = (config) => (0, exports.withInfoPlist)(config, async (config) => {
+        config.modResults = await action(config, config.modResults);
+        return config;
     });
-  }
-  return withUnknown;
+    if (name) {
+        Object.defineProperty(withUnknown, 'name', {
+            value: name,
+        });
+    }
+    return withUnknown;
 }
 function createInfoPlistPluginWithPropertyGuard(action, settings, name) {
-  const withUnknown = config => withInfoPlist(config, async config => {
-    const existingProperty = settings.expoPropertyGetter ? settings.expoPropertyGetter(config) : (0, _obj().get)(config, settings.expoConfigProperty);
-    // If the user explicitly sets a value in the infoPlist, we should respect that.
-    if (config.modRawConfig.ios?.infoPlist?.[settings.infoPlistProperty] === undefined) {
-      config.modResults = await action(config, config.modResults);
-    } else if (existingProperty !== undefined) {
-      // Only warn if there is a conflict.
-      (0, _warnings().addWarningIOS)(settings.expoConfigProperty, `"ios.infoPlist.${settings.infoPlistProperty}" is set in the config. Ignoring abstract property "${settings.expoConfigProperty}": ${existingProperty}`);
-    }
-    return config;
-  });
-  if (name) {
-    Object.defineProperty(withUnknown, 'name', {
-      value: name
+    const withUnknown = (config) => (0, exports.withInfoPlist)(config, async (config) => {
+        const existingProperty = settings.expoPropertyGetter
+            ? settings.expoPropertyGetter(config)
+            : (0, obj_1.get)(config, settings.expoConfigProperty);
+        // If the user explicitly sets a value in the infoPlist, we should respect that.
+        if (config.modRawConfig.ios?.infoPlist?.[settings.infoPlistProperty] === undefined) {
+            config.modResults = await action(config, config.modResults);
+        }
+        else if (existingProperty !== undefined) {
+            // Only warn if there is a conflict.
+            (0, warnings_1.addWarningIOS)(settings.expoConfigProperty, `"ios.infoPlist.${settings.infoPlistProperty}" is set in the config. Ignoring abstract property "${settings.expoConfigProperty}": ${existingProperty}`);
+        }
+        return config;
     });
-  }
-  return withUnknown;
+    if (name) {
+        Object.defineProperty(withUnknown, 'name', {
+            value: name,
+        });
+    }
+    return withUnknown;
 }
 /**
  * Helper method for creating mods from existing config functions.
@@ -68,18 +52,17 @@ function createInfoPlistPluginWithPropertyGuard(action, settings, name) {
  * @param action
  */
 function createEntitlementsPlugin(action, name) {
-  const withUnknown = config => withEntitlementsPlist(config, async config => {
-    config.modResults = await action(config, config.modResults);
-    return config;
-  });
-  if (name) {
-    Object.defineProperty(withUnknown, 'name', {
-      value: name
+    const withUnknown = (config) => (0, exports.withEntitlementsPlist)(config, async (config) => {
+        config.modResults = await action(config, config.modResults);
+        return config;
     });
-  }
-  return withUnknown;
+    if (name) {
+        Object.defineProperty(withUnknown, 'name', {
+            value: name,
+        });
+    }
+    return withUnknown;
 }
-
 /**
  * Provides the AppDelegate file for modification.
  *
@@ -87,13 +70,13 @@ function createEntitlementsPlugin(action, name) {
  * @param action
  */
 const withAppDelegate = (config, action) => {
-  return (0, _withMod().withMod)(config, {
-    platform: 'ios',
-    mod: 'appDelegate',
-    action
-  });
+    return (0, withMod_1.withMod)(config, {
+        platform: 'ios',
+        mod: 'appDelegate',
+        action,
+    });
 };
-
+exports.withAppDelegate = withAppDelegate;
 /**
  * Provides the Info.plist file for modification.
  * Keeps the config's expo.ios.infoPlist object in sync with the data.
@@ -101,22 +84,21 @@ const withAppDelegate = (config, action) => {
  * @param config
  * @param action
  */
-exports.withAppDelegate = withAppDelegate;
 const withInfoPlist = (config, action) => {
-  return (0, _withMod().withMod)(config, {
-    platform: 'ios',
-    mod: 'infoPlist',
-    async action(config) {
-      config = await action(config);
-      if (!config.ios) {
-        config.ios = {};
-      }
-      config.ios.infoPlist = config.modResults;
-      return config;
-    }
-  });
+    return (0, withMod_1.withMod)(config, {
+        platform: 'ios',
+        mod: 'infoPlist',
+        async action(config) {
+            config = await action(config);
+            if (!config.ios) {
+                config.ios = {};
+            }
+            config.ios.infoPlist = config.modResults;
+            return config;
+        },
+    });
 };
-
+exports.withInfoPlist = withInfoPlist;
 /**
  * Provides the main .entitlements file for modification.
  * Keeps the config's expo.ios.entitlements object in sync with the data.
@@ -124,80 +106,75 @@ const withInfoPlist = (config, action) => {
  * @param config
  * @param action
  */
-exports.withInfoPlist = withInfoPlist;
 const withEntitlementsPlist = (config, action) => {
-  return (0, _withMod().withMod)(config, {
-    platform: 'ios',
-    mod: 'entitlements',
-    async action(config) {
-      config = await action(config);
-      if (!config.ios) {
-        config.ios = {};
-      }
-      config.ios.entitlements = config.modResults;
-      return config;
-    }
-  });
+    return (0, withMod_1.withMod)(config, {
+        platform: 'ios',
+        mod: 'entitlements',
+        async action(config) {
+            config = await action(config);
+            if (!config.ios) {
+                config.ios = {};
+            }
+            config.ios.entitlements = config.modResults;
+            return config;
+        },
+    });
 };
-
+exports.withEntitlementsPlist = withEntitlementsPlist;
 /**
  * Provides the Expo.plist for modification.
  *
  * @param config
  * @param action
  */
-exports.withEntitlementsPlist = withEntitlementsPlist;
 const withExpoPlist = (config, action) => {
-  return (0, _withMod().withMod)(config, {
-    platform: 'ios',
-    mod: 'expoPlist',
-    action
-  });
+    return (0, withMod_1.withMod)(config, {
+        platform: 'ios',
+        mod: 'expoPlist',
+        action,
+    });
 };
-
+exports.withExpoPlist = withExpoPlist;
 /**
  * Provides the main .xcodeproj for modification.
  *
  * @param config
  * @param action
  */
-exports.withExpoPlist = withExpoPlist;
 const withXcodeProject = (config, action) => {
-  return (0, _withMod().withMod)(config, {
-    platform: 'ios',
-    mod: 'xcodeproj',
-    action
-  });
+    return (0, withMod_1.withMod)(config, {
+        platform: 'ios',
+        mod: 'xcodeproj',
+        action,
+    });
 };
-
+exports.withXcodeProject = withXcodeProject;
 /**
  * Provides the Podfile for modification.
  *
  * @param config
  * @param action
  */
-exports.withXcodeProject = withXcodeProject;
 const withPodfile = (config, action) => {
-  return (0, _withMod().withMod)(config, {
-    platform: 'ios',
-    mod: 'podfile',
-    action
-  });
+    return (0, withMod_1.withMod)(config, {
+        platform: 'ios',
+        mod: 'podfile',
+        action,
+    });
 };
-
+exports.withPodfile = withPodfile;
 /**
  * Provides the Podfile.properties.json for modification.
  *
  * @param config
  * @param action
  */
-exports.withPodfile = withPodfile;
 const withPodfileProperties = (config, action) => {
-  return (0, _withMod().withMod)(config, {
-    platform: 'ios',
-    mod: 'podfileProperties',
-    action
-  });
+    return (0, withMod_1.withMod)(config, {
+        platform: 'ios',
+        mod: 'podfileProperties',
+        action,
+    });
 };
 exports.withPodfileProperties = withPodfileProperties;
 //# sourceMappingURL=ios-plugins.js.map

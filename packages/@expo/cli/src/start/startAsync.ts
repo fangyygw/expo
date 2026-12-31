@@ -125,10 +125,13 @@ export async function startAsync(
   // without going through run:harmony (which sets up the initial tunnel).
   if (
     !settings.webOnly &&
-    !options.android &&
-    !options.ios &&
-    !options.web &&
-    (exp.harmony?.bundleName || process.env.EXPO_METRO_TARGET === 'harmony')
+    (options.harmony ||
+      (!options.android &&
+        !options.ios &&
+        !options.web &&
+        (exp.harmony?.bundleName ||
+          exp.platforms?.includes('harmony') ||
+          process.env.EXPO_METRO_TARGET === 'harmony')))
   ) {
     const server = devServerManager.getDefaultDevServer();
     if (server.name === 'metro') {

@@ -17,7 +17,7 @@ function directoryExistsSync(file: string): boolean {
 }
 
 function isEnableHermesManaged(
-  expoConfig: Partial<Pick<ExpoConfig, 'ios' | 'android'>>,
+  expoConfig: Partial<Pick<ExpoConfig, 'ios' | 'android' | 'harmony'>>,
   platform: string
 ): boolean {
   switch (platform) {
@@ -28,6 +28,9 @@ function isEnableHermesManaged(
     case 'ios': {
       // NOTE(@kitten): `jsEngine` was deprecated, but we're preserving the check
       return ((expoConfig.ios as any)?.jsEngine ?? (expoConfig as any).jsEngine) !== 'jsc';
+    }
+    case 'harmony': {
+      return ((expoConfig.harmony as any)?.jsEngine ?? (expoConfig as any).jsEngine) !== 'jsc';
     }
     default:
       return false;

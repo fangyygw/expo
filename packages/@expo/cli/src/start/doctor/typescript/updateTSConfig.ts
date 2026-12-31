@@ -1,8 +1,10 @@
 import JsonFile from '@expo/json-file';
 import chalk from 'chalk';
 import fs from 'fs';
+import path from 'path';
 
 import * as Log from '../../../log';
+import { hasHarmonyGeneratedTypes } from '../../server/type-generation/tsconfig';
 
 export const baseTSConfigName = 'expo/tsconfig.base';
 
@@ -30,6 +32,20 @@ export async function updateTSConfigAsync({
     // if (projectTSConfig.extends !== baseTSConfigName) {
     projectTSConfig.extends = baseTSConfigName;
     modifications.push(['extends', baseTSConfigName]);
+  }
+
+  // Ensure TypeScript discovers generated Harmony ambient declarations (.expo/types/expo-harmony*.d.ts).
+  if (hasHarmonyGeneratedTypes(path.dirname(tsConfigPath))) {
+    if (!projectTSConfig.include) {
+      projectTSConfig.include = ['**/*.ts', '**/*.tsx', '.expo/types/**/*.ts'];
+      modifications.push(['include', JSON.stringify(projectTSConfig.include)]);
+    } else if (
+      Array.isArray(projectTSConfig.include) &&
+      !projectTSConfig.include.includes('.expo/types/**/*.ts')
+    ) {
+      projectTSConfig.include = [...projectTSConfig.include, '.expo/types/**/*.ts'];
+      modifications.push(['include', '".expo/types/**/*.ts"']);
+    }
   }
 
   // If no changes, then quietly bail out

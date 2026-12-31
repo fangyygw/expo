@@ -17,12 +17,14 @@
 ```json
 {
   "expo": {
-    "buildCacheProvider": "expo/local-build-cache-provider"
+    "buildCacheProvider": {
+      "plugin": "expo/local-build-cache-provider"
+    }
   }
 }
 ```
 
-### HarmonyOS 构建期集成（`expo run:harmony`）
+### HarmonyOS 构建期集成（`expo build:harmony --build-cache`）
 
 在 HarmonyOS 端执行带有 `--build-cache` 标志的本地构建时，Expo CLI 内的 `hap-cache` 流程会自动加载本伴生包完成未签名 HAP（`entry-default-unsigned.hap`）的缓存读取与写入：
 

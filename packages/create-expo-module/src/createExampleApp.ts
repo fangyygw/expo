@@ -1,6 +1,20 @@
 import spawnAsync from '@expo/spawn-async';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+
+function supportsIgnoreScripts(manager: PackageManagerName): boolean {
+  if (manager !== 'yarn') return true;
+  try {
+    const version = execFileSync('yarn', ['--version'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return Number(version.split('.')[0]) < 2;
+  } catch {
+    return false;
+  }
+}
 
 import { usesExpoUI } from './features';
 import { bundledTemplate, templateMetadata } from './harmony';
@@ -62,7 +76,8 @@ export async function createExampleApp(
   fs.writeFileSync(path.join(root, '.npmrc'), 'auto-install-peers=false\nignore-workspace=true\n');
   if (!install) return;
   await newStep('Installing the example app', async (step) => {
-    await installDependencies(manager, root, '--ignore-scripts');
+    const installArgs = supportsIgnoreScripts(manager) ? ['--ignore-scripts'] : [];
+    await installDependencies(manager, root, ...installArgs);
     step.succeed('Installed the example app');
   });
   const platforms = expo.platforms.filter((platform) => platform !== 'web');
@@ -71,13 +86,7 @@ export async function createExampleApp(
     for (const platform of platforms) {
       await spawnAsync(
         process.execPath,
-        [
-          'node_modules/expo/bin/cli',
-          'prebuild',
-          '--platform',
-          platform,
-          ...(platform === 'harmony' ? [] : ['--no-install']),
-        ],
+        ['node_modules/expo/bin/cli', 'prebuild', '--platform', platform, '--no-install'],
         {
           cwd: root,
           stdio: 'inherit',

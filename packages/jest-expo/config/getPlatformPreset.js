@@ -159,9 +159,10 @@ module.exports = {
   getHarmonyPreset() {
     return {
       ...expoPreset,
+      resolver: require.resolve('../src/preset/harmonyResolver'),
       moduleNameMapper: {
+        '^(?:.*?/)?Utilities/Platform(?:\\.js)?$': require.resolve('../src/preset/Platform.harmony'),
         ...expoPreset.moduleNameMapper,
-        '^(?:.*?/)?Utilities/Platform$': require.resolve('../src/preset/Platform.harmony'),
       },
       ...getPlatformPreset(
         { name: 'HarmonyOS', color: 'cyanBright' },

@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/uri-scheme",
-  "version": "2.2.1-oh.3",
+  "version": "2.2.1-oh.4",
   "description": "Manage and test URI schemes on HarmonyOS, Android and iOS",
   "main": "build/index.js",
   "keywords": [

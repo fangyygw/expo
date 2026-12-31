@@ -52,8 +52,9 @@ export async function isInsideProjectAsync(projectRoot: string): Promise<boolean
 export async function isBareWorkflowProject(projectRoot: string): Promise<boolean | null> {
   const iosFound = await findFile(path.join(projectRoot, 'ios'), '.xcodeproj');
   const androidFound = await findFile(path.join(projectRoot, 'android'), '.gradle');
+  const harmonyFound = await findFile(path.join(projectRoot, 'harmony'), '.json5');
 
-  return iosFound || androidFound;
+  return iosFound || androidFound || harmonyFound;
 }
 
 export async function actionAsync(projectRoot: string): Promise<void> {

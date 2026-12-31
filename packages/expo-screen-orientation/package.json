@@ -46,11 +46,11 @@
     "prepack": "node ../../tools/harmony/companion/prepare.cjs prepack"
   },
   "peerDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.11",
     "expo-screen-orientation": "57.0.3"
   },
   "devDependencies": {
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.11",
     "@expo/config-plugins": "npm:@expo-rnoh/config-plugins@57.0.13-oh.3",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "npm:@expo-rnoh/expo@57.0.34-oh.9",

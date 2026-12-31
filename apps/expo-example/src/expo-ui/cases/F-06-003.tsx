@@ -37,8 +37,8 @@ export default function ArkUIImageCase() {
       title="Image 原生图片组件（本地 / 远程 / ObjectFit / 回调）"
       steps={[
         '观察本地应用图标与圆形头像裁切渲染清晰，确认 onComplete 回报真实像素尺寸。',
-        '依次切换 objectFit 模式（cover/contain/fill/scaleDown/auto/none）以及「远程国内图源」与「错误源」。',
-        '切至错误源后确认 onError 捕获回调且无崩溃，切回本地/远程图源后正常恢复。',
+        '依次点击「fit」按钮切换 objectFit 模式，以及「本地资源」「国内 HTTPS」「测试错误源」。',
+        '切至「测试错误源」后确认 onError 捕获回调且无崩溃，切回「本地资源 / 国内 HTTPS」后正常恢复。',
       ]}
       expected={expected}
       onVerify={() => {

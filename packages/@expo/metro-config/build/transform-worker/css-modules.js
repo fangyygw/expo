@@ -75,7 +75,7 @@ function convertLightningCssToReactNativeWebStyleSheet(input) {
     return { styles, reactNativeWeb, variables };
 }
 function matchCssModule(filePath) {
-    return !!/\.module(\.(native|ios|android|web))?\.(css|s[ac]ss)$/.test(filePath);
+    return !!/\.module(\.(native|ios|android|harmony|web))?\.(css|s[ac]ss)$/.test(filePath);
 }
 function printCssWarnings(filename, code, warnings) {
     if (warnings) {

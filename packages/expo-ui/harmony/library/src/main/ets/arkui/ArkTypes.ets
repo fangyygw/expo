@@ -97,6 +97,7 @@ export interface ArkNodeProps {
   edgeEffect?: string;
   enableScrollInteraction?: boolean;
   nestedScroll?: string;
+  insideRefresh?: boolean;
   minNum?: number;
   minStr?: string;
   vertical?: boolean;
@@ -435,6 +436,20 @@ export class ArkLayoutPayload {
   }
 }
 
+export class ArkSlotFramePayload {
+  public width: number;
+  public offsetX: number;
+  public offsetY: number;
+  public hasWidth: boolean;
+
+  constructor(width: number, offsetX: number, offsetY: number, hasWidth: boolean) {
+    this.width = width;
+    this.offsetX = offsetX;
+    this.offsetY = offsetY;
+    this.hasWidth = hasWidth;
+  }
+}
+
 export class ArkScrollPayload {
   public xOffset: number;
   public yOffset: number;
@@ -546,7 +561,11 @@ export class ArkTimePayload {
 export interface ArkHostBridge {
   ctx: RNComponentContext;
   isDark: boolean;
+  isRtl: boolean;
   isMatchVertical: boolean;
+  hostElemId: string;
+  topAvoidVp: number;
+  activeSheetTopVp: number;
   emit: (nodeId: string, event: string, value: Object) => void;
   getNode: (nodeId: string) => ArkNode | undefined;
   defaultFocusId: (nodeId: string) => string;
@@ -562,6 +581,8 @@ export interface ArkHostBridge {
   getUIContext: () => UIContext;
   subscribeRevision: (listener: () => void) => () => void;
   subscribeSlotVersion: (listener: () => void) => () => void;
+  subscribeSheetGeometry: (listener: () => void) => () => void;
+  notifySheetGeometry: () => void;
 }
 
 export function safeColorMetrics(color: string, fallback: string): ColorMetrics {

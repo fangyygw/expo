@@ -21,9 +21,10 @@ const RESTRICTED_MANIFEST_FIELDS: (keyof ExpoConfig)[] = [
   'androidNavigationBar',
   'androidStatusBar',
   'privacy',
-  // Remove iOS and Android.
+  // Remove iOS, Android, and HarmonyOS native config from web manifests.
   'ios',
   'android',
+  'harmony',
   // Hide internal / build values
   'plugins',
   'hooks' as any, // hooks no longer exists in the typescript type but should still be removed

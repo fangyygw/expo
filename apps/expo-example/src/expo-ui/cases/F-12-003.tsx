@@ -35,7 +35,7 @@ export default function ArkUICheckboxGroupCase() {
       steps={[
         '点击顶部的「全选」CheckboxGroup，观察下方 3 个子 Checkbox 一键全选或全不选。',
         '单独勾选或取消任意 1 个子项，观察顶部 CheckboxGroup 进入半选（part）态且下方日志同步名称数组。',
-        '切换「圆形 / 圆角方形」样式验证形状同步生效。',
+        '点击「形状: roundedSquare / circle」验证复选框形状同步生效。',
       ]}
       expected={expected}
       onVerify={() => {

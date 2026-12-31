@@ -156,8 +156,14 @@ module.exports = function (api: ConfigAPI, options: ExpoConfigOptions) {
       resolveModule(api, '@react-native-ohos/react-native-worklets/package.json');
     if (options.platform === 'harmony' && !adapter) {
       const entry = resolveModule(api, 'expo/harmony/companion-index.cjs');
-      const root =
-        entry && require(entry)(api.caller(getPossibleProjectRoot) ?? process.cwd())?.root;
+      let root: string | undefined;
+      if (entry) {
+        try {
+          root = require(entry)(api.caller(getPossibleProjectRoot) ?? process.cwd())?.root;
+        } catch {
+          root = undefined;
+        }
+      }
       if (root) {
         try {
           adapter = require.resolve('@react-native-ohos/react-native-worklets/package.json', {
@@ -184,9 +190,16 @@ module.exports = function (api: ConfigAPI, options: ExpoConfigOptions) {
   if (options.expoUi !== false) {
     const reader =
       options.platform === 'harmony' && resolveModule(api, 'expo/harmony/companion-index.cjs');
-    const ui =
-      reader &&
-      require(reader)(api.caller(getPossibleProjectRoot) ?? process.cwd())?.modules['@expo/ui'];
+    let ui: { dir: string; babelPlugin?: string } | undefined;
+    if (reader) {
+      try {
+        ui = require(reader)(api.caller(getPossibleProjectRoot) ?? process.cwd())?.modules[
+          '@expo/ui'
+        ];
+      } catch {
+        ui = undefined;
+      }
+    }
     const expoUiPluginPath = ui?.babelPlugin
       ? path.join(ui.dir, ui.babelPlugin)
       : resolveModule(api, '@expo/ui/babel-plugin');

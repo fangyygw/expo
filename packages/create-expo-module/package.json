@@ -1,6 +1,6 @@
 {
   "name": "create-expo-module-oh",
-  "version": "57.0.1-oh.9",
+  "version": "57.0.1-oh.11",
   "description": "Create local or standalone Expo SDK 57 modules for Android, iOS and HarmonyOS",
   "keywords": [
     "expo",

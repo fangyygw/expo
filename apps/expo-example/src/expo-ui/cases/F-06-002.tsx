@@ -25,7 +25,7 @@ const STRATEGIES: Array<'single' | 'multipleColor' | 'multipleOpacity'> = [
 const EFFECTS: Array<'none' | 'scale' | 'hierarchical'> = ['none', 'scale', 'hierarchical'];
 
 export default function ArkUISymbolGlyphCase() {
-  const [size, setSize] = useState(28);
+  const [size, setSize] = useState(24);
   const [strategyIdx, setStrategyIdx] = useState(1);
   const [effectIdx, setEffectIdx] = useState(0);
   const [bold, setBold] = useState(false);
@@ -39,7 +39,7 @@ export default function ArkUISymbolGlyphCase() {
       title="SymbolGlyph 鸿蒙系统图标"
       steps={[
         '观察 6 个 HarmonyOS 系统符号清晰渲染，无缺失方块。',
-        '依次切换字号（24 / 32 / 40）、粗细、渲染策略（single / multipleColor / multipleOpacity）与动效策略。',
+        '依次点击「尺寸」「策略」「动效」「加粗字重 / 常规字重」按钮，切换字号（24 / 32 / 40）、渲染策略（single / multipleColor / multipleOpacity）、动效与粗细。',
         '点击「记录并校验组件状态」确认图标显示正常。',
       ]}
       expected={expected}

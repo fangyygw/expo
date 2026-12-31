@@ -1,8 +1,6 @@
 "use strict";
-
-exports.__esModule = true;
-exports.default = void 0;
-var _default = exports.default = `// Build integration with EAS
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = `// Build integration with EAS
 
 import java.nio.file.Paths
 

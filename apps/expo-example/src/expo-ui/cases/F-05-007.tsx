@@ -6,25 +6,26 @@ import { ArkUiCaseShell, ChipRow } from '../ArkUiCaseShell';
 import { ArkModifiers, ArkUI } from '../arkUiLoader';
 
 const expected =
-  'Blank 在 Row 与 Column 中自动撑满剩余主轴空间，支持 min 最小长度与 color 背景色可视化。';
+  'Blank 在铺满宽度的 Row/Column 中自动撑满剩余主轴空间；在自适应宽度的对照 Row 中，切换 min（24vp ↔ 80vp）时 Blank 宽度按 min 下限直观伸缩且不溢出。';
 
 export default function ArkUIBlankCase() {
   const [highlight, setHighlight] = useState(true);
   const [minWidth, setMinWidth] = useState(24);
+  const [toggled, setToggled] = useState(false);
 
   return (
     <ArkUiCaseShell
       componentName="Blank"
-      title="Blank 弹性空白填充"
+      title="Blank 弹性空白填充与 min 对照"
       steps={[
-        '观察上方工具栏中「左侧标题」与「右侧操作」被 Blank 自动推至两端。',
-        '切换「高亮 Blank 区域」查看 Blank 实际占据的浅蓝色弹性空间，并切换 min 最小长度。',
-        '观察下方固定高度卡片中，Blank 将底部按钮自动压到底部。',
+        '观察第 1 行铺满宽度工具栏中「左侧标题」与「右侧按钮」被 Blank 自动推至两端（自然弹性填充）。',
+        '观察第 2 行「min 下限对照区」（自适应宽度 Row），点击「min: 24vp / 80vp」来回切换，确认浅蓝色 Blank 明显变宽（80vp）并可恢复（24vp）且不溢出卡片。',
+        '观察第 3 行固定高度纵向 Column 中，绿色 Blank 将底部状态栏压到底部；可切换「隐藏/高亮 Blank 着色」辅助核对。',
       ]}
       expected={expected}
       onVerify={() => {
         assertResult(typeof ArkUI.Blank === 'function', 'ArkUI.Blank 未正确导出');
-        return `Blank 渲染正常 · highlight=${String(highlight)} · min=${minWidth}vp`;
+        return `Blank 渲染正常 · highlight=${String(highlight)} · min=${minWidth}vp · toggled=${String(toggled)}`;
       }}>
       <ChipRow>
         <ActionButton
@@ -33,7 +34,10 @@ export default function ArkUIBlankCase() {
         />
         <ActionButton
           label={`min: ${minWidth}vp`}
-          onPress={() => setMinWidth((m) => (m === 24 ? 80 : 24))}
+          onPress={() => {
+            setToggled(true);
+            setMinWidth((m) => (m === 24 ? 80 : 24));
+          }}
         />
       </ChipRow>
 
@@ -57,6 +61,38 @@ export default function ArkUIBlankCase() {
             />
             <ArkUI.Button label="右侧按钮" controlSize="small" />
           </ArkUI.Row>
+
+          <ArkUI.Column
+            space={6}
+            modifiers={[
+              ArkModifiers.width('100%'),
+              ArkModifiers.padding(12),
+              ArkModifiers.backgroundColor('#f8fafc'),
+              ArkModifiers.borderRadius(10),
+            ]}>
+            <ArkUI.Text fontSize={12} fontColor="#64748b">
+              {`min 下限对照区（自适应宽度 Row，当前 min = ${minWidth}vp）`}
+            </ArkUI.Text>
+            <ArkUI.Row
+              alignItems="center"
+              modifiers={[
+                ArkModifiers.padding({ horizontal: 10, vertical: 8 }),
+                ArkModifiers.backgroundColor('#ffffff'),
+                ArkModifiers.borderRadius(8),
+              ]}>
+              <ArkUI.Text fontSize={14} fontWeight="medium">
+                起点
+              </ArkUI.Text>
+              <ArkUI.Blank
+                min={minWidth}
+                color={highlight ? '#93c5fd' : 'transparent'}
+                modifiers={[ArkModifiers.height(20)]}
+              />
+              <ArkUI.Text fontSize={14} fontWeight="medium" fontColor="#0a59f7">
+                终点
+              </ArkUI.Text>
+            </ArkUI.Row>
+          </ArkUI.Column>
 
           <ArkUI.Column
             modifiers={[

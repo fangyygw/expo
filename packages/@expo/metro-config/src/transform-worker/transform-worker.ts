@@ -115,7 +115,7 @@ export async function transform(
     // TODO: Ensure this works with windows.
     (filename.match(new RegExp(`^app/\\+html(\\.${options.platform})?\\.([tj]sx?|[cm]js)?$`)) ||
       // Strip +api files.
-      filename.match(/\+api(\.(native|ios|android|web))?\.[tj]sx?$/) ||
+      filename.match(/\+api(\.(native|ios|android|harmony|web))?\.[tj]sx?$/) ||
       // Strip +middleware files.
       filename.match(/\+middleware\.[tj]sx?$/))
   ) {
@@ -138,7 +138,7 @@ export async function transform(
   if (
     isClientEnvironment &&
     !filename.match(/\/node_modules\//) &&
-    filename.match(/\+api(\.(native|ios|android|web))?\.[tj]sx?$/)
+    filename.match(/\+api(\.(native|ios|android|harmony|web))?\.[tj]sx?$/)
   ) {
     // Clear the contents of +api files when bundling for the client.
     // This ensures that the client doesn't accidentally use the server-only +api files.

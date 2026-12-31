@@ -1,9 +1,17 @@
 import type { JSONObject } from '@expo/json-file';
 import JsonFile from '@expo/json-file';
 import chalk from 'chalk';
+import fs from 'fs';
 import path from 'path';
 
 import { Log } from '../../../log';
+
+export function hasHarmonyGeneratedTypes(projectRoot: string): boolean {
+  return (
+    fs.existsSync(path.join(projectRoot, '.expo/types/expo-harmony.d.ts')) ||
+    fs.existsSync(path.join(projectRoot, '.expo/types/expo-harmony-modules.d.ts'))
+  );
+}
 
 /**
  * Force updates a project tsconfig with Expo values.
@@ -47,18 +55,23 @@ export async function forceRemovalTSConfig(projectRoot: string) {
   const { tsConfig, updates } = getTSConfigRemoveUpdates(
     JsonFile.read(tsConfigPath, {
       json5: true,
-    })
+    }),
+    { preserveExpoTypes: hasHarmonyGeneratedTypes(projectRoot) }
   );
 
   await writeUpdates(tsConfigPath, tsConfig, updates);
 }
 
-export function getTSConfigRemoveUpdates(tsConfig: JSONObject) {
+export function getTSConfigRemoveUpdates(
+  tsConfig: JSONObject,
+  options?: { preserveExpoTypes?: boolean }
+) {
   const updates = new Set<string>();
 
   if (Array.isArray(tsConfig.include)) {
     const filtered = (tsConfig.include as string[]).filter(
-      (i) => i !== 'expo-env.d.ts' && i !== '.expo/types/**/*.ts'
+      (i) =>
+        i !== 'expo-env.d.ts' && (options?.preserveExpoTypes ? true : i !== '.expo/types/**/*.ts')
     );
 
     if (filtered.length !== tsConfig.include.length) {

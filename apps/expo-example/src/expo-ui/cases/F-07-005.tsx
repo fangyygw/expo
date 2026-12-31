@@ -21,7 +21,7 @@ export default function ArkUISegmentButtonCase() {
       title="SegmentButton 原生分段按钮（Tab / Capsule）"
       steps={[
         '点击上方 Tab 风格与下方 Capsule 风格分段按钮，核对高亮滑块切换与索引读数同步。',
-        '尝试点击 Capsule 里的禁用项「不可用」，确认无法切换；点击「整体禁用」验证整组锁死。',
+        '尝试点击 Capsule 里的禁用项「不可用」，确认无法切换；点击「开启整体禁用 / 解除整体禁用」验证整组锁死。',
         '点击「编程切至月视图」验证受控同步。',
       ]}
       expected={expected}

@@ -204,7 +204,7 @@ export default function F10002() {
             2. 点击「本地 URI (sample.png)」验证从本地 file:// URI 生成 ThumbHash 并回显。
           </Text>
           <Text style={styles.specText}>
-            3. 点击「超 100px 大图 (ImageRef / URI)」使用 app-icon.png 验证超过 100px 阈值时自动缩小后编码不报错。
+            3. 分别点击「超 100px 大图 (ImageRef)」与「超 100px 大图 (本地 URI)」使用 app-icon.png 验证超过 100px 阈值时自动缩小后编码不报错。
           </Text>
         </View>
 

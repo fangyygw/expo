@@ -23,7 +23,7 @@ export default function ArkUICheckboxCase() {
       title="Checkbox 复选框（圆角 / 自定义勾号 / 全选联动）"
       steps={[
         '点击各复选框切换选中状态，观察已选计数实时更新。',
-        '点击「切换圆形 / 圆角方形」观察 CheckBoxShape 变化，点击「全选 / 清空」验证受控同步。',
+        '点击「切为圆角方形 / 切为圆形」观察 CheckBoxShape 变化，点击「一键全选 / 全部取消」验证受控同步。',
         '点击「记录并校验组件状态」完成验收。',
       ]}
       expected={expected}

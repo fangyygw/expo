@@ -1,20 +1,35 @@
 #!/usr/bin/env node
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 
 const args = process.argv.slice(2);
-const isHarmony =
-  args.includes('--harmony') ||
-  args.includes('--sdk-dir') ||
-  Boolean(process.env.EXPO_HARMONY_SDK_DIR);
+const isUpstream = args.includes('--upstream');
 
-if (isHarmony) {
-  const filtered = args.filter((arg) => arg !== '--harmony');
-  execFileSync(process.execPath, [path.join(__dirname, '../harmony.cjs'), ...filtered], {
+if (isUpstream) {
+  const filtered = args.filter((arg) => arg !== '--upstream');
+  const result = spawnSync('bun', [path.join(__dirname, '../src/index.ts'), ...filtered], {
     stdio: 'inherit',
+    shell: process.platform === 'win32',
   });
+  if (result.error) {
+    if (result.error.code === 'ENOENT') {
+      console.error(
+        'Upstream create-expo-nightly requires Bun (https://bun.sh). Omit --upstream to use HarmonyOS mode.'
+      );
+    } else {
+      console.error(result.error.message);
+    }
+    process.exit(1);
+  }
+  process.exit(result.status ?? 1);
 } else {
-  execFileSync('bun', [path.join(__dirname, '../src/index.ts'), ...args], {
+  const filtered = args.filter((arg) => arg !== '--harmony');
+  const result = spawnSync(process.execPath, [path.join(__dirname, '../harmony.cjs'), ...filtered], {
     stdio: 'inherit',
   });
+  if (result.error) {
+    console.error(result.error.message);
+    process.exit(1);
+  }
+  process.exit(result.status ?? 1);
 }

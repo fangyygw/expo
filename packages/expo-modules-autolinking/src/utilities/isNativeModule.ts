@@ -9,8 +9,9 @@ import type { SupportedPlatform } from '../types';
 export async function isNativeModuleAsync(maybeModulePath: string) {
   const resolution = await mockDependencyAtPath(maybeModulePath);
   const excludeNames = new Set<string>();
-  const isNativeModules = await taskAll(['android', 'apple'] as SupportedPlatform[], (platform) =>
-    isDependencyNativeModuleAsync(resolution, null, platform, excludeNames)
+  const isNativeModules = await taskAll(
+    ['android', 'apple', 'harmony'] as SupportedPlatform[],
+    (platform) => isDependencyNativeModuleAsync(resolution, null, platform, excludeNames)
   );
   return isNativeModules.some((x) => !!x);
 }

@@ -65,6 +65,7 @@ function resolveLineCap(value?: string): LineCapStyle {
 export struct ArkTextNode {
   @Prop node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -96,8 +97,16 @@ export struct ArkTextNode {
       })
       .textCase(parseTextCase(this.node.props.textCase))
       .copyOption(parseCopyOption(this.node.props.copyOption))
+      .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
       .attributeModifier(
-        new ArkNodeModifier<TextAttribute>(this.node.modifiers, this.node.id, this.host.emit, true)
+        new ArkNodeModifier<TextAttribute>(
+          this.node.modifiers,
+          this.node.id,
+          this.host.emit,
+          true,
+          true,
+          this.isRtl
+        )
       )
       .animation(extractArkAnimation(this.node.modifiers))
   }
@@ -107,6 +116,7 @@ export struct ArkTextNode {
 export struct ArkSymbolGlyphNode {
   @Prop node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -134,7 +144,9 @@ export struct ArkSymbolGlyphNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          true
+          true,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))
@@ -144,6 +156,7 @@ export struct ArkSymbolGlyphNode {
 @Component
 export struct ArkImageNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -183,7 +196,14 @@ export struct ArkImageNode {
           : undefined
       )
       .attributeModifier(
-        new ArkNodeModifier<ImageAttribute>(this.node.modifiers, this.node.id, this.host.emit, true)
+        new ArkNodeModifier<ImageAttribute>(
+          this.node.modifiers,
+          this.node.id,
+          this.host.emit,
+          true,
+          true,
+          this.isRtl
+        )
       )
       .animation(extractArkAnimation(this.node.modifiers))
   }
@@ -193,6 +213,7 @@ export struct ArkImageNode {
 export struct ArkDividerNode {
   @Prop node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -210,7 +231,9 @@ export struct ArkDividerNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          true
+          true,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))

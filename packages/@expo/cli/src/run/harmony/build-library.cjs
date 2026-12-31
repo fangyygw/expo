@@ -183,15 +183,13 @@ function buildLibraries({ app, args, linked, runtime }) {
         deps[mod.ohPackageName] = './' + name;
       }
       // A single exported local target can depend on the app's installed SDK archives.
-      const overrides = { ...deps, '@rnoh/react-native-openharmony': path.relative(dir, runtime) };
+      const toPosixRel = (target) => path.relative(dir, target).split(path.sep).join('/');
+      const overrides = { ...deps, '@rnoh/react-native-openharmony': toPosixRel(runtime) };
       for (const mod of selected) {
         for (const key of Object.keys(mod.dependencies)) {
           const dependency = linked.find((candidate) => candidate.ohPackageName === key);
           if (!overrides[key] && dependency) {
-            overrides[key] = path.relative(
-              dir,
-              dependency.sourceModule?.root ?? dependency.harPath
-            );
+            overrides[key] = toPosixRel(dependency.sourceModule?.root ?? dependency.harPath);
           }
         }
       }

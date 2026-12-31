@@ -22,9 +22,9 @@ export default function ArkUIModifiersCase() {
       componentName="modifiers"
       title="@expo/ui/ark-ui/modifiers 通用修饰符引擎全覆盖"
       steps={[
-        '点击「切换动效尺寸与配色」，观察卡片在 animation({ duration: 300 }) 下平滑改变宽度、圆角、阴影与背景色。',
-        '直接点击动画卡片，确认 modifiers 中的 onClick 回调计数 +1；点击「卸载/挂载生命周期块」验证 onAppear / onDisappear 触发。',
-        '切换「opacity=0.4」与「visibility=hidden」，核对 align / foregroundColor 等全部 26 个修饰符生效后点击校验。',
+        '点击「展开动效卡片 / 收缩动效卡片」，观察卡片在 animation({ duration: 300 }) 下平滑改变宽度、圆角、阴影与背景色。',
+        '直接点击动画卡片，确认 modifiers 中的 onClick 回调计数 +1；点击「卸载触发 onDisappear / 重新挂载」验证 onAppear / onDisappear 触发。',
+        '点击「opacity=0.4」与「visibility=hidden」，核对 align / foregroundColor 等全部 26 个修饰符生效后点击校验。',
       ]}
       expected={expected}
       onVerify={() => {

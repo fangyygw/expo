@@ -16,3 +16,11 @@ __rsc_tests__
 /android/src/androidTest/
 /android/src/test/
 /ios/Tests
+/harmony/oh_modules/
+/harmony/.hvigor/
+/harmony/.cxx/
+/harmony/build/
+/harmony/entry/build/
+/harmony/library/build/
+/harmony/*.hap
+/harmony/*.p12

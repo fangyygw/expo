@@ -1,302 +1,118 @@
 "use strict";
-
-exports.__esModule = true;
-var _exportNames = {
-  withPlugins: true,
-  withRunOnce: true,
-  createRunOncePlugin: true,
-  withDangerousMod: true,
-  withFinalizedMod: true,
-  withMod: true,
-  withBaseMod: true,
-  withAppDelegate: true,
-  withInfoPlist: true,
-  withEntitlementsPlist: true,
-  withExpoPlist: true,
-  withXcodeProject: true,
-  withPodfile: true,
-  withPodfileProperties: true,
-  withAndroidManifest: true,
-  withStringsXml: true,
-  withAndroidColors: true,
-  withAndroidColorsNight: true,
-  withAndroidStyles: true,
-  withMainActivity: true,
-  withMainApplication: true,
-  withProjectBuildGradle: true,
-  withAppBuildGradle: true,
-  withSettingsGradle: true,
-  withGradleProperties: true,
-  isValidAndroidAssetName: true,
-  assertValidAndroidAssetName: true,
-  withStaticPlugin: true,
-  compileModsAsync: true,
-  withDefaultBaseMods: true,
-  evalModsAsync: true,
-  PluginError: true,
-  BaseMods: true,
-  AndroidConfig: true,
-  IOSConfig: true,
-  XML: true,
-  CodeGenerator: true,
-  History: true,
-  WarningAggregator: true,
-  Updates: true
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
-exports.withXcodeProject = exports.withStringsXml = exports.withStaticPlugin = exports.withSettingsGradle = exports.withRunOnce = exports.withProjectBuildGradle = exports.withPodfileProperties = exports.withPodfile = exports.withPlugins = exports.withMod = exports.withMainApplication = exports.withMainActivity = exports.withInfoPlist = exports.withGradleProperties = exports.withFinalizedMod = exports.withExpoPlist = exports.withEntitlementsPlist = exports.withDefaultBaseMods = exports.withDangerousMod = exports.withBaseMod = exports.withAppDelegate = exports.withAppBuildGradle = exports.withAndroidStyles = exports.withAndroidManifest = exports.withAndroidColorsNight = exports.withAndroidColors = exports.isValidAndroidAssetName = exports.evalModsAsync = exports.createRunOncePlugin = exports.compileModsAsync = exports.assertValidAndroidAssetName = exports.XML = exports.WarningAggregator = exports.Updates = exports.PluginError = exports.IOSConfig = exports.History = exports.CodeGenerator = exports.BaseMods = exports.AndroidConfig = void 0;
-function AndroidConfig() {
-  const data = _interopRequireWildcard(require("./android"));
-  AndroidConfig = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "AndroidConfig", {
-  enumerable: true,
-  get: function () {
-    return AndroidConfig();
-  }
-});
-function IOSConfig() {
-  const data = _interopRequireWildcard(require("./ios"));
-  IOSConfig = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "IOSConfig", {
-  enumerable: true,
-  get: function () {
-    return IOSConfig();
-  }
-});
-function _createBaseMod() {
-  const data = require("./plugins/createBaseMod");
-  _createBaseMod = function () {
-    return data;
-  };
-  return data;
-}
-function _withAndroidBaseMods() {
-  const data = require("./plugins/withAndroidBaseMods");
-  _withAndroidBaseMods = function () {
-    return data;
-  };
-  return data;
-}
-function _withIosBaseMods() {
-  const data = require("./plugins/withIosBaseMods");
-  _withIosBaseMods = function () {
-    return data;
-  };
-  return data;
-}
-function XML() {
-  const data = _interopRequireWildcard(require("./utils/XML"));
-  XML = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "XML", {
-  enumerable: true,
-  get: function () {
-    return XML();
-  }
-});
-function CodeGenerator() {
-  const data = _interopRequireWildcard(require("./utils/generateCode"));
-  CodeGenerator = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "CodeGenerator", {
-  enumerable: true,
-  get: function () {
-    return CodeGenerator();
-  }
-});
-function History() {
-  const data = _interopRequireWildcard(require("./utils/history"));
-  History = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "History", {
-  enumerable: true,
-  get: function () {
-    return History();
-  }
-});
-function WarningAggregator() {
-  const data = _interopRequireWildcard(require("./utils/warnings"));
-  WarningAggregator = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "WarningAggregator", {
-  enumerable: true,
-  get: function () {
-    return WarningAggregator();
-  }
-});
-function _Updates() {
-  const data = _interopRequireWildcard(require("./utils/Updates"));
-  _Updates = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Updates", {
-  enumerable: true,
-  get: function () {
-    return _Updates();
-  }
-});
-var _Plugin = require("./Plugin.types");
-Object.keys(_Plugin).forEach(function (key) {
-  if (key === "default" || key === "__esModule") return;
-  if (Object.prototype.hasOwnProperty.call(_exportNames, key)) return;
-  if (key in exports && exports[key] === _Plugin[key]) return;
-  exports[key] = _Plugin[key];
-});
-var _harmonyPlugins = require("./plugins/harmony-plugins");
-Object.keys(_harmonyPlugins).forEach(function (key) {
-  if (key === "default" || key === "__esModule") return;
-  if (Object.prototype.hasOwnProperty.call(_exportNames, key)) return;
-  if (key in exports && exports[key] === _harmonyPlugins[key]) return;
-  exports[key] = _harmonyPlugins[key];
-});
-function _withPlugins() {
-  const data = require("./plugins/withPlugins");
-  _withPlugins = function () {
-    return data;
-  };
-  return data;
-}
-exports.withPlugins = _withPlugins().withPlugins;
-function _withRunOnce() {
-  const data = require("./plugins/withRunOnce");
-  _withRunOnce = function () {
-    return data;
-  };
-  return data;
-}
-exports.withRunOnce = _withRunOnce().withRunOnce;
-exports.createRunOncePlugin = _withRunOnce().createRunOncePlugin;
-function _withDangerousMod() {
-  const data = require("./plugins/withDangerousMod");
-  _withDangerousMod = function () {
-    return data;
-  };
-  return data;
-}
-exports.withDangerousMod = _withDangerousMod().withDangerousMod;
-function _withFinalizedMod() {
-  const data = require("./plugins/withFinalizedMod");
-  _withFinalizedMod = function () {
-    return data;
-  };
-  return data;
-}
-exports.withFinalizedMod = _withFinalizedMod().withFinalizedMod;
-function _withMod() {
-  const data = require("./plugins/withMod");
-  _withMod = function () {
-    return data;
-  };
-  return data;
-}
-exports.withMod = _withMod().withMod;
-exports.withBaseMod = _withMod().withBaseMod;
-function _iosPlugins() {
-  const data = require("./plugins/ios-plugins");
-  _iosPlugins = function () {
-    return data;
-  };
-  return data;
-}
-exports.withAppDelegate = _iosPlugins().withAppDelegate;
-exports.withInfoPlist = _iosPlugins().withInfoPlist;
-exports.withEntitlementsPlist = _iosPlugins().withEntitlementsPlist;
-exports.withExpoPlist = _iosPlugins().withExpoPlist;
-exports.withXcodeProject = _iosPlugins().withXcodeProject;
-exports.withPodfile = _iosPlugins().withPodfile;
-exports.withPodfileProperties = _iosPlugins().withPodfileProperties;
-function _androidPlugins() {
-  const data = require("./plugins/android-plugins");
-  _androidPlugins = function () {
-    return data;
-  };
-  return data;
-}
-exports.withAndroidManifest = _androidPlugins().withAndroidManifest;
-exports.withStringsXml = _androidPlugins().withStringsXml;
-exports.withAndroidColors = _androidPlugins().withAndroidColors;
-exports.withAndroidColorsNight = _androidPlugins().withAndroidColorsNight;
-exports.withAndroidStyles = _androidPlugins().withAndroidStyles;
-exports.withMainActivity = _androidPlugins().withMainActivity;
-exports.withMainApplication = _androidPlugins().withMainApplication;
-exports.withProjectBuildGradle = _androidPlugins().withProjectBuildGradle;
-exports.withAppBuildGradle = _androidPlugins().withAppBuildGradle;
-exports.withSettingsGradle = _androidPlugins().withSettingsGradle;
-exports.withGradleProperties = _androidPlugins().withGradleProperties;
-function _validations() {
-  const data = require("./utils/validations");
-  _validations = function () {
-    return data;
-  };
-  return data;
-}
-exports.isValidAndroidAssetName = _validations().isValidAndroidAssetName;
-exports.assertValidAndroidAssetName = _validations().assertValidAndroidAssetName;
-function _withStaticPlugin() {
-  const data = require("./plugins/withStaticPlugin");
-  _withStaticPlugin = function () {
-    return data;
-  };
-  return data;
-}
-exports.withStaticPlugin = _withStaticPlugin().withStaticPlugin;
-function _modCompiler() {
-  const data = require("./plugins/mod-compiler");
-  _modCompiler = function () {
-    return data;
-  };
-  return data;
-}
-exports.compileModsAsync = _modCompiler().compileModsAsync;
-exports.withDefaultBaseMods = _modCompiler().withDefaultBaseMods;
-exports.evalModsAsync = _modCompiler().evalModsAsync;
-function _errors() {
-  const data = require("./utils/errors");
-  _errors = function () {
-    return data;
-  };
-  return data;
-}
-exports.PluginError = _errors().PluginError;
-var cache;
-function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var r, c, a = Object.defineProperty, n = { __proto__: null, default: e }; if (Object(e) !== e) return n; if (cache || "function" != typeof WeakMap || (cache = new WeakMap()), cache) { if (cache.has(e)) return cache.get(e); cache.set(e, n); } for (c in e) "default" !== c && {}.hasOwnProperty.call(e, c) && ((r = a && Object.getOwnPropertyDescriptor(e, c)) && (r.get || r.set) ? a(n, c, r) : n[c] = e[c]); return n; }
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.BaseMods = exports.PluginError = exports.evalModsAsync = exports.withDefaultBaseMods = exports.compileModsAsync = exports.withStaticPlugin = exports.assertValidAndroidAssetName = exports.isValidAndroidAssetName = exports.withGradleProperties = exports.withSettingsGradle = exports.withAppBuildGradle = exports.withProjectBuildGradle = exports.withMainApplication = exports.withMainActivity = exports.withAndroidStyles = exports.withAndroidColorsNight = exports.withAndroidColors = exports.withStringsXml = exports.withAndroidManifest = exports.withPodfileProperties = exports.withPodfile = exports.withXcodeProject = exports.withExpoPlist = exports.withEntitlementsPlist = exports.withInfoPlist = exports.withAppDelegate = exports.withBaseMod = exports.withMod = exports.withFinalizedMod = exports.withDangerousMod = exports.createRunOncePlugin = exports.withRunOnce = exports.withPlugins = exports.XML = exports.History = exports.CodeGenerator = exports.WarningAggregator = exports.AndroidConfig = exports.IOSConfig = exports.Updates = void 0;
 /**
  * For internal use in Expo CLI
  */
-
+const AndroidConfig = __importStar(require("./android"));
+exports.AndroidConfig = AndroidConfig;
+const IOSConfig = __importStar(require("./ios"));
+exports.IOSConfig = IOSConfig;
+const createBaseMod_1 = require("./plugins/createBaseMod");
+const withAndroidBaseMods_1 = require("./plugins/withAndroidBaseMods");
+const withIosBaseMods_1 = require("./plugins/withIosBaseMods");
+const harmony_plugins_1 = require("./plugins/harmony-plugins");
+const XML = __importStar(require("./utils/XML"));
+exports.XML = XML;
+const CodeGenerator = __importStar(require("./utils/generateCode"));
+exports.CodeGenerator = CodeGenerator;
+const History = __importStar(require("./utils/history"));
+exports.History = History;
+const WarningAggregator = __importStar(require("./utils/warnings"));
+exports.WarningAggregator = WarningAggregator;
 // TODO: Remove
-
+exports.Updates = __importStar(require("./utils/Updates"));
 /**
  * These are the "config-plugins"
  */
-
-const BaseMods = exports.BaseMods = {
-  withGeneratedBaseMods: _createBaseMod().withGeneratedBaseMods,
-  provider: _createBaseMod().provider,
-  withAndroidBaseMods: _withAndroidBaseMods().withAndroidBaseMods,
-  getAndroidModFileProviders: _withAndroidBaseMods().getAndroidModFileProviders,
-  withIosBaseMods: _withIosBaseMods().withIosBaseMods,
-  getIosModFileProviders: _withIosBaseMods().getIosModFileProviders
+__exportStar(require("./Plugin.types"), exports);
+__exportStar(require("./plugins/harmony-plugins"), exports);
+var withPlugins_1 = require("./plugins/withPlugins");
+Object.defineProperty(exports, "withPlugins", { enumerable: true, get: function () { return withPlugins_1.withPlugins; } });
+var withRunOnce_1 = require("./plugins/withRunOnce");
+Object.defineProperty(exports, "withRunOnce", { enumerable: true, get: function () { return withRunOnce_1.withRunOnce; } });
+Object.defineProperty(exports, "createRunOncePlugin", { enumerable: true, get: function () { return withRunOnce_1.createRunOncePlugin; } });
+var withDangerousMod_1 = require("./plugins/withDangerousMod");
+Object.defineProperty(exports, "withDangerousMod", { enumerable: true, get: function () { return withDangerousMod_1.withDangerousMod; } });
+var withFinalizedMod_1 = require("./plugins/withFinalizedMod");
+Object.defineProperty(exports, "withFinalizedMod", { enumerable: true, get: function () { return withFinalizedMod_1.withFinalizedMod; } });
+var withMod_1 = require("./plugins/withMod");
+Object.defineProperty(exports, "withMod", { enumerable: true, get: function () { return withMod_1.withMod; } });
+Object.defineProperty(exports, "withBaseMod", { enumerable: true, get: function () { return withMod_1.withBaseMod; } });
+var ios_plugins_1 = require("./plugins/ios-plugins");
+Object.defineProperty(exports, "withAppDelegate", { enumerable: true, get: function () { return ios_plugins_1.withAppDelegate; } });
+Object.defineProperty(exports, "withInfoPlist", { enumerable: true, get: function () { return ios_plugins_1.withInfoPlist; } });
+Object.defineProperty(exports, "withEntitlementsPlist", { enumerable: true, get: function () { return ios_plugins_1.withEntitlementsPlist; } });
+Object.defineProperty(exports, "withExpoPlist", { enumerable: true, get: function () { return ios_plugins_1.withExpoPlist; } });
+Object.defineProperty(exports, "withXcodeProject", { enumerable: true, get: function () { return ios_plugins_1.withXcodeProject; } });
+Object.defineProperty(exports, "withPodfile", { enumerable: true, get: function () { return ios_plugins_1.withPodfile; } });
+Object.defineProperty(exports, "withPodfileProperties", { enumerable: true, get: function () { return ios_plugins_1.withPodfileProperties; } });
+var android_plugins_1 = require("./plugins/android-plugins");
+Object.defineProperty(exports, "withAndroidManifest", { enumerable: true, get: function () { return android_plugins_1.withAndroidManifest; } });
+Object.defineProperty(exports, "withStringsXml", { enumerable: true, get: function () { return android_plugins_1.withStringsXml; } });
+Object.defineProperty(exports, "withAndroidColors", { enumerable: true, get: function () { return android_plugins_1.withAndroidColors; } });
+Object.defineProperty(exports, "withAndroidColorsNight", { enumerable: true, get: function () { return android_plugins_1.withAndroidColorsNight; } });
+Object.defineProperty(exports, "withAndroidStyles", { enumerable: true, get: function () { return android_plugins_1.withAndroidStyles; } });
+Object.defineProperty(exports, "withMainActivity", { enumerable: true, get: function () { return android_plugins_1.withMainActivity; } });
+Object.defineProperty(exports, "withMainApplication", { enumerable: true, get: function () { return android_plugins_1.withMainApplication; } });
+Object.defineProperty(exports, "withProjectBuildGradle", { enumerable: true, get: function () { return android_plugins_1.withProjectBuildGradle; } });
+Object.defineProperty(exports, "withAppBuildGradle", { enumerable: true, get: function () { return android_plugins_1.withAppBuildGradle; } });
+Object.defineProperty(exports, "withSettingsGradle", { enumerable: true, get: function () { return android_plugins_1.withSettingsGradle; } });
+Object.defineProperty(exports, "withGradleProperties", { enumerable: true, get: function () { return android_plugins_1.withGradleProperties; } });
+var validations_1 = require("./utils/validations");
+Object.defineProperty(exports, "isValidAndroidAssetName", { enumerable: true, get: function () { return validations_1.isValidAndroidAssetName; } });
+Object.defineProperty(exports, "assertValidAndroidAssetName", { enumerable: true, get: function () { return validations_1.assertValidAndroidAssetName; } });
+var withStaticPlugin_1 = require("./plugins/withStaticPlugin");
+Object.defineProperty(exports, "withStaticPlugin", { enumerable: true, get: function () { return withStaticPlugin_1.withStaticPlugin; } });
+var mod_compiler_1 = require("./plugins/mod-compiler");
+Object.defineProperty(exports, "compileModsAsync", { enumerable: true, get: function () { return mod_compiler_1.compileModsAsync; } });
+Object.defineProperty(exports, "withDefaultBaseMods", { enumerable: true, get: function () { return mod_compiler_1.withDefaultBaseMods; } });
+Object.defineProperty(exports, "evalModsAsync", { enumerable: true, get: function () { return mod_compiler_1.evalModsAsync; } });
+var errors_1 = require("./utils/errors");
+Object.defineProperty(exports, "PluginError", { enumerable: true, get: function () { return errors_1.PluginError; } });
+exports.BaseMods = {
+    withGeneratedBaseMods: createBaseMod_1.withGeneratedBaseMods,
+    provider: createBaseMod_1.provider,
+    withAndroidBaseMods: withAndroidBaseMods_1.withAndroidBaseMods,
+    getAndroidModFileProviders: withAndroidBaseMods_1.getAndroidModFileProviders,
+    withIosBaseMods: withIosBaseMods_1.withIosBaseMods,
+    getIosModFileProviders: withIosBaseMods_1.getIosModFileProviders,
+    withHarmonyBaseMods: harmony_plugins_1.withHarmonyBaseMods,
 };
 //# sourceMappingURL=index.js.map

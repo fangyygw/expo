@@ -169,7 +169,9 @@ function copyApp(name, dest, scope, aliases) {
       'harmony',
       'modules/*/harmony',
       '**/harmony/**/hvigorfile.ts',
-      '.expo',
+      '.expo/harmony',
+      '.expo/harmony-host',
+      '.expo/node_modules',
     ];
     const mergedExclude = [
       ...(Array.isArray(upstreamTs.exclude)

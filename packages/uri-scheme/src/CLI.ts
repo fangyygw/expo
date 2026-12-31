@@ -80,6 +80,10 @@ buildCommand('open', ['com.app://oauth', 'myapp://details --harmony', 'http://ex
   .option('--raw', 'Open the URL without escaping special characters in the search parameters')
   .action(async (uri: string, args: any) => {
     try {
+      if (args.modulePath) {
+        args.modulePath = resolve(args.modulePath);
+        args.harmony = true;
+      }
       if (!args.ios && !args.android && !args.harmony) {
         throw new CommandError('Provide a target platform with --harmony, --ios or --android');
       }

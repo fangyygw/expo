@@ -116,7 +116,7 @@ export function convertLightningCssToReactNativeWebStyleSheet(
 }
 
 export function matchCssModule(filePath: string): boolean {
-  return !!/\.module(\.(native|ios|android|web))?\.(css|s[ac]ss)$/.test(filePath);
+  return !!/\.module(\.(native|ios|android|harmony|web))?\.(css|s[ac]ss)$/.test(filePath);
 }
 
 export function printCssWarnings(filename: string, code: string, warnings?: Warning[]) {

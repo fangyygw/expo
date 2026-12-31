@@ -212,16 +212,16 @@ export default function F09002() {
         <View style={styles.specBlock}>
           <Text style={styles.specHeading}>测试步骤</Text>
           <Text style={styles.specText}>
-            1. 切换 cachePolicy（disk / memory-disk / memory），点击「单图预取」与「多图预取」验证字符串重载。
+            1. 切换策略按钮（policy: disk / policy: memory-disk / policy: memory），点击「单图预取 (string)」与「多图预取 (string[])」验证字符串重载。
           </Text>
           <Text style={styles.specText}>
-            2. 点击「对象重载预取」传入 {'{ cachePolicy: "memory-disk", headers: { "X-Prefetch-Test": "expo-image" } }'}。
+            2. 点击「对象重载 (headers)」传入 {'{ cachePolicy: "memory-disk", headers: { "X-Prefetch-Test": "expo-image" } }'}。
           </Text>
           <Text style={styles.specText}>
             3. 点击「渲染首图验证命中」，确认 Image 命中预取缓存（memory 或 disk）。
           </Text>
           <Text style={styles.specText}>
-            4. 点击「含无效 URL 预取」，验证包含 404 地址时返回 false 且不崩溃。
+            4. 点击「含无效 URL (预期 false)」，验证包含 404 地址时返回 false 且不崩溃。
           </Text>
         </View>
 

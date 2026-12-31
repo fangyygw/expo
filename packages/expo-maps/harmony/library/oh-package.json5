@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-maps",
-  "version": "57.0.4-oh.6",
+  "version": "57.0.4-oh.7",
   "main": "Index.ets",
   "license": "MIT",
   "dependencies": {

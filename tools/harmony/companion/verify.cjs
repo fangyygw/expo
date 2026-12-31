@@ -48,7 +48,12 @@ function verifyRegistry(dir, official, independent) {
     const pkg = json(path.join(candidate, 'package.json'));
     assert.deepEqual(pkg, entryManifest(json(path.join(base, 'package.json')), sources));
     const ts = json(path.join(base, 'tsconfig.base.json'));
-    ts.exclude.push('${configDir}/harmony', '${configDir}/.expo/harmony');
+    ts.exclude.push(
+      '${configDir}/harmony',
+      '${configDir}/.expo/harmony',
+      '${configDir}/.expo/harmony-host',
+      '${configDir}/modules/*/harmony'
+    );
     assert.deepEqual(json(path.join(candidate, 'tsconfig.base.json')), ts);
     const catalog = json(path.join(candidate, 'harmony/catalog.json'));
     assert.equal(catalog.modules.expo.revision, pkg.version, 'Expo catalog revision');

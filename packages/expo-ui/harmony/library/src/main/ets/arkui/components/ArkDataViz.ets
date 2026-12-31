@@ -9,6 +9,7 @@ import { ArkNodeModifier, extractArkAnimation, hasModifier } from '../ArkModifie
 export struct ArkMarqueeNode {
   @Prop node: ArkNode;
   @Prop isDark: boolean = false;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   private marqueeKey(): string {
@@ -68,18 +69,22 @@ export struct ArkMarqueeNode {
               this.node.modifiers,
               this.node.id,
               this.host.emit,
-              true
+              true,
+              true,
+              this.isRtl
             )
           )
           .animation(extractArkAnimation(this.node.modifiers))
       }, (k: string) => k)
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 }
 
 @Component
 export struct ArkDataPanelNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   private buildColors(): Array<ResourceColor> | undefined {
@@ -126,7 +131,9 @@ export struct ArkDataPanelNode {
                 this.node.modifiers,
                 this.node.id,
                 this.host.emit,
-                true
+                true,
+                true,
+                this.isRtl
               )
             )
             .animation(extractArkAnimation(this.node.modifiers))
@@ -149,19 +156,23 @@ export struct ArkDataPanelNode {
                 this.node.modifiers,
                 this.node.id,
                 this.host.emit,
-                true
+                true,
+                true,
+                this.isRtl
               )
             )
             .animation(extractArkAnimation(this.node.modifiers))
         }
       }, (k: string) => k)
     }
+    .direction(this.isRtl ? Direction.Rtl : Direction.Ltr)
   }
 }
 
 @Component
 export struct ArkQRCodeNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -178,7 +189,9 @@ export struct ArkQRCodeNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          true
+          true,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))

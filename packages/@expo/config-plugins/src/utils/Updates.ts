@@ -34,7 +34,7 @@ export function getAppVersion(
     android?: Pick<Android, 'version'>;
     ios?: Pick<IOS, 'version'>;
   },
-  platform?: 'android' | 'ios'
+  platform?: 'android' | 'ios' | 'harmony'
 ): string {
   if (platform === 'ios' && config.ios?.version) {
     return config.ios.version;
@@ -49,8 +49,9 @@ export function getNativeVersion(
   config: Pick<ExpoConfig, 'version'> & {
     android?: Pick<Android, 'version' | 'versionCode'>;
     ios?: Pick<IOS, 'version' | 'buildNumber'>;
+    harmony?: { versionCode?: number };
   },
-  platform: 'android' | 'ios'
+  platform: 'android' | 'ios' | 'harmony'
 ): string {
   switch (platform) {
     case 'ios': {
@@ -63,9 +64,14 @@ export function getNativeVersion(
       const versionCode = AndroidVersion.getVersionCode(config);
       return `${version}(${versionCode})`;
     }
+    case 'harmony': {
+      const version = config.version ?? '1.0.0';
+      const versionCode = config.harmony?.versionCode ?? 1;
+      return `${version}(${versionCode})`;
+    }
     default: {
       throw new Error(
-        `"${platform}" is not a supported platform. Choose either "ios" or "android".`
+        `"${platform}" is not a supported platform. Choose either "ios", "android", or "harmony".`
       );
     }
   }
@@ -89,8 +95,9 @@ export async function getRuntimeVersionAsync(
   config: Pick<ExpoConfig, 'version' | 'runtimeVersion' | 'sdkVersion'> & {
     android?: Pick<Android, 'version' | 'versionCode' | 'runtimeVersion'>;
     ios?: Pick<IOS, 'version' | 'buildNumber' | 'runtimeVersion'>;
+    harmony?: { versionCode?: number; runtimeVersion?: ExpoConfig['runtimeVersion'] };
   },
-  platform: 'android' | 'ios'
+  platform: 'android' | 'ios' | 'harmony'
 ): Promise<string | null> {
   const runtimeVersion = config[platform]?.runtimeVersion ?? config.runtimeVersion;
   if (!runtimeVersion) {
@@ -120,8 +127,9 @@ export async function resolveRuntimeVersionPolicyAsync(
   config: Pick<ExpoConfig, 'version' | 'sdkVersion'> & {
     android?: Pick<Android, 'version' | 'versionCode'>;
     ios?: Pick<IOS, 'version' | 'buildNumber'>;
+    harmony?: { versionCode?: number };
   },
-  platform: 'android' | 'ios'
+  platform: 'android' | 'ios' | 'harmony'
 ): Promise<string> {
   if (policy === 'appVersion') {
     return getAppVersion(config, platform);

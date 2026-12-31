@@ -1,6 +1,6 @@
 {
   "name": "@expo-rnoh/expo-build-properties",
-  "version": "57.0.24-oh.3",
+  "version": "57.0.24-oh.4",
   "description": "HarmonyOS companion for expo-build-properties",
   "keywords": [
     "react-native",
@@ -24,6 +24,7 @@
   "files": [
     "index.js",
     "index.d.ts",
+    "harmony.d.ts",
     "app.plugin.js"
   ],
   "scripts": {
@@ -52,6 +53,7 @@
     "companion": 1,
     "upstream": "expo-build-properties",
     "version": "57.0.24",
-    "plugin": true
+    "plugin": true,
+    "types": true
   }
 }

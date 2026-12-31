@@ -1,345 +1,89 @@
 "use strict";
-
-exports.__esModule = true;
-exports.WindowSoftInputMode = exports.Version = exports.Updates = exports.SystemBars = exports.Styles = exports.Strings = exports.Scheme = exports.Resources = exports.Properties = exports.PrimaryColor = exports.PredictiveBackGesture = exports.Permissions = exports.Paths = exports.Package = exports.Orientation = exports.Name = exports.Manifest = exports.Locales = exports.IntentFilters = exports.GoogleServices = exports.GoogleMapsApiKey = exports.EasBuild = exports.Colors = exports.CodeMod = exports.BuildProperties = exports.AllowBackup = void 0;
-function AllowBackup() {
-  const data = _interopRequireWildcard(require("./AllowBackup"));
-  AllowBackup = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "AllowBackup", {
-  enumerable: true,
-  get: function () {
-    return AllowBackup();
-  }
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
 });
-function BuildProperties() {
-  const data = _interopRequireWildcard(require("./BuildProperties"));
-  BuildProperties = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "BuildProperties", {
-  enumerable: true,
-  get: function () {
-    return BuildProperties();
-  }
-});
-function Colors() {
-  const data = _interopRequireWildcard(require("./Colors"));
-  Colors = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Colors", {
-  enumerable: true,
-  get: function () {
-    return Colors();
-  }
-});
-function EasBuild() {
-  const data = _interopRequireWildcard(require("./EasBuild"));
-  EasBuild = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "EasBuild", {
-  enumerable: true,
-  get: function () {
-    return EasBuild();
-  }
-});
-function GoogleMapsApiKey() {
-  const data = _interopRequireWildcard(require("./GoogleMapsApiKey"));
-  GoogleMapsApiKey = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "GoogleMapsApiKey", {
-  enumerable: true,
-  get: function () {
-    return GoogleMapsApiKey();
-  }
-});
-function GoogleServices() {
-  const data = _interopRequireWildcard(require("./GoogleServices"));
-  GoogleServices = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "GoogleServices", {
-  enumerable: true,
-  get: function () {
-    return GoogleServices();
-  }
-});
-function IntentFilters() {
-  const data = _interopRequireWildcard(require("./IntentFilters"));
-  IntentFilters = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "IntentFilters", {
-  enumerable: true,
-  get: function () {
-    return IntentFilters();
-  }
-});
-function Locales() {
-  const data = _interopRequireWildcard(require("./Locales"));
-  Locales = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Locales", {
-  enumerable: true,
-  get: function () {
-    return Locales();
-  }
-});
-function Manifest() {
-  const data = _interopRequireWildcard(require("./Manifest"));
-  Manifest = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Manifest", {
-  enumerable: true,
-  get: function () {
-    return Manifest();
-  }
-});
-function Name() {
-  const data = _interopRequireWildcard(require("./Name"));
-  Name = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Name", {
-  enumerable: true,
-  get: function () {
-    return Name();
-  }
-});
-function Orientation() {
-  const data = _interopRequireWildcard(require("./Orientation"));
-  Orientation = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Orientation", {
-  enumerable: true,
-  get: function () {
-    return Orientation();
-  }
-});
-function Package() {
-  const data = _interopRequireWildcard(require("./Package"));
-  Package = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Package", {
-  enumerable: true,
-  get: function () {
-    return Package();
-  }
-});
-function Paths() {
-  const data = _interopRequireWildcard(require("./Paths"));
-  Paths = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Paths", {
-  enumerable: true,
-  get: function () {
-    return Paths();
-  }
-});
-function Permissions() {
-  const data = _interopRequireWildcard(require("./Permissions"));
-  Permissions = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Permissions", {
-  enumerable: true,
-  get: function () {
-    return Permissions();
-  }
-});
-function PredictiveBackGesture() {
-  const data = _interopRequireWildcard(require("./PredictiveBackGesture"));
-  PredictiveBackGesture = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "PredictiveBackGesture", {
-  enumerable: true,
-  get: function () {
-    return PredictiveBackGesture();
-  }
-});
-function PrimaryColor() {
-  const data = _interopRequireWildcard(require("./PrimaryColor"));
-  PrimaryColor = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "PrimaryColor", {
-  enumerable: true,
-  get: function () {
-    return PrimaryColor();
-  }
-});
-function Properties() {
-  const data = _interopRequireWildcard(require("./Properties"));
-  Properties = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Properties", {
-  enumerable: true,
-  get: function () {
-    return Properties();
-  }
-});
-function Resources() {
-  const data = _interopRequireWildcard(require("./Resources"));
-  Resources = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Resources", {
-  enumerable: true,
-  get: function () {
-    return Resources();
-  }
-});
-function Scheme() {
-  const data = _interopRequireWildcard(require("./Scheme"));
-  Scheme = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Scheme", {
-  enumerable: true,
-  get: function () {
-    return Scheme();
-  }
-});
-function Strings() {
-  const data = _interopRequireWildcard(require("./Strings"));
-  Strings = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Strings", {
-  enumerable: true,
-  get: function () {
-    return Strings();
-  }
-});
-function Styles() {
-  const data = _interopRequireWildcard(require("./Styles"));
-  Styles = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Styles", {
-  enumerable: true,
-  get: function () {
-    return Styles();
-  }
-});
-function SystemBars() {
-  const data = _interopRequireWildcard(require("./SystemBars"));
-  SystemBars = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "SystemBars", {
-  enumerable: true,
-  get: function () {
-    return SystemBars();
-  }
-});
-function Updates() {
-  const data = _interopRequireWildcard(require("./Updates"));
-  Updates = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Updates", {
-  enumerable: true,
-  get: function () {
-    return Updates();
-  }
-});
-function Version() {
-  const data = _interopRequireWildcard(require("./Version"));
-  Version = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "Version", {
-  enumerable: true,
-  get: function () {
-    return Version();
-  }
-});
-function WindowSoftInputMode() {
-  const data = _interopRequireWildcard(require("./WindowSoftInputMode"));
-  WindowSoftInputMode = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "WindowSoftInputMode", {
-  enumerable: true,
-  get: function () {
-    return WindowSoftInputMode();
-  }
-});
-function CodeMod() {
-  const data = _interopRequireWildcard(require("./codeMod"));
-  CodeMod = function () {
-    return data;
-  };
-  return data;
-}
-Object.defineProperty(exports, "CodeMod", {
-  enumerable: true,
-  get: function () {
-    return CodeMod();
-  }
-});
-var cache;
-function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var r, c, a = Object.defineProperty, n = { __proto__: null, default: e }; if (Object(e) !== e) return n; if (cache || "function" != typeof WeakMap || (cache = new WeakMap()), cache) { if (cache.has(e)) return cache.get(e); cache.set(e, n); } for (c in e) "default" !== c && {}.hasOwnProperty.call(e, c) && ((r = a && Object.getOwnPropertyDescriptor(e, c)) && (r.get || r.set) ? a(n, c, r) : n[c] = e[c]); return n; }
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.CodeMod = exports.PredictiveBackGesture = exports.WindowSoftInputMode = exports.Version = exports.Updates = exports.SystemBars = exports.PrimaryColor = exports.Package = exports.Orientation = exports.Locales = exports.Name = exports.IntentFilters = exports.GoogleServices = exports.GoogleMapsApiKey = exports.EasBuild = exports.BuildProperties = exports.AllowBackup = exports.Styles = exports.Strings = exports.Scheme = exports.Resources = exports.Properties = exports.Permissions = exports.Paths = exports.Colors = exports.Manifest = void 0;
+const AllowBackup = __importStar(require("./AllowBackup"));
+exports.AllowBackup = AllowBackup;
+const BuildProperties = __importStar(require("./BuildProperties"));
+exports.BuildProperties = BuildProperties;
+const Colors = __importStar(require("./Colors"));
+exports.Colors = Colors;
+const EasBuild = __importStar(require("./EasBuild"));
+exports.EasBuild = EasBuild;
+const GoogleMapsApiKey = __importStar(require("./GoogleMapsApiKey"));
+exports.GoogleMapsApiKey = GoogleMapsApiKey;
+const GoogleServices = __importStar(require("./GoogleServices"));
+exports.GoogleServices = GoogleServices;
+const IntentFilters = __importStar(require("./IntentFilters"));
+exports.IntentFilters = IntentFilters;
+const Locales = __importStar(require("./Locales"));
+exports.Locales = Locales;
+const Manifest = __importStar(require("./Manifest"));
+exports.Manifest = Manifest;
+const Name = __importStar(require("./Name"));
+exports.Name = Name;
+const Orientation = __importStar(require("./Orientation"));
+exports.Orientation = Orientation;
+const Package = __importStar(require("./Package"));
+exports.Package = Package;
+const Paths = __importStar(require("./Paths"));
+exports.Paths = Paths;
+const Permissions = __importStar(require("./Permissions"));
+exports.Permissions = Permissions;
+const PredictiveBackGesture = __importStar(require("./PredictiveBackGesture"));
+exports.PredictiveBackGesture = PredictiveBackGesture;
+const PrimaryColor = __importStar(require("./PrimaryColor"));
+exports.PrimaryColor = PrimaryColor;
+const Properties = __importStar(require("./Properties"));
+exports.Properties = Properties;
+const Resources = __importStar(require("./Resources"));
+exports.Resources = Resources;
+const Scheme = __importStar(require("./Scheme"));
+exports.Scheme = Scheme;
+const Strings = __importStar(require("./Strings"));
+exports.Strings = Strings;
+const Styles = __importStar(require("./Styles"));
+exports.Styles = Styles;
+const SystemBars = __importStar(require("./SystemBars"));
+exports.SystemBars = SystemBars;
+const Updates = __importStar(require("./Updates"));
+exports.Updates = Updates;
+const Version = __importStar(require("./Version"));
+exports.Version = Version;
+const WindowSoftInputMode = __importStar(require("./WindowSoftInputMode"));
+exports.WindowSoftInputMode = WindowSoftInputMode;
+const CodeMod = __importStar(require("./codeMod"));
+exports.CodeMod = CodeMod;
 //# sourceMappingURL=index.js.map

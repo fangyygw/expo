@@ -1,109 +1,52 @@
 "use strict";
-
-exports.__esModule = true;
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.withBundleIdentifier = void 0;
 exports.getBundleIdentifier = getBundleIdentifier;
+exports.setBundleIdentifier = setBundleIdentifier;
 exports.getBundleIdentifierFromPbxproj = getBundleIdentifierFromPbxproj;
+exports.updateBundleIdentifierForPbxproj = updateBundleIdentifierForPbxproj;
+exports.setBundleIdentifierForPbxproj = setBundleIdentifierForPbxproj;
 exports.resetAllPlistBundleIdentifiers = resetAllPlistBundleIdentifiers;
 exports.resetPlistBundleIdentifier = resetPlistBundleIdentifier;
-exports.setBundleIdentifier = setBundleIdentifier;
-exports.setBundleIdentifierForPbxproj = setBundleIdentifierForPbxproj;
-exports.updateBundleIdentifierForPbxproj = updateBundleIdentifierForPbxproj;
-exports.withBundleIdentifier = void 0;
-function _plist() {
-  const data = _interopRequireDefault(require("@expo/plist"));
-  _plist = function () {
-    return data;
-  };
-  return data;
-}
-function _assert() {
-  const data = _interopRequireDefault(require("assert"));
-  _assert = function () {
-    return data;
-  };
-  return data;
-}
-function _fs() {
-  const data = _interopRequireDefault(require("fs"));
-  _fs = function () {
-    return data;
-  };
-  return data;
-}
-function _xcode() {
-  const data = _interopRequireDefault(require("xcode"));
-  _xcode = function () {
-    return data;
-  };
-  return data;
-}
-function _Paths() {
-  const data = require("./Paths");
-  _Paths = function () {
-    return data;
-  };
-  return data;
-}
-function _Target() {
-  const data = require("./Target");
-  _Target = function () {
-    return data;
-  };
-  return data;
-}
-function _Xcodeproj() {
-  const data = require("./utils/Xcodeproj");
-  _Xcodeproj = function () {
-    return data;
-  };
-  return data;
-}
-function _string() {
-  const data = require("./utils/string");
-  _string = function () {
-    return data;
-  };
-  return data;
-}
-function _iosPlugins() {
-  const data = require("../plugins/ios-plugins");
-  _iosPlugins = function () {
-    return data;
-  };
-  return data;
-}
-function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
-const withBundleIdentifier = (config, {
-  bundleIdentifier
-}) => {
-  return (0, _iosPlugins().withXcodeProject)(config, async config => {
-    const bundleId = bundleIdentifier ?? config.ios?.bundleIdentifier;
-    // Should never happen.
-    (0, _assert().default)(bundleId, '`bundleIdentifier` must be defined in the app config (`ios.bundleIdentifier`) or passed to the plugin `withBundleIdentifier`.');
-    config.modResults = updateBundleIdentifierForPbxprojObject(config.modResults, bundleId, false);
-    return config;
-  });
+const plist_1 = __importDefault(require("@expo/plist"));
+const assert_1 = __importDefault(require("assert"));
+const fs_1 = __importDefault(require("fs"));
+const xcode_1 = __importDefault(require("xcode"));
+const Paths_1 = require("./Paths");
+const Target_1 = require("./Target");
+const Xcodeproj_1 = require("./utils/Xcodeproj");
+const string_1 = require("./utils/string");
+const ios_plugins_1 = require("../plugins/ios-plugins");
+const withBundleIdentifier = (config, { bundleIdentifier }) => {
+    return (0, ios_plugins_1.withXcodeProject)(config, async (config) => {
+        const bundleId = bundleIdentifier ?? config.ios?.bundleIdentifier;
+        // Should never happen.
+        (0, assert_1.default)(bundleId, '`bundleIdentifier` must be defined in the app config (`ios.bundleIdentifier`) or passed to the plugin `withBundleIdentifier`.');
+        config.modResults = updateBundleIdentifierForPbxprojObject(config.modResults, bundleId, false);
+        return config;
+    });
 };
 exports.withBundleIdentifier = withBundleIdentifier;
 function getBundleIdentifier(config) {
-  return config.ios?.bundleIdentifier ?? null;
+    return config.ios?.bundleIdentifier ?? null;
 }
-
 /**
  * In Turtle v1 we set the bundleIdentifier directly on Info.plist rather
  * than in pbxproj
  */
 function setBundleIdentifier(config, infoPlist) {
-  const bundleIdentifier = getBundleIdentifier(config);
-  if (!bundleIdentifier) {
-    return infoPlist;
-  }
-  return {
-    ...infoPlist,
-    CFBundleIdentifier: bundleIdentifier
-  };
+    const bundleIdentifier = getBundleIdentifier(config);
+    if (!bundleIdentifier) {
+        return infoPlist;
+    }
+    return {
+        ...infoPlist,
+        CFBundleIdentifier: bundleIdentifier,
+    };
 }
-
 /**
  * Gets the bundle identifier defined in the Xcode project found in the project directory.
  *
@@ -119,37 +62,35 @@ function setBundleIdentifier(config, infoPlist) {
  * @param {string} buildConfiguration Build configuration. Defaults to 'Release'.
  * @returns {string | null} bundle identifier of the Xcode project or null if the project is not configured
  */
-function getBundleIdentifierFromPbxproj(projectRoot, {
-  targetName,
-  buildConfiguration = 'Release'
-} = {}) {
-  let pbxprojPath;
-  try {
-    pbxprojPath = (0, _Paths().getPBXProjectPath)(projectRoot);
-  } catch {
-    return null;
-  }
-  const project = _xcode().default.project(pbxprojPath);
-  project.parseSync();
-  const xcBuildConfiguration = (0, _Target().getXCBuildConfigurationFromPbxproj)(project, {
-    targetName,
-    buildConfiguration
-  });
-  if (!xcBuildConfiguration) {
-    return null;
-  }
-  return getProductBundleIdentifierFromBuildConfiguration(xcBuildConfiguration);
+function getBundleIdentifierFromPbxproj(projectRoot, { targetName, buildConfiguration = 'Release', } = {}) {
+    let pbxprojPath;
+    try {
+        pbxprojPath = (0, Paths_1.getPBXProjectPath)(projectRoot);
+    }
+    catch {
+        return null;
+    }
+    const project = xcode_1.default.project(pbxprojPath);
+    project.parseSync();
+    const xcBuildConfiguration = (0, Target_1.getXCBuildConfigurationFromPbxproj)(project, {
+        targetName,
+        buildConfiguration,
+    });
+    if (!xcBuildConfiguration) {
+        return null;
+    }
+    return getProductBundleIdentifierFromBuildConfiguration(xcBuildConfiguration);
 }
 function getProductBundleIdentifierFromBuildConfiguration(xcBuildConfiguration) {
-  const bundleIdentifierRaw = xcBuildConfiguration.buildSettings.PRODUCT_BUNDLE_IDENTIFIER;
-  if (bundleIdentifierRaw) {
-    const bundleIdentifier = (0, _string().trimQuotes)(bundleIdentifierRaw);
-    return (0, _Xcodeproj().resolveXcodeBuildSetting)(bundleIdentifier, setting => xcBuildConfiguration.buildSettings[setting]);
-  } else {
-    return null;
-  }
+    const bundleIdentifierRaw = xcBuildConfiguration.buildSettings.PRODUCT_BUNDLE_IDENTIFIER;
+    if (bundleIdentifierRaw) {
+        const bundleIdentifier = (0, string_1.trimQuotes)(bundleIdentifierRaw);
+        return (0, Xcodeproj_1.resolveXcodeBuildSetting)(bundleIdentifier, (setting) => xcBuildConfiguration.buildSettings[setting]);
+    }
+    else {
+        return null;
+    }
 }
-
 /**
  * Updates the bundle identifier for a given pbxproj
  *
@@ -158,11 +99,10 @@ function getProductBundleIdentifierFromBuildConfiguration(xcBuildConfiguration) 
  * @param {boolean} [updateProductName=true]  Whether to update PRODUCT_NAME
  */
 function updateBundleIdentifierForPbxproj(pbxprojPath, bundleIdentifier, updateProductName = true) {
-  const project = _xcode().default.project(pbxprojPath);
-  project.parseSync();
-  _fs().default.writeFileSync(pbxprojPath, updateBundleIdentifierForPbxprojObject(project, bundleIdentifier, updateProductName).writeSync());
+    const project = xcode_1.default.project(pbxprojPath);
+    project.parseSync();
+    fs_1.default.writeFileSync(pbxprojPath, updateBundleIdentifierForPbxprojObject(project, bundleIdentifier, updateProductName).writeSync());
 }
-
 /**
  * Updates the bundle identifier for a given pbxproj
  *
@@ -171,22 +111,21 @@ function updateBundleIdentifierForPbxproj(pbxprojPath, bundleIdentifier, updateP
  * @param {boolean} [updateProductName=true]  Whether to update PRODUCT_NAME
  */
 function updateBundleIdentifierForPbxprojObject(project, bundleIdentifier, updateProductName = true) {
-  const [, nativeTarget] = (0, _Target().findFirstNativeTarget)(project);
-  (0, _Xcodeproj().getBuildConfigurationsForListId)(project, nativeTarget.buildConfigurationList).forEach(([, item]) => {
-    if (item.buildSettings.PRODUCT_BUNDLE_IDENTIFIER === bundleIdentifier) {
-      return;
-    }
-    item.buildSettings.PRODUCT_BUNDLE_IDENTIFIER = `"${bundleIdentifier}"`;
-    if (updateProductName) {
-      const productName = bundleIdentifier.split('.').pop();
-      if (!productName?.includes('$')) {
-        item.buildSettings.PRODUCT_NAME = productName;
-      }
-    }
-  });
-  return project;
+    const [, nativeTarget] = (0, Target_1.findFirstNativeTarget)(project);
+    (0, Xcodeproj_1.getBuildConfigurationsForListId)(project, nativeTarget.buildConfigurationList).forEach(([, item]) => {
+        if (item.buildSettings.PRODUCT_BUNDLE_IDENTIFIER === bundleIdentifier) {
+            return;
+        }
+        item.buildSettings.PRODUCT_BUNDLE_IDENTIFIER = `"${bundleIdentifier}"`;
+        if (updateProductName) {
+            const productName = bundleIdentifier.split('.').pop();
+            if (!productName?.includes('$')) {
+                item.buildSettings.PRODUCT_NAME = productName;
+            }
+        }
+    });
+    return project;
 }
-
 /**
  * Updates the bundle identifier for pbx projects inside the ios directory of the given project root
  *
@@ -195,45 +134,41 @@ function updateBundleIdentifierForPbxprojObject(project, bundleIdentifier, updat
  * @param {boolean} [updateProductName=true]  Whether to update PRODUCT_NAME
  */
 function setBundleIdentifierForPbxproj(projectRoot, bundleIdentifier, updateProductName = true) {
-  // Get all pbx projects in the ${projectRoot}/ios directory
-  let pbxprojPaths = [];
-  try {
-    pbxprojPaths = (0, _Paths().getAllPBXProjectPaths)(projectRoot);
-  } catch {}
-  for (const pbxprojPath of pbxprojPaths) {
-    updateBundleIdentifierForPbxproj(pbxprojPath, bundleIdentifier, updateProductName);
-  }
+    // Get all pbx projects in the ${projectRoot}/ios directory
+    let pbxprojPaths = [];
+    try {
+        pbxprojPaths = (0, Paths_1.getAllPBXProjectPaths)(projectRoot);
+    }
+    catch { }
+    for (const pbxprojPath of pbxprojPaths) {
+        updateBundleIdentifierForPbxproj(pbxprojPath, bundleIdentifier, updateProductName);
+    }
 }
-
 /**
  * Reset bundle identifier field in Info.plist to use PRODUCT_BUNDLE_IDENTIFIER, as recommended by Apple.
  */
-
 const defaultBundleId = '$(PRODUCT_BUNDLE_IDENTIFIER)';
 function resetAllPlistBundleIdentifiers(projectRoot) {
-  const infoPlistPaths = (0, _Paths().getAllInfoPlistPaths)(projectRoot);
-  for (const plistPath of infoPlistPaths) {
-    resetPlistBundleIdentifier(plistPath);
-  }
+    const infoPlistPaths = (0, Paths_1.getAllInfoPlistPaths)(projectRoot);
+    for (const plistPath of infoPlistPaths) {
+        resetPlistBundleIdentifier(plistPath);
+    }
 }
 function resetPlistBundleIdentifier(plistPath) {
-  const rawPlist = _fs().default.readFileSync(plistPath, 'utf8');
-  const plistObject = _plist().default.parse(rawPlist);
-  if (plistObject.CFBundleIdentifier) {
-    if (plistObject.CFBundleIdentifier === defaultBundleId) return;
-
-    // attempt to match default Info.plist format
-    const format = {
-      pretty: true,
-      indent: `\t`
-    };
-    const xml = _plist().default.build({
-      ...plistObject,
-      CFBundleIdentifier: defaultBundleId
-    }, format);
-    if (xml !== rawPlist) {
-      _fs().default.writeFileSync(plistPath, xml);
+    const rawPlist = fs_1.default.readFileSync(plistPath, 'utf8');
+    const plistObject = plist_1.default.parse(rawPlist);
+    if (plistObject.CFBundleIdentifier) {
+        if (plistObject.CFBundleIdentifier === defaultBundleId)
+            return;
+        // attempt to match default Info.plist format
+        const format = { pretty: true, indent: `\t` };
+        const xml = plist_1.default.build({
+            ...plistObject,
+            CFBundleIdentifier: defaultBundleId,
+        }, format);
+        if (xml !== rawPlist) {
+            fs_1.default.writeFileSync(plistPath, xml);
+        }
     }
-  }
 }
 //# sourceMappingURL=BundleIdentifier.js.map

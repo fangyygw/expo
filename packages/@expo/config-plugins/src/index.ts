@@ -6,6 +6,7 @@ import * as IOSConfig from './ios';
 import { provider, withGeneratedBaseMods } from './plugins/createBaseMod';
 import { getAndroidModFileProviders, withAndroidBaseMods } from './plugins/withAndroidBaseMods';
 import { getIosModFileProviders, withIosBaseMods } from './plugins/withIosBaseMods';
+import { withHarmonyBaseMods } from './plugins/harmony-plugins';
 import * as XML from './utils/XML';
 import * as CodeGenerator from './utils/generateCode';
 import * as History from './utils/history';
@@ -72,4 +73,5 @@ export const BaseMods = {
   getAndroidModFileProviders,
   withIosBaseMods,
   getIosModFileProviders,
+  withHarmonyBaseMods,
 };

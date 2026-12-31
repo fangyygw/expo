@@ -57,6 +57,7 @@ function buildEclipseStyle(node: ArkNode): EclipseStyleOptions {
 @Component
 export struct ArkProgressNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -82,7 +83,9 @@ export struct ArkProgressNode {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            true
+            true,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -108,7 +111,9 @@ export struct ArkProgressNode {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            true
+            true,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -134,7 +139,9 @@ export struct ArkProgressNode {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            true
+            true,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -160,7 +167,9 @@ export struct ArkProgressNode {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            true
+            true,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -186,7 +195,9 @@ export struct ArkProgressNode {
             this.node.modifiers,
             this.node.id,
             this.host.emit,
-            true
+            true,
+            true,
+            this.isRtl
           )
         )
         .animation(extractArkAnimation(this.node.modifiers))
@@ -197,6 +208,7 @@ export struct ArkProgressNode {
 @Component
 export struct ArkLoadingProgressNode {
   @Prop node: ArkNode;
+  @Prop isRtl: boolean = false;
   public host!: ArkHostBridge;
 
   build() {
@@ -208,7 +220,9 @@ export struct ArkLoadingProgressNode {
           this.node.modifiers,
           this.node.id,
           this.host.emit,
-          true
+          true,
+          true,
+          this.isRtl
         )
       )
       .animation(extractArkAnimation(this.node.modifiers))

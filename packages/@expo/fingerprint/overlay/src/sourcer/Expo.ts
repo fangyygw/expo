@@ -139,6 +139,7 @@ function normalizeExpoConfig(
     delete normalizedConfig.version;
     delete normalizedConfig.android?.versionCode;
     delete normalizedConfig.ios?.buildNumber;
+    delete (normalizedConfig as any).harmony?.versionCode;
   }
 
   if (sourceSkips & SourceSkips.ExpoConfigRuntimeVersionIfString) {
@@ -153,6 +154,9 @@ function normalizeExpoConfig(
     }
     if (typeof normalizedConfig.web?.runtimeVersion === 'string') {
       delete normalizedConfig.web.runtimeVersion;
+    }
+    if (typeof (normalizedConfig as any).harmony?.runtimeVersion === 'string') {
+      delete (normalizedConfig as any).harmony.runtimeVersion;
     }
   }
 
@@ -190,6 +194,7 @@ function normalizeExpoConfig(
     delete normalizedConfig.ios?.icon;
     delete normalizedConfig.web?.favicon;
     delete normalizedConfig.web?.splash;
+    delete (normalizedConfig as any).harmony?.icon;
   }
 
   if (sourceSkips & SourceSkips.ExpoConfigExtraSection) {
@@ -446,6 +451,43 @@ export async function getHarmonySourcesAsync(
   const sources: HashSource[] = [];
   const host = await getFileBasedHashSourceAsync(projectRoot, 'harmony', 'bareNativeDir');
   if (host) sources.push(host);
+  const harmonyLock = await getFileBasedHashSourceAsync(
+    projectRoot,
+    'harmony-lock.json',
+    'harmonyLockfile'
+  );
+  if (harmonyLock) sources.push(harmonyLock);
+
+  // Track Harmony RNOH runtime and native adapter package versions for CNG fingerprint parity.
+  try {
+    const pkgPath = path.join(projectRoot, 'package.json');
+    const pkg = JSON.parse(await fs.readFile(pkgPath, 'utf8'));
+    const allDeps: Record<string, string> = {
+      ...(pkg.dependencies ?? {}),
+      ...(pkg.devDependencies ?? {}),
+    };
+    const rnohDeps: Record<string, string> = {};
+    for (const [depName, depVer] of Object.entries(allDeps)) {
+      if (
+        depName.startsWith('@react-native-oh/') ||
+        depName.startsWith('@react-native-ohos/') ||
+        depName.startsWith('@oh-rn/')
+      ) {
+        rnohDeps[depName] = depVer;
+      }
+    }
+    if (Object.keys(rnohDeps).length > 0) {
+      sources.push({
+        type: 'contents',
+        id: 'harmonyNativeRuntime',
+        contents: stringifyJsonSorted(rnohDeps),
+        reasons: ['expoAutolinkingHarmony'],
+      });
+    }
+  } catch {
+    // Ignore missing/unreadable package.json.
+  }
+
   if (!resolveExpoAutolinkingPackageRoot(projectRoot)) return sources;
 
   const { stdout } = await spawnAsync(
@@ -454,17 +496,21 @@ export async function getHarmonySourcesAsync(
     { cwd: projectRoot, env: getOriginalEnv() }
   );
   const root = await maybeGetRealPathAsync(projectRoot);
-  const modules: { packageName: string; harPath: string; sourceDir?: string }[] =
-    JSON.parse(stdout).modules;
+  const modules: {
+    packageName: string;
+    harPath: string;
+    sourceDir?: string;
+    sourceModule?: { root: string; name: string };
+  }[] = JSON.parse(stdout).modules;
   const metadata = [];
-  for (const { harPath, sourceDir, ...info } of modules.sort((a, b) =>
+  for (const { harPath, sourceDir, sourceModule, ...info } of modules.sort((a, b) =>
     a.packageName.localeCompare(b.packageName)
   )) {
-    // Source checkouts include the library project. Published packages contain only the HAR.
-    const native = path.dirname(harPath);
+    // Support both flat source HAR modules (sourceModule.root) and library/ + library.har layouts.
+    const libraryDir = sourceModule?.root ?? path.join(path.dirname(harPath), 'library');
     const library = await getFileBasedHashSourceAsync(
       root,
-      path.relative(root, path.join(native, 'library')),
+      path.relative(root, libraryDir),
       'expoAutolinkingHarmony'
     );
     const archive = await getFileBasedHashSourceAsync(
@@ -475,7 +521,7 @@ export async function getHarmonySourcesAsync(
     if (library) sources.push(library);
     if (archive) sources.push(archive);
     if (!library && !archive) throw new Error('Missing HarmonyOS library for ' + info.packageName);
-    metadata.push(info);
+    metadata.push(sourceModule ? { ...info, sourceModuleName: sourceModule.name } : info);
   }
   sources.push({
     type: 'contents',

@@ -7,7 +7,7 @@ const dependencies_1 = require("../dependencies");
 async function isNativeModuleAsync(maybeModulePath) {
     const resolution = await (0, dependencies_1.mockDependencyAtPath)(maybeModulePath);
     const excludeNames = new Set();
-    const isNativeModules = await (0, concurrency_1.taskAll)(['android', 'apple'], (platform) => (0, dependencies_1.isNativeModuleAsync)(resolution, null, platform, excludeNames));
+    const isNativeModules = await (0, concurrency_1.taskAll)(['android', 'apple', 'harmony'], (platform) => (0, dependencies_1.isNativeModuleAsync)(resolution, null, platform, excludeNames));
     return isNativeModules.some((x) => !!x);
 }
 //# sourceMappingURL=isNativeModule.js.map

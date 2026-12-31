@@ -212,27 +212,7 @@ export interface ExpoConfig {
       };
   ios?: IOS;
   android?: Android;
-  harmony?: {
-    bundleName: string;
-    permissions?: string[];
-    /** URI scheme(s) for HarmonyOS. Overrides the shared scheme. Use [] to disable registration. */
-    scheme?: string | string[];
-    label?: string;
-    icon?: string;
-    versionCode?: number;
-    compatibleSdkVersion?: string;
-    targetSdkVersion?: string;
-    backgroundColor?: string;
-    userInterfaceStyle?: 'light' | 'dark' | 'automatic';
-    /** Widget names registered with FormKit in the standalone host. */
-    widgets?: string[];
-    /** Opt-in system background modes. Location needs the corresponding signing permissions. */
-    backgroundLocation?: boolean;
-    backgroundAudio?: boolean;
-    pushKitEnabled?: boolean;
-    appId?: string;
-    clientId?: string;
-  };
+  harmony?: Harmony;
   web?: Web;
   /**
    * Enable experimental features that may be unstable, unsupported, or removed without deprecation notices.
@@ -779,5 +759,37 @@ export interface Web {
    * Sets the bundler to use for the web platform. Only supported in the local CLI `npx expo`. Defaults to `webpack` if the `@expo/webpack-config` package is installed, if not, it defaults to `metro`.
    */
   bundler?: 'webpack' | 'metro';
+  [k: string]: any;
+}
+
+/**
+ * Configuration that is specific to the HarmonyOS platform.
+ */
+export interface Harmony {
+  bundleName?: string;
+  permissions?: string[];
+  /** URI scheme(s) for HarmonyOS. Overrides the shared scheme. Use [] to disable registration. */
+  scheme?: string | string[];
+  label?: string;
+  icon?: string;
+  versionCode?: number;
+  compatibleSdkVersion?: string;
+  targetSdkVersion?: string;
+  backgroundColor?: string;
+  userInterfaceStyle?: 'light' | 'dark' | 'automatic';
+  /** Widget names registered with FormKit in the standalone host. */
+  widgets?: string[];
+  /** Opt-in system background modes. Location needs the corresponding signing permissions. */
+  backgroundLocation?: boolean;
+  backgroundAudio?: boolean;
+  pushKitEnabled?: boolean;
+  appId?: string;
+  clientId?: string;
+  /** Runtime version override for HarmonyOS updates. */
+  runtimeVersion?:
+    | string
+    | {
+        policy: 'nativeVersion' | 'sdkVersion' | 'appVersion' | 'fingerprint';
+      };
   [k: string]: any;
 }

@@ -1,9 +1,20 @@
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import prompts from 'prompts';
 
 import type { CommandOptions } from './types';
+
+export function findInstalledFile(startDir: string, relativePackageFile: string): string | null {
+  for (let dir = path.resolve(startDir); ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, 'node_modules', relativePackageFile);
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+    if (dir === path.dirname(dir)) {
+      return null;
+    }
+  }
+}
 
 export function checkLocalSdk(root: string | null, ignore = false) {
   if (!root) return;
@@ -13,11 +24,11 @@ export function checkLocalSdk(root: string | null, ignore = false) {
   const name = deps.expo ? 'expo' : '@expo-rnoh/expo';
   let version = deps[name];
   if (!version) return;
-  try {
-    const installed = createRequire(file).resolve(name + '/package.json');
+  // Walk host node_modules directly instead of createRequire.resolve so NODE_PATH
+  // (set by pnpm/npx/dlx) cannot mask an older host app's declared SDK version.
+  const installed = findInstalledFile(root, path.join(name, 'package.json'));
+  if (installed) {
     version = JSON.parse(fs.readFileSync(installed, 'utf8')).version;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
   }
   const major = Number(/^(?:npm:@expo-rnoh\/expo@)?[\^~>= ]*(\d+)\./.exec(version)?.[1]);
   if (major < 57) {

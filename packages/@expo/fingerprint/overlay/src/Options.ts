@@ -14,9 +14,11 @@ export const FINGERPRINT_IGNORE_FILENAME = '.fingerprintignore';
 
 export const DEFAULT_IGNORE_PATHS = [
   FINGERPRINT_IGNORE_FILENAME,
-  // HarmonyOS generated outputs and local signing material
-  '**/harmony/**/{build,oh_modules,.hvigor,.cxx,.deps,signing}/**/*',
-  '**/harmony/**/local.properties',
+  // HarmonyOS generated outputs, IDE metadata, JS bundles and local signing material
+  '**/harmony/**/{build,oh_modules,.hvigor,.cxx,.deps,.idea,.deveco,signing}/**/*',
+  '**/harmony/**/{local.properties,oh-package-lock.json5,.clangd,.clang-tidy,BuildProfile.ets}',
+  '**/harmony/index.map',
+  '**/harmony/entry/src/main/resources/rawfile/index.js',
   '**/harmony/**/*.{p12,p7b,cer,hap}',
   // Android
   '**/android/build/**/*',
@@ -99,6 +101,9 @@ export async function normalizeOptionsAsync(
   }
   if (useCNGForPlatforms.ios) {
     appendIgnorePath(ignorePathMatchObjects, 'ios/**/*');
+  }
+  if (useCNGForPlatforms.harmony) {
+    appendIgnorePath(ignorePathMatchObjects, 'harmony/**/*');
   }
   return {
     // Defaults

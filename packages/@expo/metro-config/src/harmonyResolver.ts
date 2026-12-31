@@ -219,10 +219,13 @@ export function withCompanionFiles(
         virtual.get(key + '.ts') ??
         virtual.get(key + '.tsx') ??
         virtual.get(key + '.js') ??
+        platformFiles.get(path.join(key, 'index')) ??
         virtual.get(path.join(key, 'index.ts')) ??
         virtual.get(path.join(key, 'index.tsx')) ??
         virtual.get(path.join(key, 'index.js'));
-      if (file) return { type: 'sourceFile', filePath: file };
+      if (file && file !== context.originModulePath) {
+        return { type: 'sourceFile', filePath: file };
+      }
     }
     const exported = subpathExports.get(name);
     if (exported) {

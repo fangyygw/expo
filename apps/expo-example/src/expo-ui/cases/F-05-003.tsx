@@ -31,7 +31,7 @@ export default function ArkUIColumnCase() {
       componentName="Column"
       title="Column 纵向布局容器"
       steps={[
-        '依次点击「切换间距」「切换水平对齐」「切换主轴分布」「切换倒序」。',
+        '依次点击「间距」「对齐」「分布」「倒序」切换按钮。',
         '观察预览框内 A / B / C 三个色块按对应属性实时重排。',
         '点击「记录并校验组件状态」，核对布局变化符合预期。',
       ]}

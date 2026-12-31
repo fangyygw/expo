@@ -44,13 +44,13 @@
   },
   "peerDependencies": {
     "@expo-rnoh/expo-image-loader": "57.0.1-oh.6",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.11",
     "@expo-rnoh/expo-video": "57.0.5-oh.7",
     "expo-video-thumbnails": "57.0.2"
   },
   "devDependencies": {
     "@expo-rnoh/expo-image-loader": "57.0.1-oh.6",
-    "@expo-rnoh/expo-modules-core": "57.0.26-oh.10",
+    "@expo-rnoh/expo-modules-core": "57.0.26-oh.11",
     "@expo-rnoh/expo-video": "57.0.5-oh.7",
     "@react-native-oh/react-native-harmony": "0.86.2",
     "expo": "57.0.34",
